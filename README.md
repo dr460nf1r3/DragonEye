@@ -40,6 +40,7 @@ Renovate reads `renovate.json` and `gradle/libs.versions.toml` and proposes upda
 
 - [Specification](docs/spec.md)
 - [User documentation](docs/src/SUMMARY.md), an mdBook project
+- [Install and update](docs/src/install.md)
 - [Notes for agents](AGENTS.md)
 
 ## License

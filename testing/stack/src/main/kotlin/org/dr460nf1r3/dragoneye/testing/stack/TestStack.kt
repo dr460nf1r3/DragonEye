@@ -32,6 +32,9 @@ object TestStack {
     /** The push server of UnifiedPush. */
     val ntfyUrl: String = "https://ntfy.$domain:8443"
 
+    /** The directory with the files that the stack makes. */
+    val state: File = File(setting("DRAGONEYE_STATE"))
+
     val profile: Profile =
         Profile(
             id = ProfileId("test-stack"),
@@ -40,6 +43,7 @@ object TestStack {
             grafanaUrl = grafanaUrl,
             prometheusUid = "prometheus",
             alertmanagerUid = "alertmanager",
+            lokiUid = "loki",
             relayUrl = relayUrl,
             areUserCertificatesTrusted = false,
         )
@@ -51,7 +55,7 @@ object TestStack {
     val relayToken: String by lazy { read("relay/access-token") }
 
     private val certificates: HandshakeCertificates by lazy {
-        val file = File(setting("DRAGONEYE_STATE"), "caddy/pki/authorities/local/root.crt")
+        val file = File(state, "caddy/pki/authorities/local/root.crt")
         check(file.isFile) { "The test stack never ran, because $file is missing. $START" }
         HandshakeCertificates.Builder().addTrustedCertificate(file.readText().decodeCertificatePem()).build()
     }
@@ -94,7 +98,7 @@ object TestStack {
     }
 
     private fun read(name: String): String {
-        val file = File(setting("DRAGONEYE_STATE"), name)
+        val file = File(state, name)
         check(file.isFile) { "The test stack has no token, because $file is missing. $START" }
         return file.readText().trim()
     }

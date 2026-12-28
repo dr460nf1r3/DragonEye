@@ -38,6 +38,7 @@ internal fun NotificationSettingsRoute(
                 onReloadReceivers = viewModel::refresh,
                 onChooseAllReceivers = viewModel::chooseAllReceivers,
                 onToggleReceiver = viewModel::toggleReceiver,
+                onChangeMatchers = viewModel::changeMatchers,
                 onChangeRules = viewModel::changeRules,
                 onForgetProblem = viewModel::forgetProblem,
             ),

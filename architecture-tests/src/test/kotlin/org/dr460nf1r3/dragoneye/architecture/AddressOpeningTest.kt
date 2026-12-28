@@ -49,6 +49,7 @@ class AddressOpeningTest {
                 ":core:ui/AddressHost" to "the confirmation itself",
                 ":core:ui/AddressOpener" to "leads the links of Compose to the confirmation",
                 ":app/LoginBrowser" to "opens the login of the address that the user typed",
+                ":update/UpdateNotification" to "opens the release page, whose address the app makes itself",
                 ":app/LoginRedirect" to "reads the intent of the browser and opens nothing",
             )
     }

@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.SilenceRules
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.address.Address
 import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
 import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.feature.alerts.AlertBench
@@ -49,7 +50,7 @@ class AlertDetailScreenTest {
             silenceRules = SilenceRules(acknowledgementMinutes = 45),
         )
     private val bench = AlertBench(alert, profile = profile)
-    private val opened = mutableListOf<ServerAddress>()
+    private val opened = mutableListOf<Address>()
     private val openedSilences = mutableListOf<SilenceId>()
     private val rules = mutableListOf<Fingerprint>()
     private val histories = mutableListOf<Fingerprint?>()
@@ -151,7 +152,7 @@ class AlertDetailScreenTest {
         compose.onNodeWithText("intent://evil").performClick()
 
         compose.onNodeWithText("Open in Prometheus").assertDoesNotExist()
-        assertEquals(listOf(ServerAddress("https://wiki.example.org/down")), opened)
+        assertEquals(listOf<Address>(ServerAddress("https://wiki.example.org/down")), opened)
     }
 
     @Test

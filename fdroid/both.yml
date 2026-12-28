@@ -1,0 +1,15 @@
+# The metadata of both flavors. scripts/build-fdroid-repo.sh adds the file of the flavor and the versions.
+Categories: [System]
+License: AGPL-3.0-only
+WebSite: https://dr460nf1r3.github.io/dragoneye/
+SourceCode: https://github.com/dr460nf1r3/dragoneye
+IssueTracker: https://github.com/dr460nf1r3/dragoneye/issues
+Changelog: https://github.com/dr460nf1r3/dragoneye/releases
+Description: |-
+  DragonEye shows the dashboards of a self-hosted Grafana server with a Prometheus data source, and the alerts of its Alertmanager. It draws the panels itself and does not contain a web view.
+
+  You can acknowledge and silence alerts, run PromQL queries, and see the targets and the rules of Prometheus. The app can notify you of a new alert while it is closed.
+
+  You need your own Grafana server. The app sends nothing to the project.
+
+  There are two flavors with the same functions. DragonEye can also use the push service of Google. DragonEye FOSS does not contain code of Google.

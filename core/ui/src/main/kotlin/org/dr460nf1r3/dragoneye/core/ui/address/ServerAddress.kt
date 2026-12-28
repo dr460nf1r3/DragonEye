@@ -4,4 +4,4 @@ package org.dr460nf1r3.dragoneye.core.ui.address
 @JvmInline
 public value class ServerAddress(
     internal val text: String,
-)
+) : Address

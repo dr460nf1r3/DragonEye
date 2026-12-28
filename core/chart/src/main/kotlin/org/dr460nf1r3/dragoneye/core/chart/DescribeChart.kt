@@ -33,8 +33,8 @@ private const val MAX_EARLIER_STATES = 3
 private val SHORT_WINDOW: Duration = Duration.ofMinutes(10)
 
 /**
- * What a screen reader says about the [panel] in the [window]. Tables and texts have no series, because their content
- * is text.
+ * What a screen reader says about the [panel] in the [window]. Tables, texts and logs have no series, because their
+ * content is text.
  */
 internal fun chartDescription(
     panel: Panel,
@@ -77,7 +77,7 @@ internal fun chartDescription(
                 )
             }
 
-            is PanelContent.Table, is PanelContent.Text, is PanelContent.Unsupported -> {
+            is PanelContent.Table, is PanelContent.Text, is PanelContent.Logs, is PanelContent.Unsupported -> {
                 emptyList()
             }
         }

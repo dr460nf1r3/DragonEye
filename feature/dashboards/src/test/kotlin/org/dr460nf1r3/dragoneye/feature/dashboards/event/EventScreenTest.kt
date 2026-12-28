@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationRights
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.ui.address.Address
 import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
 import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
@@ -54,7 +55,7 @@ class EventScreenTest {
             viewer.shownEvents.value = DashboardEvents(mapOf(key to listOf(OWN)), listOf(EventNotice.AlertsIncomplete))
         }
     private val haptics = FeltHaptics()
-    private val opened = mutableListOf<ServerAddress>()
+    private val opened = mutableListOf<Address>()
 
     @Test
     fun `a hold on the chart adds an annotation, and undo takes it back`() {
@@ -96,9 +97,9 @@ class EventScreenTest {
         showDetails()
 
         compose.onNodeWithText("dragon").assertIsDisplayed()
-        assertEquals(emptyList<ServerAddress>(), opened)
+        assertEquals(emptyList<Address>(), opened)
         compose.onNodeWithText("Restarted web-1", substring = true).performFirstLinkClick()
-        assertEquals(listOf(ServerAddress("https://docs.example/runbook")), opened)
+        assertEquals(listOf<Address>(ServerAddress("https://docs.example/runbook")), opened)
     }
 
     @Test

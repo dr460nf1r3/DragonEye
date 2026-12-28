@@ -8,6 +8,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
 
+internal const val LOGS = "logs"
+
 /** Reads the type of a panel and its `options`. An option that is not set has the default of Grafana. */
 internal object PanelContentParser {
     private const val OPTIONS = "options"
@@ -31,12 +33,14 @@ internal object PanelContentParser {
             "gauge" -> reduced(type, options) { gaugeOf(it, panel) }
             "bargauge" -> reduced(type, options) { barGaugeOf(it, options) }
             "table" -> tableOf(options)
+            LOGS -> logsOf(options)
             "text" -> textOf(options)
             "state-timeline" -> stateTimelineOf(options)
-            null -> PanelContent.Unsupported(if ("libraryPanel" in panel) "library panel" else "unknown")
-            else -> PanelContent.Unsupported(type)
+            else -> PanelContent.Unsupported(type ?: nameWithoutType(panel))
         }
     }
+
+    private fun nameWithoutType(panel: JsonObject) = if ("libraryPanel" in panel) "library panel" else "unknown"
 
     // The web frontend converts the options of such a panel when it draws it. Without that the panel would show its
     // values without the unit, the thresholds and the calculation that the user set.
@@ -76,6 +80,15 @@ internal object PanelContentParser {
                     sort.filledText("displayName")?.let { Table.Sort(it, isDescending = sort.flag("desc") == true) }
                 },
             cellHeight = cellHeights[options.text("cellHeight")] ?: Table.CellHeight.SMALL,
+        )
+
+    private fun logsOf(options: JsonObject) =
+        PanelContent.Logs(
+            hasTime = options.flag("showTime") == true,
+            hasLevel = options.flag("showLevel") != false,
+            isWrapped = options.flag("wrapLogMessage") == true,
+            isNewestFirst = options.text("sortOrder") != "Ascending",
+            hasDetails = options.flag("enableLogDetails") != false,
         )
 
     private fun textOf(options: JsonObject) =

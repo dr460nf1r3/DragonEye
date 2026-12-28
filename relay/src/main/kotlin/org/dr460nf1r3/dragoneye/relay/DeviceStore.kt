@@ -2,99 +2,134 @@ package org.dr460nf1r3.dragoneye.relay
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.notify.DeviceId
-import org.dr460nf1r3.dragoneye.core.notify.PushEndpoint
+import org.dr460nf1r3.dragoneye.core.notify.DeviceRegistration
 import java.nio.file.Path
 import java.sql.Connection
 import java.sql.ResultSet
 import java.time.Instant
 
 /**
- * The devices and the key with which the relay signs its messages. It is in the same file as the [OccurrenceStore], but
- * has its own connection, so the [dispatcher] must have only one thread.
+ * The devices and the key with which the relay signs its messages. It is in the same file as the [OccurrenceStore],
+ * but has its own connection, so the [dispatcher] must have only one thread.
  */
 class DeviceStore(
     file: Path,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
-    private val limit: Int = DEFAULT_LIMIT,
+    dispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
+    val limits: DeviceLimits = DeviceLimits(),
 ) : AutoCloseable {
-    private val connection: Connection = openDatabase(file)
+    private val database = SerialDatabase(file, dispatcher)
 
     /** The first start of the relay makes it. */
-    val signingKey: SigningKey = connection.signingKey()
+    val signingKey: SigningKey = database.connection.signingKey()
 
-    /** False for a new device if the relay already has as many as the [limit]. */
+    /** A device of the shared token moves to the [user], who now has an own token. No other device moves. */
     suspend fun save(
+        user: RelayUser,
         id: DeviceId,
-        endpoint: PushEndpoint,
+        registration: DeviceRegistration,
         now: Instant,
-    ): Boolean = change(SAVE, id.value, Json.encodeToString(endpoint), now.toEpochMilli(), limit) > 0
+    ): SaveResult =
+        database.transaction {
+            refusalOf(user, id) ?: SaveResult.SAVED.also {
+                change(
+                    SAVE,
+                    id.value,
+                    user.id,
+                    Json.encodeToString(registration.endpoint),
+                    Json.encodeToString(registration.matchers),
+                    now.toEpochMilli(),
+                )
+            }
+        }
+
+    private fun Connection.refusalOf(
+        user: RelayUser,
+        id: DeviceId,
+    ): SaveResult? {
+        val owner =
+            read("SELECT * FROM relay_user WHERE id = (SELECT user_id FROM device WHERE id = ?)", id.value) { toUser() }
+                .singleOrNull()
+        val isKnown = owner?.id == user.id
+        return when {
+            numberOf("SELECT count(*) FROM relay_user WHERE id = ?", user.id) == 0 -> SaveResult.NO_USER
+            owner != null && !isKnown && owner.login != RelayUser.Login.SHARED -> SaveResult.FOREIGN
+            owner == null && numberOf("SELECT count(*) FROM device") >= limits.relay -> SaveResult.RELAY_IS_FULL
+            !isKnown && numberOf(COUNT_OF_USER, user.id) >= limits.limitOf(user) -> SaveResult.USER_IS_FULL
+            else -> null
+        }
+    }
 
     /** The app registers each day, so a device from before the [oldest] time is lost or has no app any more. */
     suspend fun deleteBefore(oldest: Instant) {
-        change("DELETE FROM device WHERE registered_at < ?", oldest.toEpochMilli())
+        database.run { change("DELETE FROM device WHERE registered_at < ?", oldest.toEpochMilli()) }
     }
 
-    suspend fun all(): List<Device> =
-        read("SELECT id, endpoint FROM device ORDER BY id") {
-            Device(DeviceId(getString("id")), Json.decodeFromString(getString("endpoint")))
-        }
+    /** The devices of the users who can use one of the [logins]. */
+    suspend fun receivers(logins: Set<RelayUser.Login>): List<Receiver> =
+        database
+            .run { read("$RECEIVERS ORDER BY device.id") { toReceiver() } }
+            .filter { it.user.login in logins }
 
-    suspend fun count(): Int = read("SELECT count(*) FROM device") { getInt(1) }.single()
+    suspend fun countOf(user: RelayUser): Int = database.run { numberOf(COUNT_OF_USER, user.id) }
 
-    suspend fun remove(id: DeviceId) {
-        change("DELETE FROM device WHERE id = ?", id.value)
+    /** Does nothing for the device of another user. */
+    suspend fun remove(
+        user: RelayUser,
+        id: DeviceId,
+    ) {
+        database.run { change("DELETE FROM device WHERE id = ? AND user_id = ?", id.value, user.id) }
     }
 
-    /** Does nothing if the device has another endpoint in the meantime. */
+    /** Does nothing if the device has another endpoint or another user in the meantime. */
     suspend fun remove(device: Device) {
-        change(
-            "DELETE FROM device WHERE id = ? AND endpoint = ?",
-            device.id.value,
-            Json.encodeToString(device.endpoint),
-        )
+        database.run { change("DELETE FROM device WHERE $SAME", device.id.value, device.user, device.endpointText()) }
     }
 
-    suspend operator fun contains(device: Device): Boolean = device in all()
-
-    private suspend fun change(
-        command: String,
-        vararg values: Any,
-    ): Int =
-        withContext(dispatcher) {
-            connection.prepareStatement(command).use { statement ->
-                statement.setAll(*values)
-                statement.executeUpdate()
-            }
-        }
-
-    private suspend fun <T : Any> read(
-        query: String,
-        toItem: ResultSet.() -> T,
-    ): List<T> =
-        withContext(dispatcher) {
-            connection.createStatement().use { statement ->
-                statement.executeQuery(query).use { rows ->
-                    generateSequence { if (rows.next()) rows.toItem() else null }.toList()
-                }
-            }
+    /** Null after the end of the device or of its user, also if a command of the operator did it. */
+    suspend fun receiver(device: Device): Receiver? =
+        database.run {
+            read("$RECEIVERS WHERE $SAME", device.id.value, device.user, device.endpointText()) { toReceiver() }
+                .singleOrNull()
         }
 
     override fun close() {
-        connection.close()
+        database.close()
     }
 
-    companion object {
-        const val DEFAULT_LIMIT: Int = 100
+    private companion object {
+        const val SAME = "device.id = ? AND user_id = ? AND endpoint = ?"
+        const val COUNT_OF_USER = "SELECT count(*) FROM device WHERE user_id = ?"
+        const val RECEIVERS =
+            """
+            SELECT relay_user.*, device.id AS device, user_id, endpoint, device.matchers AS filter
+            FROM device JOIN relay_user ON relay_user.id = user_id
+            """
+        const val SAVE =
+            """
+            INSERT INTO device (id, user_id, endpoint, matchers, registered_at) VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT (id) DO UPDATE SET
+                user_id = excluded.user_id,
+                endpoint = excluded.endpoint,
+                matchers = excluded.matchers,
+                registered_at = excluded.registered_at
+            """
 
-        private const val SAVE =
-            """
-            INSERT INTO device (id, endpoint, registered_at)
-            SELECT ?1, ?2, ?3
-            WHERE (SELECT count(*) FROM device) < ?4 OR EXISTS (SELECT 1 FROM device WHERE id = ?1)
-            ON CONFLICT (id) DO UPDATE SET endpoint = excluded.endpoint, registered_at = excluded.registered_at
-            """
+        fun Connection.numberOf(
+            query: String,
+            vararg values: Any,
+        ): Int = read(query, *values) { getInt(1) }.single()
+
+        fun ResultSet.toReceiver() = Receiver(toDevice(), toUser(), Json.decodeFromString(getString("filter")))
+
+        fun ResultSet.toDevice(): Device =
+            Device(
+                id = DeviceId(getString("device")),
+                user = getLong("user_id"),
+                endpoint = Json.decodeFromString(getString("endpoint")),
+            )
+
+        fun Device.endpointText(): String = Json.encodeToString(endpoint)
     }
 }

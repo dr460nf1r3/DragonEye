@@ -26,8 +26,6 @@ import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
-import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /** Shows where the [address] leads, or why the app does not open it. */
@@ -75,20 +73,7 @@ private fun Destination(page: WebPage) {
             modifier = Modifier.semantics { heading() },
         )
     }
-    if (page.hasOtherLetters) {
-        NoticeCard(
-            severity = Severity.WARNING,
-            title = stringResource(R.string.ui_other_letters),
-            explanation = stringResource(R.string.ui_other_letters_hint, page.host),
-        )
-    }
-    if (!page.isEncrypted) {
-        NoticeCard(
-            severity = Severity.WARNING,
-            title = stringResource(R.string.ui_not_encrypted),
-            explanation = stringResource(R.string.ui_not_encrypted_hint),
-        )
-    }
+    AddressWarnings(page)
 }
 
 @Composable

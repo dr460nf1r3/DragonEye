@@ -29,8 +29,7 @@ import org.dr460nf1r3.dragoneye.surface.text.SurfaceText
 /** Draws the stored value and follows it while Glance keeps the widget open. It never reads from the server. */
 @Stable
 internal abstract class SurfaceWidget<T> : GlanceAppWidget() {
-    override val sizeMode: SizeMode =
-        SizeMode.Responsive(setOf(WidgetScale.row, WidgetScale.card, WidgetScale.largeCard))
+    override val sizeMode: SizeMode = SizeMode.Responsive(WidgetScale.sizes)
     override val previewSizeMode: PreviewSizeMode = SizeMode.Responsive(setOf(WidgetScale.card))
 
     abstract fun SurfaceScenes.scenesOf(

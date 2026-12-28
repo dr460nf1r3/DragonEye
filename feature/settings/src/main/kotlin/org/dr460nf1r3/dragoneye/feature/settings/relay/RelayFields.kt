@@ -5,16 +5,16 @@ import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorAction
+import org.dr460nf1r3.dragoneye.core.ui.state.NoticeButton
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
@@ -56,18 +56,28 @@ internal fun RelayFields(
         )
         if (state.form.relayUrl.isNotBlank()) {
             val problem = state.relayProblem?.tokenMessage
-            val hint =
-                if (state.isRelayTokenSaved) R.string.settings_relay_token_saved else R.string.settings_relay_token_hint
             SecretField(
                 state = token,
                 label = stringResource(R.string.settings_relay_token),
                 isEnabled = true,
                 onDone = onSave,
-                hint = stringResource(problem ?: hint),
+                hint = problem?.let { stringResource(it) } ?: state.tokenHint(),
                 isError = problem != null,
             )
         }
         state.relayProblem?.let { RelayCard(problem = it, onRetry = onSave, onSkip = onSkip) }
+    }
+}
+
+@Composable
+@ReadOnlyComposable
+private fun ProfileFormState.Editing.tokenHint(): String {
+    val account = relayAccount
+    return when {
+        !isRelayTokenSaved -> stringResource(R.string.settings_relay_token_hint)
+        account == null -> stringResource(R.string.settings_relay_token_saved)
+        account.isShared -> stringResource(R.string.settings_relay_token_shared)
+        else -> stringResource(R.string.settings_relay_token_of, account.name)
     }
 }
 
@@ -100,7 +110,7 @@ private fun RelayCard(
     ) {
         ChipRow {
             error?.let { ErrorAction(error = it, onRetry = onRetry, onSignIn = onRetry) }
-            OutlinedButton(onClick = onSkip) { Text(stringResource(R.string.settings_relay_skip)) }
+            NoticeButton(stringResource(R.string.settings_relay_skip), onSkip)
         }
     }
 }

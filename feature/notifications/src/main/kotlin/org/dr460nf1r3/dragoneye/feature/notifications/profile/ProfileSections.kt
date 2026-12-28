@@ -13,8 +13,10 @@ import org.dr460nf1r3.dragoneye.core.ui.choice.Choice
 import org.dr460nf1r3.dragoneye.core.ui.choice.Choices
 import org.dr460nf1r3.dragoneye.core.ui.choice.Options
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
+import org.dr460nf1r3.dragoneye.core.ui.matcher.Matchers
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.notifications.R
+import org.dr460nf1r3.dragoneye.feature.notifications.matcher.MatcherSection
 import org.dr460nf1r3.dragoneye.feature.notifications.overview.NotificationSettingsActions
 import java.time.ZoneId
 
@@ -37,6 +39,11 @@ internal fun ProfileSections(
         }
         if (settings.choice != PushChoice.OFF && settings.status != PushStatus.NoAlertmanager) {
             ReceiversSection(settings, actions)
+            MatcherSection(
+                matchers = Matchers(settings.matchers),
+                limits = settings.account?.scope,
+                onChange = actions.onChangeMatchers,
+            )
         }
     }
 }

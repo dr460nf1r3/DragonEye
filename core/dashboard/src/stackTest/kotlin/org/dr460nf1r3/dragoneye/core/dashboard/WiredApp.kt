@@ -41,7 +41,8 @@ internal class WiredApp private constructor(
     isConnected: Boolean,
 ) {
     private val clock = Clock.systemUTC()
-    private val periods = DashboardPeriods(clock, DeviceZone(ZoneId::systemDefault))
+    private val zone = DeviceZone(ZoneId::systemDefault)
+    private val periods = DashboardPeriods(clock, zone)
     private val logger = FakeLogger()
     private val transport =
         Transport(
@@ -73,6 +74,9 @@ internal class WiredApp private constructor(
             periods = periods,
             threads = CalculationThreads(),
         )
+
+    val reader: PanelReader =
+        LivePanelReader(catalog = catalog, viewer = viewer, queries = queries, periods = periods, device = zone)
 
     constructor() : this(FakeSealedStorage(), FakeSnapshotStore(), isConnected = true)
 

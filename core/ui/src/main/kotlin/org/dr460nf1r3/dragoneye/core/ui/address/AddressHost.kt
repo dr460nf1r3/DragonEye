@@ -18,8 +18,8 @@ import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.ui.R
 
 /**
- * The only place that opens an address from a server. It asks the user first, also for the links that Compose opens
- * itself. An address that [onOpenInApp] shows in the app needs no question.
+ * The only place that opens an [Address]. It asks the user before it opens one from a server, also for the links that
+ * Compose opens itself. An address that [onOpenInApp] shows in the app needs no question.
  */
 @Composable
 public fun AddressHost(
@@ -32,9 +32,12 @@ public fun AddressHost(
     val currentOnOpenInApp by rememberUpdatedState(onOpenInApp)
     var asked by rememberSaveable { mutableStateOf<String?>(null) }
     val opener =
-        remember(scope) {
+        remember(scope, browser, context) {
             AddressOpener { address ->
-                scope.launch { if (!currentOnOpenInApp(address.text)) asked = address.text }
+                when (address) {
+                    is ReleasePage -> browser.openOrExplain(address.version.page, context)
+                    is ServerAddress -> scope.launch { if (!currentOnOpenInApp(address.text)) asked = address.text }
+                }
             }
         }
     CompositionLocalProvider(LocalUriHandler provides opener, content = content)

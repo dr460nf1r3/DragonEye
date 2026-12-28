@@ -51,10 +51,16 @@ public class GrafanaDashboardCatalog
                 val answer = DashboardAnswers(http, parserThreads).read(profile, uid)
                 answer.then { (text, rights) ->
                     stars.await().then { starred ->
-                        sources
-                            .await()
-                            .then { parse(text, it, isStarred = uid in starred) }
-                            .then { Outcome.Success(it.copy(annotationRights = rights)) }
+                        sources.await().then { readable ->
+                            val dashboard =
+                                parse(
+                                    answer = text,
+                                    sources = readable,
+                                    isStarred = uid in starred,
+                                    hasLoki = profile.lokiUid != null,
+                                )
+                            dashboard.then { Outcome.Success(it.copy(annotationRights = rights)) }
+                        }
                     }
                 }
             }
@@ -93,7 +99,8 @@ public class GrafanaDashboardCatalog
             answer: String,
             sources: List<DataSource>,
             isStarred: Boolean,
-        ) = parserThreads.parse { DashboardParser(DataSourceNames(sources)).parse(answer, isStarred) }
+            hasLoki: Boolean,
+        ) = parserThreads.parse { DashboardParser(DataSourceNames(sources), hasLoki).parse(answer, isStarred) }
 
         private suspend inline fun <reified T, R> readList(
             profile: Profile,

@@ -30,6 +30,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text.Format
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
+import org.dr460nf1r3.dragoneye.core.ui.address.Address
 import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
 import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -45,7 +46,7 @@ class PanelChartTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val opened = mutableListOf<ServerAddress>()
+    private val opened = mutableListOf<Address>()
     private val graph = PanelContent.TimeSeries(SAMPLE_LEGEND)
 
     @Test
@@ -126,7 +127,7 @@ class PanelChartTest {
         showText("[page](https://example.org/a)")
         compose.onNodeWithText("page").performFirstLinkClick()
 
-        assertEquals(listOf(ServerAddress("https://example.org/a")), opened)
+        assertEquals(listOf<Address>(ServerAddress("https://example.org/a")), opened)
     }
 
     @Test

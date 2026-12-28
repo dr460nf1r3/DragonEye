@@ -1,0 +1,9 @@
+# The configuration of fdroidserver. scripts/build-fdroid-repo.sh adds the paths of the machine and the keystore.
+repo_url: https://dr460nf1r3.github.io/dragoneye/fdroid/repo
+repo_name: DragonEye
+repo_description: The releases of DragonEye, an app for a self-hosted Prometheus, Grafana and Alertmanager stack.
+repo_icon: icon.png
+repo_keyalias: dragoneye-fdroid
+keydname: CN=DragonEye F-Droid
+keystorepass: { env: DRAGONEYE_FDROID_KEYSTORE_PASSWORD }
+keypass: { env: DRAGONEYE_FDROID_KEYSTORE_PASSWORD }

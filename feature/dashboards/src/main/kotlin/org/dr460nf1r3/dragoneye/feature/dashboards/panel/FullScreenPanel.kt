@@ -147,6 +147,7 @@ private fun LargeChart(
             range = result.answer?.range,
             zone = state.zone,
             events = events,
+            hasDetails = true,
         )
     }
 }

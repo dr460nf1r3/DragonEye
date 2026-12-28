@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -20,8 +19,6 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private val FORM = hasSetTextAction() and hasText("Grafana URL")
-
 /** Runs with the real object graph, so it fails when a module lacks a binding. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -29,11 +26,15 @@ class MainActivityTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
-    @Test
-    fun `the first run asks for a profile and leads back to the settings and the dashboards`() {
-        waitForForm()
+    private val app by lazy { RealScreens(compose) }
 
-        repeat(2) { goBack() }
+    @Test
+    fun `the first run leads through the onboarding, and back leads out of it to the dashboards`() {
+        app.openForm()
+
+        app.goBack()
+        compose.onNodeWithText("Look for updates?").assertIsDisplayed()
+        repeat(2) { app.goBack() }
 
         compose.onNodeWithText("No profile").assertIsDisplayed()
     }
@@ -41,8 +42,9 @@ class MainActivityTest {
     @Test
     @Config(qualifiers = "w400dp-h860dp-notnight")
     fun `the open activity gets the chosen colours and theme`() {
-        waitForForm()
-        goBack()
+        app.addProfile()
+        app.goBack()
+        app.waitFor(hasText("DragonEye colours"), "the login does not lead back to the settings")
         val wallpaper = background()
 
         compose.onNodeWithText("DragonEye colours").performScrollTo().performClick()
@@ -55,10 +57,15 @@ class MainActivityTest {
         }
     }
 
-    private fun waitForForm() =
-        compose.waitUntil(timeoutMillis = 10_000) { compose.onAllNodes(FORM).fetchSemanticsNodes().isNotEmpty() }
+    @Test
+    fun `the first profile leads to the settings and not back into the onboarding`() {
+        app.addProfile()
 
-    private fun goBack() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        app.openUpdates().assertIsDisplayed()
+        app.goBack()
+
+        app.waitFor(SIGNED_OUT, "the settings do not lead back to the dashboards")
+    }
 
     private fun background(): Color =
         compose

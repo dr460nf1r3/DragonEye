@@ -2,12 +2,10 @@ package org.dr460nf1r3.dragoneye.relay
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.currentTime
-import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.notify.DeviceId
+import org.dr460nf1r3.dragoneye.core.notify.DeviceRegistration
 import org.dr460nf1r3.dragoneye.core.notify.PushEndpoint
 import org.dr460nf1r3.dragoneye.core.notify.PushMessage
 import org.dr460nf1r3.dragoneye.core.notify.PushWay
@@ -180,7 +178,7 @@ class AlertFanOutTest {
         fanOut(sender) { it.saveAndSend(this) }
 
         assertEquals(1, sender.sent.size)
-        devices(folder.root.toPath()) { assertEquals(1, it.count()) }
+        devices(folder.root.toPath()) { assertEquals(1, it.all().size) }
     }
 
     /** The user can sign out while the push service is down. */
@@ -197,6 +195,99 @@ class AlertFanOutTest {
     }
 
     @Test
+    fun `a device gets only alerts of its scope`() {
+        val sender = FakePushSender()
+        fanOut(sender) { devices ->
+            val anna = userOf(group = "db")
+            val critical = listOf(LabelMatcher(name = "severity", value = "critical"))
+            devices.save(anna, PHONE)
+            devices.save(anna, TABLET, DeviceRegistration(SUBSCRIPTION, critical))
+            val resolved = teamAlert("db-info").resolved(minutesAgo = 0)
+            send(listOf(teamAlert("db-critical"), resolved, teamAlert("web-critical")))
+        }
+
+        val critical = listOf(Fingerprint("print-db-critical"))
+        val phone = PushMessage(PHONE, firing = critical, resolved = listOf(Fingerprint("print-db-info")))
+        val tablet = PushMessage(TABLET, firing = critical, resolved = emptyList())
+        assertEquals(setOf(phone, tablet), sender.sent.map { it.second }.toSet())
+    }
+
+    /** The message alone would tell the user that something happened. */
+    @Test
+    fun `a device without a matching alert gets no message`() {
+        val sender = FakePushSender()
+        fanOut(sender) { devices ->
+            val anna = userOf(group = "db")
+            val notDb = listOf(LabelMatcher(name = "team", value = "db", LabelMatcher.Operation.NOT_EQUALS))
+            devices.save(anna, PHONE)
+            devices.save(anna, TABLET, DeviceRegistration(SUBSCRIPTION, notDb))
+            send(listOf(teamAlert("web-critical")))
+            send(listOf(teamAlert("web-critical").resolved(minutesAgo = 0)))
+        }
+
+        assertEquals(0, sender.sent.size)
+    }
+
+    @Test
+    fun `a removed user gets no message that waits for another attempt`() {
+        val sender = FakePushSender(PushResult.Later(null))
+        fanOut(sender) { devices ->
+            devices.save(userOf(group = "db"), PHONE)
+            send(listOf(teamAlert("db-critical")))
+            testScheduler.advanceTimeBy(delayTimeMillis = 5_000)
+            remove("anna")
+        }
+
+        assertEquals(1, sender.sent.size)
+    }
+
+    /** The shared token gets each alert, and the operator can permit less to the user who has the phone now. */
+    @Test
+    fun `a waiting message of the shared token does not reach the user who takes over the device`() {
+        val sender = FakePushSender(PushResult.Later(null))
+        fanOut(sender) { devices ->
+            devices.save(PHONE, SUBSCRIPTION, NOW)
+            send(alerts)
+            testScheduler.advanceTimeBy(delayTimeMillis = 5_000)
+            devices.save(userOf(group = "db"), PHONE)
+        }
+
+        assertEquals(1, sender.sent.size)
+    }
+
+    /** The first attempt can also wait, for one of the connections. */
+    @Test
+    fun `a user who is removed before the first attempt gets no message`() {
+        val slow = CompletableDeferred<PushResult>()
+        val google = FakePushSender(way = PushWay.FCM)
+        fanOut(sender { slow.await() }, google) { devices ->
+            repeat(times = 50) { devices.save(DeviceId.random(), SUBSCRIPTION, NOW) }
+            send(alerts)
+            testScheduler.advanceTimeBy(delayTimeMillis = 1_000)
+            devices.save(userOf(group = "db"), PHONE, DeviceRegistration(fcm))
+            send(listOf(teamAlert("db-critical")))
+            testScheduler.advanceTimeBy(delayTimeMillis = 5_000)
+            assertEquals("The connections must be in use", 0, google.sent.size)
+
+            remove("anna")
+            slow.complete(PushResult.Delivered)
+        }
+
+        assertEquals(0, google.sent.size)
+    }
+
+    /** The phones of the token that the operator took away must not get alerts until they register. */
+    @Test
+    fun `sends nothing to the devices of a login that the relay does not have`() {
+        val sender = FakePushSender()
+        fanOut(sender, logins = setOf(RelayUser.Login.TOKEN)) { devices ->
+            devices.saveAndSend(this)
+        }
+
+        assertEquals(0, sender.sent.size)
+    }
+
+    @Test
     fun `the log has no endpoint and no alert`() {
         val answers = listOf(PushResult.Gone, PushResult.Refused(400), PushResult.Later(null))
         answers.forEach { answer -> fanOut(FakePushSender(answer)) { it.saveAndSend(this) } }
@@ -205,12 +296,12 @@ class AlertFanOutTest {
         listOf("example", SUBSCRIPTION.auth, "Disk", PHONE.value).forEach { assertFalse(it, it in "${logger.lines}") }
     }
 
-    private suspend fun DeviceStore.saveAndSend(scene: Scene) {
+    private suspend fun DeviceStore.saveAndSend(scene: FanOutScene) {
         save(PHONE, SUBSCRIPTION, NOW)
         scene.send(alerts)
     }
 
-    private suspend fun DeviceStore.sendTwice(scene: Scene) {
+    private suspend fun DeviceStore.sendTwice(scene: FanOutScene) {
         save(TABLET, SUBSCRIPTION, NOW)
         save(PHONE, fcm, NOW)
         repeat(times = 2) {
@@ -234,30 +325,14 @@ class AlertFanOutTest {
 
     private fun fanOut(
         vararg senders: PushSender,
-        test: suspend Scene.(DeviceStore) -> Unit,
-    ): Long {
-        var time = 0L
-        runTest {
-            DeviceStore(folder.root.toPath().resolve("relay.db"), testDispatcher()).use { devices ->
-                Scene(this, AlertFanOut(devices = devices, senders = senders.toList(), scope = this, logger = logger))
-                    .test(devices)
-                testScheduler.advanceUntilIdle()
-                time = currentTime
-            }
-        }
-        return time
-    }
-
-    private fun TestScope.testDispatcher() = StandardTestDispatcher(testScheduler)
-
-    private class Scene(
-        scope: TestScope,
-        private val fanOut: AlertFanOut,
-    ) {
-        val testScheduler = scope.testScheduler
-
-        fun send(alerts: List<WebhookMessage.Alert>) {
-            fanOut.send(alerts)
-        }
-    }
+        logins: Set<RelayUser.Login> = EACH_LOGIN,
+        test: suspend FanOutScene.(DeviceStore) -> Unit,
+    ): Long =
+        fanOutIn(
+            folder = folder.root.toPath(),
+            senders = senders.toList(),
+            logger = logger,
+            logins = logins,
+            test = test,
+        )
 }

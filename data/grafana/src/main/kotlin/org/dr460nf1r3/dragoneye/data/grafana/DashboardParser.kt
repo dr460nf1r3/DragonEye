@@ -2,9 +2,6 @@ package org.dr460nf1r3.dragoneye.data.grafana
 
 import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.then
@@ -16,8 +13,8 @@ import kotlin.time.Duration
  */
 internal class DashboardParser(
     private val names: DataSourceNames,
+    private val hasLoki: Boolean,
 ) {
-    private val panels = PanelParser(names)
     private val variables = VariableParser(names)
     private val annotations = AnnotationQueryParser(names)
 
@@ -60,14 +57,15 @@ internal class DashboardParser(
         isStarred: Boolean,
     ): Dashboard {
         val time = source.group("time")
+        val variables = source.group("templating").groups("list").mapNotNull(variables::parse)
         return Dashboard(
             uid = uid,
             title = title,
             window = TimeWindow(from = time.filledText("from") ?: "now-6h", to = time.filledText("to") ?: "now"),
             refresh = source.filledText("refresh")?.let(Duration::parseOrNull)?.takeIf { it.isPositive() },
             timeZone = zoneOf(source.text("timezone").orEmpty()),
-            variables = source.group("templating").groups("list").mapNotNull(variables::parse),
-            rows = rowsOf(source.groups(PANELS)),
+            variables = variables,
+            rows = PanelRows(PanelParser(names.with(variables), hasLoki)).parse(source.groups(PANELS)),
             isStarred = isStarred,
             links = linksOf(source),
             calendar = calendarOf(source),
@@ -76,38 +74,6 @@ internal class DashboardParser(
         )
     }
 
-    private fun rowsOf(panels: List<JsonObject>): List<Row> {
-        val keys = UniqueNames(unnamed = "panel")
-        return panels.inGridOrder().fold(emptyList()) { rows, item ->
-            val last = rows.lastOrNull()
-            when {
-                item.text("type") == "row" -> rows + rowOf(item, keys)
-                last == null || last.isCollapsed -> rows + untitledRow(panelOf(item, keys))
-                else -> rows.dropLast(1) + last.copy(panels = last.panels + panelOf(item, keys))
-            }
-        }
-    }
-
-    private fun rowOf(
-        row: JsonObject,
-        keys: UniqueNames,
-    ) = Row(
-        title = row.text("title").orEmpty(),
-        isCollapsed = row.flag("collapsed") == true,
-        repeat = row.filledText("repeat"),
-        panels = row.groups(PANELS).inGridOrder().map { panelOf(it, keys) },
-    )
-
-    private fun untitledRow(panel: Panel) =
-        Row(title = null, isCollapsed = false, repeat = null, panels = listOf(panel))
-
-    private fun panelOf(
-        panel: JsonObject,
-        keys: UniqueNames,
-    ) = panels.parse(panel, PanelKey(keys.next(panel.text("id"))))
-
-    private fun List<JsonObject>.inGridOrder() = sortedWith(compareBy({ it.gridPosition().y }, { it.gridPosition().x }))
-
     // Before schema version 16 the panels were in a list of rows and had no position.
     private fun JsonObject.hasOldRows() = PANELS !in this && groups("rows").isNotEmpty()
 
@@ -115,8 +81,4 @@ internal class DashboardParser(
         uid: String,
         version: String,
     ) = "The dashboard $uid has schema version $version. Save it one time in Grafana to convert it"
-
-    private companion object {
-        const val PANELS = "panels"
-    }
 }

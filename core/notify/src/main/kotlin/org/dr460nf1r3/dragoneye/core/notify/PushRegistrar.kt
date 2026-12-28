@@ -2,9 +2,12 @@ package org.dr460nf1r3.dragoneye.core.notify
 
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.dr460nf1r3.dragoneye.core.alerts.RelayAccount
+import org.dr460nf1r3.dragoneye.core.alerts.RelayAccountSource
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.StackError
 
 /**
  * Keeps each profile with a relay registered at one push service. [PushInbox] then gets the endpoint. The app needs
@@ -14,6 +17,7 @@ public class PushRegistrar(
     profiles: ProfileStore,
     private val store: NotificationStore,
     private val registry: DeviceRegistry,
+    private val accounts: RelayAccountSource,
     private val transports: Set<PushTransport>,
 ) {
     private val users = PushUsers(profiles, store)
@@ -48,6 +52,7 @@ public class PushRegistrar(
     ) {
         val (profile, state) = user
         val transport = transportFor(state.choice, offer)
+        val account = accountOf(user)
         if (state.way != transport?.way) transportOf(state.way)?.unregister(profile.id)
         val saved =
             store.updateState(profile.id) { old ->
@@ -57,10 +62,18 @@ public class PushRegistrar(
                     way = transport?.way,
                     registeredAt = old.registeredAt.takeIf { old.way == transport?.way },
                     problem = PushProblem.NOT_AVAILABLE.takeIf { transport == null },
+                    account = account,
                 )
             }
         if (saved is Outcome.Success) transport?.register(profile.id, offer)
     }
+
+    // An answer that does not come must not take the limits of the operator away.
+    private suspend fun accountOf(user: PushUser): RelayAccount? =
+        when (val answer = accounts.account(user.profile)) {
+            is Outcome.Success -> answer.value
+            is Outcome.Failure -> user.state.account.takeUnless { answer.error == StackError.NotFound }
+        }
 
     private suspend fun transportFor(
         choice: PushChoice,

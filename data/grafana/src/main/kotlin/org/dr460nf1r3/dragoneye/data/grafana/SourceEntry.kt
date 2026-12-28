@@ -24,6 +24,7 @@ internal data class SourceEntry(
                 type = type,
                 isDefault = isDefault,
                 scrapeInterval = jsonData?.filledText("timeInterval"),
+                maxLines = jsonData?.filledText("maxLines")?.toIntOrNull()?.takeIf { it > 0 },
             )
         }
 }

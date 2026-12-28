@@ -19,6 +19,7 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.dr460nf1r3.dragoneye.core.update.ReleaseVersion
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -120,10 +121,22 @@ class AddressHostTest {
         assertNull(started())
     }
 
+    @Test
+    fun `the release page opens without a question`() {
+        val version = ReleaseVersion(major = 1, minor = 3, patch = 0)
+        show(ReleasePage(version))
+        compose.onNodeWithText("link").performClick()
+        compose.waitForIdle()
+
+        assertEquals(Intent.ACTION_VIEW to version.page, started()?.run { action to dataString })
+        assertEquals(emptyList<String>(), offered)
+        compose.onNodeWithText("Copy address").assertDoesNotExist()
+    }
+
     /** A text can have a link that no one gave a listener. */
     @Test
     fun `a link that Compose opens itself has the same question`() {
-        show(PAGE)
+        show(ServerAddress(PAGE))
         compose.onNodeWithText("in a text").performFirstLinkClick()
         compose.waitForIdle()
 
@@ -143,12 +156,12 @@ class AddressHostTest {
     private fun started(): Intent? = shadowOf(compose.activity).peekNextStartedActivity()
 
     private fun tap(address: String) {
-        show(address)
+        show(ServerAddress(address))
         compose.onNodeWithText("link").performClick()
         compose.waitForIdle()
     }
 
-    private fun show(address: String) {
+    private fun show(address: Address) {
         compose.setContent {
             Themed {
                 AddressHost(
@@ -156,8 +169,8 @@ class AddressHostTest {
                 ) {
                     val opener = addressOpener()
                     Column {
-                        TextButton(onClick = { opener.open(ServerAddress(address)) }) { Text("link") }
-                        Text(buildAnnotatedString { withLink(LinkAnnotation.Url(address)) { append("in a text") } })
+                        TextButton(onClick = { opener.open(address) }) { Text("link") }
+                        Text(buildAnnotatedString { withLink(LinkAnnotation.Url(PAGE)) { append("in a text") } })
                     }
                 }
             }

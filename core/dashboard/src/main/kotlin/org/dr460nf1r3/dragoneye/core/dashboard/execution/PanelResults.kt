@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import java.time.Duration
 import java.time.Instant
@@ -56,7 +57,15 @@ internal class PanelResults
             takenAt: Instant,
             range: TimeRange,
         ): DashboardSnapshot {
-            val results = current.value.results.filterValues { it.takenAt >= takenAt - SNAPSHOT_SPREAD }
+            val panels =
+                view.resolved.rows
+                    .flatMap { it.panels }
+                    .associateBy { it.key }
+            val results =
+                current.value.results.filter { (key, result) ->
+                    val isRecent = result.takenAt >= takenAt - SNAPSHOT_SPREAD
+                    isRecent && panels[key]?.hasLogLines(result.targets, result.state.data) == false
+                }
             return DashboardSnapshot(
                 takenAt = takenAt,
                 resolved = view.resolved,
@@ -69,6 +78,8 @@ internal class PanelResults
             val state: PanelState.Ready,
             val points: Int,
             val takenAt: Instant,
+            /** The queries as the server got them, with the values of the variables. */
+            val targets: List<Target>,
         )
 
         /** [isRepeated] is true if the screen opened the same view again, which means that the user wants new data. */

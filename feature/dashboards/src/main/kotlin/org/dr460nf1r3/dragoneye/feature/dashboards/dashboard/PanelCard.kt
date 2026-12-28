@@ -76,6 +76,7 @@ private fun PanelContent.shape(): Shape =
         is PanelContent.Table,
         is PanelContent.StateTimeline,
         is PanelContent.Text,
+        is PanelContent.Logs,
         is PanelContent.Unsupported,
         -> {
             MaterialTheme.shapes.large

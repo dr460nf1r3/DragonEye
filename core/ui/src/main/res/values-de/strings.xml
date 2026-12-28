@@ -61,4 +61,16 @@
     <string name="ui_open">Öffnen</string>
     <string name="ui_copy_address">Adresse kopieren</string>
     <string name="ui_no_browser">Keine App auf diesem Gerät kann den Link öffnen</string>
+
+    <string name="ui_matcher_label">Label</string>
+    <string name="ui_matcher_value">Wert</string>
+    <string name="ui_matcher_operator">Operator %1$s</string>
+    <string name="ui_matcher_equals">ist</string>
+    <string name="ui_matcher_not_equals">ist nicht</string>
+    <string name="ui_matcher_matches">passt zum regulären Ausdruck</string>
+    <string name="ui_matcher_not_matches">passt nicht zum regulären Ausdruck</string>
+    <string name="ui_matcher_add">Matcher hinzufügen</string>
+    <string name="ui_matcher_remove">Matcher %1$s entfernen</string>
+    <string name="ui_matcher_no_label">Gib den Namen eines Labels ein</string>
+    <string name="ui_matcher_wrong_regex">Kein gültiger regulärer Ausdruck</string>
 </resources>
