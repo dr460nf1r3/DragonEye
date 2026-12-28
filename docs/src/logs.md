@@ -79,6 +79,9 @@ parser for it.
 You can copy the line and each value. A line with more than about 260,000 characters
 is too long for the clipboard of Android.
 
+A program can write characters that nobody sees, or that turn the text around them. The app
+shows them as their number, for example `\u202E`. A copy and a filter have the exact text.
+
 ## Saved queries
 
 The bookmark in the top bar saves the query with a name, and the clock next to it
