@@ -49,11 +49,8 @@ class CellTransformationStackTest {
     fun `a link of a value has the address of Grafana`() =
         runTest {
             val panels = WiredApp().openWithToken(profile, uid = DASHBOARD).rows.flatMap { it.panels }
-            val rule =
-                panels
-                    .single { it.title == "Rows with tables" }
-                    .fields.overrides
-                    .single()
+            val panel = panels.single { it.title == "Rows with tables" }
+            val rule = panel.fields.overrides.single()
 
             val address = $$"$${profile.grafanaUrl}/d/$$DASHBOARD?var-host=${__value.raw}"
             assertEquals(listOf(DataLink(title = $$"Disks of ${__value.text}", url = address)), rule.options.links)

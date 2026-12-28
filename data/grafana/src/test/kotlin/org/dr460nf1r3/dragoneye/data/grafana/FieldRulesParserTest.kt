@@ -169,12 +169,8 @@ class FieldRulesParserTest {
 
         val link = DataLink(title = "Host", url = "/d/host?var-host=\${__value.raw}")
         assertEquals(listOf(link), rules.defaults.links)
-        assertEquals(
-            emptyList<DataLink>(),
-            rules.overrides
-                .single()
-                .options.links,
-        )
+        val own = rules.overrides.single().options
+        assertEquals(emptyList<DataLink>(), own.links)
     }
 
     @Test
