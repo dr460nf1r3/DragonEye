@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.CursorStops
 import org.dr460nf1r3.dragoneye.core.chart.data.RefusedExpressions
 import org.dr460nf1r3.dragoneye.core.chart.data.cursorStops
+import org.dr460nf1r3.dragoneye.core.chart.data.style
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
@@ -31,6 +32,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.ChartControl
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartCursor
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartShortcuts
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
+import org.dr460nf1r3.dragoneye.core.chart.panel.CursorHeight
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorRow
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
@@ -60,7 +62,7 @@ import java.time.ZoneId
 private const val LEGEND_SHARE = 0.4f
 
 // A few rows would otherwise fill the whole screen.
-private val MAX_ROW_HEIGHT = 72.dp
+internal val MAX_ROW_HEIGHT = 72.dp
 
 /** Whether the panel has a time axis, so [ZoomableChart] can zoom it. */
 public val PanelContent.isZoomable: Boolean
@@ -177,7 +179,7 @@ private fun ColumnScope.LargeTimeline(
     WithCursor(result, view) { model, cursor, gestures ->
         TimelinePlot(
             model = model,
-            content = content,
+            style = content.style,
             region = input.region,
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
             maxRowHeight = MAX_ROW_HEIGHT,
@@ -201,11 +203,15 @@ private fun <Model : Any> ColumnScope.WithCursor(
     }
 }
 
-/** How the user operates a chart, and the values below it. Both are the same for each type of chart. */
+/**
+ * How the user operates a chart, and the values below it. Both are the same for each type of chart. The [height] is for
+ * a chart whose values are at a place on both axes.
+ */
 @Composable
 internal fun ColumnScope.ChartWithCursor(
     values: Pair<StableList<CursorRow>, CursorStops>,
     view: ChartView,
+    height: CursorHeight = remember { CursorHeight() },
     plot: @Composable ColumnScope.(cursor: () -> Long?, input: @Composable (PlotFrame) -> Modifier) -> Unit,
 ) {
     val (rows, stops) = values
@@ -213,7 +219,7 @@ internal fun ColumnScope.ChartWithCursor(
         PanelMessage(stringResource(R.string.chart_no_data), Modifier.weight(1f))
         return
     }
-    val control = rememberChartControl(stops, view.axis)
+    val control = rememberChartControl(stops, view.axis, height)
     ChartShortcuts(view.axis)
     plot({ control.cursor.time }) { frame ->
         Modifier.operatedBy(control, view).chartKeys(control).chartGestures(frame, control)
@@ -230,14 +236,15 @@ internal fun ColumnScope.ChartWithCursor(
 private fun rememberChartControl(
     stops: CursorStops,
     axis: ViewAxis,
+    height: CursorHeight,
 ): ChartControl {
     val haptics = LocalHapticFeedback.current
     val currentStops by rememberUpdatedState(stops)
     val currentAxis by rememberUpdatedState(axis)
-    return remember(haptics) {
+    return remember(haptics, height) {
         ChartControl(
             axis = { currentAxis },
-            cursor = ChartCursor(stops = { currentStops }, haptics = haptics),
+            cursor = ChartCursor(stops = { currentStops }, haptics = haptics, height = height),
         )
     }
 }

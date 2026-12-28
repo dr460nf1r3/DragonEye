@@ -17,6 +17,7 @@ dependencies {
 
     implementation(project(":core:logs"))
     implementation(project(":core:logview"))
+    implementation(project(":core:transform"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.compose.animation)

@@ -27,6 +27,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
+import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
@@ -35,6 +36,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.feature.dashboards.LEGEND
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
@@ -250,6 +252,14 @@ class DashboardScreenTest {
         assertTrue(PanelKey("panel 9") !in viewer.views.last().widths)
         compose.onAllNodesWithText("panel 0").onFirst().performClick()
         assertEquals(listOf(PanelKey("panel 0")), opened)
+    }
+
+    @Test
+    fun `a panel with a column for each sample asks for as many as fit`() {
+        show(row(panel(key = "checks", content = StatusHistoryContent(LEGEND)), panel("cpu")))
+        val widths = viewer.views.last().widths
+
+        assertEquals(widths.getValue(PanelKey("cpu")) / 8, widths[PanelKey("checks")])
     }
 
     @Test

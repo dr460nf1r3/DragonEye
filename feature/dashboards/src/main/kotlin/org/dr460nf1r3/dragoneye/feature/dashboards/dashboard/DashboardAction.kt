@@ -44,7 +44,7 @@ internal sealed interface DashboardAction {
         val key: PanelKey,
     ) : DashboardAction
 
-    /** The [width] in pixels is null when the panel leaves the screen. */
+    /** The [width] is the number of samples that fit next to each other. Null when the panel leaves the screen. */
     data class ShowPanel(
         val key: PanelKey,
         val width: Int?,

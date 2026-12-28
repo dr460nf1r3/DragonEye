@@ -27,5 +27,8 @@ internal class PlotFrame(
         return area.bottom - visible.toFloat() * area.height
     }
 
+    /** The place of [y] from 0 at the bottom of the plot to 1 at its top. */
+    fun heightAt(y: Float): Float = ((area.bottom - y) / area.height).coerceIn(minimumValue = 0f, maximumValue = 1f)
+
     fun milliseconds(pixels: Float): Long = (pixels / area.width * length).toLong()
 }

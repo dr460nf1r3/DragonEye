@@ -20,9 +20,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
+import org.dr460nf1r3.dragoneye.feature.dashboards.LEGEND
 import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.TIMELINE
@@ -110,6 +112,19 @@ class FullScreenPanelScreenTest {
         compose.settle()
 
         compose.onNodeWithText("job: grafana").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a panel with a column for each sample asks for as many as fit`() {
+        screens.serve(dashboard(row(panel(key = "cpu", content = StatusHistoryContent(LEGEND)))))
+        show()
+        val columns =
+            screens.viewer.views
+                .last()
+                .widths
+                .getValue(key)
+
+        assertTrue("$columns", columns in 40..50)
     }
 
     @Test

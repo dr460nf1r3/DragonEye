@@ -40,8 +40,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.HistogramContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
@@ -53,7 +51,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Re
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.RefusedRegex
-import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
@@ -289,9 +286,6 @@ class PanelChartTest {
     private companion object {
         val UNDRAWN: List<PanelContent.Tile> =
             listOf(
-                HeatmapContent,
-                HistogramContent,
-                StatusHistoryContent,
                 TrendContent,
                 XyChartContent,
                 CandlestickContent,

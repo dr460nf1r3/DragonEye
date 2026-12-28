@@ -8,7 +8,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
-import kotlinx.coroutines.test.StandardTestDispatcher
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartAxis
 import org.dr460nf1r3.dragoneye.core.chart.data.dataOf
 import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
@@ -17,7 +16,6 @@ import org.dr460nf1r3.dragoneye.core.chart.data.seriesOf
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.format.ENGLISH_UTC
-import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -32,8 +30,7 @@ class CalculatedTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val otherThread = StandardTestDispatcher()
-    private val threads = CalculationThreads(otherThread)
+    private val otherThread = HeldThread(compose)
     private val calculated = mutableListOf<Int>()
     private val shown = mutableListOf<Int?>()
     private var input by mutableIntStateOf(1)
@@ -55,8 +52,8 @@ class CalculatedTest {
             input = next
             compose.waitForIdle()
         }
-        finish()
-        finish()
+        otherThread.finish()
+        otherThread.finish()
 
         assertEquals(listOf(1, 5), calculated)
         assertEquals(5, shown.last())
@@ -72,7 +69,7 @@ class CalculatedTest {
         compose.waitForIdle()
         assertEquals(1, shown.last())
 
-        finish()
+        otherThread.finish()
         assertEquals(2, shown.last())
     }
 
@@ -110,7 +107,7 @@ class CalculatedTest {
         show {
             val next = input
             shown +=
-                rememberCalculated(values, next, threads = threads) {
+                rememberCalculated(values, next, threads = otherThread.threads) {
                     next.also(calculated::add)
                 }
         }
@@ -119,12 +116,6 @@ class CalculatedTest {
         compose.setContent {
             DragonEyeTheme(isMotionRemoved = true, content = content)
         }
-
-    private fun finish() {
-        compose.waitForIdle()
-        otherThread.scheduler.advanceUntilIdle()
-        compose.waitForIdle()
-    }
 
     private companion object {
         const val MANY = 30_000

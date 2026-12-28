@@ -17,10 +17,14 @@ private val ON_DARK = 0.36 to 0.86
 // The low end is fainter than the high one, so that both also differ for people who do not see their hues.
 private const val LOW_END = 0.75
 
-/** The colours of a [style]. Only the lightness carries the order of the values, so it is visible without colour. */
+/**
+ * The colours of a [style]. The [faintest] is the share of the way to the strongest colour at which it starts.
+ * Only the lightness carries the order of the values, so it is visible without colour.
+ */
 internal class ColorRamp(
     private val style: RampStyle,
     isDark: Boolean,
+    private val faintest: Double = 0.0,
 ) {
     private val ends = if (isDark) ON_DARK else ON_LIGHT
 
@@ -49,9 +53,10 @@ internal class ColorRamp(
         faint: Double,
     ): Color {
         val (start, end) = ends
+        val shown = between(start = faintest, end = 1.0, share = strength)
         return oklch(
-            lightness = between(start = start, end = end, share = strength),
-            chroma = if (hue == null) 0.0 else between(start = faint, end = CHROMA, share = sqrt(strength)),
+            lightness = between(start = start, end = end, share = shown),
+            chroma = if (hue == null) 0.0 else between(start = faint, end = CHROMA, share = sqrt(shown)),
             hue = hue ?: 0.0,
         )
     }

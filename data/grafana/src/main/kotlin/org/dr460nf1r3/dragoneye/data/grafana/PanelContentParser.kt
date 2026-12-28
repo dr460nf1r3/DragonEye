@@ -4,7 +4,6 @@ import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.calculationOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.StateTimeline
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
@@ -19,12 +18,7 @@ internal object PanelContentParser {
     private const val OPTIONS = "options"
     private const val TYPE = "type"
     private const val CALCULATIONS = "calcs"
-    private const val DEFAULT_ROW_HEIGHT = 0.9
 
-    private val valueVisibilities =
-        mapOf("always" to StateTimeline.ValueVisibility.ALWAYS, "never" to StateTimeline.ValueVisibility.NEVER)
-    private val valueAlignments =
-        mapOf("center" to StateTimeline.ValueAlignment.CENTER, "right" to StateTimeline.ValueAlignment.RIGHT)
     private val cellHeights = mapOf("md" to Table.CellHeight.MEDIUM, "lg" to Table.CellHeight.LARGE)
     private val textFormats = mapOf("html" to Text.Format.HTML, "code" to Text.Format.CODE)
 
@@ -66,8 +60,7 @@ internal object PanelContentParser {
             "table" -> tableOf(options)
             LOGS -> logsOf(options)
             "text" -> textOf(options)
-            "state-timeline" -> stateTimelineOf(options)
-            else -> null
+            else -> distributionOf(type, panel)
         }
     }
 
@@ -136,18 +129,7 @@ internal object PanelContentParser {
             content = options.text("content").orEmpty(),
         )
 
-    private fun stateTimelineOf(options: JsonObject) =
-        StateTimeline(
-            isMergingEqualValues = options.flag("mergeValues") != false,
-            valueVisibility = valueVisibilities[options.text("showValue")] ?: StateTimeline.ValueVisibility.AUTO,
-            legend = legendOf(options),
-            rowHeight =
-                (options.number("rowHeight") ?: DEFAULT_ROW_HEIGHT)
-                    .coerceIn(minimumValue = 0.0, maximumValue = 1.0),
-            valueAlignment = valueAlignments[options.text("alignValue")] ?: StateTimeline.ValueAlignment.LEFT,
-        )
-
-    private fun legendOf(options: JsonObject): LegendOptions {
+    internal fun legendOf(options: JsonObject): LegendOptions {
         val legend = options.group("legend")
         val mode = legend.text("displayMode")
         return LegendOptions(

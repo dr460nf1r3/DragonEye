@@ -17,17 +17,22 @@ internal fun DrawScope.drawGrid(
     layout: PlotLayout,
     colors: ChartColors,
 ) {
-    val area = layout.frame.area
     val axis = layout.axes.firstOrNull { it.ticks.isNotEmpty() }
     axis?.run { ticks.map { (value, _) -> layout.frame.yOf(value, values.scale) } }.orEmpty().forEach { y ->
-        drawLine(
-            color = colors.grid,
-            start = Offset(x = area.left, y = y),
-            end = Offset(x = area.right, y = y),
-            strokeWidth = GRID_WIDTH.toPx(),
-        )
+        drawGridLine(y, layout.frame, colors)
     }
 }
+
+internal fun DrawScope.drawGridLine(
+    y: Float,
+    frame: PlotFrame,
+    colors: ChartColors,
+) = drawLine(
+    color = colors.grid,
+    start = Offset(x = frame.area.left, y = y),
+    end = Offset(x = frame.area.right, y = y),
+    strokeWidth = GRID_WIDTH.toPx(),
+)
 
 internal fun DrawScope.drawLabels(
     layout: PlotLayout,

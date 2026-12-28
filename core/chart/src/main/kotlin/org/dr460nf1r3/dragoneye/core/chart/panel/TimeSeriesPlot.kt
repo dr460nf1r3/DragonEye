@@ -1,7 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -43,24 +41,20 @@ internal fun TimeSeriesPlot(
     cursor: () -> Long? = { null },
     input: @Composable (PlotFrame) -> Modifier = { Modifier },
 ) {
-    PlotBox(modifier) { size, text, colors ->
-        Calculated(
-            values = model.values,
-            model,
-            size,
-            labels,
-            text,
-            calculate = { plotLayout(model = model, size = size, labels = labels, text = text) },
-        ) { layout ->
-            Canvas(Modifier.fillMaxSize().then(input(layout.frame))) {
-                drawGrid(layout, colors)
-                drawThresholds(layout, colors)
-                drawAllSeries(layout, colors)
-                drawLabels(layout, colors)
-                cursor()?.let { drawCursorAt(time = it, layout = layout, colors = colors) }
-            }
-        }
-    }
+    SeriesPlot(
+        values = model.values,
+        inputs = StableList(listOf(model, labels)),
+        layoutOf = { size, text -> plotLayout(model = model, size = size, labels = labels, text = text) },
+        modifier = modifier,
+        input = input,
+        draw = { layout, colors ->
+            drawGrid(layout, colors)
+            drawThresholds(layout, colors)
+            drawAllSeries(layout, colors)
+            drawLabels(layout, colors)
+            cursor()?.let { drawCursorAt(time = it, layout = layout, colors = colors) }
+        },
+    )
 }
 
 private fun DrawScope.drawCursorAt(

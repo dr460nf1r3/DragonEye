@@ -25,7 +25,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,6 +49,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.component.PanelResultView
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SnapshotNotice
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StaleMark
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.onSpaceChanged
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.text
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
@@ -76,8 +76,8 @@ internal fun FullScreenPanel(
             zone = state.zone,
             chart = { PanelDrawing(state, it, onAction) },
             modifier =
-                Modifier.weight(1f).fillMaxWidth().onSizeChanged {
-                    onAction(FullScreenPanelAction.Measure(it.width))
+                Modifier.weight(1f).fillMaxWidth().onSpaceChanged(state.panel.content) {
+                    onAction(FullScreenPanelAction.Measure(it))
                 },
         )
         if (hasActionsBelow && state.isZoomed) {

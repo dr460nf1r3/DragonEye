@@ -74,7 +74,7 @@ internal fun FullScreenPanelRoute(
                 }
 
                 is FullScreenPanelAction.Measure -> {
-                    viewModel.measure(action.pixels)
+                    viewModel.measure(action.samples)
                 }
             }
         },

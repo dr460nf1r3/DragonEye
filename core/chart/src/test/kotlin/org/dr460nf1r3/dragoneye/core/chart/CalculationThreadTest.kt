@@ -28,10 +28,13 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Numbers
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Texts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Times
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.HistogramContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.DisplayMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -143,6 +146,9 @@ class CalculationThreadTest(
                 PanelContent.Logs(),
                 PieChartContent(reduce = SAMPLE_REDUCE),
                 BarChartContent(SAMPLE_LEGEND),
+                HeatmapContent(calculation = HeatmapContent.Calculation()),
+                HistogramContent(SAMPLE_LEGEND),
+                StatusHistoryContent(SAMPLE_LEGEND),
             )
 
         @JvmStatic

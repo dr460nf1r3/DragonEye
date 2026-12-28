@@ -23,7 +23,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 // The calculation for so few values fits between two pictures of an animation.
 private const val QUICK_VALUES = 20_000
 
-private val THREADS = CalculationThreads()
+internal val CALCULATION_THREADS = CalculationThreads()
 
 /**
  * The result of [calculate] for the [inputs]. With many [values] it comes from another thread. Until then the result is
@@ -34,7 +34,7 @@ private val THREADS = CalculationThreads()
 internal fun <T : Any> rememberCalculated(
     values: Int,
     vararg inputs: Any?,
-    threads: CalculationThreads = THREADS,
+    threads: CalculationThreads = CALCULATION_THREADS,
     calculate: () -> T,
 ): T? {
     val isQuick = values <= QUICK_VALUES

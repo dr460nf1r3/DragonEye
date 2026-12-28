@@ -10,12 +10,14 @@ import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.periodOf
@@ -36,6 +38,8 @@ import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.Locale
+
+private val NO_LEGEND = LegendOptions(isVisible = false, isTable = false, calculations = emptyList())
 
 class PanelRequestTest {
     private val hour = periodOf(start = START.minusSeconds(3_600), end = START)
@@ -111,6 +115,16 @@ class PanelRequestTest {
             val points = listOf(0, 1_001, 1_099, 1_100).map { requestOf(this, panel("1"), width = it).maxDataPoints }
 
             assertEquals(listOf(100, 1_100, 1_100, 1_100), points)
+        }
+
+    @Test
+    fun `asks for as many samples as a panel has columns, also if the dashboard asks for more`() =
+        runTest {
+            val history = panel("1").copy(content = StatusHistoryContent(NO_LEGEND))
+            val queries = listOf(null, 0, 20, 500).map { history.copy(query = NO_OPTIONS.copy(maxDataPoints = it)) }
+
+            assertEquals(listOf(45, 45, 20, 45), queries.map { requestOf(this, it, width = 45).maxDataPoints })
+            assertEquals(1, requestOf(this, history, width = 0).maxDataPoints)
         }
 
     @Test

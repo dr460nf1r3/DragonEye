@@ -75,8 +75,8 @@ internal class ZoomableChartTest(
         chart.performTouchInput {
             down(Offset(x = width * 0.5f, y = centerY))
             advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
-            moveTo(Offset(x = width * 0.75f, y = centerY))
-            moveTo(Offset(x = width * 0.76f, y = centerY))
+            moveTo(Offset(x = width * 0.72f, y = centerY))
+            moveTo(Offset(x = width * 0.73f, y = centerY))
             up()
         }
 
@@ -133,6 +133,7 @@ internal class ZoomableChartTest(
     ) {
         TIME_SERIES(HOURLY, "20", HapticFeedbackType.SegmentFrequentTick),
         STATE_TIMELINE(OUTAGE, "Down", HapticFeedbackType.SegmentTick),
+        STATUS_HISTORY(OUTAGE_HISTORY, "Down", HapticFeedbackType.SegmentFrequentTick),
     }
 
     companion object {

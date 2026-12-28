@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
 import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
 import org.dr460nf1r3.dragoneye.core.chart.data.reducedValues
+import org.dr460nf1r3.dragoneye.core.chart.data.style
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.data.timelineModel
 import org.dr460nf1r3.dragoneye.core.chart.panel.BarGaugePanel
@@ -23,6 +24,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.TableView
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimeSeriesPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.describedAs
 import org.dr460nf1r3.dragoneye.core.chart.panel.feltChanges
+import org.dr460nf1r3.dragoneye.core.chart.panel.firstPage
 import org.dr460nf1r3.dragoneye.core.chart.panel.legendItems
 import org.dr460nf1r3.dragoneye.core.chart.panel.values
 import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
@@ -115,18 +117,10 @@ private fun TimelineBody(
         values = input.fields.values,
         input,
         content,
-        calculate = {
-            val model = timelineModel(input, content)
-            model to legendItems(model.rows)
-        },
+        calculate = { timelineModel(input, content).firstPage(content.rowsPerPage, content.legend, input.region) },
         modifier = modifier,
-    ) { (model, legend) ->
-        StateTimelinePanel(
-            model = model,
-            legend = legend,
-            content = content,
-            region = input.region,
-        )
+    ) { page ->
+        StateTimelinePanel(page = page, style = content.style, region = input.region)
     }
 }
 

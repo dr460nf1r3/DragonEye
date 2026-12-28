@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
+import org.dr460nf1r3.dragoneye.core.dashboard.model.leastColumnWidth
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DEFAULT_SCRAPE_INTERVAL
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryInterval
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
@@ -17,10 +18,18 @@ import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 private const val WIDTH_STEP = 100
 private const val NO_MINIMUM = "1ms"
 
-/** The steps are coarse, so a small change of the size does not need a new query. */
+/**
+ * The steps are coarse, so a small change of the size does not need a new query. A panel with columns never asks for
+ * more of them than it can show.
+ */
 internal fun DashboardView.pointsOf(panel: Panel): Int {
-    val steps = (widths.getValue(panel.key) + WIDTH_STEP - 1) / WIDTH_STEP
-    return panel.query.maxDataPoints?.takeIf { it > 0 } ?: steps.coerceAtLeast(1) * WIDTH_STEP
+    val space = widths.getValue(panel.key).coerceAtLeast(1)
+    val wanted = panel.query.maxDataPoints?.takeIf { it > 0 }
+    return if (panel.content.leastColumnWidth == null) {
+        wanted ?: (space + WIDTH_STEP - 1) / WIDTH_STEP * WIDTH_STEP
+    } else {
+        minOf(a = wanted ?: space, b = space)
+    }
 }
 
 /** Null if the period of the view or of the panel is not valid. */

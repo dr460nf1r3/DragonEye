@@ -213,7 +213,7 @@ push:notifications ──▶ core:notify, core:alerts, core:ui, core:model
 push:work          ──▶ core:notify, core:alerts, core:model
 push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
-core:chart         ──▶ core:dashboard, core:logs, core:logview, core:ui, core:model
+core:chart         ──▶ core:dashboard, core:logs, core:logview, core:transform, core:ui, core:model
 core:ui            ──▶ core:alerts, core:model
 core:logview       ──▶ core:logs, core:ui, core:model
 core:device        ──▶ core:alerts, core:auth, core:dashboard, core:notify, core:query, core:surface, core:update,

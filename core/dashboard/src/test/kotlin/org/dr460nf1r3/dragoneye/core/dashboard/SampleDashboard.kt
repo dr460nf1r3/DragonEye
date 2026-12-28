@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Scale
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
@@ -28,6 +29,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.RepeatLayout
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
@@ -199,7 +201,11 @@ internal val EACH_PANEL: List<Panel> =
         PanelContent.Logs(hasTime = true),
         PanelContent.Unsupported("live", PanelContent.Unsupported.Reason.BROWSER_ONLY),
         PanelContent.Unsupported("logs", PanelContent.Unsupported.Reason.NO_LOKI),
-        HeatmapContent,
+        StatusHistoryContent(LEGEND, columnWidth = 0.5, rowsPerPage = 20),
+        HeatmapContent(
+            calculation = HeatmapContent.Calculation(time = HeatmapContent.Buckets("5m"), scale = Scale.Logarithmic(2)),
+            colors = HeatmapContent.Colors(fill = "red", exponent = null),
+        ),
         NewsContent,
         GeomapContent,
         LogsTableContent,

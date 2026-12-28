@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.links.LinkAddresses
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
+import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -96,5 +97,15 @@ internal class RepeatExpansion(
         content: PanelContent,
         local: Interpolation,
     ): PanelContent =
-        if (content is PanelContent.Text) content.copy(content = local.label(content.content)) else content
+        if (content is PanelContent.Text) {
+            content.copy(content = local.label(content.content))
+        } else {
+            (content as? HeatmapContent)?.withBuckets(local::label) ?: content
+        }
 }
+
+// The size of a bucket can be a variable of the dashboard.
+private fun HeatmapContent.withBuckets(text: (String) -> String): HeatmapContent =
+    copy(calculation = calculation?.run { copy(time = time.withText(text), values = values.withText(text)) })
+
+private fun HeatmapContent.Buckets.withText(text: (String) -> String) = copy(value = value?.let(text))

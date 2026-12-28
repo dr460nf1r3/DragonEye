@@ -114,7 +114,7 @@ private fun describe(
             .copy(name = value.name, severity = value.severity)
     }
 
-private fun describeStates(
+internal fun describeStates(
     model: TimelineModel,
     region: Region,
 ): List<ChartDescription.Series> {
