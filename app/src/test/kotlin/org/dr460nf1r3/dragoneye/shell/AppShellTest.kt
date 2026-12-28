@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -26,6 +27,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import org.dr460nf1r3.dragoneye.core.ui.navigation.LIST_SCREEN
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.link.LinkedScreens
@@ -46,6 +48,7 @@ class AppShellTest {
 
     private val restoration = StateRestorationTester(compose)
     private val links = Channel<LinkedScreens>(Channel.UNLIMITED)
+    private var hasLogs by mutableStateOf(true)
     private var isLocked by mutableStateOf(false)
     private lateinit var dispatcher: OnBackPressedDispatcher
 
@@ -56,7 +59,7 @@ class AppShellTest {
             dispatcher = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
             DragonEyeTheme(isMotionRemoved = false) {
                 AppShell(
-                    state = ShellState.Ready(listOf(SettingsKey)),
+                    state = ShellState.Ready(listOf(SettingsKey), hasLogs),
                     isMotionRemoved = false,
                     links = shownLinks,
                     screens = { navigator, _ ->
@@ -65,6 +68,7 @@ class AppShellTest {
                         ) {
                             Button(onClick = { navigator.open(ProfileKey("home")) }) { Text("open") }
                         }
+                        entry<LogsKey> { Text("lines") }
                         entry<ProfileKey>(
                             metadata = LIST_SCREEN + ListDetailSceneStrategy.detailPane(sceneKey = "test"),
                         ) { Note() }
@@ -131,6 +135,21 @@ class AppShellTest {
 
         compose.runOnIdle { isLocked = false }
         compose.onNodeWithTag(NOTE).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the logs go away with their data source, and the screens above them stay`() {
+        compose.runOnIdle { links.trySend(LinkedScreens(listOf(LogsKey()), isAbove = false)) }
+        compose.onNodeWithText("lines").assertIsDisplayed()
+        compose.onNodeWithText("Logs").assertIsSelected()
+        compose.runOnIdle { links.trySend(LinkedScreens(listOf(ProfileKey("home")), isAbove = true)) }
+
+        compose.runOnIdle { hasLogs = false }
+        compose.onNodeWithTag(NOTE).assertIsDisplayed()
+
+        compose.runOnIdle { dispatcher.onBackPressed() }
+        compose.onNodeWithText("open").assertIsDisplayed()
+        compose.onNodeWithText("lines").assertDoesNotExist()
     }
 
     @Test

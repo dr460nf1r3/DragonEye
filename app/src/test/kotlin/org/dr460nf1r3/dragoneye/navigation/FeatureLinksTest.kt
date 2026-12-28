@@ -11,11 +11,15 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget
+import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.health.navigation.StackHealthKey
 import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogSearch
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
+import org.dr460nf1r3.dragoneye.feature.query.navigation.QueryLogKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.TargetsKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
@@ -28,6 +32,7 @@ import java.time.Instant
 
 class FeatureLinksTest {
     private val alert = Fingerprint("a1")
+    private var login = 0
 
     @Test
     fun `each link of the alerts opens its screen`() {
@@ -88,6 +93,16 @@ class FeatureLinksTest {
         assertEquals(AlertListKey(matchers), opened { openAlertsOf(matchers) })
         assertEquals(TargetsKey(ScrapeTarget.Health.DOWN), opened { openTargetsThatAreDown() })
         assertEquals(RulesKey(health = Rule.Health.ERROR), opened { openRulesThatFail() })
+    }
+
+    @Test
+    fun `the logs lead to the query log and to the profile, and the query log back to the logs`() {
+        val common = CommonLinks(onSignIn = { login++ })
+
+        assertEquals(QueryLogKey, opened { logsLinks(common).onOpenLog() })
+        assertEquals(AlertListKey(), opened { logsLinks(common).onOpenProfile() })
+        assertEquals(1, login)
+        assertEquals(LogsKey(LogSearch("""{job="node"}""")), opened { openLogs("""{job="node"}""") })
     }
 
     @Test

@@ -9,6 +9,7 @@ import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.ui.Modifier
@@ -46,12 +47,13 @@ internal fun AppShell(
     isMotionRemoved: Boolean,
     screens: Screens,
     modifier: Modifier = Modifier,
-    destinations: Destinations = Destinations.DEFAULT,
+    destinations: Destinations = Destinations.forProfile(state.hasLogs),
     links: Flow<LinkedScreens> = emptyFlow(),
     gate: @Composable (@Composable () -> Unit) -> Unit,
 ) {
     val backStack = rememberBackStack(state)
     val navigator = remember(backStack) { BackStackNavigator(backStack) }
+    SideEffect(navigator, destinations) { navigator.close(destinations.missing) }
     LaunchedEffect(navigator, links) { links.collect(navigator::follow) }
     val window = currentWindowAdaptiveInfoV2()
     SharedTransitionLayout(modifier) {

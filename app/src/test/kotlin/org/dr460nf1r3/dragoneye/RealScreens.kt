@@ -75,7 +75,7 @@ internal class RealScreens(
                 DragonEyeTheme(isMotionRemoved = true) {
                     key(screens) {
                         AppShell(
-                            state = ShellState.Ready(screens.toList()),
+                            state = ShellState.Ready(screens.toList(), hasLogs = true),
                             isMotionRemoved = true,
                             screens = screensOf(login, shell),
                         ) { content -> content() }

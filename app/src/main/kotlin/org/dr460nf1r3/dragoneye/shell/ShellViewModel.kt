@@ -6,6 +6,7 @@ import androidx.navigation3.runtime.NavKey
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
@@ -22,11 +23,12 @@ class ShellViewModel
     constructor(
         profiles: ProfileStore,
     ) : ViewModel() {
-        /** Only the first value counts, because the user then moves on alone. */
+        /** Only the first start counts, because the user then moves on alone. */
         val state: StateFlow<ShellState> =
             profiles.profiles
                 .take(1)
-                .map { ShellState.Ready(start = if (it.isEmpty()) FIRST_RUN else listOf(DashboardListKey)) }
+                .map { if (it.isEmpty()) FIRST_RUN else listOf(DashboardListKey) }
+                .combine(profiles.active) { start, active -> ShellState.Ready(start, active?.lokiUid != null) }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, ShellState.Loading)
 
         private val active = profiles.active.stateIn(viewModelScope, SharingStarted.Eagerly, null)

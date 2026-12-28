@@ -26,7 +26,7 @@ class NavigationFrameScreenshotTest {
         isWide: Boolean,
     ) = captureThemed(name) {
         NavigationFrame(
-            destinations = Destinations.DEFAULT,
+            destinations = Destinations.forProfile(hasLogs = true),
             place = Place(DashboardListKey, isOnTop = true),
             isWide = isWide,
             onSelect = {},

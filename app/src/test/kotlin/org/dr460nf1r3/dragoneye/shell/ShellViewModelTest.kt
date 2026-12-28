@@ -12,6 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowLooper
 
 @RunWith(RobolectricTestRunner::class)
 class ShellViewModelTest {
@@ -34,6 +35,21 @@ class ShellViewModelTest {
 
         assertEquals(ShellState.Ready(listOf(DashboardListKey)), model.state.value)
     }
+
+    @Test
+    fun `the logs are there while the active profile has a data source for them`() =
+        runTest {
+            val profiles = FakeProfileStore(SAMPLE_PROFILE)
+            val model = ShellViewModel(profiles)
+
+            profiles.save(SAMPLE_PROFILE.copy(lokiUid = "loki"))
+            ShadowLooper.idleMainLooper()
+            assertEquals(ShellState.Ready(listOf(DashboardListKey), hasLogs = true), model.state.value)
+
+            profiles.save(SAMPLE_PROFILE)
+            ShadowLooper.idleMainLooper()
+            assertEquals(ShellState.Ready(listOf(DashboardListKey)), model.state.value)
+        }
 
     @Test
     fun `signs in on the screen of the profile that is active at that time`() =

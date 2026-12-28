@@ -12,6 +12,8 @@ import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.health.navigation.StackHealthKey
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogSearch
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.QueryLogKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
@@ -21,11 +23,13 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 private val SETTINGS = hasText("Alerts on this phone")
 
 /** The screens of the queries and of the stack health, with the real object graph. */
 @RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w400dp-h860dp")
 class QueryScreenGraphTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
@@ -56,6 +60,10 @@ class QueryScreenGraphTest {
         app.signInFrom("the console")
         app.show(QueryLogKey)
         app.waitFor(hasText("up"), "the history does not have the query")
+        app.show(LogsKey(LogSearch("""{job="node"}""", source = "loki")))
+        app.signInFrom("the logs")
+        app.show(LogsKey())
+        app.waitFor(hasText("Open the profile"), "the logs do not say that the data source is missing")
         app.show(StackHealthKey)
         app.waitFor(SIGNED_OUT, "the stack health does not open")
         app.show(TargetsKey())
@@ -71,6 +79,7 @@ class QueryScreenGraphTest {
             mapOf(
                 ConsoleKey(ConsoleQuery("up")) to hasText("Query"),
                 QueryLogKey to hasText("Queries"),
+                LogsKey(LogSearch("""{job="node"}""", source = "loki")) to hasText("Logs"),
                 TargetsKey() to hasText("Targets"),
                 RulesKey() to hasText("Rules"),
                 StackHealthKey to hasText("Stack health"),

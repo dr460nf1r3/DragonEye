@@ -16,7 +16,11 @@ import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertLinks
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.health.navigation.StackHealthKey
 import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogSearch
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsLinks
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
+import org.dr460nf1r3.dragoneye.feature.query.navigation.QueryLogKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.TargetsKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
@@ -40,6 +44,11 @@ internal fun Navigator.alertLinks(common: CommonLinks): AlertLinks =
         onOpenHistory = { open(HistoryKey(it?.value)) },
         onOpenRule = ::openRule,
     )
+
+internal fun Navigator.logsLinks(common: CommonLinks): LogsLinks =
+    LogsLinks(common = common, onOpenLog = { open(QueryLogKey) }, onOpenProfile = common.onSignIn)
+
+internal fun Navigator.openLogs(expression: String) = open(LogsKey(LogSearch(expression)))
 
 internal fun Navigator.openAlert(fingerprint: Fingerprint) = open(AlertKey(fingerprint.value))
 

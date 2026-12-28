@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.navigation.alertEntries
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.dashboardEntries
 import org.dr460nf1r3.dragoneye.feature.health.navigation.stackHealthEntries
 import org.dr460nf1r3.dragoneye.feature.history.navigation.historyEntries
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.logsEntries
 import org.dr460nf1r3.dragoneye.feature.notifications.navigation.NotificationSettingsKey
 import org.dr460nf1r3.dragoneye.feature.notifications.navigation.notificationEntries
 import org.dr460nf1r3.dragoneye.feature.query.navigation.consoleEntries
@@ -15,8 +16,10 @@ import org.dr460nf1r3.dragoneye.feature.settings.navigation.settingsEntries
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.silenceEntries
 import org.dr460nf1r3.dragoneye.navigation.alertLinks
 import org.dr460nf1r3.dragoneye.navigation.commonLinks
+import org.dr460nf1r3.dragoneye.navigation.logsLinks
 import org.dr460nf1r3.dragoneye.navigation.openAlert
 import org.dr460nf1r3.dragoneye.navigation.openAlertsOf
+import org.dr460nf1r3.dragoneye.navigation.openLogs
 import org.dr460nf1r3.dragoneye.navigation.openQuery
 import org.dr460nf1r3.dragoneye.navigation.openRulesThatFail
 import org.dr460nf1r3.dragoneye.navigation.openTargetsThatAreDown
@@ -42,7 +45,8 @@ internal fun screensOf(
         silenceEntries(navigator, onSignIn = signIn, onOpenAlert = navigator::openAlert)
         historyEntries(navigator, onSignIn = signIn, onOpenAlert = navigator::openAlert)
         consoleEntries(navigator, common)
-        queryLogEntries(navigator)
+        logsEntries(navigator, navigator.logsLinks(common))
+        queryLogEntries(navigator, onOpenLogs = navigator::openLogs)
         targetEntries(navigator, onSignIn = signIn)
         ruleEntries(navigator, onSignIn = signIn, onOpenAlerts = navigator::openAlertsOf)
         stackHealthEntries(
