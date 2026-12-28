@@ -31,7 +31,9 @@ alerts are left. Make it larger to see all of them.
 ![The widget Stat panel with the memory of four nodes, each with a symbol for its threshold](images/home-screen/stat.png)
 
 A stat panel uses the time range and the variables that are saved in the dashboard.
-The widget shows up to 4 values and no graph.
+The widget shows up to 4 values and no graph. A small widget only has space for
+the first value. `+3` next to it means that the panel has three more values, so make the
+widget larger to see them.
 
 A tap on _Firing alerts_ opens the alerts, and a tap on _Stat panel_ opens the
 dashboard. If the widget belongs to another profile than the active one, the app
