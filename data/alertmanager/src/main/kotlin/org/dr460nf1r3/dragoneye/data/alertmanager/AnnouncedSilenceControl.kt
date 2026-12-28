@@ -6,8 +6,12 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceListener
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.StackError
 
-/** Tells the [listener] each change that the server accepted, from whichever screen it comes. */
+/**
+ * Tells the [listener] each change that the server accepted, from whichever screen it comes. Without an answer the
+ * server can have the change too, and the listener reads the silences again.
+ */
 internal class AnnouncedSilenceControl(
     private val control: SilenceControl,
     private val listener: SilenceListener,
@@ -23,7 +27,8 @@ internal class AnnouncedSilenceControl(
     ): Outcome<Unit> = control.expire(profile, id).announced(profile)
 
     private suspend fun <T> Outcome<T>.announced(profile: Profile): Outcome<T> {
-        if (this is Outcome.Success) listener.onChanged(profile.id)
+        val isRefused = this is Outcome.Failure && error != StackError.AnswerLost
+        if (!isRefused) listener.onChanged(profile.id)
         return this
     }
 }
