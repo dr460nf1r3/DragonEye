@@ -49,7 +49,7 @@ class FcmSenderTest {
 
             val request = google.messages.single()
             assertEquals(
-                "POST /v1/projects/dragoneye-alerts/messages:send",
+                "POST /v1/projects/0-alerts/messages:send",
                 request.requestLine.substringBeforeLast(" "),
             )
             assertEquals("Bearer access-1", request.headers["Authorization"])

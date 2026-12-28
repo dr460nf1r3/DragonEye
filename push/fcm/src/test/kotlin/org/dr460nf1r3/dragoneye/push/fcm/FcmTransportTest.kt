@@ -57,7 +57,7 @@ class FcmTransportTest {
             transport.register(home, offer(HOME_APP))
 
             assertEquals(HOME_APP, firebase.app)
-            assertEquals(listOf("register home-project"), firebase.calls)
+            assertEquals(listOf("register 0-home"), firebase.calls)
             assertEquals(emptyList<Any>(), events.problems)
         }
 
@@ -117,7 +117,7 @@ class FcmTransportTest {
             assertEquals(emptyList<String>(), firebase.calls)
 
             transport.unregister(work)
-            assertEquals(listOf("unregister home-project"), firebase.calls)
+            assertEquals(listOf("unregister 0-home"), firebase.calls)
         }
 
     @Test
@@ -127,7 +127,7 @@ class FcmTransportTest {
             transport.register(home, offer(HOME_APP))
             transport.unregister(work)
 
-            assertEquals(listOf("register home-project"), firebase.calls)
+            assertEquals(listOf("register 0-home"), firebase.calls)
         }
 
     @Test
@@ -138,7 +138,7 @@ class FcmTransportTest {
 
             transportWith(restarted).unregister(home)
 
-            assertEquals(listOf("unregister home-project"), restarted.calls)
+            assertEquals(listOf("unregister 0-home"), restarted.calls)
         }
 
     @Test

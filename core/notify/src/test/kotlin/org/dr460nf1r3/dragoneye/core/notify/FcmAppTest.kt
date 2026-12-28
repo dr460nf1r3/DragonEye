@@ -7,7 +7,7 @@ import org.junit.Test
 class FcmAppTest {
     private val app =
         FcmApp(
-            projectId = "project",
+            projectId = "0-project",
             applicationId = "1:42:android:1f",
             apiKey = "A" + "x".repeat(38),
             senderId = "42",

@@ -12,8 +12,9 @@ import java.util.Base64
 import kotlin.io.path.setPosixFilePermissions
 import kotlin.io.path.writeText
 
-internal const val PROJECT = "dragoneye-alerts"
-internal const val EMAIL = "relay@dragoneye-alerts.iam.gserviceaccount.com"
+/** Nobody can own a project with this ID, because Google only gives IDs that start with a letter. */
+internal const val PROJECT = "0-alerts"
+internal const val EMAIL = "relay@0-alerts.iam.gserviceaccount.com"
 
 /** Only the format is real. The Firebase SDK ends the app for another one. */
 internal val PUBLIC_KEY = "A" + "x".repeat(38)
