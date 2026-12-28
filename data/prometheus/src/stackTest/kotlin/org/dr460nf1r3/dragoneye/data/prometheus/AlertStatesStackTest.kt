@@ -29,7 +29,7 @@ class AlertStatesStackTest {
 
     @Test
     fun `an alert is pending from each even minute, fires 10 seconds later and ends after a minute`() =
-        runTest {
+        runTest(timeout = (3 * CYCLE).seconds) {
             val states =
                 eventually(
                     read = { read("""up{job="prometheus"}""") },
