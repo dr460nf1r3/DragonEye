@@ -43,15 +43,19 @@ own code, because Grafana only links its own alerts to a panel.
 - An expression such as `up == 0` returns the value 0 and thus shows nothing. Grafana has the same behaviour. The user
   documentation names `up == bool 0` as the form that works.
 - The app does not run a query of another data source or a "time regions" query. A notice names each such query.
-- The limit is the limit of the query, or 100. Grafana returns the newest annotations and does not say that others are
-  missing. If an answer has as many annotations as the limit, the app shows a notice.
+- The limit is the limit of the query, or 100, and never more than 1,000. Grafana returns the newest annotations and does
+  not say that others are missing. If an answer has as many annotations as the limit, the app shows a notice. The same
+  maximum and the same notice apply to a Prometheus query, of which the app keeps the newest annotations.
+- The panels, the annotation queries and the alert states share 4 permits, so a dashboard never has more than 4 queries
+  at the same time.
 - A query applies to all panels, to the selected ones or to all except the selected ones. An annotation that belongs
   to one panel is only on this panel, and one that belongs to no panel is on all.
 - A copy of a repeated panel uses the panel ID of its original.
 - The queries run one time for each refresh of the dashboard, not for each panel. A full-screen chart runs them again
   for its own time range after a zoom.
 - The filter for the panel of an annotation applies only to the "dashboard" query, as in Grafana. An annotation that
-  two queries return is shown one time.
+  two queries return is shown one time. If it has no ID, as each one of Prometheus, all its content except the colour is
+  compared.
 - A Prometheus query of another data source than the one of the profile counts as a query that the app does not run.
 - The events use the time range of the dashboard, also on a panel with a relative time of its own, as in Grafana.
 
@@ -70,11 +74,17 @@ own code, because Grafana only links its own alerts to a panel.
   - Firing is a filled bar with the severity mark, and a light area behind the data.
   - Pending is a bar with an outline only and has no area.
   - Two alerts at the same time are one bar. Firing goes before pending, and then the highest severity counts.
-- The app prepares the marks one time for each refresh. A movement of the chart only selects from them, because it runs
-  for each frame.
+- The app prepares the marks one time for each refresh, on the threads for calculations. Until then the chart has the
+  marks of the refresh before. A movement of the chart only selects from them, because it runs for each frame.
+- The chart has at most one mark of a kind for each place on the pixels. Of two alerts at the same place, the worst one
+  is visible. The places and the shapes are calculated before the drawing, which allocates no list and no path.
+- The severity is one that the look of the app knows. An alert that is shorter than a pixel keeps its place in the order,
+  so a short critical alert is visible in a long warning.
 - A card has no gesture for a marker, because a tap on a card opens the panel.
 - In full screen, a tap on a marker opens a sheet with all annotations and alerts at this place. The touch target is
   48 dp high. If markers are closer together than 48 dp, the sheet lists all of them.
+- The sheet is a lazy list of at most 100 events. If there are more, it has the alerts that are still active and then the
+  newest events, and its last line says how many are missing.
 - The sheet shows the text, the tags, the time and the author. For an alert it shows the name, the severity, the
   state, the times and the labels that differ between its instances.
 - The text of an annotation can contain HTML. The app shows it as plain text, with the address of an HTML link behind its
@@ -129,21 +139,39 @@ The sheet of an alert shows the expression of its rule, so the user can see why 
 
 ### Reading the states
 
-- One range query reads the states of all rules that belong to the charts of the dashboard:
-  `max_over_time(ALERTS{alertname=~"<names>"}[<step>])`. The names are escaped.
-- The step is the evaluation interval of the rules, or the time of one dp of the chart if this is longer.
-  `max_over_time` finds an alert that is shorter than the step. The start and the end are exact to one step.
-- A second query reads `ALERTS_FOR_STATE`, whose value is the time at which the alert became active. It gives the
-  exact start of the pending state.
-- The start of the firing state is exact only if the rule does not wait. Otherwise it is exact to one step. The steps are
-  aligned, so a refresh does not move an old state.
+**An alert that fires now is never missing and never shown as ended.** These rules follow from it:
+
+- The app reads the states until the end of the range or until now, whichever is earlier. Now comes from the clock that
+  Hilt provides. A range that starts after now sends no request.
+- Each rule group has its own step, because two groups can have different evaluation intervals. The step is the longest
+  one of the evaluation interval, the time of one dp of the chart and 1 second. Groups with the same step share their
+  queries.
+- A range query reads the states: `max_over_time(ALERTS{alertname=~"<names>"}[<step>])`. The names are escaped. The
+  window is as long as the step, so each sample is in one window, also a firing that is shorter than the step.
+- The steps are aligned to multiples of the step, so a refresh does not move an old state. The last step can thus be
+  after now, and its window still has the newest sample.
+- A second range query reads `max_over_time(ALERTS_FOR_STATE{...}[<step>])`, whose value is the time at which the alert
+  became active. It gives the exact start of the pending state.
+- A last instant query reads `ALERTS` at the end. Only this query decides whether an alert is still active. The range
+  query cannot, because its last window also has alerts that ended in it. If the range ends less than 1 minute before
+  now, or later, the query has no time, so the clock of the server counts and a wrong clock of the phone does not hide
+  an alert.
+- Prometheus forgets a sample after 5 minutes by default, but a server can have a shorter time. For rule groups with an
+  interval of more than 1 minute, the instant query also reads the last interval and 10 seconds more.
+- An active alert ends at the end of the answer, not at the end of the chart. The time after now stays empty. The sheet
+  says "still active at" and this time.
+- The start of the firing state is exact only if the rule does not wait. Otherwise it is the active time plus the waiting
+  time if this is in the step, or exact to one step.
 - An alert that already fires at the first step began earlier. Its start is then the active time plus the waiting time of
   the rule. If this time is not known or is later than the first step, the sheet says "Since before" and the time of the
   first step.
 - The states are read for all charts of the dashboard, not only for the visible ones. Scrolling thus sends no request.
 - A series belongs to a rule when it has the name and the fixed labels of this rule. A label with a template has no
-  fixed value and is not compared.
-- One request returns at most 500 series. When it returns 500, the app shows a notice that alerts can be missing.
+  fixed value and is not compared. If several rules fit, the series belongs to the one with the most fixed labels, and
+  then to the one with the longest step. It is thus never shown two times.
+- One request returns at most 500 series, and a chart has at most 1,000 states: the active ones first and then the newest.
+  Above one of these limits the app shows a notice that alerts can be missing. This is the only case in which an alert
+  that fires now can be missing, and the notice says so.
 - An alert that starts and ends between two evaluations has no sample and does not appear.
 - The rules exist only as they are today. A rule that was deleted or renamed has no states in the chart.
 - If the rules come from a ruler that does not write `ALERTS` to the queried server, no state is shown.
@@ -197,6 +225,8 @@ The permission is read from the classic answer, because the newer dashboard API 
   phone is used to correct an own note and a wrong tap must not remove the note of another person. The annotation of
   another person can be changed in Grafana.
 - "Edit" opens the sheet of section 6 with the content of the annotation.
+- The app sends `PATCH /api/annotations/<id>` with the changed fields only. A text that another person changed in the
+  meantime is thus not lost when the user only changes the tags.
 - When the user removes the end time, the app sends the start as the end. Grafana ignores an end of 0 in an update.
 - "Delete" needs a confirmation in a dialog. It has no undo, because a new annotation would have another ID.
 - An annotation without an author is read-only. Grafana returns the login of a service account, and it is the login of
@@ -238,10 +268,12 @@ The snackbar for a change and its "Undo" is `NoticeEffect` of `core:ui`, which t
 - The snapshot of a starred dashboard has a new field with the events of its panels. Its default is empty, so the app
   reads the snapshots of earlier versions.
 - For an annotation it contains the start, the end, the title, the text, the tags and the colour.
-- For an alert it contains the start, the end, the name, the severity, the state and whether the start is known.
+- For an alert it contains the start, the end, the name, the severity, the state, whether the start is known and whether
+  it was active at the end.
 - It contains nothing else. The author, the ID, the dashboard and the panel of an annotation are missing, because the
   offline view cannot change it. The labels and the rule of an alert are missing, because they show the monitoring.
-- If a query of a round fails, the snapshot keeps its events and its age.
+- If a query of a round fails, the snapshot keeps its events and its age. A panel result that is saved before the events
+  arrive also keeps them.
 - An app of an earlier version cannot read a new snapshot. It logs this and shows no offline copy until it saves
   again.
 
@@ -280,10 +312,13 @@ bool 0`, a query for one selected panel and a query of an unsupported type.
 
 - The text and the tags of an annotation come from other users. The app shows them as plain text and opens only `http`
   and `https` links, after a confirmation.
-- `core:model` has one place that cleans a text from a server. It removes the characters that control the direction. A
+- `core:model` has one place that cleans a text from a server. It removes the characters that control the direction and
+  the other ones that nobody can see. The set of these characters is `HIDDEN_SIGN` of `core:model`. A name of which
+  nothing is left is shown as `�`. A
   name or a tag has at most 100 characters, and a name with right-to-left letters is isolated from the sentence around
   it. A text has at most 4000 characters. The changelog of a new version uses the same place.
-- The HTML parser of Android runs on another thread, and only for a text that has a tag.
+- The HTML parser of Android runs on another thread, and only for a text that has a known HTML tag. A text such as
+  `<none>` thus stays as it is.
 - The app does not write a text, a tag or the name of an alert to the Android log.
 - The answer of Grafana has the e-mail address and the picture address of the author. The app does not read them.
 - The snapshot is encrypted and behind the app lock, as before.

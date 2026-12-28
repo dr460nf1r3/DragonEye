@@ -221,6 +221,8 @@ before a pending one, and then the highest severity counts.
 In full screen, tap a mark to see its details. If other marks are close to it, the
 sheet has all of them. Tap a web address in the text of an annotation to
 [open it](#addresses-from-the-server). Other formatting, such as HTML, is removed.
+If more than 100 events are at this place, the sheet has the alerts that are still active and
+then the newest events. Zoom in to see the others.
 
 ![The details of an annotation with its text, its time, its tags and its author](images/dashboards/annotation-details.png)
 
@@ -231,6 +233,9 @@ switch for each annotation query of the dashboard and the switch _Alert states_.
 change stays in the app until you leave the dashboard.
 
 ![The sheet with the switches of the annotation queries, and below them a notice for each query with a problem](images/dashboards/annotation-switches.png)
+
+A chart has at most the newest 1,000 annotations of a query. For a query of Grafana, the
+limit in the query applies, or 100 if it has none.
 
 The app runs the queries of Grafana itself and of the Prometheus server in the
 profile. A query of another data source has a switch without a function. If a query
@@ -264,9 +269,15 @@ An alert is missing on a chart in these cases:
 - The alert started and ended between two evaluations of the rule.
 - The panel uses another data source than the Prometheus server in the profile.
 - Grafana manages the alert. The app only reads the alerts of Prometheus.
+- More than 500 alerts were active in the time range. The sheet of the menu entry
+  _Annotations_ then has a notice.
+
+An alert with _still active at_ in the details had not ended at this time. If the chart
+ends after the current time, the bar of the alert ends at the current time.
 
 The times are exact to the evaluation interval of the rule. For a long time range they are
-less exact, because the app does not ask for more values than the chart can show.
+less exact, because the app does not ask for more values than the chart can show. An alert
+that was shorter than one of these steps still has a mark.
 
 ### Add an annotation
 

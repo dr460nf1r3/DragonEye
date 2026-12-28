@@ -66,7 +66,10 @@
     <string name="dashboards_query_unsupported">Die App kann diese Abfrage nicht ausführen.</string>
     <string name="dashboards_notice_unsupported_hint">Die App führt nur Abfragen von Grafana selbst und vom Prometheus-Server des Profils aus.</string>
     <string name="dashboards_notice_limited">%1$s: nicht vollständig</string>
-    <string name="dashboards_notice_limited_hint">Die Diagramme zeigen nur die neuesten %1$d Anmerkungen dieser Abfrage.</string>
+    <plurals name="dashboards_notice_limited_hint">
+        <item quantity="one">Die Diagramme zeigen nur die neueste Anmerkung (%1$,d) dieser Abfrage.</item>
+        <item quantity="other">Die Diagramme zeigen nur die neuesten %1$,d Anmerkungen dieser Abfrage.</item>
+    </plurals>
     <string name="dashboards_notice_alerts_incomplete">Alarmzustände nicht vollständig</string>
     <string name="dashboards_notice_alerts_incomplete_hint">Prometheus hat mehr Alarme, als die App liest. Deshalb fehlen einige.</string>
     <string name="dashboards_annotation">Anmerkung</string>

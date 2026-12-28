@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -137,8 +138,13 @@ private fun EventNotice.title(): String =
 private fun EventNotice.explanation(): String =
     when (this) {
         is EventNotice.Unsupported -> stringResource(R.string.dashboards_notice_unsupported_hint)
-        is EventNotice.Limited -> stringResource(R.string.dashboards_notice_limited_hint, limit)
+        is EventNotice.Limited -> limitHint(limit)
         is EventNotice.Failed -> error.message().explanation
         EventNotice.AlertsIncomplete -> stringResource(R.string.dashboards_notice_alerts_incomplete_hint)
         is EventNotice.AlertsFailed -> error.message().explanation
     }
+
+@Composable
+@ReadOnlyComposable
+private fun limitHint(limit: Int): String =
+    pluralStringResource(R.plurals.dashboards_notice_limited_hint, count = limit, limit)
