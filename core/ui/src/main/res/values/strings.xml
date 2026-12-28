@@ -75,4 +75,6 @@
     <string name="ui_matcher_remove">Remove matcher %1$s</string>
     <string name="ui_matcher_no_label">Enter the name of a label</string>
     <string name="ui_matcher_wrong_regex">Not a valid regular expression</string>
+    <string name="ui_open_page">Open this page?</string>
+    <string name="ui_open">Open</string>
 </resources>

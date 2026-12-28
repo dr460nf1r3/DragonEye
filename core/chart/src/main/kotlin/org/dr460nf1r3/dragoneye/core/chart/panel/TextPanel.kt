@@ -7,10 +7,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -20,6 +20,7 @@ import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextDecoration
 import org.dr460nf1r3.dragoneye.core.chart.format.markdownToHtml
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text.Format
+import org.dr460nf1r3.dragoneye.core.ui.address.confirmedOpener
 
 // The parser removes the tags but keeps what is in them.
 private val INVISIBLE =
@@ -65,9 +66,9 @@ private fun FormattedText(
     modifier: Modifier = Modifier,
 ) {
     val link = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
-    val uriHandler = LocalUriHandler.current
+    val openPage by rememberUpdatedState(confirmedOpener())
     Text(
-        text = remember(html, link, uriHandler) { annotated(html, link, uriHandler) },
+        text = remember(html, link) { annotated(html, link) { openPage(it) } },
         color = MaterialTheme.colorScheme.onSurface,
         style = MaterialTheme.typography.bodyMedium,
         modifier = modifier,
@@ -77,14 +78,14 @@ private fun FormattedText(
 private fun annotated(
     html: String,
     link: SpanStyle,
-    uriHandler: UriHandler,
+    onOpenPage: (String) -> Unit,
 ): AnnotatedString {
     val text =
         AnnotatedString.fromHtml(
             htmlString = html.replace(INVISIBLE, ""),
             linkStyles = TextLinkStyles(style = link),
             linkInteractionListener = { annotation ->
-                (annotation as? LinkAnnotation.Url)?.url?.takeIf(WEB_ADDRESS::matches)?.let(uriHandler::openUri)
+                (annotation as? LinkAnnotation.Url)?.url?.takeIf(WEB_ADDRESS::matches)?.let(onOpenPage)
             },
         )
     return text.subSequence(startIndex = 0, endIndex = text.text.trimEnd().length)

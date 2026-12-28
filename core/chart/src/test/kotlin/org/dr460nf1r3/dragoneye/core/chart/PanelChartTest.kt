@@ -121,10 +121,13 @@ class PanelChartTest {
     }
 
     @Test
-    fun `a text opens web pages but nothing else`() {
+    fun `a text opens a web page after the user saw its address`() {
         showText("[page](https://example.org/a)")
         compose.onNodeWithText("page").performFirstLinkClick()
 
+        compose.onNodeWithText("https://example.org/a").assertIsDisplayed()
+        assertEquals(emptyList<String>(), opened)
+        compose.onNodeWithText("Open").performClick()
         assertEquals(listOf("https://example.org/a"), opened)
     }
 

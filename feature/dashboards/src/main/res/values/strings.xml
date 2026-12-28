@@ -51,8 +51,6 @@
     <string name="dashboards_many_copies_hint">A panel or a row repeats for more than 1000 values. Choose fewer values of its variable to see the others.</string>
     <string name="dashboards_shared_missing">Shared variables are missing</string>
     <string name="dashboards_shared_missing_hint">Grafana did not give the variables that several dashboards share. Panels that use them can be empty.</string>
-    <string name="dashboards_open_page">Open this page?</string>
-    <string name="dashboards_open">Open</string>
 
     <string name="dashboards_link_browser">Opens in the browser:</string>
     <string name="dashboards_link_nothing">There is no other dashboard with these tags.</string>
