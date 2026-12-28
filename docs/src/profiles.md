@@ -56,6 +56,12 @@ OpenID Connect standard, so it works with a provider that supports the following
 - Refresh tokens. Without them, you must sign in again each time the access token
   expires.
 
+The app sends the access token to Grafana. During the login it also sends it to the user
+info endpoint of the provider, which gives your name. This endpoint must be on the same
+server as the issuer or as the token endpoint. Otherwise the app does not call it and only
+uses the ID token. If the ID token has neither a user name nor an email address in this
+case, the profile shows the ID of the user at the provider.
+
 The app is tested with Authelia only.
 
 If the flavors `full` and `foss` are both on the phone and the browser does not support

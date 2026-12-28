@@ -65,7 +65,7 @@ These steps are the login with OIDC. The other login methods are at the end of t
 2. The app opens a Custom Tab and does the authorization code flow with PKCE. The redirect is the custom scheme `org.dr460nf1r3.dragoneye:/oauth2redirect`.
 3. The provider can show a consent page. Authelia shows it at each new login. A token refresh needs no consent.
 4. The app stores the refresh token encrypted with a key from the Android Keystore. A provider can rotate the refresh token at each use, as Authelia does, so the app saves the new token before it uses the new access token, and it never runs two refreshes at the same time.
-5. The app sends the access token as `Authorization: Bearer` to Grafana and to no other host.
+5. The app sends the access token as `Authorization: Bearer` to Grafana. The only other place that gets it is the `userinfo_endpoint` of the provider, one time during the login, and only if this endpoint has the same scheme, host and port as the issuer or as the `token_endpoint` of the discovery document. If the endpoint is on a third server, the app does not call it and takes the user from the ID token. If the ID token has no `sub`, the login fails.
 6. Grafana validates the token with `[auth.jwt]` and maps the `groups` claim to a Grafana role.
 7. The relay has its own token for each user (section 4.6), and the app never sends a login of Grafana to it. It does not use forward-auth.
 
@@ -1213,7 +1213,7 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - HTTPS only. No build of the app permits cleartext, also not a debug build, because the test stack has TLS.
 - User-installed certificate authorities are trusted only when the user enables this in the profile.
 - A push message is a wake-up message. It has only the fingerprints of the changed alerts, and no labels or annotations, so FCM and a UnifiedPush distributor do not see alert content. For UnifiedPush it is also encrypted for the phone. The app then gets the alerts from Alertmanager with its own token and builds the notification.
-- The credential of Grafana goes only to the Grafana URL of the profile, and the token of the relay only to its relay URL. If both URLs have the same host and port, the app sends no request to either.
+- The credential of Grafana goes only to the Grafana URL of the profile, with the exception of the user info endpoint in step 5 of section 4.1, and the token of the relay only to its relay URL. If both URLs have the same host and port, the app sends no request to either.
 - The update check is the only request to a third party that no profile configures. It is off until the user turns it on, and it contains nothing about the user, the phone or the installed version. The app has no permission to install a package. [specs/update-channel.md](specs/update-channel.md) has the design.
 - The app holds no key that can send a push message. The service account key of FCM is only on the relay.
 - The relay accepts the Alertmanager webhook only with a shared secret, and the history and the devices only with the token of a user (section 4.6). The webhook secret and a shared token must be different.
