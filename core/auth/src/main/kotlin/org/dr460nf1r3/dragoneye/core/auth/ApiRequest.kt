@@ -21,7 +21,7 @@ public data class ApiRequest(
         }
     }
 
-    public enum class Method { GET, POST, PUT, DELETE }
+    public enum class Method { GET, POST, PUT, PATCH, DELETE }
 
     private companion object {
         val PATH = Regex("/([^/].*)?")

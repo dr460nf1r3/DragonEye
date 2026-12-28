@@ -17,4 +17,6 @@ public data class Dashboard(
     val calendar: DashboardCalendar = DashboardCalendar(),
     /** The scrape interval of each data source that has one, by the UID of the data source. */
     val scrapeIntervals: Map<String, String> = emptyMap(),
+    val annotations: List<AnnotationQuery> = emptyList(),
+    val annotationRights: AnnotationRights = AnnotationRights(),
 )

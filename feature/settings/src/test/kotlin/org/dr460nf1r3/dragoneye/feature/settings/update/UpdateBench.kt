@@ -38,7 +38,6 @@ internal class UpdateBench {
                     installed = INSTALLED,
                     clock = Clock.fixed(NOW, ZoneOffset.UTC),
                 ),
-            source = source,
             installed = installed,
             profiles = profiles,
         )

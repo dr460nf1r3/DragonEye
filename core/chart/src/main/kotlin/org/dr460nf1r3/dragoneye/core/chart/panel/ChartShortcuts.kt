@@ -12,15 +12,16 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.platform.LocalResources
 import org.dr460nf1r3.dragoneye.core.chart.R
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** Lists the keys of the chart in the shortcut helper of Android while the chart is on the screen. */
 @Composable
-internal fun ChartShortcuts() {
+internal fun ChartShortcuts(commands: StableList<ChartCommand>) {
     val window = LocalActivity.current?.window
     val resources = LocalResources.current
-    DisposableEffect(window, resources) {
+    DisposableEffect(window, resources, commands) {
         val original = window?.callback
-        val callback = original?.let { ShortcutCallback(it, chartShortcuts(resources)) }
+        val callback = original?.let { ShortcutCallback(it, chartShortcuts(resources, commands)) }
         if (callback != null) window.callback = callback
         onDispose {
             callback?.shortcuts = null
@@ -29,10 +30,13 @@ internal fun ChartShortcuts() {
     }
 }
 
-private fun chartShortcuts(resources: Resources): KeyboardShortcutGroup =
+private fun chartShortcuts(
+    resources: Resources,
+    commands: List<ChartCommand>,
+): KeyboardShortcutGroup =
     KeyboardShortcutGroup(
         resources.getString(R.string.chart_shortcuts),
-        ChartCommand.entries.map { command ->
+        commands.map { command ->
             KeyboardShortcutInfo(
                 resources.getString(command.label),
                 command.keys.first().nativeKeyCode,

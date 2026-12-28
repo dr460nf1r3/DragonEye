@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventAction
 import kotlin.time.Duration
 
 internal sealed interface DashboardAction {
@@ -35,6 +36,11 @@ internal sealed interface DashboardAction {
 
     data class OpenLink(
         val link: ResolvedLink,
+    ) : DashboardAction
+
+    /** For the annotations and the alert states. */
+    data class ChangeEvents(
+        val action: EventAction,
     ) : DashboardAction
 
     /** Closes the choice of a link to several dashboards. */

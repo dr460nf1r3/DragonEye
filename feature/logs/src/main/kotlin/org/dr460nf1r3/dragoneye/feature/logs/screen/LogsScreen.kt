@@ -94,7 +94,7 @@ private fun RowScope.BarActions(
 ) {
     val links = actions.links
     var isDisplayOpen by rememberSaveable { mutableStateOf(false) }
-    val display = Menu.Entry(stringResource(R.string.logs_display)) { isDisplayOpen = true }
+    val display = Menu.Entry(stringResource(R.string.logs_display), onClick = { isDisplayOpen = true })
     if (state is LogsState.Open) {
         KeptButtons(
             kept = state.kept,

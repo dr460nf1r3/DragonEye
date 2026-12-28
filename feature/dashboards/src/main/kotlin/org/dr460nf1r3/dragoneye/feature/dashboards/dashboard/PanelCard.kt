@@ -14,9 +14,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.PanelResultView
@@ -31,6 +33,7 @@ internal fun PanelCard(
     result: PanelResult?,
     isSnapshot: Boolean,
     zone: ZoneId,
+    events: StableList<ChartEvent>,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -54,7 +57,7 @@ internal fun PanelCard(
             }
             StaleMark(result, zone)
             Box(Modifier.fillMaxWidth()) {
-                PanelResultView(panel = panel, result = result, isSnapshot = isSnapshot, zone = zone)
+                PanelResultView(panel = panel, result = result, isSnapshot = isSnapshot, zone = zone, events = events)
             }
         }
     }

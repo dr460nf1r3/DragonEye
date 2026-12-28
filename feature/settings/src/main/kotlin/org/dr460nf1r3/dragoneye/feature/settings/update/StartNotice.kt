@@ -9,10 +9,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.state.Notice
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeButton
@@ -77,5 +77,5 @@ internal fun UpdatedCard(
             NoticeButton(stringResource(R.string.settings_updated_close), onClose)
         }
     }
-    if (isOpen) ChangesSheet(changes = changes, onDismiss = onClose, onOpenPage = LocalUriHandler.current::openUri)
+    if (isOpen) ChangesSheet(changes = changes, onDismiss = onClose, onOpenPage = addressOpener()::open)
 }

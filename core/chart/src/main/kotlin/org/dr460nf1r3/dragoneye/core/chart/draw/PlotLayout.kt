@@ -18,12 +18,13 @@ private val TICK_DISTANCE = 30.dp
 private val SMALL_TICK_DISTANCE = 15.dp
 private val SMALL_PLOT = 150.dp
 
-/** Everything about a time series plot that depends on its size. */
+/** Everything about a time series plot that depends on its size. The [strip] is the height of the event marks. */
 internal data class PlotLayout(
     val frame: PlotFrame,
     val axes: List<AxisLayout>,
     val timeLabels: List<Pair<Float, TextLayoutResult>>,
     val shapes: List<SeriesShape>,
+    val strip: Float = 0f,
 )
 
 internal fun plotLayout(
@@ -31,9 +32,10 @@ internal fun plotLayout(
     size: Size,
     region: Region,
     text: PlotText,
+    strip: Float = 0f,
 ): PlotLayout {
     val top = text.lineHeight / 2
-    val height = (size.height - top - text.lineHeight - text.pixels(GAP)).coerceAtLeast(1f)
+    val height = (size.height - top - text.lineHeight - text.pixels(GAP) - strip).coerceAtLeast(1f)
     val axes = axisLayouts(model, height, text)
     val left = axes.filter { !it.isRight }.sumOf { it.space(text).toDouble() }.toFloat()
     val right = axes.filter { it.isRight }.sumOf { it.space(text).toDouble() }.toFloat()
@@ -61,6 +63,7 @@ internal fun plotLayout(
                     seriesShape(series = series, frame = frame, scale = layout.values.scale, sizes = sizes)
                 }
             },
+        strip = strip,
     )
 }
 

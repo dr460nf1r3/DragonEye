@@ -204,7 +204,7 @@ class FullScreenPanelViewModelTest {
         viewer.panelStates.value = mapOf<PanelKey, PanelState>(CPU to ready())
         val viewModel = screens.panel("cpu", saved)
         show(viewModel.state)
-        viewModel.measure(pixels = 1000)
+        viewModel.measure(pixels = 1000, width = 300)
         settle()
         return viewModel
     }

@@ -11,11 +11,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
 import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
+import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
 import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
 import org.dr460nf1r3.dragoneye.core.chart.data.reducedValues
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.data.timelineModel
+import org.dr460nf1r3.dragoneye.core.chart.event.rememberMarks
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.math.toWindow
 import org.dr460nf1r3.dragoneye.core.chart.panel.BarGaugePanel
@@ -32,10 +34,12 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.describedAs
 import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
 import org.dr460nf1r3.dragoneye.core.chart.panel.feltChanges
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightInList
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
@@ -47,6 +51,7 @@ private val DEFAULT_HEIGHT = 200.dp
 /**
  * Draws the content of the [panel] without its title. In a list it has a height of 200 dp, unless the parent sets
  * another one. The time axis shows the [range], or the time of the data without it. Its labels are in the [zone].
+ * Only a panel with a time axis shows the [events].
  * With [hasDetails], a touch on a log line opens all of it. In a card, a touch belongs to the card.
  */
 @Composable
@@ -56,17 +61,20 @@ public fun PanelChart(
     modifier: Modifier = Modifier,
     range: TimeRange? = null,
     zone: ZoneId = deviceZone(),
+    events: StableList<ChartEvent> = StableList(emptyList()),
     hasDetails: Boolean = false,
 ) {
     val content = panel.content
     val hasOwnHeight = content is PanelContent.Text
-    Column(modifier.fillMaxWidth().then(if (hasOwnHeight) Modifier else Modifier.heightInList(DEFAULT_HEIGHT))) {
+    val height = if (hasOwnHeight) Modifier else Modifier.heightInList(DEFAULT_HEIGHT)
+    Column(modifier.fillMaxWidth().then(height)) {
         PanelNotices(panel, data)
         PanelBody(
             panel = panel,
             data = data,
             range = range,
             zone = zone,
+            events = events,
             hasDetails = hasDetails,
             modifier = Modifier.fillMaxWidth().then(if (hasOwnHeight) Modifier else Modifier.weight(1f)),
         )
@@ -93,49 +101,51 @@ private fun PanelBody(
     data: PanelData,
     range: TimeRange?,
     zone: ZoneId,
+    events: StableList<ChartEvent>,
     hasDetails: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val region = rememberRegion(zone)
     val fields = remember(panel, data, region) { StableList(panelFields(panel, data, region)) }
     val window = range?.toWindow()
-    val text =
-        descriptionText(
-            remember(panel, data, region, window) {
-                chartDescription(panel = panel, data = data, region = region, window = window)
-            },
-        )
-    val described = modifier.describedAs(text)
+    val described =
+        modifier
+            .describedAs(descriptionOf(panel = panel, data = data, region = region, window = window, events = events))
     when (val content = panel.content) {
         is PanelContent.TimeSeries -> {
-            TimeSeriesPanel(
+            SeriesBody(
                 model = remember(fields, window) { timeSeriesModel(fields, window) },
                 content = content,
                 region = region,
+                events = events,
                 modifier = described,
             )
         }
 
         is PanelContent.StateTimeline -> {
-            TimelineBody(fields = fields, content = content, window = window, region = region, modifier = described)
+            TimelineBody(
+                model = rememberTimeline(fields = fields, content = content, window = window, region = region),
+                content = content,
+                region = region,
+                events = events,
+                modifier = described,
+            )
         }
 
         is PanelContent.Stat -> {
-            Values(remember(fields) { StableList(reducedValues(fields, content.reduce)) }, described) { values, inner ->
+            Values(fields, content.reduce, described) { values, inner ->
                 StatPanel(values = values, content = content, window = window, modifier = inner)
             }
         }
 
         is PanelContent.Gauge -> {
-            Values(remember(fields) { StableList(reducedValues(fields, content.reduce)) }, described) { values, inner ->
+            Values(fields, content.reduce, described) { values, inner ->
                 GaugePanel(values = values, content = content, window = window, modifier = inner)
             }
         }
 
         is PanelContent.BarGauge -> {
-            Values(remember(fields) { StableList(reducedValues(fields, content.reduce)) }, described) { values, inner ->
-                BarGaugePanel(values, content, inner)
-            }
+            Values(fields, content.reduce, described) { values, inner -> BarGaugePanel(values, content, inner) }
         }
 
         is PanelContent.Table -> {
@@ -164,6 +174,54 @@ private fun PanelBody(
 }
 
 @Composable
+private fun descriptionOf(
+    panel: Panel,
+    data: PanelData,
+    region: Region,
+    window: LongRange?,
+    events: StableList<ChartEvent>,
+): String =
+    descriptionText(
+        remember(panel, data, region, window, events) {
+            chartDescription(panel = panel, data = data, region = region, window = window, events = events)
+        },
+    )
+
+@Composable
+private fun SeriesBody(
+    model: TimeSeriesModel,
+    content: PanelContent.TimeSeries,
+    region: Region,
+    events: StableList<ChartEvent>,
+    modifier: Modifier = Modifier,
+) {
+    TimeSeriesPanel(
+        model = model,
+        marks = rememberMarks(events, model.window),
+        content = content,
+        region = region,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun TimelineBody(
+    model: TimelineModel,
+    content: PanelContent.StateTimeline,
+    region: Region,
+    events: StableList<ChartEvent>,
+    modifier: Modifier = Modifier,
+) {
+    StateTimelinePanel(
+        model = model,
+        marks = rememberMarks(events, model.window),
+        content = content,
+        region = region,
+        modifier = modifier,
+    )
+}
+
+@Composable
 @ReadOnlyComposable
 private fun unsupportedText(content: PanelContent.Unsupported): String =
     when (content.reason) {
@@ -171,18 +229,6 @@ private fun unsupportedText(content: PanelContent.Unsupported): String =
         Reason.LOG_SOURCE -> stringResource(R.string.chart_unsupported_log_source)
         Reason.NO_LOKI -> stringResource(R.string.chart_no_loki)
     }
-
-@Composable
-private fun TimelineBody(
-    fields: StableList<PanelField>,
-    content: PanelContent.StateTimeline,
-    window: LongRange?,
-    region: Region,
-    modifier: Modifier = Modifier,
-) {
-    val model = rememberTimeline(fields = fields, content = content, window = window, region = region)
-    StateTimelinePanel(model = model, content = content, region = region, modifier = modifier)
-}
 
 @Composable
 internal fun rememberTimeline(
@@ -199,10 +245,12 @@ internal fun rememberTimeline(
 
 @Composable
 private fun Values(
-    values: StableList<ReducedValue>,
+    fields: StableList<PanelField>,
+    reduce: ReduceOptions,
     modifier: Modifier = Modifier,
     content: @Composable (values: StableList<ReducedValue>, modifier: Modifier) -> Unit,
 ) {
+    val values = remember(fields, reduce) { StableList(reducedValues(fields, reduce)) }
     val felt = modifier.feltChanges(values)
     if (values.isEmpty()) PanelMessage(stringResource(R.string.chart_no_data), felt) else content(values, felt)
 }

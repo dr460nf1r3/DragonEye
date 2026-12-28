@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationRights
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -108,6 +109,16 @@ class GrafanaDashboardCatalogTest {
                     .panels
                     .flatMap { it.targets }
             assertEquals(setOf("", "Prometheus", "__expr__"), targets.map { it.sourceUid }.toSet())
+        }
+
+    /** The newer API, which converts the old dashboard, does not tell what the user can do. */
+    @Test
+    fun `a loaded dashboard knows what the user can do with its annotations`() =
+        runTest {
+            val all = AnnotationRights(isAddingAllowed = true, isEditingAllowed = true, isDeletingAllowed = true)
+
+            assertEquals(all, catalog.load(SAMPLE_PROFILE, "legacy").value().annotationRights)
+            assertEquals(AnnotationRights(), catalog.load(SAMPLE_PROFILE, "dragoneye-node").value().annotationRights)
         }
 
     @Test

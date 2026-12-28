@@ -21,6 +21,8 @@ public data class Panel(
     val repeatLayout: RepeatLayout = RepeatLayout(),
     /** Null means the time zone of the dashboard. */
     val timeZone: DashboardZone? = null,
+    /** The ID in Grafana, which all copies of a repeated panel share. Null if the panel is not from Grafana. */
+    val id: Long? = null,
 ) {
     /**
      * The targets that Grafana gets. The app does not know the queries of other data sources and only sends them if an

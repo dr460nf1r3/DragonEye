@@ -2,8 +2,11 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import org.dr460nf1r3.dragoneye.core.dashboard.events.EventExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.QueryPermits
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.SnapshotWriter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
@@ -18,6 +21,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertStateSource
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAnnotationSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLabelQueries
@@ -34,21 +39,39 @@ internal val LAST_HOUR = TimeWindow(from = "now-1h", to = "now")
 /** The engine with fakes at its borders. Its clock moves with the virtual time of the test. */
 internal class EngineBench(
     test: TestScope,
+    val snapshots: FakeSnapshotStore = FakeSnapshotStore(),
 ) {
     val catalog = FakeDashboardCatalog()
     val panels = FakePanelQueries()
     val labels = FakeLabelQueries { Outcome.Success(emptyList()) }
-    val snapshots = FakeSnapshotStore()
     val logger = FakeLogger()
     val zone = FakeDeviceZone()
+    val annotations = FakeAnnotationSource()
+    val alerts = FakeAlertStateSource()
+    private val permits = QueryPermits()
     private val periods = DashboardPeriods(SchedulerClock(test), zone)
+    private val results = PanelResults()
+    private val writer = SnapshotWriter(snapshots, results)
     val viewer: DashboardViewer =
         LiveDashboardViewer(
-            catalog = catalog,
-            snapshots = snapshots,
+            opening = DashboardOpening(catalog, snapshots),
             variables = VariableResolution(labels, catalog, logger),
             execution =
-                PanelExecution(queries = panels, snapshots = snapshots, results = PanelResults(), periods = periods),
+                PanelExecution(
+                    queries = panels,
+                    permits = permits,
+                    snapshots = writer,
+                    results = results,
+                    periods = periods,
+                ),
+            events =
+                EventExecution(
+                    annotations = annotations,
+                    alerts = alerts,
+                    permits = permits,
+                    snapshots = writer,
+                    periods = periods,
+                ),
             periods = periods,
             threads = CalculationThreads(StandardTestDispatcher(test.testScheduler)),
         )

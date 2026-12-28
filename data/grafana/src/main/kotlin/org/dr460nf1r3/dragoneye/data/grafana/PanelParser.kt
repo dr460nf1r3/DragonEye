@@ -54,6 +54,7 @@ internal class PanelParser(
                     .firstOrNull()
                     ?.takeIf { it.isNotEmpty() }
                     ?.let(::zoneOf),
+            id = panel.text("id")?.toLongOrNull(),
         )
     }
 

@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.feature.settings.update
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,6 +14,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import org.dr460nf1r3.dragoneye.core.ui.address.Address
+import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
+import org.dr460nf1r3.dragoneye.core.ui.address.ReleasePage
+import org.dr460nf1r3.dragoneye.core.update.ReleaseVersion
 import org.dr460nf1r3.dragoneye.core.update.UpdateState
 import org.dr460nf1r3.dragoneye.core.update.choose
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
@@ -39,7 +42,7 @@ class UpdateFlowTest {
     val compose = createComposeRule()
 
     private val bench = UpdateBench()
-    private val opened = mutableListOf<String>()
+    private val opened = mutableListOf<Address>()
 
     @Test
     fun `the user turns the check on, checks and opens the page of the new version`() {
@@ -51,7 +54,7 @@ class UpdateFlowTest {
         tap("Check now")
         tap("Open release page")
 
-        assertEquals(listOf("https://releases.example/1.4.1"), opened)
+        assertEquals(listOf<Address>(ReleasePage(ReleaseVersion(major = 1, minor = 4, patch = 1))), opened)
     }
 
     @Test
@@ -125,12 +128,6 @@ class UpdateFlowTest {
     }
 
     private fun openSettings() {
-        val browser =
-            object : UriHandler {
-                override fun openUri(uri: String) {
-                    opened += uri
-                }
-            }
         val settings =
             SettingsViewModel(
                 profiles = FakeProfileStore(),
@@ -142,7 +139,7 @@ class UpdateFlowTest {
             )
         val updates = bench.viewModel()
         compose.setContent {
-            CompositionLocalProvider(LocalUriHandler provides browser) {
+            CompositionLocalProvider(LocalUriHandler provides AddressOpener { opened += it }) {
                 SettingsRoute(
                     onBack = {},
                     onOpenProfile = {},

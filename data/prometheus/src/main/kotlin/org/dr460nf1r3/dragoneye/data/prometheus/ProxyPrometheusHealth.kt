@@ -131,7 +131,7 @@ public class ProxyPrometheusHealth(
         expression: String,
         convert: (List<WireVector.Sample>) -> T?,
     ): Reading<T> =
-        when (val answer = api.query("query" to expression, read = PrometheusStatusParser::samples)) {
+        when (val answer = api.query(listOf("query" to expression), read = PrometheusStatusParser::samples)) {
             is Outcome.Failure -> {
                 answer.toReading()
             }

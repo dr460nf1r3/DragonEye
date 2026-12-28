@@ -1,14 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.execution
 
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import org.dr460nf1r3.dragoneye.core.dashboard.PanelQueries
-import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -20,7 +16,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.time.invalidPeriod
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import javax.inject.Inject
 
-private const val QUERIES_AT_ONCE = 4
 private val NO_DATA = PanelData(frames = emptyList(), errors = emptyMap())
 
 /** Queries the visible panels of a view, again and again if the view has a refresh interval. */
@@ -28,7 +23,8 @@ internal class PanelExecution
     @Inject
     constructor(
         private val queries: PanelQueries,
-        private val snapshots: SnapshotStore,
+        private val permits: QueryPermits,
+        private val snapshots: SnapshotWriter,
         private val results: PanelResults,
         private val periods: DashboardPeriods,
     ) {
@@ -50,9 +46,9 @@ internal class PanelExecution
                         states = states + answer
                         emit(states)
                     }
-                    if (due.any { states[it.key] is PanelState.Ready }) keepSnapshot(view, period)
+                    if (due.any { states[it.key] is PanelState.Ready }) snapshots.panelsReady(view, period)
                     due = queried
-                } while (waitForRefresh(view))
+                } while (waitFor(view.refresh))
             }
 
         private fun firstState(
@@ -74,9 +70,8 @@ internal class PanelExecution
             period: QueryPeriod,
         ): Flow<Pair<PanelKey, PanelState>> =
             channelFlow {
-                val permits = Semaphore(QUERIES_AT_ONCE)
                 panels.forEach { panel ->
-                    launch { send(panel.key to permits.withPermit { answer(view, panel, period) }) }
+                    launch { send(panel.key to permits.run { answer(view, panel, period) }) }
                 }
             }
 
@@ -104,22 +99,6 @@ internal class PanelExecution
                     }
                 }
             }
-        }
-
-        private suspend fun keepSnapshot(
-            view: DashboardView,
-            period: QueryPeriod,
-        ) {
-            val range = period.rangeOf(view.window)
-            if (view.resolved.dashboard.isStarred && range != null) {
-                snapshots.write(view.profile.id, results.snapshot(view, period.now, range))
-            }
-        }
-
-        private suspend fun waitForRefresh(view: DashboardView): Boolean {
-            val refresh = view.refresh?.takeIf { it.isPositive() }
-            refresh?.let { delay(it) }
-            return refresh != null
         }
 
         private fun periodOf(view: DashboardView) = periods.periodOf(view.resolved.dashboard)

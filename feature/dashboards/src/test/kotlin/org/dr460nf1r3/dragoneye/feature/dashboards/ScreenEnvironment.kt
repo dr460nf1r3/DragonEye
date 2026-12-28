@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardViewModel
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationDesk
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkSearch
 import org.dr460nf1r3.dragoneye.feature.dashboards.list.DashboardListViewModel
 import org.dr460nf1r3.dragoneye.feature.dashboards.list.KeptDashboards
@@ -17,6 +18,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.OpenDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelViewModel
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAnnotationEditor
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
@@ -37,6 +39,7 @@ internal class ScreenEnvironment(
     val snapshots = FakeSnapshotStore()
     val sessions = FakeSessions().apply { setState(SAMPLE_PROFILE.id, SIGNED_IN) }
     val device = FakeDeviceZone(UTC)
+    val editor = FakeAnnotationEditor()
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
     private val feed = PanelFeed(viewer)
     private var open = OpenDashboards()
@@ -51,6 +54,8 @@ internal class ScreenEnvironment(
         open = OpenDashboards()
         stars = StarredDashboards(catalog, snapshots)
     }
+
+    fun shared() = open.find(UID, SavedStateHandle())
 
     fun list() =
         DashboardListViewModel(
@@ -69,14 +74,21 @@ internal class ScreenEnvironment(
         saved = saved,
         connections = connections(),
         feed = feed,
-        stars = stars,
         links = LinkSearch(catalog),
+        editor = editor,
     )
 
     fun panel(
         key: String,
         saved: SavedStateHandle = SavedStateHandle(),
-    ) = FullScreenPanelViewModel(uid = UID, panel = key, saved = saved, connections = connections(), feed = feed)
+    ) = FullScreenPanelViewModel(
+        uid = UID,
+        panel = key,
+        saved = saved,
+        connections = connections(),
+        feed = feed,
+        services = AnnotationDesk.Services(editor, sessions),
+    )
 
     private fun connections() =
         DashboardConnections(

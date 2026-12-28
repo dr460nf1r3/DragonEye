@@ -21,12 +21,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.dr460nf1r3.dragoneye.core.dashboard.AnnotationEditor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationResults
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkSearch
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
@@ -36,7 +39,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelQuery
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResults
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefreshChoice
-import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.eventsFor
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.toQuery
 import kotlin.time.Duration
 
@@ -51,13 +54,18 @@ internal class DashboardViewModel
         saved: SavedStateHandle,
         private val connections: DashboardConnections,
         private val feed: PanelFeed,
-        private val stars: StarredDashboards,
         private val links: LinkSearch,
+        editor: AnnotationEditor,
     ) : ViewModel() {
         private val connection = connections.open(key, saved, viewModelScope)
         private val dashboard = connection.dashboard
         private val widths = MutableStateFlow(emptyMap<PanelKey, Int>())
         private val starProblem = MutableStateFlow<StackError?>(null)
+
+        /** The annotations and the alert states, with their switches. */
+        val events = EventFeed(connection, feed)
+
+        val annotationResults = AnnotationResults(dashboard, editor, viewModelScope)
 
         /** Null while no link to several dashboards is open. */
         val linked: StateFlow<LinkedDashboards?> = links.linked
@@ -65,11 +73,16 @@ internal class DashboardViewModel
         val state: StateFlow<DashboardState> =
             combine(
                 flow = connection.loaded,
-                flow2 = connection.whileOpen(panels()).onStart { emit(dashboard.panels) },
+                flow2 =
+                    combine(
+                        connection.whileOpen(panels()).onStart { emit(dashboard.panels) },
+                        events.events,
+                        ::Pair,
+                    ),
                 flow3 = dashboard.choices,
                 flow4 = combine(connection.star.onStart { emit(null) }, starProblem, ::Pair),
                 flow5 = connection.snapshotClock,
-            ) { loaded, panels, choices, (star, starProblem), now ->
+            ) { loaded, (panels, events), choices, (star, starProblem), now ->
                 when (loaded) {
                     LoadedDashboard.Loading -> {
                         DashboardState.Loading
@@ -84,6 +97,7 @@ internal class DashboardViewModel
                             loaded.toContent(
                                 choices = choices,
                                 panels = panels,
+                                events = events.eventsFor(loaded),
                                 now = now,
                                 device = connection.deviceZone(),
                                 recent = connection.recentPeriod(),
@@ -133,7 +147,7 @@ internal class DashboardViewModel
 
         fun setStarred(isStarred: Boolean) {
             val profile = dashboard.loaded?.profile ?: return
-            viewModelScope.launch { starProblem.value = stars.set(profile, key.uid, isStarred) }
+            viewModelScope.launch { starProblem.value = connections.setStarred(key.uid, profile, isStarred) }
         }
 
         /**

@@ -183,6 +183,7 @@ The documentation gets the page "Install and update" for users:
   other value counts as a failed check.
 - A notice exists when this version is higher than the installed one. It ends when the user installed the update.
 - The app builds the address of the release page from a constant and the checked version. It uses no URL of the answer.
+  The page thus opens without the confirmation for an address from a server (section 4.3 of the specification).
 - `body` is the changelog of the release, which the release job writes from the section of `CHANGELOG.md`. The app
   treats it as untrusted text. It keeps at most 4000 characters, shows headings and list items of Markdown, and shows
   each other mark as plain text. A link in the text is not a link in the app.

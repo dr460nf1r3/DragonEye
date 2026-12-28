@@ -55,4 +55,14 @@
     <string name="chart_zoom_out">Verkleinern</string>
     <string name="chart_earlier">Früheren Zeitraum anzeigen</string>
     <string name="chart_later">Späteren Zeitraum anzeigen</string>
+    <string name="chart_show_events">Anmerkungen und Alarme anzeigen</string>
+    <string name="chart_add_annotation">Anmerkung hinzufügen</string>
+    <string name="chart_annotation">Anmerkung</string>
+    <string name="chart_firing">%1$s ist aktiv</string>
+    <string name="chart_pending">%1$s wartet</string>
+    <string name="chart_firing_alerts">Aktive Alarme: %1$s</string>
+    <plurals name="chart_annotations">
+        <item quantity="one">%1$d Anmerkung</item>
+        <item quantity="other">%1$d Anmerkungen</item>
+    </plurals>
 </resources>

@@ -2,10 +2,13 @@ package org.dr460nf1r3.dragoneye.testing.fakes
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EventRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -32,6 +35,8 @@ class FakeDashboardViewer(
     var logs: (TimeWindow) -> List<PanelLogs> = { emptyList() }
     val earlierResolutions = mutableListOf<EarlierResolution?>()
     val windows = mutableListOf<TimeWindow>()
+    val shownEvents = MutableStateFlow(DashboardEvents())
+    val eventRequests = mutableListOf<EventRequest>()
     val views = mutableListOf<DashboardView>()
 
     override suspend fun open(
@@ -54,6 +59,13 @@ class FakeDashboardViewer(
     override fun panels(view: DashboardView): Flow<Map<PanelKey, PanelState>> {
         views += view
         return panelStates
+    }
+
+    override fun events(request: EventRequest): Flow<DashboardEvents> {
+        eventRequests += request
+        return shownEvents.map { events ->
+            events.copy(byPanel = events.byPanel.filterKeys { request.panel == null || it == request.panel })
+        }
     }
 
     override fun expressions(

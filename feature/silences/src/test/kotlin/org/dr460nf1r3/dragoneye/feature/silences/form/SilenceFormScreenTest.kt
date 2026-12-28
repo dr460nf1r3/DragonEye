@@ -230,5 +230,6 @@ class SilenceFormScreenTest {
 
     private fun text(text: String): SemanticsNodeInteraction = compose.onNodeWithText(text)
 
+    // The picker of Material writes "Today" before the day on which the test runs.
     private fun find(text: String) = text(text).performScrollTo()
 }

@@ -53,6 +53,16 @@
     <string name="ui_cancel">Cancel</string>
     <string name="ui_less_than_minute">&lt; 1 min</string>
     <string name="ui_no_profile">No profile</string>
+    <string name="ui_open_page">Open this page?</string>
+    <string name="ui_page_refused">This link cannot open</string>
+    <string name="ui_page_refused_hint">The app only opens web pages, and this is not a valid address of one.</string>
+    <string name="ui_not_encrypted">Not encrypted</string>
+    <string name="ui_not_encrypted_hint">Others in the network can read and change this page.</string>
+    <string name="ui_other_letters">Unusual characters</string>
+    <string name="ui_other_letters_hint">This name can look like the one of another server. Its exact form is %1$s.</string>
+    <string name="ui_open">Open</string>
+    <string name="ui_copy_address">Copy address</string>
+    <string name="ui_no_browser">No app on this phone can open the link</string>
 
     <string name="ui_matcher_label">Label</string>
     <string name="ui_matcher_value">Value</string>

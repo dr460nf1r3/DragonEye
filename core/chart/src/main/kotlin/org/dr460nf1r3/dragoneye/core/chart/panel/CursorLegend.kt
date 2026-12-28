@@ -14,8 +14,11 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.chart.R
+import org.dr460nf1r3.dragoneye.core.chart.event.EventIcon
+import org.dr460nf1r3.dragoneye.core.chart.event.name
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.format.dateTimeText
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
@@ -26,15 +29,25 @@ internal fun CursorLegend(
     cursor: Long?,
     region: Region,
     modifier: Modifier = Modifier,
+    events: StableList<ChartEvent> = StableList(emptyList()),
+    heading: @Composable (title: @Composable (Modifier) -> Unit) -> Unit = { it(Modifier) },
 ) {
     Column(modifier) {
-        Text(
-            text = cursor?.let { dateTimeText(it, region) } ?: stringResource(R.string.chart_last),
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.titleSmallEmphasized,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
+        heading { titleModifier ->
+            Text(
+                text = cursor?.let { dateTimeText(it, region) } ?: stringResource(R.string.chart_last),
+                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleSmallEmphasized,
+                modifier = titleModifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap)) {
+            items(events) { event ->
+                LegendRow {
+                    EventIcon(event)
+                    LegendText(event.name(), Modifier.weight(1f))
+                }
+            }
             items(rows) { row ->
                 val value = row.valueAt(cursor)
                 LegendRow {

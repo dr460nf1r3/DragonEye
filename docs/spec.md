@@ -214,7 +214,7 @@ push:work          ──▶ core:notify, core:alerts, core:model
 push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
 core:chart         ──▶ core:dashboard, core:logs, core:logview, core:ui, core:model
-core:ui            ──▶ core:alerts, core:model
+core:ui            ──▶ core:alerts, core:model, core:update
 core:queryview     ──▶ core:query, core:chart, core:dashboard, core:ui, core:model
 core:logview       ──▶ core:logs, core:ui, core:model
 core:device        ──▶ core:alerts, core:auth, core:dashboard, core:logs, core:notify, core:query, core:surface, core:update,
@@ -250,6 +250,8 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - Tokens never leave `core:auth`. It opens an encrypted file through the port `SealedStorage`, and `core:device` implements this port without knowledge of the content.
 - `core:health` is not a part of `core:query`, because the relay uses its wire format and does not need the PromQL parser. `core:query` and `core:health` have no Hilt, and the `data` modules provide their classes.
 - `data:health` puts the state of the services together. It gets the parts of Prometheus, Alertmanager and the relay through ports, because no `data` module depends on another one.
+- An address from a server never opens after one tap, because each user who can edit there can write it. A screen gives it as a `ServerAddress` to `addressOpener()` of `core:ui`, and only `AddressHost` around the screens can open it, after a confirmation. An architecture test refuses each other way. The host also takes the links that Compose opens itself. The app opens the page under the ASCII name of its server, so a browser cannot read the name in another way than the app. A dashboard of the active Grafana opens in the app through the package `link`.
+- The release page of this project is a `ReleasePage` and opens without a question. The app makes its address itself, from a constant and a checked `ReleaseVersion`, so the user would have nothing to check, and a question without a reason teaches a user to confirm each one. The type takes a version and no text, so no address from an answer can get in. A new fixed page needs its own type in the same way.
 - `core:ui` has the behaviour that all screens share. `ProfileFeed` loads the content of the active profile again and keeps the last content while it loads or if this fails. `TimeText` writes each time and age, and `deviceZone()` gives a time zone that follows the setting of the phone.
 - `Transport` of `core:auth` refuses an answer of more than 16 MB with `StackError.AnswerTooLarge`. It counts the bytes after gzip while they arrive, and it does not read the rest. The parsed answer needs some times this size, and Android gives an app 256 MB on many phones, so a larger answer could end the app. A write with such an answer is `AnswerLost`.
 - A `data` module reads each answer that grows with the stack on the `ParserThreads` of `core:auth`. A view model calls from the main thread, and an answer with megabytes would stop the screen.
@@ -547,7 +549,7 @@ A window is wide from 600 dp, which is the medium window size class. `WindowWidt
 - An outlined text field has half a line of space above its outline for the label. This space is a part of the field, so the outline is 8 dp further away from the element above it.
 - A role is not for the size of an icon, a stroke or a component. The drawing of a chart follows Grafana (section 9.5) and does not use the roles.
 
-The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenColumn`, `SheetColumn`, `ListWithDetail`, `Section`, `ChipRow`, `ConnectedChoice`, `Choices`, `SwitchRow`, `CardColumn`, `ChoiceSheet`, `AddButton`, `EdgeTextButton`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
+The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenColumn`, `SheetColumn`, `ListWithDetail`, `Section`, `ChipRow`, `ConnectedChoice`, `Choices`, `SwitchRow`, `CardColumn`, `ChoiceSheet`, `AddressHost`, `AddButton`, `EdgeTextButton`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
 
 ### 5.3 Platform features
 
@@ -627,6 +629,7 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 - Full-screen panel: pinch to zoom on the time axis, drag to move, a value cursor with the values of all series.
 - Offline snapshot: the app keeps the last result of each starred dashboard. When the stack is not reachable, the app shows the snapshot with its age. A snapshot never has log lines. After the end of the session it shows none, because the user is not known.
 - From a panel in full screen, open one of its queries in the query console, and its log lines in the log screen ([Loki logs](specs/loki-logs.md), section 6).
+- The annotations of Grafana and the alert states of Prometheus on time series and state timeline panels. The user can add an annotation. See [annotations.md](specs/annotations.md).
 - Units, decimals, thresholds, value mappings and legend names from the field configuration.
 
 **Verify**: the dashboard schema versions that the target Grafana version returns. The app must read the classic JSON model. Schema v2 support depends on what the test Grafana returns.
@@ -1137,6 +1140,7 @@ Limits:
 
 - A `feature` module does not depend on another `feature` module.
 - A `feature` module does not use `FlowRow`. `ChipRow` of `core:ui` has equal gaps.
+- Only `AddressHost` of `core:ui` opens an address. The exceptions are the browser step of the login and the update notification, which opens the release page without the app.
 - A file with a `NoticeCard` or a severity container does not use `OutlinedButton`. `NoticeButton` of `core:ui` has enough contrast there.
 - A `data` module does not depend on Compose or on a `feature` module.
 - `core:model` depends on no Android class.
@@ -1323,5 +1327,4 @@ These items are not planned. The design must not prevent them.
 - The live tail of [Loki logs](specs/loki-logs.md), Grafana Explore links, Wear OS tile.
 - `MetricStyle` of API 37 for the notifications. They use `BigTextStyle` (section 6.4).
 - A baseline profile of the app (section 7.6), which needs a recording on a device.
-- Grafana annotations and alert state changes on time series panels.
 - Critical alerts that bypass Do Not Disturb, with the system permission for this.

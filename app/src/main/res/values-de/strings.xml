@@ -4,7 +4,6 @@
     <string name="app_dashboards">Dashboards</string>
     <string name="app_query">Abfrage</string>
     <string name="app_logs">Logs</string>
-    <string name="app_no_browser">Keine App auf diesem Gerät kann den Link öffnen</string>
     <string name="app_locked">DragonEye ist gesperrt</string>
     <string name="app_locked_hint">Deine Dashboards sind verborgen, bis du die App entsperrst.</string>
     <string name="app_unlock">Entsperren</string>

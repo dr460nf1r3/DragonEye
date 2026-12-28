@@ -30,6 +30,8 @@ internal enum class ChartCommand(
     ZOOM_IN(R.string.chart_zoom_in, listOf(Key.Plus, Key.Equals, Key.NumPadAdd)),
     ZOOM_OUT(R.string.chart_zoom_out, listOf(Key.Minus, Key.NumPadSubtract)),
     HIDE_CURSOR(R.string.chart_hide_cursor, listOf(Key.Escape)),
+    SHOW_EVENTS(R.string.chart_show_events, listOf(Key.E)),
+    ADD_ANNOTATION(R.string.chart_add_annotation, listOf(Key.A)),
 }
 
 /** The command of a key that goes down. Together with Ctrl, Alt or Meta a key belongs to Android. */

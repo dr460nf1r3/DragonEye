@@ -18,6 +18,7 @@ import org.dr460nf1r3.dragoneye.core.auth.proxyPath
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.ofWrite
 import org.dr460nf1r3.dragoneye.core.model.then
 import java.net.HttpURLConnection
 import java.time.format.DateTimeParseException
@@ -45,7 +46,7 @@ internal class AlertmanagerApi(
         format: DeserializationStrategy<T>,
     ): Outcome<T> =
         send(profile = profile, method = Method.POST, endpoint = endpoint, body = RequestContent.Json(json)).then {
-            threads.parse { it.parse(format) }
+            threads.parse { it.parse(format) }.ofWrite()
         }
 
     suspend fun delete(

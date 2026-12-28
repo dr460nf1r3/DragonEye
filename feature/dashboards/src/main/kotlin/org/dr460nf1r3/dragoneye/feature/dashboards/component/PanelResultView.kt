@@ -18,10 +18,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.state.severity
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
@@ -44,8 +46,15 @@ internal fun PanelResultView(
     isSnapshot: Boolean,
     zone: ZoneId,
     modifier: Modifier = Modifier,
+    events: StableList<ChartEvent> = StableList(emptyList()),
     chart: @Composable (PanelResult) -> Unit = { shown ->
-        PanelChart(panel = panel, data = shown.answer?.data ?: NO_DATA, range = shown.answer?.range, zone = zone)
+        PanelChart(
+            panel = panel,
+            data = shown.answer?.data ?: NO_DATA,
+            range = shown.answer?.range,
+            zone = zone,
+            events = events,
+        )
     },
 ) {
     Box(modifier) {

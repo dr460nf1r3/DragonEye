@@ -32,12 +32,12 @@ internal fun ValueRow(
     modifier: Modifier = Modifier,
 ) {
     val shownName = remember(name) { visibleName(name) }
-    val copy = Menu.Entry(stringResource(R.string.logview_copy_value)) { onCopy(value) }
+    val copy = Menu.Entry(stringResource(R.string.logview_copy_value), onClick = { onCopy(value) })
     val filters =
         onFilter?.let { filter ->
             listOf(
-                Menu.Entry(stringResource(R.string.logview_filter_for)) { filter(true) },
-                Menu.Entry(stringResource(R.string.logview_filter_out)) { filter(false) },
+                Menu.Entry(stringResource(R.string.logview_filter_for), onClick = { filter(true) }),
+                Menu.Entry(stringResource(R.string.logview_filter_out), onClick = { filter(false) }),
             )
         }
     Row(

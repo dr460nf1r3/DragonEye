@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -35,8 +36,10 @@ fun picture(
 ) {
     var problems = emptyList<String>()
     captureRoboImage(filePath = pathOf(name)) {
-        DragonEyeTheme(isMotionRemoved = true, colors = colors) {
-            Surface(Modifier.onTouchProblems { problems = it }, content = content)
+        CompositionLocalProvider(LocalInspectionMode provides true) {
+            DragonEyeTheme(isMotionRemoved = true, colors = colors) {
+                Surface(Modifier.onTouchProblems { problems = it }, content = content)
+            }
         }
     }
     assertNone(problems)
@@ -83,14 +86,17 @@ fun ComposeContentTestRule.windowPicture(
     windowPicture(name)
 }
 
-/** The theme without movement, so two images of the same content are equal. The [haptics] can be [FeltHaptics]. */
+/**
+ * The theme without movement, so two images of the same content are equal. It is a preview, because a test does not
+ * wait for the thread that calculates a chart. The [haptics] can be [FeltHaptics].
+ */
 @Composable
 fun Themed(
     modifier: Modifier = Modifier,
     haptics: HapticFeedback = LocalHapticFeedback.current,
     content: @Composable () -> Unit,
 ) {
-    CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+    CompositionLocalProvider(LocalHapticFeedback provides haptics, LocalInspectionMode provides true) {
         DragonEyeTheme(isMotionRemoved = true) { Surface(modifier, content = content) }
     }
 }

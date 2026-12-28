@@ -24,14 +24,17 @@ import org.dr460nf1r3.dragoneye.core.chart.data.cursorStops
 import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
+import org.dr460nf1r3.dragoneye.core.chart.event.EventActions
+import org.dr460nf1r3.dragoneye.core.chart.event.rememberMarks
 import org.dr460nf1r3.dragoneye.core.chart.math.toWindow
-import org.dr460nf1r3.dragoneye.core.chart.panel.ChartCommand
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartControl
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartCursor
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartShortcuts
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorRow
+import org.dr460nf1r3.dragoneye.core.chart.panel.EventControl
+import org.dr460nf1r3.dragoneye.core.chart.panel.LegendHeading
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimeSeriesPlot
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimelinePlot
@@ -39,7 +42,9 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.chartGestures
 import org.dr460nf1r3.dragoneye.core.chart.panel.chartKeys
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
+import org.dr460nf1r3.dragoneye.core.chart.panel.eventsAt
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightAtMost
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -61,7 +66,8 @@ public val PanelContent.isZoomable: Boolean
 /**
  * A chart for a whole screen. Two fingers zoom the time axis, and one finger moves it. A tap or a mouse shows the
  * values at one time, and a finger that stays before it moves takes the cursor with it. A chart with the focus has the
- * same on the keyboard. The caller keeps the [viewport] and should load new [data] when it changes.
+ * same on the keyboard. The caller keeps the [viewport] and should load new [data] when it changes. With the
+ * [eventActions] a tap on a mark shows its [events], and a hold can add an annotation.
  */
 @Composable
 public fun ZoomableChart(
@@ -71,13 +77,15 @@ public fun ZoomableChart(
     onViewportChange: (TimeRange) -> Unit,
     modifier: Modifier = Modifier,
     zone: ZoneId = deviceZone(),
+    events: StableList<ChartEvent> = StableList(emptyList()),
+    eventActions: EventActions? = null,
 ) {
     val region = rememberRegion(zone)
     val fields = remember(panel, data, region) { StableList(panelFields(panel, data, region)) }
     val window = viewport.toWindow()
     val description =
-        remember(panel, data, region, window) {
-            chartDescription(panel = panel, data = data, region = region, window = window)
+        remember(panel, data, region, window, events) {
+            chartDescription(panel = panel, data = data, region = region, window = window, events = events)
         }
     Column(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
@@ -93,6 +101,8 @@ public fun ZoomableChart(
                     onViewportChange = onViewportChange,
                     description = descriptionText(description),
                     region = region,
+                    events = events,
+                    actions = eventActions,
                 ),
         )
     }
@@ -114,6 +124,7 @@ private fun ColumnScope.ZoomablePlot(
                     model = model,
                     region = region,
                     modifier = Modifier.fillMaxWidth().weight(1f),
+                    marks = rememberMarks(view.events, model.window),
                     cursor = cursor,
                     input = input,
                 )
@@ -129,6 +140,7 @@ private fun ColumnScope.ZoomablePlot(
                     region = region,
                     modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                     maxRowHeight = MAX_ROW_HEIGHT,
+                    marks = rememberMarks(view.events, model.window),
                     cursor = cursor,
                     input = input,
                 )
@@ -160,8 +172,8 @@ private fun ColumnScope.ChartWithCursor(
         PanelMessage(stringResource(R.string.chart_no_data), Modifier.weight(1f))
         return
     }
-    val control = rememberChartControl(stops, view.viewport, view.onViewportChange)
-    ChartShortcuts()
+    val control = rememberChartControl(stops, view)
+    ChartShortcuts(StableList(control.commands))
     plot({ control.cursor.time }) { frame ->
         Modifier.operatedBy(control, view.description).chartKeys(control).chartGestures(frame, control)
     }
@@ -170,24 +182,26 @@ private fun ColumnScope.ChartWithCursor(
         cursor = control.cursor.time,
         region = view.region,
         modifier = Modifier.heightAtMost(LEGEND_SHARE),
+        events = remember(view.events, stops, control.cursor.time) { view.eventsAt(control.cursor.time, stops.window) },
+        heading = { title -> LegendHeading(control.events, title = title) },
     )
 }
 
 @Composable
 private fun rememberChartControl(
     stops: CursorStops,
-    viewport: TimeRange,
-    onViewportChange: (TimeRange) -> Unit,
+    view: ChartView,
 ): ChartControl {
     val haptics = LocalHapticFeedback.current
     val currentStops by rememberUpdatedState(stops)
-    val currentViewport by rememberUpdatedState(viewport)
-    val currentChange by rememberUpdatedState(onViewportChange)
+    val currentView by rememberUpdatedState(view)
     return remember(haptics) {
+        val cursor = ChartCursor(stops = { currentStops }, haptics = haptics)
         ChartControl(
-            viewport = { currentViewport },
-            onViewportChange = { currentChange(it) },
-            cursor = ChartCursor(stops = { currentStops }, haptics = haptics),
+            viewport = { currentView.viewport },
+            onViewportChange = { currentView.onViewportChange(it) },
+            cursor = cursor,
+            events = EventControl(events = { currentView.events }, actions = { currentView.actions }, cursor = cursor),
         )
     }
 }
@@ -198,7 +212,7 @@ private fun Modifier.operatedBy(
     control: ChartControl,
     description: String,
 ): Modifier {
-    val labels = ChartCommand.entries.associateWith { stringResource(it.label) }
+    val labels = control.commands.associateWith { stringResource(it.label) }
     return semantics {
         contentDescription = description
         customActions =

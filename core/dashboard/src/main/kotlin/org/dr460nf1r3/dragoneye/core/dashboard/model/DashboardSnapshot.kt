@@ -13,4 +13,5 @@ public data class DashboardSnapshot(
     val resolved: ResolvedDashboard,
     val range: TimeRange,
     val panels: Map<PanelKey, PanelData>,
+    val events: Map<PanelKey, List<ChartEvent>> = emptyMap(),
 )
