@@ -76,6 +76,10 @@ checks the key of the APK.
    Compare it with the output of `keytool -list` as for the signing key. The job _Release tag_
    refuses a tag if this file is missing.
 
+   Then run `scripts/check-install-page.sh`. It prints the link of the repository with the new
+   fingerprint. Put this link into the section _F-Droid repository_ of the page
+   [Install and update](install.md), or the flake check `docs` fails.
+
 3. Copy `fdroid.keystore` and the password to a place outside GitHub. Do not use the place of the
    signing key, so that nobody can take both at once.
 

@@ -4,8 +4,12 @@ A profile contains the address of one Grafana server, how you sign in to it, and
 the data sources that the app uses. You can have several profiles, for example
 one for each stack. The app shows the data of the active profile.
 
-On the first start, the app opens the form for a new profile. You can leave the
-form and add the profile later with _Add profile_ in the settings.
+As long as there is no profile, the app starts with three pages: a welcome, the question if it
+should [look for updates](install.md#let-the-app-look-for-updates), and the form for a new
+profile. You can leave them with _Back_ and add the profile later with _Add profile_ in the
+settings.
+
+![The first page after the installation, with the button Get started](images/profiles/welcome.png)
 
 ## Add a profile
 
