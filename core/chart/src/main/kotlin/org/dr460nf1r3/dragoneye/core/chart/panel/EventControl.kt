@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.Density
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.event.EventActions
 import org.dr460nf1r3.dragoneye.core.chart.event.eventsAt
+import org.dr460nf1r3.dragoneye.core.chart.event.isIn
 import org.dr460nf1r3.dragoneye.core.chart.event.within
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import java.time.Instant
@@ -27,7 +28,7 @@ internal class EventControl(
     /** The time over which a finger moved the cursor. It is gone as soon as the cursor is at another place. */
     val range: LongRange? get() = marked?.takeIf { isAddingAllowed && it.cursor == cursor.time }?.range
 
-    fun hasEventsIn(window: LongRange): Boolean = actions() != null && events().within(window).isNotEmpty()
+    fun hasEventsIn(window: LongRange): Boolean = actions() != null && events().any { it.isIn(window) }
 
     fun mark(range: LongRange) {
         marked = cursor.time?.let { Marked(cursor = it, range = range) }

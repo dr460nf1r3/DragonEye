@@ -27,6 +27,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.drawLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawThresholds
 import org.dr460nf1r3.dragoneye.core.chart.draw.eventStripHeight
 import org.dr460nf1r3.dragoneye.core.chart.draw.plotLayout
+import org.dr460nf1r3.dragoneye.core.chart.draw.rememberEventScene
 import org.dr460nf1r3.dragoneye.core.chart.event.EventMarks
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.math.valueNear
@@ -52,18 +53,19 @@ internal fun TimeSeriesPlot(
     val colors = rememberChartColors()
     BoxWithConstraints(modifier) {
         val size = Size(width = constraints.maxWidth.toFloat(), height = constraints.maxHeight.toFloat())
-        val strip = with(LocalDensity.current) { eventStripHeight(marks) }
+        val strip = with(LocalDensity.current) { eventStripHeight(marks.rows) }
         val layout =
             remember(model, size, region, text, strip) {
                 plotLayout(model = model, size = size, region = region, text = text, strip = strip)
             }
+        val events = rememberEventScene(marks, layout.frame, colors)
         Canvas(Modifier.fillMaxSize().then(input(layout.frame))) {
             drawGrid(layout, colors)
             drawThresholds(layout, colors)
-            drawEvents(marks, layout.frame, colors)
+            drawEvents(events, layout.frame.area)
             drawAllSeries(layout, colors)
             drawLabels(layout, colors)
-            drawEventStrip(marks = marks, frame = layout.frame, top = layout.frame.area.bottom, colors = colors)
+            drawEventStrip(events, top = layout.frame.area.bottom, surface = colors.surface)
             cursor()?.let { time ->
                 val distance = layout.frame.milliseconds(CURSOR_DISTANCE.toPx())
                 drawCursor(

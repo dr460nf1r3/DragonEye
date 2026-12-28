@@ -17,7 +17,7 @@ internal fun Density.eventsAt(
     frame: PlotFrame,
 ): List<ChartEvent> {
     val visible = events.within(frame.window)
-    val middle = frame.area.bottom + eventStripHeight(eventMarks(visible).within(frame.window)) / 2
+    val middle = frame.area.bottom + eventStripHeight(visible.rows) / 2
     val reach = HALF_TARGET.toPx()
     return if (abs(place.y - middle) > reach) {
         emptyList()

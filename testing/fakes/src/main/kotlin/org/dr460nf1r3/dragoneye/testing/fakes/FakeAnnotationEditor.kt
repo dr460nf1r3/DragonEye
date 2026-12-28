@@ -37,12 +37,16 @@ class FakeAnnotationEditor(
         after: AnnotationDraft,
     ): Outcome<Unit> =
         ifKnown(id) {
+            fun <T> merged(
+                now: AnnotationDraft,
+                value: (AnnotationDraft) -> T,
+            ): T = value(if (value(after) == value(before)) now else after)
             annotations.computeIfPresent(id) { _, now ->
                 AnnotationDraft(
-                    text = if (after.text == before.text) now.text else after.text,
-                    tags = if (after.tags == before.tags) now.tags else after.tags,
-                    start = if (after.start == before.start) now.start else after.start,
-                    end = if (after.end == before.end) now.end else after.end,
+                    text = merged(now) { it.text },
+                    tags = merged(now) { it.tags },
+                    start = merged(now) { it.start },
+                    end = merged(now) { it.end },
                 )
             }
         }

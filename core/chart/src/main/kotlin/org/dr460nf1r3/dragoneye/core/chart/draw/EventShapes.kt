@@ -22,32 +22,26 @@ internal fun DrawScope.drawAnnotationBar(
     drawRect(color, topLeft = start - Offset(x = 0f, y = height / 2), size = Size(width = width, height = height))
 }
 
-internal fun DrawScope.drawTriangle(
-    tip: Offset,
-    color: Color,
+internal fun Path.addTriangle(
+    x: Float,
+    top: Float,
+    side: Float,
 ) {
-    val side = TRIANGLE.toPx()
-    val triangle =
-        Path().apply {
-            moveTo(x = tip.x, y = tip.y)
-            lineTo(x = tip.x + side / 2, y = tip.y + side)
-            lineTo(x = tip.x - side / 2, y = tip.y + side)
-            close()
-        }
-    drawPath(triangle, color)
+    moveTo(x = x, y = top)
+    lineTo(x = x + side / 2, y = top + side)
+    lineTo(x = x - side / 2, y = top + side)
+    close()
 }
 
 internal fun DrawScope.drawPendingBar(
     color: Color,
     start: Offset,
     width: Float,
-) {
-    val line = EVENT_LINE.toPx()
-    drawRoundRect(
-        color = color,
-        topLeft = start + Offset(x = line / 2, y = (line - BAR.toPx()) / 2),
-        size = Size(width = width - line, height = BAR.toPx() - line),
-        cornerRadius = CornerRadius(BAR.toPx() / 2),
-        style = Stroke(line),
-    )
-}
+    line: Stroke,
+) = drawRoundRect(
+    color = color,
+    topLeft = start + Offset(x = line.width / 2, y = (line.width - BAR.toPx()) / 2),
+    size = Size(width = width - line.width, height = BAR.toPx() - line.width),
+    cornerRadius = CornerRadius(BAR.toPx() / 2),
+    style = line,
+)

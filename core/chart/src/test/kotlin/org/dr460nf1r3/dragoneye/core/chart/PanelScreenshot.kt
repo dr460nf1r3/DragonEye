@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -43,7 +45,9 @@ internal fun capture(
 ) {
     captureRoboImage("src/test/screenshots/$name.png") {
         DragonEyeTheme(isMotionRemoved = false) {
-            Surface { Box(Modifier.width(size.width).height(size.height).padding(12.dp)) { content() } }
+            CompositionLocalProvider(LocalInspectionMode provides true) {
+                Surface { Box(Modifier.width(size.width).height(size.height).padding(12.dp)) { content() } }
+            }
         }
     }
 }

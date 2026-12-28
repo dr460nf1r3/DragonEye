@@ -3,7 +3,10 @@ package org.dr460nf1r3.dragoneye.core.chart.event
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
+import org.dr460nf1r3.dragoneye.core.chart.panel.CALCULATION_THREADS
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
+import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
+import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent.AlertState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent.Annotation
@@ -12,6 +15,8 @@ import org.dr460nf1r3.dragoneye.core.ui.status.alertLook
 import java.util.PriorityQueue
 
 private val WORST_FIRST = listOf(Severity.CRITICAL, Severity.WARNING, Severity.INFO, Severity.NEUTRAL, Severity.OK)
+
+private val NO_MARKS = EventMarks()
 
 /** What a chart draws for its events. All alerts together are one row without an overlap. */
 @Immutable
@@ -22,18 +27,14 @@ internal data class EventMarks(
     val rows: Int = listOf(annotations, alerts).count { it.isNotEmpty() }
 }
 
-internal val ChartEvent.times: LongRange get() = start.toEpochMilli()..(end ?: start).toEpochMilli()
-
-internal fun List<ChartEvent>.within(window: LongRange): List<ChartEvent> =
-    filter { event -> event.times.let { it.first <= window.last && it.last >= window.first } }
-
 // A movement of the time only selects from the marks, because it runs for each frame.
 @Composable
 internal fun rememberMarks(
     events: StableList<ChartEvent>,
     window: LongRange,
+    threads: CalculationThreads = CALCULATION_THREADS,
 ): EventMarks {
-    val marks = remember(events) { eventMarks(events) }
+    val marks = rememberCalculated(events, threads = threads) { eventMarks(events) } ?: NO_MARKS
     return remember(marks, window) { marks.within(window) }
 }
 
@@ -65,7 +66,7 @@ private fun AlertState.toMark() =
     )
 
 // A firing alert wins over a pending one, and then the worst severity wins.
-private val WORST = compareBy<AlertMark> { !it.isFiring }.thenBy { WORST_FIRST.indexOf(it.severity) }
+internal val WORST = compareBy<AlertMark> { !it.isFiring }.thenBy { WORST_FIRST.indexOf(it.severity) }
 
 private fun List<AlertMark>.withoutOverlap(): List<AlertMark> {
     val (points, bars) = partition { it.start == it.end }
