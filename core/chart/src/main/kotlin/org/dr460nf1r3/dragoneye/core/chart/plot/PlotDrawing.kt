@@ -54,34 +54,34 @@ internal fun PlotDrawing.description(
 internal fun PanelContent.Plot.drawing(): PlotDrawing =
     when (this) {
         is HeatmapContent -> {
-            TileDrawing(typeName)
+            TileDrawing(this)
         }
 
         is HistogramContent -> {
-            TileDrawing(typeName)
+            TileDrawing(this)
         }
 
         is StatusHistoryContent -> {
-            TileDrawing(typeName)
+            TileDrawing(this)
         }
 
         is PieChartContent -> {
-            TileDrawing(typeName)
+            TileDrawing(this)
         }
 
         is BarChartContent -> {
-            TileDrawing(typeName)
+            TileDrawing(this)
         }
 
         is TrendContent -> {
-            TileDrawing(typeName)
+            TileDrawing(this)
         }
 
         is XyChartContent -> {
-            TileDrawing(typeName)
+            TileDrawing(this)
         }
 
         is CandlestickContent -> {
-            TileDrawing(typeName)
+            TileDrawing(this)
         }
     }

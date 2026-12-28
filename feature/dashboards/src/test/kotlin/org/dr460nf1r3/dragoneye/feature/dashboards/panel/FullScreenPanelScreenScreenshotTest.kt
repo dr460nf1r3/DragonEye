@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -48,6 +50,18 @@ private val ZOOMED =
         viewport = TimeRange(start = NOW - Duration.ofHours(1), end = NOW),
         isZoomed = true,
         isRangeApplicable = true,
+    )
+
+private val WITHOUT_DRAWING =
+    CONTENT.copy(
+        panel =
+            panel(
+                key = "map",
+                title = "Sites",
+                content = PanelContent.Unsupported("grafana-worldmap-panel", Reason.EXTERNAL_PLUGIN),
+            ),
+        queries = emptyList(),
+        address = "https://stack.example/d/a?viewPanel=panel-4",
     )
 
 private val STALE = ready() to StackError.Unreachable
@@ -118,6 +132,13 @@ class FullScreenPanelScreenScreenshotTest {
         val age = SnapshotAge(takenAt = NOW - Duration.ofDays(1), now = NOW)
         screen("Panel_snapshot", CONTENT.copy(snapshot = age))
     }
+
+    @Test
+    fun withoutDrawing() = screen("Panel_without_drawing", WITHOUT_DRAWING)
+
+    @Test
+    @Config(qualifiers = PHONE_ON_ITS_SIDE, fontScale = 2f)
+    fun withoutDrawingAndLittleSpace() = screen("Panel_without_drawing_large_font", WITHOUT_DRAWING)
 
     @Test
     fun missing() = screen("Panel_missing", FullScreenPanelState.Failed(StackError.NotFound))

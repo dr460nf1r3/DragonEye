@@ -15,6 +15,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
+import org.dr460nf1r3.dragoneye.core.chart.draw.PlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotLayout
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotText
@@ -24,7 +25,6 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.drawGrid
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawThresholds
 import org.dr460nf1r3.dragoneye.core.chart.draw.plotLayout
-import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.math.valueNear
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
@@ -38,7 +38,7 @@ private const val CACHED_LABELS = 64
 @Composable
 internal fun TimeSeriesPlot(
     model: TimeSeriesModel,
-    region: Region,
+    labels: PlaceLabels,
     modifier: Modifier = Modifier,
     cursor: () -> Long? = { null },
     input: @Composable (PlotFrame) -> Modifier = { Modifier },
@@ -48,7 +48,7 @@ internal fun TimeSeriesPlot(
     BoxWithConstraints(modifier) {
         val size = Size(width = constraints.maxWidth.toFloat(), height = constraints.maxHeight.toFloat())
         val layout =
-            remember(model, size, region, text) { plotLayout(model = model, size = size, region = region, text = text) }
+            remember(model, size, labels, text) { plotLayout(model = model, size = size, labels = labels, text = text) }
         Canvas(Modifier.fillMaxSize().then(input(layout.frame))) {
             drawGrid(layout, colors)
             drawThresholds(layout, colors)

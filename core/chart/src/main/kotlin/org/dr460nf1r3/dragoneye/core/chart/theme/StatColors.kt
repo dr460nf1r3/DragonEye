@@ -10,7 +10,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
 import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.ColorMode
 import org.dr460nf1r3.dragoneye.core.ui.status.SeverityContainer
@@ -42,8 +41,7 @@ internal fun ChartColors.statColors(
         }
 
         ColorMode.VALUE -> {
-            val text = if (value.color is ChartColor.Meaning) mark else text
-            StatColors(background = NO_BACKGROUND, name = quietText, value = text, line = mark)
+            StatColors(background = NO_BACKGROUND, name = quietText, value = textColorOf(value.color), line = mark)
         }
 
         ColorMode.NONE -> {

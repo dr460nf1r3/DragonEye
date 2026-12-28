@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.panel.PanelTile
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LEGEND
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LOAD
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
@@ -47,6 +48,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text.Format
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
@@ -130,8 +132,29 @@ class PanelChartTest {
 
         UNDRAWN.forEach { type ->
             content = type
-            compose.onNodeWithText("The app cannot show panels of the type ${type.typeName}").assertIsDisplayed()
+            compose.onNodeWithText("Cannot show ${type.typeName}").assertIsDisplayed()
             assertFalse(type.typeName, type.isZoomable)
+        }
+    }
+
+    @Test
+    fun `a tile says why there is no drawing`() {
+        var reason by mutableStateOf(Reason.EXTERNAL_PLUGIN)
+        compose.setContent {
+            DragonEyeTheme(isMotionRemoved = true) { PanelTile(PanelContent.Unsupported("worldmap", reason)) }
+        }
+        val texts =
+            mapOf(
+                Reason.EXTERNAL_PLUGIN to "from a plugin",
+                Reason.BROWSER_ONLY to "a live stream",
+                Reason.NO_LIBRARY_PANEL to "a library panel",
+                Reason.OLD_OPTIONS to "an old version of Grafana",
+                Reason.UNKNOWN_CALCULATION to "this calculation",
+            )
+
+        Reason.entries.forEach { next ->
+            reason = next
+            compose.onNodeWithText(texts.getValue(next), substring = true).assertIsDisplayed()
         }
     }
 

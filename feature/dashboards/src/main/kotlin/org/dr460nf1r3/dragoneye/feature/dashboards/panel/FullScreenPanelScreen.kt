@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,7 @@ internal fun FullScreenPanelRoute(
         hiltViewModel<FullScreenPanelViewModel, FullScreenPanelViewModel.Factory> { it.create(uid, panel) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val browser = LocalUriHandler.current
     FullScreenPanelScreen(
         state = state,
         onAction = { action ->
@@ -61,6 +63,10 @@ internal fun FullScreenPanelRoute(
                 FullScreenPanelAction.ApplyRange -> {
                     viewModel.applyRange()
                     onBack()
+                }
+
+                is FullScreenPanelAction.OpenBrowser -> {
+                    browser.openUri(action.address)
                 }
 
                 is FullScreenPanelAction.Zoom -> {

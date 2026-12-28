@@ -6,7 +6,6 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartAxis
 import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
-import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.math.AxisLength
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Placement
 
@@ -29,7 +28,7 @@ internal data class PlotLayout(
 internal fun plotLayout(
     model: TimeSeriesModel,
     size: Size,
-    region: Region,
+    labels: PlaceLabels,
     text: PlotText,
 ): PlotLayout {
     val top = text.lineHeight / 2
@@ -51,7 +50,7 @@ internal fun plotLayout(
     return PlotLayout(
         frame = frame,
         axes = axes,
-        timeLabels = timeLabelsOf(frame = frame, region = region, text = text, width = size.width),
+        timeLabels = labels.labelsOf(frame = frame, text = text, width = size.width),
         shapes =
             axes.flatMap { layout ->
                 layout.axis.series.map { series ->

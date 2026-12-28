@@ -154,7 +154,7 @@ private fun PanelBody(
         }
 
         is PanelContent.Diagram, is PanelContent.Listing, is PanelContent.Unsupported -> {
-            if (content is PanelContent.Tile) PanelTile(content.typeName, modifier)
+            if (content is PanelContent.Tile) PanelTile(content, modifier)
         }
     }
 }

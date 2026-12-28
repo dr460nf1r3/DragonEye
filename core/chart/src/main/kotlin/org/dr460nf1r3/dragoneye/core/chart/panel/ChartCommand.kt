@@ -37,3 +37,13 @@ internal fun KeyEvent.chartCommand(): ChartCommand? =
     ChartCommand.entries
         .find { key in it.keys && (it.hasShift == null || it.hasShift == isShiftPressed) }
         ?.takeIf { type == KeyEventType.KeyDown && !(isCtrlPressed || isAltPressed || isMetaPressed) }
+
+/** The text of the command on an axis of time, or on one of numbers or categories. */
+@StringRes
+internal fun ChartCommand.labelOn(axis: ViewAxis): Int =
+    when {
+        axis.isTime -> label
+        this == ChartCommand.EARLIER -> R.string.chart_move_left
+        this == ChartCommand.LATER -> R.string.chart_move_right
+        else -> label
+    }

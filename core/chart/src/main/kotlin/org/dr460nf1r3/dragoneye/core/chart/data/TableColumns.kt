@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import org.dr460nf1r3.dragoneye.core.chart.format.DisplayText
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.NATURAL_ORDER
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.cells
@@ -35,7 +34,7 @@ internal fun tableColumns(
             width = style.width?.takeIf { it > 0 },
             minWidth = style.minWidth,
             isWrapped = style.isWrapped == true,
-            ranges = if (look is Look.Gauge) field.gaugeRanges() else emptyList(),
+            ranges = if (look is Look.Gauge) field.barRanges() else emptyList(),
             cells =
                 order.map { row ->
                     val cell = field.tableCell(cells[row], look)
@@ -57,10 +56,8 @@ private fun PanelField.alignment(
 
 private fun PanelField.rowColors(): List<ChartColor?>? {
     val look = options.cell?.look as? Look.ColoredBackground
-    return if (look?.isWholeRow == true) field.column.cells().map { display.show(it).meaning() } else null
+    return if (look?.isWholeRow == true) field.column.cells().map { display.show(it).color } else null
 }
-
-private fun DisplayText.meaning(): ChartColor.Meaning? = severity?.let { ChartColor.Meaning(it) }
 
 private fun Look.hasRowColor() = this == Look.Plain || this == Look.ColoredText
 
@@ -71,10 +68,9 @@ private fun PanelField.tableCell(
     look: Look,
 ): TableCell {
     val text = display.show(cell)
-    val meaning = text.meaning()
     return TableCell(
         display = text,
-        color = if (look is Look.Gauge) meaning ?: ownColor() else meaning.takeIf { look != Look.Plain },
+        color = if (look is Look.Gauge) text.color ?: ownColor() else text.color.takeIf { look != Look.Plain },
         pills = if (look == Look.Pill) pillsOf(cell) else emptyList(),
     )
 }

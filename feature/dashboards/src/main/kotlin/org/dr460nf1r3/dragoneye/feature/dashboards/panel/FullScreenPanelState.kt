@@ -31,5 +31,7 @@ internal sealed interface FullScreenPanelState {
         val snapshot: SnapshotAge?,
         /** What the query console can run. */
         val queries: List<PanelExpression> = emptyList(),
+        /** The address of the panel in the web interface. Null if the app draws the panel itself. */
+        val address: String? = null,
     ) : FullScreenPanelState
 }

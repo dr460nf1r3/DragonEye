@@ -55,7 +55,7 @@ private fun powerRange(
 }
 
 // Ported from logAxisSplits, log10AxisValsFilt and log2AxisValsFilt in src/uPlot.js of uPlot 1.6.32 (MIT).
-private fun logTicks(
+internal fun logTicks(
     bounds: Bounds,
     size: AxisLength,
     base: Double,

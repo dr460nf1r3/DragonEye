@@ -1,43 +1,48 @@
 package org.dr460nf1r3.dragoneye.core.chart.math
 
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
-import java.time.Duration
 import java.time.Instant
 
-/** Prometheus has no useful data below some seconds. */
-internal val MIN_VIEWPORT: Duration = Duration.ofSeconds(10)
-
-internal val MAX_VIEWPORT: Duration = Duration.ofDays(3660)
-
-private val LENGTHS = MIN_VIEWPORT.toMillis().toDouble()..MAX_VIEWPORT.toMillis().toDouble()
-
-/** Shows a period that is [factor] times shorter. The time at the [focus] stays where it is, from 0 to 1. */
+/**
+ * Shows a part of the axis that is [factor] times shorter. The place at the [focus] stays where it is, from 0 to 1.
+ * A place on a horizontal axis is a whole number, which is the milliseconds on an axis of time.
+ */
 internal fun zoom(
-    range: TimeRange,
+    window: LongRange,
     factor: Double,
     focus: Double,
-): TimeRange {
-    if (!factor.isFinite() || factor <= 0) return range
-    val length = (range.milliseconds() / factor).coerceIn(LENGTHS)
-    val fixed = range.start.toEpochMilli() + range.milliseconds() * focus
-    return rangeOf(start = (fixed - length * focus).toLong(), length = length.toLong())
+    reach: ViewReach,
+): LongRange {
+    if (!factor.isFinite() || factor <= 0) return window
+    val length = (window.length() / factor).coerceIn(reach.lengths.first.toDouble()..reach.lengths.last.toDouble())
+    val fixed = window.first + window.length() * focus
+    return windowOf(start = (fixed - length * focus).toLong(), length = length.toLong(), bounds = reach.bounds)
 }
 
-/** Moves the period by a [fraction] of its length. A positive one goes to later times. */
+/** Moves the window by a [fraction] of its length. A positive one goes to later times or higher numbers. */
 internal fun pan(
-    range: TimeRange,
+    window: LongRange,
     fraction: Double,
-): TimeRange =
-    rangeOf(
-        start = range.start.toEpochMilli() + (range.milliseconds() * fraction).toLong(),
-        length = range.milliseconds(),
+    reach: ViewReach,
+): LongRange =
+    windowOf(
+        start = window.first + (window.length() * fraction).toLong(),
+        length = window.length(),
+        bounds = reach.bounds,
     )
 
 internal fun TimeRange.toWindow(): LongRange = start.toEpochMilli()..end.toEpochMilli()
 
-private fun TimeRange.milliseconds(): Long = Duration.between(start, end).toMillis()
+internal fun LongRange.toTimeRange(): TimeRange =
+    TimeRange(start = Instant.ofEpochMilli(first), end = Instant.ofEpochMilli(last))
 
-private fun rangeOf(
+private fun LongRange.length(): Long = last - first
+
+private fun windowOf(
     start: Long,
     length: Long,
-): TimeRange = TimeRange(start = Instant.ofEpochMilli(start), end = Instant.ofEpochMilli(start + length))
+    bounds: LongRange?,
+): LongRange {
+    val first = if (bounds == null) start else minOf(a = start, b = bounds.last - length).coerceAtLeast(bounds.first)
+    return first..first + length
+}

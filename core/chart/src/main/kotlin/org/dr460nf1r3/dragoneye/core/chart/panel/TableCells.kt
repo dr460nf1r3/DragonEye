@@ -59,7 +59,7 @@ private fun TextCell(
             val ends = if (background?.isGradient == true) colors.gradientOf(own) else listOf(own.color, own.color)
             Modifier.padding(1.dp).clip(MaterialTheme.shapes.small).gradientBackground(ends)
         }
-    val color = container?.onColor ?: cell.color?.let(colors::colorOf) ?: colors.text
+    val color = container?.onColor ?: colors.textColorOf(cell.color)
     CellRow(column, modifier.then(filled ?: Modifier)) {
         severity?.let { SeverityIcon(it, color = color) }
         CellText(text = cell.display.text, color = color, isWrapped = column.isWrapped)
@@ -83,8 +83,8 @@ private fun GaugeCell(
     CellRow(column, modifier) {
         AnimatedBar(bar = bar, share = share, modifier = Modifier.weight(1f).height(BAR_HEIGHT))
         if (look.valueMode != ValueMode.HIDDEN) {
-            val meaning = (color as? ChartColor.Meaning)?.takeIf { look.valueMode == ValueMode.COLOR }
-            CellText(cell.display.text, meaning?.let(colors::colorOf) ?: colors.text, isWrapped = false)
+            val text = if (look.valueMode == ValueMode.COLOR) colors.textColorOf(color) else colors.text
+            CellText(cell.display.text, text, isWrapped = false)
         }
     }
 }

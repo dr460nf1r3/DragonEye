@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
+import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 
@@ -18,7 +19,7 @@ internal fun TimeSeriesPanel(
     modifier: Modifier = Modifier,
 ) {
     ChartWithLegend(isEmpty = model.series.isEmpty(), modifier = modifier) {
-        TimeSeriesPlot(model, region, Modifier.fillMaxWidth().weight(1f))
+        TimeSeriesPlot(model, TimePlaceLabels(region), Modifier.fillMaxWidth().weight(1f))
         if (content.legend.isVisible) {
             val items = legendItems(model.series, content.legend.calculations)
             if (content.legend.isTable) LegendTable(items, LEGEND_ROWS) else CompactLegend(items, LEGEND_ITEMS)

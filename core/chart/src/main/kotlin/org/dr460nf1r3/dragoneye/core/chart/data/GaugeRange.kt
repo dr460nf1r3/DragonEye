@@ -39,6 +39,9 @@ internal fun PanelField.gaugeRanges(): List<GaugeRange> {
     return ranges.filter { it.start < it.end }
 }
 
+/** The parts of a bar that has the colours of the thresholds. A bar with a ramp has the colour of its value. */
+internal fun PanelField.barRanges(): List<GaugeRange> = if (display.isRamp) emptyList() else gaugeRanges()
+
 private fun PanelField.startLabel(
     start: Double,
     mode: Thresholds.Mode?,

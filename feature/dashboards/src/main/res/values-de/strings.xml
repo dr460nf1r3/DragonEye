@@ -32,6 +32,7 @@
     </plurals>
     <string name="dashboards_unnamed_panel">Panel ohne Titel</string>
     <string name="dashboards_open_panel">Im Vollbild öffnen</string>
+    <string name="dashboards_open_in_grafana">In Grafana öffnen</string>
     <string name="dashboards_panel_loading">Panel wird geladen</string>
     <string name="dashboards_panel_stale">%1$s. Daten von %2$s</string>
     <string name="dashboards_panel_not_saved">Nicht in den gespeicherten Daten</string>

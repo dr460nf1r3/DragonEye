@@ -35,7 +35,7 @@ private fun PanelField.isChosenBy(pattern: String?): Boolean =
     if (pattern.isNullOrEmpty()) {
         field.column is Column.Numbers
     } else {
-        DashboardRegex.parse(pattern)?.run { regex.containsMatchIn(name) } == true
+        DashboardRegex.parse(pattern)?.finds(name) == true
     }
 
 private fun PanelField.reduced(calculation: Calculation): ReducedValue {
@@ -43,7 +43,7 @@ private fun PanelField.reduced(calculation: Calculation): ReducedValue {
     return ReducedValue(
         name = name,
         display = display,
-        color = display.severity?.let { ChartColor.Meaning(it) } ?: ownColor(),
+        color = display.color ?: ownColor(),
         field = this,
         samples = timedNumbers(),
     )
@@ -56,7 +56,7 @@ private fun PanelField.rows(allFields: List<PanelField>): Sequence<ReducedValue>
         ReducedValue(
             name = rowName(others, row),
             display = display,
-            color = display.severity?.let { ChartColor.Meaning(it) } ?: ownColor(),
+            color = display.color ?: ownColor(),
             field = this,
             samples = emptyList(),
         )

@@ -24,6 +24,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.cursorStops
 import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
+import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.math.toWindow
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartCommand
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartControl
@@ -36,11 +37,13 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimeSeriesPlot
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimelinePlot
+import org.dr460nf1r3.dragoneye.core.chart.panel.ViewAxis
 import org.dr460nf1r3.dragoneye.core.chart.panel.chartGestures
 import org.dr460nf1r3.dragoneye.core.chart.panel.chartKeys
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightAtMost
+import org.dr460nf1r3.dragoneye.core.chart.panel.labelOn
 import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
 import org.dr460nf1r3.dragoneye.core.chart.plot.description
 import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
@@ -120,7 +123,7 @@ private fun ColumnScope.ZoomablePlot(
             ChartWithCursor(remember(model) { model.cursorRows() to model.cursorStops() }, view) { cursor, input ->
                 TimeSeriesPlot(
                     model = model,
-                    region = region,
+                    labels = TimePlaceLabels(region),
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     cursor = cursor,
                     input = input,
@@ -161,9 +164,9 @@ private fun ColumnScope.ZoomablePlot(
     }
 }
 
-// How the user operates a chart and the values below it are the same for each type.
+/** How the user operates a chart, and the values below it. Both are the same for each type of chart. */
 @Composable
-private fun ColumnScope.ChartWithCursor(
+internal fun ColumnScope.ChartWithCursor(
     values: Pair<StableList<CursorRow>, CursorStops>,
     view: ChartView,
     plot: @Composable ColumnScope.(cursor: () -> Long?, input: @Composable (PlotFrame) -> Modifier) -> Unit,
@@ -173,15 +176,15 @@ private fun ColumnScope.ChartWithCursor(
         PanelMessage(stringResource(R.string.chart_no_data), Modifier.weight(1f))
         return
     }
-    val control = rememberChartControl(stops, view.viewport, view.onViewportChange)
-    ChartShortcuts()
+    val control = rememberChartControl(stops, view.axis)
+    ChartShortcuts(view.axis)
     plot({ control.cursor.time }) { frame ->
-        Modifier.operatedBy(control, view.description).chartKeys(control).chartGestures(frame, control)
+        Modifier.operatedBy(control, view).chartKeys(control).chartGestures(frame, control)
     }
     CursorLegend(
         rows = rows,
         cursor = control.cursor.time,
-        region = view.region,
+        axis = view.axis,
         modifier = Modifier.heightAtMost(LEGEND_SHARE),
     )
 }
@@ -189,17 +192,14 @@ private fun ColumnScope.ChartWithCursor(
 @Composable
 private fun rememberChartControl(
     stops: CursorStops,
-    viewport: TimeRange,
-    onViewportChange: (TimeRange) -> Unit,
+    axis: ViewAxis,
 ): ChartControl {
     val haptics = LocalHapticFeedback.current
     val currentStops by rememberUpdatedState(stops)
-    val currentViewport by rememberUpdatedState(viewport)
-    val currentChange by rememberUpdatedState(onViewportChange)
+    val currentAxis by rememberUpdatedState(axis)
     return remember(haptics) {
         ChartControl(
-            viewport = { currentViewport },
-            onViewportChange = { currentChange(it) },
+            axis = { currentAxis },
             cursor = ChartCursor(stops = { currentStops }, haptics = haptics),
         )
     }
@@ -209,11 +209,11 @@ private fun rememberChartControl(
 @Composable
 private fun Modifier.operatedBy(
     control: ChartControl,
-    description: String,
+    view: ChartView,
 ): Modifier {
-    val labels = ChartCommand.entries.associateWith { stringResource(it.label) }
+    val labels = ChartCommand.entries.associateWith { stringResource(it.labelOn(view.axis)) }
     return semantics {
-        contentDescription = description
+        contentDescription = view.description
         customActions =
             labels.map { (command, label) -> CustomAccessibilityAction(label) { control.perform(command) } }
     }

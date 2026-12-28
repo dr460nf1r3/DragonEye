@@ -21,13 +21,19 @@ internal data class CursorRow(
     val valueAt: (cursor: Long?) -> CursorValue,
 )
 
-/** A value can be a little beside the cursor, because the series can have different times. */
-internal fun TimeSeriesModel.cursorRows(): StableList<CursorRow> {
+/**
+ * A value can be a little beside the cursor, because the series can have different times. Without a cursor, a row has
+ * the last value only if [hasLast] is true, because numbers and categories have no last one.
+ */
+internal fun TimeSeriesModel.cursorRows(hasLast: Boolean = true): StableList<CursorRow> {
     val distance = ((window.last - window.first) * SMALLEST_SHARE).toLong()
     return StableList(
         cursorSeries().map { series ->
             val mark = LegendItem(series.field.name, series.color)
-            CursorRow(series.field.name) { cursor -> CursorValue(series.textAt(cursor, distance), mark) }
+            CursorRow(series.field.name) { cursor ->
+                val hasValue = cursor != null || hasLast
+                CursorValue(if (hasValue) series.textAt(cursor, distance) else NO_VALUE, mark)
+            }
         },
     )
 }

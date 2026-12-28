@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="chart_no_data">No data</string>
-    <string name="chart_unsupported">The app cannot show panels of the type %1$s</string>
+    <string name="chart_unsupported">Cannot show %1$s</string>
+    <string name="chart_unsupported_plugin">This type comes from a plugin that is not a part of Grafana.</string>
+    <string name="chart_unsupported_browser">This type shows the browser itself or a live stream, which has no use here.</string>
+    <string name="chart_unsupported_library">The dashboard uses a library panel that Grafana does not have.</string>
+    <string name="chart_unsupported_old">The options are from an old version of Grafana. They are converted when the dashboard is saved in the browser.</string>
+    <string name="chart_unsupported_calculation">The app does not know this calculation.</string>
+    <string name="chart_unsupported_version">This version of the app has no drawing for this type.</string>
     <string name="chart_transformations">Shows the data without its transformations, because the app does not have %1$s</string>
     <string name="chart_query_failed">Query %1$s failed: %2$s</string>
     <plurals name="chart_more">
@@ -58,4 +64,7 @@
     <string name="chart_zoom_out">Zoom out</string>
     <string name="chart_earlier">Show earlier time</string>
     <string name="chart_later">Show later time</string>
+    <string name="chart_move_left">Move left</string>
+    <string name="chart_move_right">Move right</string>
+    <string name="chart_no_place">No value selected</string>
 </resources>

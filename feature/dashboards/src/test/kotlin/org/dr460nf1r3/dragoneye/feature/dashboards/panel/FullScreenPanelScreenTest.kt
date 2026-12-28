@@ -3,6 +3,8 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.lifecycle.SavedStateHandle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
@@ -31,6 +34,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -55,6 +59,7 @@ class FullScreenPanelScreenTest {
     private val opened = mutableListOf<PanelExpression>()
     private val haptics = FeltHaptics()
     private var backs = 0
+    private val browsed = mutableListOf<String>()
 
     @Test
     fun `two fingers zoom, and the dashboard takes the time`() {
@@ -140,6 +145,16 @@ class FullScreenPanelScreenTest {
     }
 
     @Test
+    fun `the browser opens a panel that the app cannot draw`() {
+        screens.serve(dashboard(row(panel(key = "cpu", title = "Map", content = GeomapContent))))
+        show()
+        compose.onNodeWithText("Open in Grafana").performClick()
+
+        val address = browsed.single()
+        assertTrue(address, "/d/" in address && "viewPanel=panel-cpu&from=now-3h&to=now" in address)
+    }
+
+    @Test
     fun `the description opens on a tap`() {
         show()
         compose.onNodeWithContentDescription("Description of the panel").performClick()
@@ -194,10 +209,16 @@ class FullScreenPanelScreenTest {
     }
 
     private fun show() {
+        val browser =
+            object : UriHandler {
+                override fun openUri(uri: String) {
+                    browsed += uri
+                }
+            }
         val viewModel = screens.panel(key.value, saved)
         compose.setContent {
             DragonEyeTheme(isMotionRemoved = true) {
-                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                CompositionLocalProvider(LocalHapticFeedback provides haptics, LocalUriHandler provides browser) {
                     FullScreenPanelRoute(
                         uid = UID,
                         panel = key.value,

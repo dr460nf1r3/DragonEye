@@ -1,8 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
+import org.dr460nf1r3.dragoneye.core.chart.format.RampStyle
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
@@ -130,6 +132,25 @@ class ReducedValuesTest {
         val many = seriesOf("a", List(40) { it.toDouble() })
 
         assertEquals(25, valuesOf(many, options = reduceWith(isShowingAllValues = true)).size)
+    }
+
+    @Test
+    fun `a continuous colour mode gives each value its place on the ramp`() {
+        val mapping = ValueMapping.Exact("30", ValueMapping.Display(text = null, color = "red"))
+        val options =
+            FieldOptions(color = FieldColor("continuous-reds", fixed = null), min = 0.0, max = 40.0)
+                .copy(mappings = listOf(mapping))
+        val values = seriesOf("a", listOf(10.0, 30.0, null))
+        val shown = reducedValues(fieldsOf(values, panel = statOf(options)), reduceWith(isShowingAllValues = true))
+
+        assertEquals(
+            listOf(
+                ChartColor.Ramp(RampStyle.OneHue(0.0), share = 0.25),
+                ChartColor.Meaning(Severity.CRITICAL),
+                ChartColor.Slot(2),
+            ),
+            shown.map { it.color },
+        )
     }
 
     @Test

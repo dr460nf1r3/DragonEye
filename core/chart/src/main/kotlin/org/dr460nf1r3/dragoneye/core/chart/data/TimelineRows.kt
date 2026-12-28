@@ -87,6 +87,6 @@ private fun PanelField.stateOf(cell: CellValue): TimelineState {
     val display = display.show(cell)
     return TimelineState(
         text = display.text,
-        color = display.severity?.let { ChartColor.Meaning(it) } ?: ownColor(),
+        color = display.color ?: ownColor(),
     )
 }

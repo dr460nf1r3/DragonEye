@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -32,8 +33,10 @@ import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.chart.ZoomableChart
 import org.dr460nf1r3.dragoneye.core.chart.isZoomable
+import org.dr460nf1r3.dragoneye.core.chart.panel.PanelTile
 import org.dr460nf1r3.dragoneye.core.chart.time.text
 import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
@@ -71,7 +74,7 @@ internal fun FullScreenPanel(
             result = state.result,
             isSnapshot = state.snapshot != null,
             zone = state.zone,
-            chart = { LargeChart(state, it, onZoom = { range -> onAction(FullScreenPanelAction.Zoom(range)) }) },
+            chart = { PanelDrawing(state, it, onAction) },
             modifier =
                 Modifier.weight(1f).fillMaxWidth().onSizeChanged {
                     onAction(FullScreenPanelAction.Measure(it.width))
@@ -111,6 +114,35 @@ private fun PanelStatus(
         )
     }
     StaleMark(state.result, state.zone)
+}
+
+@Composable
+private fun PanelDrawing(
+    state: FullScreenPanelState.Content,
+    result: PanelResult,
+    onAction: (FullScreenPanelAction) -> Unit,
+) {
+    val tile = state.panel.content as? PanelContent.Tile
+    if (tile == null) {
+        LargeChart(state, result, onZoom = { range -> onAction(FullScreenPanelAction.Zoom(range)) })
+    } else {
+        PanelTile(tile) {
+            state.address?.let { address ->
+                BrowserButton(onClick = { onAction(FullScreenPanelAction.OpenBrowser(address)) })
+            }
+        }
+    }
+}
+
+@Composable
+private fun BrowserButton(onClick: () -> Unit) {
+    FilledTonalButton(onClick = onClick) {
+        Icon(painterResource(Icons.drawable.ui_browser), contentDescription = null)
+        Text(
+            stringResource(R.string.dashboards_open_in_grafana),
+            Modifier.padding(start = MaterialTheme.spacing.iconGap),
+        )
+    }
 }
 
 @Composable

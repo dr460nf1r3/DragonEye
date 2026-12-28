@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,8 +15,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.chart.R
-import org.dr460nf1r3.dragoneye.core.chart.format.Region
-import org.dr460nf1r3.dragoneye.core.chart.format.dateTimeText
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /** All [rows] with their value at the [cursor], or with their last value without one. */
@@ -23,12 +22,12 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 internal fun CursorLegend(
     rows: StableList<CursorRow>,
     cursor: Long?,
-    region: Region,
+    axis: ViewAxis,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier) {
         Text(
-            text = cursor?.let { dateTimeText(it, region) } ?: stringResource(R.string.chart_last),
+            text = cursor?.let(axis::textOf) ?: stringResource(axis.restingTitle()),
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleSmallEmphasized,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -51,3 +50,7 @@ internal fun CursorLegend(
         }
     }
 }
+
+// The last value has a meaning only where the values have an order in time.
+@StringRes
+private fun ViewAxis.restingTitle(): Int = if (isTime) R.string.chart_last else R.string.chart_no_place

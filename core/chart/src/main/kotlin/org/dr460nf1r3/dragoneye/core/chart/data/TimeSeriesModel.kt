@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
+import org.dr460nf1r3.dragoneye.core.chart.format.THRESHOLD_COLORS
 import org.dr460nf1r3.dragoneye.core.chart.math.Extent
 import org.dr460nf1r3.dragoneye.core.chart.math.StackedSeries
 import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
@@ -9,8 +10,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Stacking.Mode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Transform
-
-private val VALUE_COLORS = setOf("thresholds")
 
 /** What a time series panel draws in the [window]. */
 internal data class TimeSeriesModel(
@@ -103,9 +102,8 @@ private fun PanelField.stackKey(): StackKey {
 // Such a mode gives each value a colour, and the last value is the one that matters now.
 private fun PanelField.seriesColor(samples: List<TimedValue<Double>>): ChartColor {
     val last = samples.lastOrNull { it.value != null }?.value?.let(CellValue::Number)
-    val hasMeaning = last != null && options.color?.mode in VALUE_COLORS
-    val severity = if (hasMeaning) display.show(last).severity else null
-    return severity?.let { ChartColor.Meaning(it) } ?: ownColor()
+    val shown = last?.takeIf { options.color?.mode == THRESHOLD_COLORS || display.isRamp }?.let(display::show)
+    return shown?.color ?: ownColor()
 }
 
 /** The series that have a value at the cursor. */

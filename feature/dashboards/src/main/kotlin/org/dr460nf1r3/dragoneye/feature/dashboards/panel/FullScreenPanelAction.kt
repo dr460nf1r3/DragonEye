@@ -23,6 +23,10 @@ internal sealed interface FullScreenPanelAction {
         val query: PanelExpression,
     ) : FullScreenPanelAction
 
+    data class OpenBrowser(
+        val address: String,
+    ) : FullScreenPanelAction
+
     /** The queries need the width of the chart in [pixels]. */
     data class Measure(
         val pixels: Int,

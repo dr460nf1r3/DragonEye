@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
+import org.dr460nf1r3.dragoneye.core.dashboard.links.addressOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
@@ -33,6 +35,10 @@ internal fun LoadedDashboard.Ready.toContent(
         zone = resolved.dashboard.zoneOf(panel).toZoneId(device),
         snapshot = snapshot?.let { SnapshotAge(takenAt = it.takenAt, now = now ?: it.takenAt) },
         problem = problem ?: result.error,
+        address =
+            resolved
+                .addressOf(panel = panel.key, grafanaUrl = profile.grafanaUrl, window = window)
+                .takeIf { panel.content is PanelContent.Tile },
     )
 
 /** With the period of the chart in place of the one of the dashboard. Null keeps the dashboard as it is. */

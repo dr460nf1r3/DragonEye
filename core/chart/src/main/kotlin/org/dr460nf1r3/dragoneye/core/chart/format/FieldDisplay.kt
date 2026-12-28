@@ -6,7 +6,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 
 internal const val THRESHOLD_COLORS = "thresholds"
-private const val CONTINUOUS_COLORS = "continuous-"
 private const val CURRENCY = "currency"
 private const val LOCALE = "locale"
 private const val TEXT_UNIT = "string"
@@ -23,6 +22,11 @@ internal class FieldDisplay(
     private val hasMilliseconds: Boolean = false,
 ) {
     private val unit = options.unit.orEmpty()
+    private val ramp = options.color?.run { rampStyleOf(mode) }
+
+    /** Whether the colour of a value shows its place between the lowest and the highest one. */
+    val isRamp: Boolean get() = ramp != null
+
     private val format = unitFormatOf(options.unit, region)
 
     /** The number of decimals of an axis tick is a hint, which the options of the dashboard overrule. */
@@ -38,6 +42,7 @@ internal class FieldDisplay(
             value = mapped?.text?.let { FormattedValue(it) } ?: valueOf(cell, number, tickDecimals),
             severity = if (color != null) severityOf(color) else ownSeverity(cell, number, share),
             share = share,
+            ramp = ramp.takeIf { color == null && !number.isNaN() },
         )
     }
 
@@ -107,7 +112,7 @@ internal class FieldDisplay(
         return when {
             cell == CellValue.Missing || cell.isNotANumber() -> null
             mode == THRESHOLD_COLORS -> options.thresholds?.activeStep(value, share)?.let { severityOf(it.color) }
-            mode.startsWith(CONTINUOUS_COLORS) || cell !is CellValue.Flag -> null
+            ramp != null || cell !is CellValue.Flag -> null
             else -> if (cell.isTrue) Severity.OK else Severity.CRITICAL
         }
     }
