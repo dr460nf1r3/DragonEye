@@ -66,6 +66,9 @@ was closed.
 The phone sends at most 50 alerts. If there are more, the end of the list says for
 example "Shows 50 of 73".
 
+The watch only says _No alerts_ if the phone read the alerts in the last 30 minutes. In each
+other case it says what is missing, see [Problems](#problems).
+
 Tap an alert to see its start, its summary and the labels that say where it is.
 
 ![An alert on the watch with severity, start, summary and instance](images/watch/alert-round.png)
@@ -118,7 +121,8 @@ tile opens the app.
 The complication _Active alerts_ has the number of the alerts that are not silenced. To add
 it, edit the watch face and choose DragonEye for one of its places. The watch face must have
 a place for a short text. A question mark after the number, for example `12?`, says that
-the number is old. A dash says that there is no number.
+the number is old. A dash says that there is no number, or that the last number was zero and is
+old.
 
 ## Refresh
 
@@ -143,23 +147,30 @@ severity. It has no names and no actions, and the profiles have numbers.
 
 ![The watch says Signed out. Sign in on the phone](images/watch/signed-out-round.png)
 ![The watch says Nothing from the phone](images/watch/no-phone-round.png)
+![The watch says Alerts not read](images/watch/not-read-round.png)
 
-| Text                       | What to do                                                                                                               |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Signed out                 | Sign in on the phone. After a sign-out, the phone removes the alerts from the watch                                      |
-| Nothing from the phone     | Connect the watch with the phone, open the app there and add a profile                                                   |
-| No phone                   | The phone is not connected, or the app is not on it                                                                      |
-| No answer from the phone   | Check that the phone is near. After an action, look at the alert on the phone first                                      |
-| Answer lost                | The phone sent the change to the server and got no answer. Look at the alert on the phone before you do it again         |
-| No alerts yet              | The phone has not read the alerts of this profile. Tap _Refresh_                                                         |
-| Server not reachable       | Check the network and the VPN of the phone                                                                               |
-| Server error               | The phone got an error from the server, or could not send the alerts to the watch. Open the app on the phone to see more |
-| Not permitted              | Your account of Grafana cannot create silences. An administrator of the server can change this                           |
-| Watch is locked            | Unlock the watch and try again                                                                                           |
-| No screen lock             | Set up a screen lock in the settings of the watch. Without one, everybody who holds the watch could silence alerts       |
-| App lock is on             | Do the action on the phone, see [App lock](#app-lock)                                                                    |
-| Names are missing          | The app lock of the phone was turned off, and the phone has not read the alerts again. Tap _Refresh_                     |
-| Turned off                 | Turn on [Actions from the watch](notification-settings.md#watch) on the phone                                            |
-| Update the watch, or phone | The two apps have different versions. [Install](#install-and-update) the same version on both                            |
+| Text                       | What to do                                                                                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Signed out                 | Sign in on the phone. After a sign-out, the phone removes the alerts from the watch                                                                  |
+| Nothing from the phone     | Connect the watch with the phone, open the app there and add a profile                                                                               |
+| No phone                   | The phone is not connected, or the app is not on it                                                                                                  |
+| No answer from the phone   | Check that the phone is near. After an action, look at the alert on the phone first                                                                  |
+| Answer lost                | The phone sent the change to the server and got no answer. Look at the alert on the phone before you do it again                                     |
+| Alerts not read            | The phone has not sent the alerts of its active profile. Tap _Refresh_                                                                               |
+| Watch error                | The watch cannot read its own data and tries again. If this does not end, restart the watch                                                          |
+| Old data                   | The alerts are older than 30 minutes. Tap _Refresh_                                                                                                  |
+| Not all alerts             | The watch has at most 50 alerts. Look at the phone for the others                                                                                    |
+| Another profile            | The alert belongs to a profile that the watch does not show. Choose this profile in the list                                                         |
+| Phone could not send       | The server answered, but the alerts did not get to the watch. Tap _Refresh_ again                                                                    |
+| Clocks differ              | The times of the watch and the phone differ by more than one minute, or the action needed longer to get to the phone. Correct the time and try again |
+| Server not reachable       | Check the network and the VPN of the phone                                                                                                           |
+| Server error               | The phone got an error from the server. Open the app on the phone to see more                                                                        |
+| Not permitted              | Your account of Grafana cannot create silences. An administrator of the server can change this                                                       |
+| Watch is locked            | Unlock the watch and try again                                                                                                                       |
+| No screen lock             | Set up a screen lock in the settings of the watch. Without one, everybody who holds the watch could silence alerts                                   |
+| App lock is on             | Do the action on the phone, see [App lock](#app-lock)                                                                                                |
+| Names are missing          | The app lock of the phone was turned off, and the phone has not read the alerts again. Tap _Refresh_                                                 |
+| Turned off                 | Turn on [Actions from the watch](notification-settings.md#watch) on the phone                                                                        |
+| Update the watch, or phone | The two apps have different versions. [Install](#install-and-update) the same version on both                                                        |
 
 If you remove the phone app, the watch deletes the alerts when it sees that no phone has the app any more.

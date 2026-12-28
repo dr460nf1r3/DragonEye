@@ -53,8 +53,8 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 - `SurfaceState` gets the field `hasWatch`, so that a watch alone keeps the refresh of the surfaces active.
 - The phone marks the item as urgent. Without the mark, the Data Layer can hold an item for 30 minutes.
 - The watch can ask for a refresh with a request. The phone answers with a new data item or with a reason:
-  no network, login needed, server error. If Google Play services do not take the item, the answer is a failure too, also
-  if the server answered.
+  no network, login needed, server error. If Google Play services do not take the item, the answer says so (`NotWritten`), because
+  the server is not at fault.
 - The watch shows the age of the data. Data older than 30 minutes has a stale mark, as on the widgets.
 - A change of the message format has a version number. A watch with an older version shows "Update the watch app".
 - The Data Layer can send the data through servers of Google, encrypted from end to end. The documentation page says this.
@@ -189,6 +189,9 @@ Work packages 1 and 2 made the parts that the phone and the watch share. These a
 - The phone sends the labels `instance`, `host`, `service`, `job`, `namespace`, `pod`, `device` and `mountpoint`, at most
   four of them. A value with `://` is not sent, because it can be the address of a server. In a name and in a summary, `…`
   replaces such an address.
+- The hosts of Grafana, the relay and the identity provider of the profile do not leave the phone, also without `://`, with a
+  port or in upper case. A host of one word, for example `grafana`, is often the name of a program too. In a name and a summary
+  it is thus only removed with its port. A profile whose name is such a host has only a number on the watch.
 - A name has at most 100 characters, a summary 200 and a value of a label 60. With these limits, 50 alerts are smaller
   than 100 KB, also with Chinese text, which needs three bytes for each character.
 - Active alerts come before silenced ones, and in both parts the highest severity is first. An inhibited or muted alert
@@ -214,6 +217,12 @@ Work packages 1 and 2 made the parts that the phone and the watch share. These a
   action only changes an active alert and always makes a new silence. Alertmanager keeps the expired silence in its list.
 - The phone accepts an undo until 15 seconds after the write, which are the 10 seconds on the watch and 5 seconds for the way
   of the answer and the undo. After that the answer is `TooLate`, and the silence stays.
+- An action has the time of the watch at which it was sent. The phone accepts it for one minute before and after its own time,
+  and refuses it without a time. The watch then says "Clocks differ". A copy of the same bytes thus cannot make a silence again
+  later. An undo needs no time, because it only ends the silence of a known action.
+- The phone keeps the ID of each accepted action for as long as its time is valid, and refuses a known ID. The IDs are in the state
+  file of the surfaces, so they are also known after a new start of the process. If the file cannot be written, the action is
+  refused.
 - The phone keeps the silence of an action in memory, and the undo only names the action. The watch thus cannot end any other
   silence. If the process of the phone ends in this time, the undo gets the answer `TooLate`.
 - The phone changes one thing at a time. An undo that arrives while its action still writes waits for it.
@@ -249,6 +258,11 @@ Work package 3 made `wear:phone`, the setting and the link into the app. These a
 
 ### Link to the watch
 
+- `WatchItems` is the only way to the items. It has one lock and one time limit for all its callers, so a task of Google Play
+  services that never ends cannot stop a sign-out. A limit for each caller would leave a gap when a new caller comes.
+- A write that fails deletes the item, because the old content can have names that the app lock now hides. If the deletion fails
+  too, the item is a debt. The next change settles it first, and `WatchFollower` tries again after 1 second, and then with longer
+  pauses up to 15 minutes. A debt is only in memory. After a new start, `WatchFollower` compares each item with the settings.
 - `DataLayerOutlet` only reads and deletes the items of the own node. A watch can have two phones, and the Data Layer shows
   the items of both.
 - The phone answers a request only if its sender has the capability `dragoneye_watch`, connected or not. Another node, or a
@@ -313,6 +327,35 @@ The content of an item must not outlive its user, because the Data Layer has it 
 
 ## 15. Watch side
 
+### What the watch knows
+
+The watch says "No alerts" or "Alert is over" only if it knows. `WatchState` in `core:wear` is a sealed type with a case for each
+kind of knowledge, and `WatchState.words` in `wear:tile` is the only mapping of it to texts. The mapping has no `else`, so a new
+case does not compile without a text. The list, the screen of an alert, the dimmed display, the tile and the complication use it.
+
+| State                        | List, tile, complication, dimmed display            | Open alert that is not in the data            |
+| ---------------------------- | --------------------------------------------------- | --------------------------------------------- |
+| `Missing`                    | Nothing from the phone                              | The same                                      |
+| `UpdateWatch`, `UpdatePhone` | Update the watch, update the phone                  | The same                                      |
+| `Unreadable`                 | Watch error                                         | The same                                      |
+| `NotRead`                    | Alerts not read, or the problem of the phone        | The same                                      |
+| `Old`                        | The old counts. An old zero has no number: Old data | Old data                                      |
+| `Incomplete`                 | The counts, and in the list "Not all alerts"        | Not all alerts                                |
+| `Active`                     | The counts                                          | Alert is over, or names are missing or hidden |
+| `Empty`                      | No alerts                                           | Alert is over, or names are missing or hidden |
+| Another profile is shown     | The state of that profile                           | Another profile                               |
+
+- The mapping is in `wear:tile`, because `wear:app` depends on this module already. Its strings are there too.
+- `WATCH_CASES` of `testing:fakes` has the data and the text of each case. `TileCasesTest` and `AppCasesTest` run all surfaces with
+  it, and `WatchStateTest` fails if a case of `WatchState` is not in the table. There are two tests and not one, because the
+  surfaces are internal to two modules.
+- A failed read of the Data Layer is not an empty one. The watch keeps the last data, marks it as old with the text "Watch error",
+  and reads again after 1 second, and then with longer pauses up to 1 minute. The last data is only in memory.
+- The watch never guesses the active profile. If its item is missing or broken, the state is `NotRead`, and the user can choose
+  another profile.
+- An open alert belongs to its profile. It stays on the screen if the phone changes the active profile, and its actions go to its
+  own profile.
+
 ### Link to the phone
 
 - The watch waits 20 seconds for an answer. The phone needs at most 16 seconds, and Google Play services wait for a minute. After this time, and after each
@@ -338,7 +381,8 @@ The content of an item must not outlive its user, because the Data Layer has it 
 - The colours come from the watch face (`dynamicColorScheme`). The palette of the severities is the one of `core:look`.
 - `PhoneData.Missing` does not say whether the phone is away, has no app or has no profile. The watch has one text for all
   three. The request that follows knows more. While it runs the screen says "Phone is working", and after a failure it has
-  the reason, for example "No phone" or "Update the phone". The edge button sends the request again. The answer that the
+  the reason, for example "No phone" or "Update the phone". TalkBack says each of them, also after a refresh of a list. There the
+  edge button has the reason too, because the text at the top can be out of sight. The edge button sends the request again. The answer that the
   phone has no profile is no failure and keeps the text for all three.
 - Without any item, the app and the tile send a `Refresh` without a profile when they open. The phone then reads the alerts
   of all profiles. If one of them fails, the answer is its failure, and the others still get their items. The profile is
@@ -360,7 +404,8 @@ The content of an item must not outlive its user, because the Data Layer has it 
   because a number in the button does not fit in German with the largest font. The ring takes the place of the clock and
   ends at both sides of the button. TalkBack reads the seconds at the ring.
 - `ScreenScaffold` shows the clock again 2 seconds after the last scroll, also above the text of a scrolled list. Each list
-  thus removes the clock as soon as its first part is more than 18 dp away from its place. `watchPicture` and
+  thus removes the clock as soon as its first part is more than 18 dp away from its place. This is the height of the
+  line of the clock, and the library has no role for it. `watchPicture` and
   `WatchListTest` fail if a text is in the space of the clock.
 - After a lost answer (`Unknown` or `NoAnswer`), for an action or for an undo, the alert has no action until the watch has
   data that is newer than the one from before the request. The only offer is to open the alert on the phone. The watch then
@@ -396,6 +441,7 @@ The content of an item must not outlive its user, because the Data Layer has it 
 - An old tile says "Old data" and has the date and the time of the last answer. It has no name of an alert, and without an
   alert it has no green mark. An old complication has a question mark after the number, for example "12?", and the
   neutral icon.
+- After a failed read of the watch, the tile waits at most 2 seconds for the next one.
 - Without data the tile gives the reason in one line, and the complication has a dash. A tap opens the app, which says
   more.
 - A count over 999 is "999+", because a short text has at most seven characters.
