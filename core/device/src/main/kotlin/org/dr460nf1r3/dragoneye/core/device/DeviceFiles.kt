@@ -63,13 +63,14 @@ internal class DeviceFiles(
         )
     private val queries = FileQueryLogStore(settings.queries(), logger)
     val queryLogs: QueryLogStore = queries
-    private val states = FileNotificationStore(settings.notifications(), logger)
+    private val storedProfiles = FileProfileStore(settings.profiles())
+    private val states = FileNotificationStore(settings.notifications(), storedProfiles, logger)
     val notifications: NotificationStore = states
     private val shown = FileSurfaceStore(settings.surfaces())
     val surfaces: SurfaceStore = shown
     val profiles: ProfileStore =
         CascadingProfileStore(
-            FileProfileStore(settings.profiles()),
+            storedProfiles,
             forgetGrafana = { profile ->
                 snapshots.deleteAll(profile)
                 shown.delete(profile)

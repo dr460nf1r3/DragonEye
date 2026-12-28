@@ -95,6 +95,20 @@ class DeviceFilesTest {
             )
         }
 
+    /** The app waits only some seconds for the relay, so an answer can come after the end of the profile. */
+    @Test
+    fun `a late registration does not bring the state of a deleted profile back`() =
+        runTest {
+            files.profiles.save(SAMPLE_PROFILE)
+            files.notifications.updateState(SAMPLE_PROFILE.id) { it.copy(receivers = setOf("phone")) }
+            assertEquals(true, "phone" in stored("notifications.json"))
+
+            files.profiles.delete(SAMPLE_PROFILE.id)
+            files.notifications.updateState(SAMPLE_PROFILE.id) { it.copy(receivers = setOf("late")) }
+
+            assertEquals("{}", stored("notifications.json"))
+        }
+
     @Test
     fun `a deleted profile leaves no value for the widgets`() =
         runTest {
@@ -159,7 +173,7 @@ class DeviceFilesTest {
             assertEquals("before and after the change", List(2) { SAMPLE_PROFILE.id }, forgotten)
 
             files.profiles.delete(SAMPLE_PROFILE.id)
-            assertEquals(List(3) { SAMPLE_PROFILE.id }, forgotten)
+            assertEquals("before and after the delete", List(4) { SAMPLE_PROFILE.id }, forgotten)
         }
 
     private fun stored(name: String) = File(application.filesDir, "settings/$name").readText()
