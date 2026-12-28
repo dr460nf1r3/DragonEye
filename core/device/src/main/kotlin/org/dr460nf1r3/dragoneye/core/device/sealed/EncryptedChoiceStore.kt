@@ -41,7 +41,7 @@ internal class EncryptedChoiceStore(
     }
 
     override suspend fun deleteAll(profile: ProfileId) {
-        file.updateData { StoredChoices(it.profiles - profile) }
+        change { StoredChoices(it.profiles - profile) }
     }
 
     // The user can work without a kept choice, so the log is sufficient.

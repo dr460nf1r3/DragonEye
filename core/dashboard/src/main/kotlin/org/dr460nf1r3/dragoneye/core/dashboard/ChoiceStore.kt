@@ -24,6 +24,10 @@ public interface ChoiceStore {
         uid: String,
     )
 
+    /**
+     * Call it when the profile is deleted, when its user signs out and when it gets another Grafana, because a value can
+     * be the name of a host. It never throws, so it cannot stop a sign-out.
+     */
     public suspend fun deleteAll(profile: ProfileId)
 
     public companion object {
