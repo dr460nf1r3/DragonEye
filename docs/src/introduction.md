@@ -36,9 +36,7 @@ A new alert reaches the phone within seconds if you run the relay and use a push
 service. Without the relay, the app asks Alertmanager every 15 minutes or less often.
 See [Background updates](background-updates.md).
 
-The app needs Android 16 or later. There is no release to install, so you must
-build the app yourself, as described in
-[Development environment and test stack](development.md). See
+The app needs Android 16 or later. See
 [Install and update](install.md) for the two flavors and the sources of a release. The plan for the other
 parts is in the
 [specification](https://github.com/dr460nf1r3/dragoneye/blob/main/docs/spec.md).

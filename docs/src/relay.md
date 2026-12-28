@@ -24,22 +24,17 @@ On NixOS you do not need the steps below, see [NixOS](#nixos).
 ## Installation
 
 Each release has the archive `dragoneye-relay-<version>.tar.gz`, which contains the
-relay and all libraries. As of December 2026 there is no release yet, so you have to
-build the archive yourself in the [development shell](development.md):
+relay and all libraries. Compare its checksum with the file `SHA256SUMS` of the release
+first, see [Check a downloaded file](install.md#check-a-downloaded-file). Then extract the
+archive on the server:
 
 ```sh
-gradle :relay:distTar
+tar -xzf dragoneye-relay-<version>.tar.gz -C /opt
 ```
 
-This creates `relay/build/distributions/dragoneye-relay.tar.gz`. If you use the archive
-of a release, compare its checksum with the file `SHA256SUMS` of the release first.
-Then extract the archive on the server:
-
-```sh
-tar -xzf dragoneye-relay.tar.gz -C /opt
-```
-
-The relay is now in the directory `/opt/dragoneye-relay`. To update the relay, stop it,
+The relay is now in the directory `/opt/dragoneye-relay`. To build the archive yourself, run
+`gradle :relay:distTar` in the [development shell](development.md), which creates
+`relay/build/distributions/dragoneye-relay.tar.gz`. To update the relay, stop it,
 delete this directory and extract the new archive. The history is in another directory.
 Make a [backup](#backup) before the update, because an older relay does not open a
 database that a newer one changed.
