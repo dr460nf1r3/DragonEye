@@ -2,17 +2,16 @@ package org.dr460nf1r3.dragoneye.core.chart.event
 
 import android.text.Html
 import android.text.style.URLSpan
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.ui.res.stringResource
-import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
 import org.dr460nf1r3.dragoneye.core.chart.format.hueOf
 import org.dr460nf1r3.dragoneye.core.chart.format.withoutInvisibleParts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.model.limited
+import org.dr460nf1r3.dragoneye.core.model.serverText
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.alertLook
 
+internal const val EVENT_TEXT_LIMIT: Int = 4_000
 private val TAG = Regex("</?[a-zA-Z][^>]*>")
 
 /** The colour tells the annotations of two queries apart, as it does for two series, and has no meaning. */
@@ -30,8 +29,12 @@ internal val ChartEvent.markColor: ChartColor
  * The text of an annotation without its HTML. A link has its address behind it, because its text can name another one
  * than it opens.
  */
-public val ChartEvent.Annotation.plainText: String
-    get() = if (TAG.containsMatchIn(text)) withoutTags(text) else text.trim()
+internal val ChartEvent.Annotation.plainText: String
+    get() = textWithoutHtml ?: serverText(withoutTags(limited(text, EVENT_TEXT_LIMIT)), EVENT_TEXT_LIMIT).trim()
+
+/** Null if a parser must read the text. */
+internal val ChartEvent.Annotation.textWithoutHtml: String?
+    get() = serverText(text, EVENT_TEXT_LIMIT).trim().takeUnless(TAG::containsMatchIn)
 
 private fun withoutTags(html: String): String {
     val source = html.withoutInvisibleParts().replace(oldValue = "\n", newValue = "<br>")
@@ -43,19 +46,3 @@ private fun withoutTags(html: String): String {
     }
     return text.toString().trim()
 }
-
-/** One line that names an event: the title of an annotation, or else its text or its tags, or the name of an alert. */
-@Composable
-@ReadOnlyComposable
-public fun ChartEvent.name(): String =
-    when (this) {
-        is ChartEvent.Annotation -> {
-            listOf(title.orEmpty(), plainText.lineSequence().first(), tags.joinToString())
-                .firstOrNull { it.isNotBlank() }
-                ?: stringResource(R.string.chart_annotation)
-        }
-
-        is ChartEvent.AlertState -> {
-            stringResource(if (isFiring) R.string.chart_firing else R.string.chart_pending, name)
-        }
-    }

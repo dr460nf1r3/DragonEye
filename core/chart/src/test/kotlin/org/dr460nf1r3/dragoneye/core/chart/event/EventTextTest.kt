@@ -36,5 +36,17 @@ class EventTextTest {
         assertEquals("before after", plain("before <script>alert(1)</script>after"))
     }
 
+    @Test
+    fun `a text cannot change the direction, also not with an entity`() {
+        assertEquals("safe gpj.exe", plain("safe \u202Egpj.exe"))
+        assertEquals("safe gpj.exe", plain("<b>safe</b> &#8238;gpj.exe"))
+    }
+
+    @Test
+    fun `a text has a limit before the parser reads it`() {
+        assertEquals(EVENT_TEXT_LIMIT, plain("a".repeat(100_000)).length)
+        assertEquals(EVENT_TEXT_LIMIT - 3, plain("<b>" + "a".repeat(100_000)).length)
+    }
+
     private fun plain(text: String) = annotation(0, text = text).plainText
 }

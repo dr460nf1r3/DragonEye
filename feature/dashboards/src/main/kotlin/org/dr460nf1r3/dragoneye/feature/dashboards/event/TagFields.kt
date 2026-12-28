@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
+import org.dr460nf1r3.dragoneye.core.model.serverLine
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
@@ -64,7 +65,7 @@ internal fun TagFields(
                             input.text.clearText()
                             input.add(tag)
                         },
-                        label = { Text(tag, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        label = { Text(serverLine(tag), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                 }
             }
@@ -80,11 +81,11 @@ private fun TagChip(
     InputChip(
         selected = true,
         onClick = onRemove,
-        label = { Text(tag, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        label = { Text(serverLine(tag), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         trailingIcon = {
             Icon(
                 painter = painterResource(Icons.drawable.ui_clear),
-                contentDescription = stringResource(R.string.dashboards_annotation_tag_remove, tag),
+                contentDescription = stringResource(R.string.dashboards_annotation_tag_remove, serverLine(tag)),
                 modifier = Modifier.size(InputChipDefaults.IconSize),
             )
         },

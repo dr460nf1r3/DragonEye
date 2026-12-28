@@ -25,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.PercentChangeColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
+import org.dr460nf1r3.dragoneye.core.model.serverLine
 import java.time.Duration
 import java.time.Instant
 
@@ -88,8 +89,12 @@ internal fun chartDescription(
         annotations = visible.count { it is ChartEvent.Annotation },
         firing =
             visible
-                .mapNotNull { event -> (event as? ChartEvent.AlertState)?.takeIf { it.isFiring }?.name }
-                .distinct(),
+                .asSequence()
+                .filterIsInstance<ChartEvent.AlertState>()
+                .filter { it.isFiring }
+                .map { serverLine(it.name) }
+                .distinct()
+                .toList(),
     )
 }
 

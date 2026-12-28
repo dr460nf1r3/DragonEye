@@ -272,6 +272,10 @@ bool 0`, a query for one selected panel and a query of an unsupported type.
 
 - The text and the tags of an annotation come from other users. The app shows them as plain text and opens only `http`
   and `https` links, after a confirmation.
+- `core:model` has one place that cleans a text from a server. It removes the characters that control the direction. A
+  name or a tag has at most 100 characters, and a name with right-to-left letters is isolated from the sentence around
+  it. A text has at most 4000 characters. The changelog of a new version uses the same place.
+- The HTML parser of Android runs on another thread, and only for a text that has a tag.
 - The app does not write a text, a tag or the name of an alert to the Android log.
 - The answer of Grafana has the e-mail address and the picture address of the author. The app does not read them.
 - The snapshot is encrypted and behind the app lock, as before.

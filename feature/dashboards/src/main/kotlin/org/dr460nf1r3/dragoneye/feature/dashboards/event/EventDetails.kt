@@ -22,10 +22,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextDecoration
 import org.dr460nf1r3.dragoneye.core.chart.event.EventIcon
 import org.dr460nf1r3.dragoneye.core.chart.event.name
-import org.dr460nf1r3.dragoneye.core.chart.event.plainText
+import org.dr460nf1r3.dragoneye.core.chart.event.rememberPlainText
 import org.dr460nf1r3.dragoneye.core.chart.time.text
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.model.serverLine
+import org.dr460nf1r3.dragoneye.core.model.serverText
 import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
@@ -40,6 +42,8 @@ import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.toWindow
 import java.time.ZoneId
+
+private const val EXPRESSION_LIMIT = 4_000
 
 /** All annotations and alerts at one place of a chart. */
 @Composable
@@ -78,7 +82,7 @@ internal fun EventDetails(
 private fun EventHeading(event: ChartEvent) {
     val name =
         when (event) {
-            is ChartEvent.Annotation -> event.title ?: stringResource(R.string.dashboards_annotation)
+            is ChartEvent.Annotation -> event.title?.let(::serverLine) ?: stringResource(R.string.dashboards_annotation)
             is ChartEvent.AlertState -> event.name()
         }
     Row(
@@ -99,16 +103,16 @@ private fun AnnotationFacts(
     annotation: ChartEvent.Annotation,
     zone: ZoneId,
 ) {
-    val text = remember(annotation) { annotation.plainText }
-    if (text.isNotEmpty()) LinkedText(text)
+    val text = rememberPlainText(annotation)
+    if (!text.isNullOrEmpty()) LinkedText(text)
     Fact(name = stringResource(R.string.dashboards_event_time), value = annotation.period(zone))
     if (annotation.tags.isNotEmpty()) {
         Fact(
             name = stringResource(R.string.dashboards_event_tags),
-            value = annotation.tags.joinToString(),
+            value = annotation.tags.joinToString { serverLine(it) },
         )
     }
-    annotation.author?.let { Fact(name = stringResource(R.string.dashboards_event_author), value = it) }
+    annotation.author?.let { Fact(name = stringResource(R.string.dashboards_event_author), value = serverLine(it)) }
 }
 
 @Composable
@@ -132,7 +136,7 @@ private fun AlertFacts(
                 style = MaterialTheme.typography.labelLarge,
             )
             Text(
-                text = alert.expression,
+                text = serverText(alert.expression, EXPRESSION_LIMIT),
                 style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
             )
         }
