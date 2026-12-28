@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
+import org.dr460nf1r3.dragoneye.core.model.serverLine
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
@@ -49,7 +50,7 @@ internal fun AnnotationSwitches(
             settings.queries.forEachIndexed { index, query ->
                 val isSupported = query.source != AnnotationQuery.Source.Unsupported
                 SwitchRow(
-                    name = query.name,
+                    name = serverLine(query.name),
                     hint = query.source.hint(),
                     isOn = query.isOn && isSupported,
                     onChange = { onAction(EventAction.SwitchQuery(query.name, it)) },
@@ -93,7 +94,7 @@ private fun AnnotationQuery.Source.hint(): String =
         }
 
         is AnnotationQuery.Source.Tagged -> {
-            stringResource(R.string.dashboards_query_tags, tags.joinToString())
+            stringResource(R.string.dashboards_query_tags, tags.joinToString { serverLine(it) })
         }
 
         is AnnotationQuery.Source.Prometheus -> {
@@ -110,15 +111,15 @@ private fun AnnotationQuery.Source.hint(): String =
 private fun EventNotice.title(): String =
     when (this) {
         is EventNotice.Unsupported -> {
-            stringResource(R.string.dashboards_variable_unsupported, query)
+            stringResource(R.string.dashboards_variable_unsupported, serverLine(query))
         }
 
         is EventNotice.Limited -> {
-            stringResource(R.string.dashboards_notice_limited, query)
+            stringResource(R.string.dashboards_notice_limited, serverLine(query))
         }
 
         is EventNotice.Failed -> {
-            stringResource(R.string.dashboards_name_and_value, query, error.message().title)
+            stringResource(R.string.dashboards_name_and_value, serverLine(query), error.message().title)
         }
 
         EventNotice.AlertsIncomplete -> {
