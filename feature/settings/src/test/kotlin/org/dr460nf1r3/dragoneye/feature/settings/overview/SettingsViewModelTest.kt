@@ -106,7 +106,8 @@ class SettingsViewModelTest {
             val viewModel = viewModel(FakeProfileStore())
             val chosen = Appearance(ThemeColors.BRAND, ThemeMode.DARK)
 
-            viewModel.setAppearance(chosen)
+            viewModel.setThemeColors(ThemeColors.BRAND)
+            viewModel.setThemeMode(ThemeMode.DARK)
 
             assertEquals(chosen to chosen, appearance.appearance.value to content(viewModel).appearance)
         }

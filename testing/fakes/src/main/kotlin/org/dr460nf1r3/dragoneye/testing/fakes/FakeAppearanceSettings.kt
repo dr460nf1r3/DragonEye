@@ -6,6 +6,8 @@ import org.dr460nf1r3.dragoneye.core.model.Appearance
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.ThemeColors
+import org.dr460nf1r3.dragoneye.core.model.ThemeMode
 
 class FakeAppearanceSettings(
     initial: Appearance = Appearance(),
@@ -15,6 +17,9 @@ class FakeAppearanceSettings(
 
     override val appearance = MutableStateFlow(initial)
 
-    override suspend fun update(change: (Appearance) -> Appearance): Outcome<Unit> =
-        failure.orElse { appearance.update(change) }
+    override suspend fun setMode(mode: ThemeMode): Outcome<Unit> =
+        failure.orElse { appearance.update { it.copy(mode = mode) } }
+
+    override suspend fun setColors(colors: ThemeColors): Outcome<Unit> =
+        failure.orElse { appearance.update { it.copy(colors = colors) } }
 }
