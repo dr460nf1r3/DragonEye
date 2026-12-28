@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.open
 import org.dr460nf1r3.dragoneye.core.dashboard.ChoiceStore
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.model.asKept
 import org.dr460nf1r3.dragoneye.core.dashboard.model.hasLineVariables
 import org.dr460nf1r3.dragoneye.core.dashboard.model.startSelection
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
@@ -24,7 +25,7 @@ internal class KeptChoices
             given: VariableSelection,
         ): VariableSelection {
             dropLineValues(profile, dashboard)
-            return dashboard.startSelection(kept = store.read(profile, dashboard.uid), link = given)
+            return dashboard.startSelection(kept = store.read(profile, dashboard.uid)?.asKept(), link = given)
         }
 
         // An author can add such a variable to a dashboard whose values the app already has.

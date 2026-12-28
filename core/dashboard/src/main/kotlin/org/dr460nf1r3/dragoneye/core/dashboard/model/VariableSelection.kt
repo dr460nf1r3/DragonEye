@@ -8,6 +8,8 @@ public data class VariableSelection(
     val values: Map<String, VariableValue> = emptyMap(),
     /** The values of the variables that belong to a section. */
     val sections: Map<SectionKey, Map<String, VariableValue>> = emptyMap(),
+    /** The values from an earlier visit. They only count if the variable still offers them. */
+    val kept: Set<VariableKey> = emptySet(),
 )
 
 /**
@@ -21,11 +23,12 @@ public fun ResolvedDashboard.select(
 ): VariableSelection {
     val variables = if (key.section == null) variables else sections[key.section].orEmpty()
     val filters = variables.find { it.variable.name == key.name }?.variable as? Variable.Filters
+    val kept = selection.kept - key
     return if (key.section == null) {
-        selection.copy(values = selection.values.with(key.name, value, filters?.oldGroupName))
+        selection.copy(kept = kept, values = selection.values.with(key.name, value, filters?.oldGroupName))
     } else {
         val section = selection.sections[key.section].orEmpty().with(key.name, value, filters?.oldGroupName)
-        selection.copy(sections = selection.sections + (key.section to section))
+        selection.copy(kept = kept, sections = selection.sections + (key.section to section))
     }
 }
 

@@ -185,6 +185,23 @@ class WidgetSetupViewModelTest {
         }
 
     @Test
+    fun `a value of the last visit that the variable has lost does not get into the widget`() =
+        runTest {
+            addVariables()
+            choices.write(HOME.id, "nodes", hostIs("gone"))
+            val setup = open(STAT, HOME)
+            setup.tap("nodes")
+            setup.tap("7")
+
+            assertEquals("web-1", setup.host())
+            assertFalse(setup.variables().source.isChanged)
+            setup.save()
+            advanceUntilIdle()
+
+            assertEquals(HOME_CPU, store.state.value.widgets[1])
+        }
+
+    @Test
     fun `the app asks again with the value of the user, and the user can go back to the ones of the dashboard`() =
         runTest {
             addVariables()
@@ -306,7 +323,7 @@ class WidgetSetupViewModelTest {
         panels.variables[PanelKey("7")] = setOf(VariableKey("host"), VariableKey("secret"))
         panels.resolution = { selection ->
             val host = customVariable("host", listOf("web-1", "web-2"))
-            val value = selection.values["host"] ?: host.value
+            val value = selection.values["host"]?.takeIf { it != chosen("gone") } ?: host.value
             val secret = customVariable("secret", listOf("a"))
             val hidden = secret.copy(variable = (secret.variable as Variable.Custom).copy(isHidden = true))
             snapshot(uid = "nodes", title = "Nodes")

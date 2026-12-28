@@ -10,5 +10,12 @@ public fun Dashboard.startSelection(
 ): VariableSelection {
     val replaced = variables.filterIsInstance<Variable.Filters>().filter { it.oldGroupName in link.values }
     val values = kept?.values.orEmpty() - replaced.mapTo(mutableSetOf()) { it.name }
-    return VariableSelection(values + link.values, kept?.sections.orEmpty() + link.sections)
+    val isReplaced = { (name, section): VariableKey ->
+        if (section == null) name in link.values else section in link.sections
+    }
+    return VariableSelection(
+        values = values + link.values,
+        sections = kept?.sections.orEmpty() + link.sections,
+        kept = kept?.kept.orEmpty().filterNotTo(mutableSetOf(), isReplaced) + link.kept,
+    )
 }

@@ -11,6 +11,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.model.asKept
+import org.dr460nf1r3.dragoneye.core.dashboard.model.checked
 import org.dr460nf1r3.dragoneye.core.dashboard.model.select
 import org.dr460nf1r3.dragoneye.core.dashboard.model.selectionFrom
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -46,7 +48,7 @@ internal class PanelSetup
             dashboard: String,
         ): Content {
             chosen = null
-            selection = choices.read(profile.id, dashboard) ?: VariableSelection()
+            selection = choices.read(profile.id, dashboard)?.asKept() ?: VariableSelection()
             return when (val answer = reader.panels(profile, dashboard, selection)) {
                 is Outcome.Failure -> {
                     Content.Failed(answer.error)
@@ -54,6 +56,9 @@ internal class PanelSetup
 
                 is Outcome.Success -> {
                     list = answer.value
+                    selection =
+                        answer.value.view.resolved
+                            .checked(selection)
                     val stats = answer.value.panels.filter { it.panel.content is PanelContent.Stat }
                     Content.Choices(stats.map { it.toChoice() })
                 }

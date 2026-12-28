@@ -280,7 +280,8 @@ The built-in variables are:
   snapshots are. The time range and the refresh interval are not kept.
 - The order of preference is: a link, the kept choice, the saved value of the dashboard.
 - A link does not overwrite the kept choice until the user changes a value. `Dashboard.startSelection` joins both.
-- A kept value that does not exist any more follows the rules of section 4.
+- A kept value that does not exist any more follows the rules of section 4. Only a value from a link and a new choice
+  of the user count without being an option.
 - The app deletes the choices of a profile when the profile is deleted, when its user signs out, and when it gets the
   address of another Grafana. A value can be the name of a host or of a tenant. No log line has a value.
 - A choice belongs to the user who made it, as a snapshot does. Another user of the same profile does not see it.

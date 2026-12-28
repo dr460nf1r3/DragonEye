@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.dashboard.model.asKept
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
@@ -68,7 +69,7 @@ class KeptChoiceTest {
                     values = mapOf("job" to NODE),
                     sections = mapOf(SectionKey("Memory") to mapOf("host" to VariableValue.All)),
                 )
-            assertEquals(expected, selections.last())
+            assertEquals(expected.asKept(), selections.last())
         }
 
     @Test
@@ -77,7 +78,7 @@ class KeptChoiceTest {
             keep(VariableSelection(mapOf("job" to NODE, "host" to VariableValue.All)))
             val viewModel = screens.open(start = LINK)
             val joined = VariableSelection(mapOf("job" to MYSQL, "host" to VariableValue.All))
-            assertEquals(joined, selections.last())
+            assertEquals(joined.copy(kept = setOf(VariableKey("host"))), selections.last())
             assertEquals(NODE, kept()?.run { values["job"] })
 
             viewModel.variables.choose(VariableKey("host"), NODE)

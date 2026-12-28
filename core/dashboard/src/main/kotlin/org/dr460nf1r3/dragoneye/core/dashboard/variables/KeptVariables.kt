@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 
@@ -16,9 +17,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
  */
 internal class KeptVariables(
     private val earlier: EarlierResolution?,
-    selection: VariableSelection,
+    private val selection: VariableSelection,
     private val window: TimeWindow,
-    section: SectionKey? = null,
+    private val section: SectionKey? = null,
 ) {
     private val before =
         earlier
@@ -42,8 +43,9 @@ internal class KeptVariables(
         }
     }
 
-    /** The value that a link or the saved choices give to the variable with the [name] when the dashboard opens. */
-    fun firstChoice(name: String): VariableValue? = chosen[name].takeIf { earlierOf(name)?.isLoading != false }
+    /** The value of a link or of the user that counts at the first load, also if it is not an option. */
+    fun firstChoice(name: String): VariableValue? =
+        chosen[name].takeIf { earlierOf(name)?.isLoading != false && VariableKey(name, section) !in selection.kept }
 
     fun earlierOf(name: String): ResolvedVariable? = before?.get(name)
 
