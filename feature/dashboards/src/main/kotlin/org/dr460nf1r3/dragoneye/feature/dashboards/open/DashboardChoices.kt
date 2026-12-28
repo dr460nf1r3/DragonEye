@@ -7,6 +7,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 /** What the user changed in an open dashboard. Null means that the value of the dashboard counts. */
 @Serializable
 internal data class DashboardChoices(
+    /** Null until the dashboard loads. */
+    val owner: ChoiceOwner? = null,
     val window: TimeWindow? = null,
     val refresh: RefreshChoice? = null,
     val selection: VariableSelection = VariableSelection(),

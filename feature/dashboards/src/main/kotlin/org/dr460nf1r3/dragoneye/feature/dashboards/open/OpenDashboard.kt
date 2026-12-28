@@ -27,7 +27,10 @@ internal class OpenDashboard(
 
     /** Tells two loads of the same dashboard apart. */
     var opening = 0
-    private var session: Session? = null
+    private var lastOwner: ChoiceOwner? = null
+
+    // The link that led to the dashboard, as long as the owner of the choices is not known.
+    private var link: DashboardStart? = null
 
     /** The number of screens of the dashboard itself. A link can lead to a dashboard that is already open. */
     var visits = 0
@@ -36,13 +39,17 @@ internal class OpenDashboard(
 
     /** Takes over what a link says, and keeps the other choices. */
     fun start(start: DashboardStart) {
+        link = start
+        follow(start)
+    }
+
+    private fun follow(link: DashboardStart) =
         change { before ->
             before.copy(
-                window = start.window ?: before.window,
-                selection = before.selection.joined(start.selection),
+                window = link.window ?: before.window,
+                selection = before.selection.joined(link.selection),
             )
         }
-    }
 
     private fun VariableSelection.joined(link: VariableSelection): VariableSelection {
         val dashboard = shown?.run { resolved.dashboard }
@@ -53,13 +60,26 @@ internal class OpenDashboard(
             )
     }
 
-    /** The answers from before a new login can be refusals, so none of them counts. */
-    fun noteSession(isSignedIn: Boolean) {
-        val current = if (isSignedIn) Session.SIGNED_IN else Session.SIGNED_OUT
-        val previous = session
-        if (previous != null && previous != current) isOutdated = true
-        session = current
+    /**
+     * The answers from before a new login can be refusals, so none of them counts. Another owner gets nothing at all
+     * but the values of the link that led to the dashboard.
+     */
+    fun noteOwner(current: ChoiceOwner) {
+        if (lastOwner?.run { user != current.user } == true) isOutdated = true
+        lastOwner = current
+        val before = choices.value.owner ?: current
+        val owner = before.continuedBy(current)
+        if (owner == null) forget()
+        change { it.copy(owner = owner ?: current) }
+        if (current.user != null) link = null
     }
 
-    private enum class Session { SIGNED_IN, SIGNED_OUT }
+    private fun forget() {
+        loaded = null
+        shown = null
+        panels = PanelResults()
+        isOutdated = true
+        change { DashboardChoices() }
+        link?.let(::follow)
+    }
 }

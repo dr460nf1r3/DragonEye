@@ -27,7 +27,8 @@ internal class VariableControl(
     ) {
         val resolved = dashboard.shown?.resolved ?: return
         dashboard.change { it.copy(selection = resolved.select(it.selection, key, value)) }
-        store { ready -> kept.keep(ready.profile.id, ready.resolved.dashboard, dashboard.choices.value.selection) }
+        val selection = dashboard.choices.value.selection
+        store { ready -> kept.keep(ready.profile.id, ready.resolved.dashboard, selection) }
     }
 
     /** Goes back to the values that the dashboard has in Grafana. */

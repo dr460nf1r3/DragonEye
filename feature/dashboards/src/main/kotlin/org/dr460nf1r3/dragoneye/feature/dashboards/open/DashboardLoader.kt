@@ -42,7 +42,7 @@ internal class DashboardLoader
         private val sessions: Sessions,
         private val choices: KeptChoices,
     ) {
-        /** Asks the server again when an attempt of [asks] or the session changes. */
+        /** Asks the server again when an attempt of [asks] or the owner of the choices changes. */
         fun load(
             uid: String,
             dashboard: OpenDashboard,
@@ -52,8 +52,8 @@ internal class DashboardLoader
                 if (profile == null) {
                     flowOf(LoadedDashboard.Failed(StackError.NotFound))
                 } else {
-                    combine(isSignedIn(profile), asks.attempts, ::Pair).flatMapLatest { (isSignedIn, _) ->
-                        dashboard.noteSession(isSignedIn)
+                    combine(owner(profile), asks.attempts, ::Pair).flatMapLatest { (owner, _) ->
+                        dashboard.noteOwner(owner)
                         ProfileLoad(profile = profile, uid = uid, dashboard = dashboard, refreshes = asks.refreshes)
                             .states()
                             .onEach { state -> if (state is LoadedDashboard.Ready) dashboard.shown = state }
@@ -61,8 +61,12 @@ internal class DashboardLoader
                 }
             }
 
-        private fun isSignedIn(profile: Profile): Flow<Boolean> =
-            sessions.state(profile.id).map { it is SessionState.SignedIn }.distinctUntilChanged()
+        private fun owner(profile: Profile): Flow<ChoiceOwner> =
+            sessions
+                .state(profile.id)
+                .map { (it as? SessionState.SignedIn)?.run { user.login } }
+                .map { user -> ChoiceOwner(profile = profile.id, address = profile.grafanaUrl, user = user) }
+                .distinctUntilChanged()
 
         private inner class ProfileLoad(
             private val profile: Profile,
