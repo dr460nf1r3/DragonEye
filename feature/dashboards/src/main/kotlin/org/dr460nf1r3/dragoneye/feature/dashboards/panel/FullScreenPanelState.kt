@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import androidx.compose.runtime.Immutable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
@@ -35,8 +36,14 @@ internal sealed interface FullScreenPanelState {
         val time: DataTime? = null,
         /** What the query console can run. */
         val queries: List<PanelExpression> = emptyList(),
+        /** The address of the panel in the web interface. Null if the app draws the panel itself. */
+        val address: String? = null,
         /** What the log screen can show. */
         val logs: List<PanelLogs> = emptyList(),
+        /** The annotations and the alert states of the panel. */
+        val events: List<ChartEvent> = emptyList(),
+        /** True if a hold on the chart can add an annotation. */
+        val isAddingAllowed: Boolean = false,
     ) : FullScreenPanelState
 }
 

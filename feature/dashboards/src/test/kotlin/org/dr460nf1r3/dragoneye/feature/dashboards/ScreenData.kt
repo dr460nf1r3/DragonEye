@@ -5,7 +5,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Browser
@@ -53,7 +52,7 @@ private val TOP_PANELS: List<Panel> =
             key = "map",
             title = "Data centers",
             grid = GridPosition(x = 18, y = 0, width = 6, height = 4),
-            content = PanelContent.Unsupported("geomap"),
+            content = UNSUPPORTED,
         ),
         CPU_CHART,
         panel(key = "network", title = "Network", grid = GridPosition(x = 12, y = 4, width = 12, height = 8)),

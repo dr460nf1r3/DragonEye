@@ -4,7 +4,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EventRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
@@ -38,6 +40,8 @@ internal class PanelFeed
                 )
             }
 
+        fun events(request: EventRequest): Flow<DashboardEvents> = viewer.events(request)
+
         fun expressions(
             ready: LoadedDashboard.Ready,
             panel: PanelKey,
@@ -67,6 +71,6 @@ internal class PanelFeed
         private fun DashboardView.queriedPanels(): Set<PanelKey> =
             resolved.rows
                 .flatMap { it.panels }
-                .filter { panel -> panel.key in widths && panel.sentTargets.isNotEmpty() }
+                .filter { panel -> panel.key in widths && panel.isRead }
                 .mapTo(mutableSetOf()) { it.key }
     }

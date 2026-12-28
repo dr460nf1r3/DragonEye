@@ -8,10 +8,10 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.R
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import java.time.Instant

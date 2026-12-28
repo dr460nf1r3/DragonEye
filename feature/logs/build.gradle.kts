@@ -22,6 +22,7 @@ dependencies {
     api(libs.androidx.lifecycle.viewmodel)
 
     implementation(project(":core:logview"))
+    implementation(project(":core:look"))
     implementation(project(":core:query"))
     implementation(libs.androidx.compose.runtime.annotation)
     implementation(libs.androidx.compose.runtime.saveable)

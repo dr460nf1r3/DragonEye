@@ -24,6 +24,7 @@ import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.MissingSetup
+import org.dr460nf1r3.dragoneye.core.ui.state.NoticeEffect
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.silences.R
@@ -75,10 +76,11 @@ internal fun SilenceListScreen(
     val content = state as? SilenceListState.Content
     NoticeEffect(
         notice = content?.notice,
-        zone = zone,
+        text = content?.notice?.text(zone),
+        isFailure = content?.notice is SilenceNotice.Failed,
         host = snackbars,
-        onUndo = actions.onUndo,
-        onRetry = actions.onRetry,
+        button = content?.notice?.button(),
+        onButton = if (content?.notice is SilenceNotice.Failed) actions.onRetry else actions.onUndo,
         onConsume = actions.onConsumeNotice,
     )
     val question = content?.question?.submission

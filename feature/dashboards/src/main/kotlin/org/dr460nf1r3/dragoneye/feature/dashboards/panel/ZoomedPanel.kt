@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
+import org.dr460nf1r3.dragoneye.core.dashboard.links.addressOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toWindow
@@ -33,6 +35,10 @@ internal fun LoadedDashboard.Ready.toContent(
         snapshot = snapshot,
         problem = problem,
         time = result.answer?.let { DataTime(it.readAt, isOutdated = problem != null) },
+        address =
+            resolved
+                .addressOf(panel = panel.key, grafanaUrl = profile.grafanaUrl, window = window)
+                .takeIf { panel.content is PanelContent.Tile },
     )
 }
 

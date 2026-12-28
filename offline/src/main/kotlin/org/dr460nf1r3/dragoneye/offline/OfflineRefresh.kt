@@ -4,15 +4,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.kept.OfflineStore
-import org.dr460nf1r3.dragoneye.core.kept.ReadProblem
 import org.dr460nf1r3.dragoneye.core.kept.RefreshRun
-import org.dr460nf1r3.dragoneye.core.kept.toProblem
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.ownerOf
+import org.dr460nf1r3.dragoneye.core.model.toProblem
 import java.time.Clock
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.minutes
@@ -55,5 +55,5 @@ internal fun StackError?.toEnd(): RefreshRun.End =
         null -> RefreshRun.End.COMPLETE
         ReadProblem.SIGNED_OUT -> RefreshRun.End.SIGNED_OUT
         ReadProblem.UNREACHABLE -> RefreshRun.End.UNREACHABLE
-        ReadProblem.GONE, ReadProblem.CONFIDENTIAL, ReadProblem.FAILED -> RefreshRun.End.FAILED
+        ReadProblem.GONE, ReadProblem.CONFIDENTIAL, ReadProblem.UNSUPPORTED, ReadProblem.FAILED -> RefreshRun.End.FAILED
     }

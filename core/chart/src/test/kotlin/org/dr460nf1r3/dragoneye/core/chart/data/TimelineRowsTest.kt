@@ -5,12 +5,14 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Gaps
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds.Mode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds.Step
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Special.Match
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -127,6 +129,77 @@ class TimelineRowsTest {
     fun `an empty text is a state`() {
         assertEquals(listOf("", "up"), statesOf(textsOf("", "up")))
     }
+
+    @Test
+    fun `a second time is the end of the state`() {
+        assertEquals(listOf("0..5 down", "60..90 up"), spansOf(eventsOf(0 to 5, 60 to 90)))
+    }
+
+    @Test
+    fun `a state that ends at the start of the next one or before its own start is still there`() {
+        assertEquals(listOf("10..20 down", "20..21 up", "30..31 down"), spansOf(eventsOf(10 to 20, 20 to 20, 30 to 31)))
+        assertEquals(listOf("10..15 down", "20..21 up", "30..31 down"), spansOf(eventsOf(10 to 15, 20 to 18, 30 to 31)))
+    }
+
+    @Test
+    fun `the end of a state ends the one that began in it`() {
+        assertEquals(listOf("0..10 down", "10..15 up"), spansOf(eventsOf(0 to 15, 10 to 50)))
+    }
+
+    @Test
+    fun `a state without an end lasts until the next one`() {
+        assertEquals(listOf("0..40 down", "40..100 up"), spansOf(eventsOf(0 to null, 40 to null)))
+    }
+
+    @Test
+    fun `the ends of regular states are not taken for the step of a query`() {
+        assertEquals(listOf("0..10 down", "20..60 up"), spansOf(eventsOf(0 to 10, 20 to 60)))
+    }
+
+    @Test
+    fun `a state lasts over missing values if the dashboard connects them`() {
+        val texts = textsOf("up", null, "up", null, null, "up", null)
+
+        assertEquals(listOf("0..10 up", "20..30 up", "50..60 up"), spansOf(texts))
+        assertEquals(listOf("0..60 up"), spansOf(texts, GraphStyle(gaps = Gaps.Connected)))
+        assertEquals(listOf("0..30 up", "50..60 up"), spansOf(texts, GraphStyle(gaps = Gaps.ConnectedBelow(21))))
+    }
+
+    @Test
+    fun `the dashboard decides after which time a sample is missing`() {
+        val irregular =
+            Frame("A", null, listOf(columnOf("Time", Column.Times(listOf(0, 7, 60))), textsOf("a", "b", "c").fields[1]))
+
+        assertEquals(listOf("0..7 a", "7..60 b", "60..100 c"), spansOf(irregular))
+        assertEquals(
+            listOf("0..7 a", "7..27 b", "60..80 c"),
+            spansOf(irregular, GraphStyle(longestStepMilliseconds = 20)),
+        )
+        assertEquals(
+            listOf("0..10 up", "10..20 down", "20..30 up"),
+            spansOf(textsOf("up", "down", "up"), GraphStyle(longestStepMilliseconds = 0)),
+        )
+    }
+
+    private fun spansOf(
+        frame: Frame,
+        style: GraphStyle? = null,
+    ): List<String> =
+        rowsOf(frame, options = FieldOptions(graph = style)).single().spans.map {
+            "${it.start}..${it.end} ${it.value.text}"
+        }
+
+    private fun eventsOf(vararg times: Pair<Int, Int?>) =
+        Frame(
+            refId = "A",
+            name = null,
+            fields =
+                listOf(
+                    columnOf("start", Column.Times(times.map { it.first.toLong() })),
+                    columnOf("end", Column.Times(times.map { it.second?.toLong() })),
+                    columnOf("state", Column.Texts(times.indices.map { if (it % 2 == 0) "down" else "up" })),
+                ),
+        )
 
     private fun statesOf(
         frame: Frame,

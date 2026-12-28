@@ -66,7 +66,9 @@ class TableColumnsTest {
 
     @Test
     fun `ignores a sort by a column that does not exist`() {
-        assertEquals(columnsOf().first().cells, columnsOf(Sort("gone", isDescending = true)).first().cells)
+        val (plain, sorted) = listOf(columnsOf(), columnsOf(Sort("gone", isDescending = true)))
+
+        assertEquals(plain.first().cells.map { it.display }, sorted.first().cells.map { it.display })
     }
 
     @Test
@@ -106,8 +108,18 @@ class TableColumnsTest {
         assertEquals(listOf("false", "true", "true"), textsOf(types, column = 3, sort = listOf(Sort("flag", false))))
     }
 
-    private fun tableOf(vararg columns: Pair<String, Column>) =
-        Frame(refId = "A", name = null, fields = columns.map { (name, column) -> columnOf(name, column) })
+    @Test
+    fun `a missing text is equal to an empty one, so the next sort decides`() {
+        val table =
+            tableOf(
+                "text" to Column.Texts(listOf("", null, "")),
+                "number" to Column.Numbers(listOf(3.0, 2.0, 1.0)),
+            )
+
+        val sorted = textsOf(table, column = 1, sort = listOf(Sort("text", false), Sort("number", false)))
+
+        assertEquals(listOf("1", "2", "3"), sorted)
+    }
 
     private fun textsOf(
         table: Frame,

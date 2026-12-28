@@ -18,14 +18,20 @@ internal class PlotFrame(
     fun time(x: Float): Long =
         window.first + ((x - area.left) / area.width * length).toLong().coerceIn(0L..length.toLong())
 
+    /** NaN for a value without a place on the [scale], for example zero on a logarithmic one. It must not be drawn. */
     fun yOf(
         value: Double,
         scale: ValueScale,
-    ): Float {
-        val fraction = scale.fraction(value)
-        val visible = if (fraction.isNaN()) 0.0 else fraction.coerceIn(DRAWABLE)
-        return area.bottom - visible.toFloat() * area.height
-    }
+    ): Float = area.bottom - scale.fraction(value).coerceIn(DRAWABLE).toFloat() * area.height
+
+    /** Where a bar or an area starts. Without a place for its [base], this is the lower end of the axis. */
+    fun startOf(
+        base: Double,
+        scale: ValueScale,
+    ): Float = yOf(base, scale).let { if (it.isNaN()) area.bottom else it }
+
+    /** The place of [y] from 0 at the bottom of the plot to 1 at its top. */
+    fun heightAt(y: Float): Float = ((area.bottom - y) / area.height).coerceIn(minimumValue = 0f, maximumValue = 1f)
 
     fun milliseconds(pixels: Float): Long = (pixels / area.width * length).toLong()
 }

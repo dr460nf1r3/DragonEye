@@ -5,8 +5,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Alignment
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.DisplayMode
@@ -14,7 +17,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.Value
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table.Sort
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -77,6 +80,38 @@ class TableOptionsTest {
         assertEquals(listOf(CRITICAL, OK, OK), disk.cells.map { it.color })
         assertEquals(disk.cells.map { it.color }, used.cells.map { it.color })
         assertEquals(Look.ColoredBackground(), disk.look)
+    }
+
+    @Test
+    fun `a hidden column still colours its row`() {
+        val state =
+            FieldOptions(
+                visibility = FieldVisibility(isHidden = true),
+                cell = CellStyle(look = Look.ColoredBackground(isWholeRow = true)),
+            )
+        val panel =
+            panelOf(
+                TABLE,
+                FieldOptions(color = FieldColor("thresholds", null), thresholds = LIMITS),
+                overrides = listOf(FieldRules.Override(Matcher.ByName("used"), state)),
+            )
+
+        val columns = tableColumns(fieldsOf(frame, panel = panel), frame, emptyList())
+
+        assertEquals(listOf("disk"), columns.map { it.name })
+        assertEquals(listOf(OK, CRITICAL, OK), columns.single().cells.map { it.color })
+    }
+
+    @Test
+    fun `the name of a gauge is over its bar, and the footer is below its numbers`() {
+        val look = Look.Gauge(DisplayMode.LCD, ValueMode.TEXT)
+        val onRight = CellStyle(look = look, alignment = Alignment.RIGHT)
+
+        val columns = listOf(CellStyle(look = look), onRight).map { tableWith("used" to it).last() }
+
+        assertEquals(listOf(Alignment.LEFT, Alignment.RIGHT), columns.map { it.alignment })
+        assertEquals(List(2) { Alignment.RIGHT }, columns.map { it.footerAlignment })
+        assertEquals(Alignment.RIGHT, tableWith().last().footerAlignment)
     }
 
     @Test

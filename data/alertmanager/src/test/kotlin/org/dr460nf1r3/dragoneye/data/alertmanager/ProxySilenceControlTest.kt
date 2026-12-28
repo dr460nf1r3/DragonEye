@@ -70,7 +70,7 @@ class ProxySilenceControlTest {
             val silences =
                 listOf("pending", "active", "expired").map { state ->
                     val text = recorded("silences").replace(oldValue = """"active"""", newValue = """"$state"""")
-                    text.replace(Regex(""""matchers": \[[^]]*]"""), """"matchers": [$matcherTexts]""")
+                    text.replace(Regex(""""matchers": \[[^\]]*\]"""), """"matchers": [$matcherTexts]""")
                 }
 
             val found =
@@ -152,6 +152,15 @@ class ProxySilenceControlTest {
 
             assertEquals(refusal, control.save(PROFILE, draft))
             assertEquals(refusal, control.expire(PROFILE, id))
+        }
+
+    /** Alertmanager has the silence, so a second attempt would make a second one. */
+    @Test
+    fun `an unreadable answer to a new silence counts as a lost one`() =
+        runTest {
+            val control = ProxySilenceControl(answering("<html>"), ParserThreads())
+
+            assertEquals(Outcome.Failure(StackError.AnswerLost), control.save(PROFILE, draft))
         }
 
     private fun ApiRequest.json() = (checkNotNull(body) as RequestContent.Json).text

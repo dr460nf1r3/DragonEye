@@ -1,8 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
-import org.dr460nf1r3.dragoneye.core.chart.format.cells
 import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.cells
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 
@@ -27,8 +27,16 @@ internal fun PanelField.timedNumbers(): List<TimedValue<Double>> =
         val number =
             when (cell) {
                 is CellValue.Number -> cell.value
+
                 is CellValue.Flag -> if (cell.isTrue) 1.0 else 0.0
-                is CellValue.Text, is CellValue.Time, CellValue.Missing, null -> null
+
+                is CellValue.Text,
+                is CellValue.Time,
+                is CellValue.Several,
+                is CellValue.Nested,
+                CellValue.Missing,
+                null,
+                -> null
             }
         TimedValue(time, number)
     }

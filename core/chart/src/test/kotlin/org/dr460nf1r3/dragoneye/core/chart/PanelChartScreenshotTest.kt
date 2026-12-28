@@ -7,7 +7,9 @@ import org.robolectric.ParameterizedRobolectricTestRunner.Parameters
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-private val ALL = SCENES + OPTION_SCENES
+private val ALL =
+    SCENES + OPTION_SCENES + EVENT_SCENES + PIE_SCENES + BAR_SCENES + TABLE_SCENES + TIMELINE_SCENES +
+        HISTOGRAM_SCENES + HEATMAP_SCENES
 
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -19,19 +21,19 @@ class PanelChartScreenshotTest(
     @Test
     @Config(qualifiers = "w480dp-h900dp-notnight")
     fun light() {
-        capturePanel("${name}_light", scene.panel, scene.data)
+        capturePanel("${name}_light", scene)
     }
 
     @Test
     @Config(qualifiers = "w480dp-h900dp-night")
     fun dark() {
-        capturePanel("${name}_dark", scene.panel, scene.data)
+        capturePanel("${name}_dark", scene)
     }
 
     @Test
     @Config(qualifiers = "w840dp-h900dp-notnight")
     fun expanded() {
-        capturePanel(name = "${name}_expanded", panel = scene.panel, data = scene.data, size = EXPANDED)
+        capturePanel("${name}_expanded", scene, EXPANDED)
     }
 
     companion object {

@@ -81,6 +81,8 @@ class ProfileDataTest {
                 "WaitingWrites" to "KeptWriter is the ProfileData that drops them.",
                 "StoredLogins" to "The sign-out of core:auth deletes the login and the token of the relay.",
                 "SessionCredentials" to "It has only a lock for each profile.",
+                "WatchPublisher" to "It has only IDs and times, and WatchItems is the ProfileData.",
+                "ActionViewModel" to "It ends with the screen of the watch.",
                 "PromqlCompletion" to "It ends with the screen of the console.",
             )
 

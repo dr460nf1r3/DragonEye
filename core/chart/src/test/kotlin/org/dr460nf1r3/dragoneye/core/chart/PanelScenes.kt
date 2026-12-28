@@ -62,6 +62,7 @@ private val LOADS =
     )
 private val FREQUENT = Duration.ofMinutes(10)
 
+internal val UNSUPPORTED = PanelContent.Unsupported("acme-map", PanelContent.Unsupported.Reason.EXTERNAL_PLUGIN)
 internal val JOB_STATES =
     sampleData(
         states("backup", "idle", "running", "running", "idle", null, "failed", "idle"),
@@ -148,7 +149,7 @@ internal val SCENES: Map<String, PanelScene> =
                 samplePanel(SAMPLE_TIMELINE, SAMPLE_LOAD.copy(color = FieldColor("thresholds", null))),
                 LOADS,
             ),
-        "unsupported" to PanelScene(samplePanel(PanelContent.Unsupported("geomap")), sampleData()),
+        "unsupported" to PanelScene(samplePanel(UNSUPPORTED), sampleData()),
         "logs" to PanelScene(samplePanel(PanelContent.Logs()), sampleLogs(SAMPLE_RANGE.end)),
         "logs_oldest_first" to
             PanelScene(
@@ -160,8 +161,11 @@ internal val SCENES: Map<String, PanelScene> =
             PanelScene(samplePanel(PanelContent.Unsupported("logs", Unsupported.Reason.NO_LOKI)), sampleData()),
         "notices" to
             PanelScene(
-                samplePanel(GRAPH, hasTransformations = true),
-                LOADS.copy(errors = mapOf("B" to "parse error: unexpected end of input")),
+                samplePanel(GRAPH),
+                LOADS.copy(
+                    errors = mapOf("B" to "parse error: unexpected end of input"),
+                    unsupportedTransformations = listOf("spatial"),
+                ),
             ),
         "empty_time_series" to PanelScene(samplePanel(GRAPH), sampleData()),
         "empty_stat" to PanelScene(samplePanel(sampleStat()), sampleData()),

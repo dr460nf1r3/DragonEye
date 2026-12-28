@@ -1,16 +1,18 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.flow.Flow
+import org.dr460nf1r3.dragoneye.core.dashboard.events.EventExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.expressionsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.logsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Globals
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.links.LinkAddresses
 import org.dr460nf1r3.dragoneye.core.dashboard.links.LinkResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EventRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -36,6 +38,7 @@ internal class LiveDashboardViewer
         private val opening: DashboardOpening,
         private val variables: VariableResolution,
         private val execution: PanelExecution,
+        private val events: EventExecution,
         private val periods: DashboardPeriods,
         private val threads: CalculationThreads,
     ) : DashboardViewer {
@@ -85,7 +88,7 @@ internal class LiveDashboardViewer
                                 expand(
                                     dashboard = dashboard,
                                     variables = resolved.value,
-                                    globals = globals,
+                                    addresses = addresses,
                                     links = links,
                                 ),
                             )
@@ -96,6 +99,8 @@ internal class LiveDashboardViewer
 
         override fun panels(view: DashboardView): Flow<Map<PanelKey, PanelState>> =
             threads.calculate(execution.run(view))
+
+        override fun events(request: EventRequest): Flow<DashboardEvents> = threads.calculate(events.run(request))
 
         override fun expressions(
             view: DashboardView,
@@ -110,13 +115,13 @@ internal class LiveDashboardViewer
         private fun expand(
             dashboard: Dashboard,
             variables: List<ResolvedVariable>,
-            globals: Globals,
+            addresses: LinkAddresses,
             links: LinkResolution,
         ): ResolvedDashboard =
             ResolvedDashboard(
                 dashboard = dashboard,
                 variables = variables,
-                rows = RepeatExpansion(Interpolation(variables, globals)).expand(dashboard.rows),
+                rows = RepeatExpansion(links.interpolation, addresses).expand(dashboard.rows),
                 links = dashboard.links.mapNotNull(links::resolve),
             )
     }

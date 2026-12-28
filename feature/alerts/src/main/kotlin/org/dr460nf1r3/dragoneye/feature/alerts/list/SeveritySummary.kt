@@ -18,13 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.look.look
+import org.dr460nf1r3.dragoneye.core.look.title
 import org.dr460nf1r3.dragoneye.core.ui.state.Emptiness
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.state.text
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
-import org.dr460nf1r3.dragoneye.core.ui.status.look
-import org.dr460nf1r3.dragoneye.core.ui.status.title
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.alerts.component.isFontLarge
 

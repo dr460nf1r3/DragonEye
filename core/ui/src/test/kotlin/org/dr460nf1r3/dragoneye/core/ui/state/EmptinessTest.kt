@@ -1,7 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.ui.state
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals

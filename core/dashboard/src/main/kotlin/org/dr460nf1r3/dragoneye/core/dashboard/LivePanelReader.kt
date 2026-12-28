@@ -1,9 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.canBeConfidential
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.isConfidential
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.requestFor
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.unseenView
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -13,7 +11,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toZoneId
 import org.dr460nf1r3.dragoneye.core.dashboard.model.zoneOf
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
-import org.dr460nf1r3.dragoneye.core.dashboard.time.invalidPeriod
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -28,7 +25,7 @@ internal class LivePanelReader
     constructor(
         private val catalog: DashboardCatalog,
         private val viewer: DashboardViewer,
-        private val queries: PanelQueries,
+        private val answers: PanelAnswers,
         private val periods: DashboardPeriods,
         private val device: DeviceZone,
     ) : PanelReader {
@@ -41,11 +38,7 @@ internal class LivePanelReader
                 val period = periods.periodOf(resolved.dashboard)
                 val listed =
                     resolved.panels().map { panel ->
-                        val request = view.requestFor(panel, period)
-                        ListedPanel(
-                            panel,
-                            isConfidential = request != null && panel.canBeConfidential(request.targets),
-                        )
+                        ListedPanel(panel, answers.refusalOf(panel, view, period))
                     }
                 Outcome.Success(listed)
             }
@@ -79,22 +72,23 @@ internal class LivePanelReader
             panel: Panel,
         ): Outcome<PanelReading?> {
             val dashboard = resolved.dashboard
-            val request = viewOf(profile, resolved).requestFor(panel, periods.periodOf(dashboard))
-            return if (request == null) {
-                Outcome.Failure(invalidPeriod(dashboard.window))
-            } else {
+            val answer = answers.answer(panel, viewOf(profile, resolved), periods.periodOf(dashboard))
+            return answer.then { (data, _, _, isConfidential) ->
                 val zone = dashboard.zoneOf(panel).toZoneId(device.current())
-                queries.run(profile, request).then { data ->
-                    val reading = PanelReading(panel, data, zone)
-                    Outcome.Success(reading.takeUnless { panel.isConfidential(request.targets, data) })
-                }
+                Outcome.Success(PanelReading(panel, data, zone).takeUnless { isConfidential })
             }
         }
 
         private fun viewOf(
             profile: Profile,
             resolved: ResolvedDashboard,
-        ) = resolved.unseenView(profile, widths = resolved.panels().associate { it.key to WIDTH })
+        ) = DashboardView(
+            profile = profile,
+            resolved = resolved,
+            window = resolved.dashboard.window,
+            refresh = null,
+            widths = resolved.panels().associate { it.key to WIDTH },
+        )
 
         private fun ResolvedDashboard.panels(): List<Panel> = rows.flatMap { it.panels }
     }

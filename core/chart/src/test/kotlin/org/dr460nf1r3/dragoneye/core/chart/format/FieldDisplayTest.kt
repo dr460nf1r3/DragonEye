@@ -1,11 +1,12 @@
 package org.dr460nf1r3.dragoneye.core.chart.format
 
 import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -62,6 +63,7 @@ class FieldDisplayTest {
     fun `shows other types`() {
         assertEquals("ready", show(CellValue.Text("ready")).text)
         assertEquals("true", show(CellValue.Flag(true)).text)
+        assertEquals("1%, a", show(CellValue.Several(listOf(CellValue.Number(1.0), CellValue.Text("a")))).text)
         assertEquals("1970-01-01 00:00:01", show(CellValue.Time(1000)).text)
     }
 

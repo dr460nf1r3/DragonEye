@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.surface.setup
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ListItemDefaults
@@ -18,6 +19,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel.Refusal
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenList
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
@@ -26,7 +29,6 @@ import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.surface.R
@@ -137,10 +139,10 @@ private fun ChoiceRow(
     modifier: Modifier = Modifier,
 ) {
     val choice = choices.all[index]
-    val detail = if (choice.isConfidential) stringResource(R.string.surface_confidential_hint) else choice.detail
+    val detail = choice.refusal?.let { stringResource(it.hint) } ?: choice.detail
     SegmentedListItem(
         onClick = { onChoose(choice.id) },
-        enabled = !choice.isConfidential,
+        enabled = choice.refusal == null,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = choices.all.size),
         modifier = modifier,
         colors = choiceColors(),
@@ -153,6 +155,14 @@ private fun ChoiceRow(
         Text(choice.title.ifEmpty { stringResource(R.string.surface_untitled) })
     }
 }
+
+@get:StringRes
+private val Refusal.hint: Int
+    get() =
+        when (this) {
+            Refusal.CONFIDENTIAL -> R.string.surface_confidential_hint
+            Refusal.TRANSFORMATION -> R.string.surface_transformation_hint
+        }
 
 // The reason must be readable although its row is disabled.
 @Composable

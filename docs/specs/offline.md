@@ -36,17 +36,20 @@ the dashboard list, each with its age.
 | Silences                      | Each answer that a part of the app reads       | 16 MiB of JSON               |
 | Dashboard list                | Each complete list, and each accepted star     | 16 MiB of JSON               |
 
-- The app does not keep results of the query console, log lines, targets, rules, stack health or the alert history.
+- The app does not keep results of the query console, log lines, traces, targets, rules, stack health or the alert history.
   Without a connection, these screens show the value in memory with its age, or the error.
 - The query log of section 6.3 stays as it is, so the user can still read the old queries.
-- A log line and a trace are content of the user. The rule `Panel.isConfidential` is an allow list, so a data source that
-  the app does not know is confidential. The app keeps the result of a panel only if each of its queries is one of these:
+- A log line, a trace and its spans are content of the user. The rule `Panel.isConfidential` is an allow list, so a data
+  source that the app does not know is confidential. The app keeps the result of a panel only if each of its queries is
+  one of these:
   - A query of a data source of the type `prometheus`.
   - A metric query of Loki without a part of a line, see [the logs panel](loki-logs.md#61-the-logs-panel).
   - A server expression. The server gets all queries of the panel for it, so the other queries decide.
 - A confidential panel keeps its title and position. Its place shows "Only metrics are saved". `SnapshotWriter` removes the
   result, so it never reaches the file.
-- The annotations of follow-up 3 are kept as a part of the dashboard.
+- An alert list and a news panel have no kept rows. A dashboard list keeps its rows ([Panel types](panel-types.md)).
+- The annotations of follow-up 3 are kept as a part of the dashboard, and so are its alert states. Section 10 of
+  [the annotations](annotations.md#10-snapshots) has the fields.
 - The values of the widgets stay in the file of the widgets, because the home screen shows them without the app.
 
 ### Complete dashboards
@@ -92,18 +95,18 @@ Today a snapshot has only the panels that were on the screen in the last 5 minut
 
 ## 4. Architecture
 
-A new JVM module `core:kept` has the last known value, its age and its storage contract.
+`core:model` has `Dated`, a value and the time when the app read it, `Reading`, the last `Dated` value and the problem of
+the newest attempt, and `Freshness`, the one rule for current, stale and missing. The watch uses them too.
 
-| Type           | Content                                                                                  |
-| -------------- | ---------------------------------------------------------------------------------------- |
-| `Dated`        | A value and the time when the app read it. Moved from `core:surface`.                    |
-| `Reading`      | The last `Dated` value and the problem of the newest attempt. Moved from `core:surface`. |
-| `Freshness`    | The one rule for current, stale and missing. Moved from `SurfaceContent.kt`.             |
-| `KeptKind`     | A name, a format version and a serializer for one type of data.                          |
-| `KeptStore`    | The storage contract: read, write, list the headers, delete one, a profile or all.       |
-| `KeptFeed`     | Gives the kept value at once, then the answer of the server, for the current owner.      |
-| `KeptWriter`   | Takes each answer and writes at most one time per minute for each entry.                 |
-| `OfflineStore` | The choices of the user for the kept data and the refresh, and the last run              |
+A new JVM module `core:kept` has the storage contract of the last known value and the feed of a screen.
+
+| Type           | Content                                                                             |
+| -------------- | ----------------------------------------------------------------------------------- |
+| `KeptKind`     | A name, a format version and a serializer for one type of data.                     |
+| `KeptStore`    | The storage contract: read, write, list the headers, delete one, a profile or all.  |
+| `KeptFeed`     | Gives the kept value at once, then the answer of the server, for the current owner. |
+| `KeptWriter`   | Takes each answer and writes at most one time per minute for each entry.            |
+| `OfflineStore` | The choices of the user for the kept data and the refresh, and the last run         |
 
 ### Way of a value
 
@@ -129,7 +132,7 @@ kept.
 - A value that does not exist is missing, with its reason. The app never shows `0` or "no alerts" for it.
 - `StackError.isOutage` moves to `core:model`. Today the dashboards read status 502 as an outage and the widgets read
   it as another error. Both use the same function after this follow-up.
-- The watch app (follow-up 2) uses `Freshness` from `core:kept` for its stale mark.
+- The watch app (follow-up 2) uses `Freshness` from `core:model` for its stale mark.
 
 ### Module graph
 
@@ -139,7 +142,6 @@ New and changed lines of section 4.3 of the base specification. A line with "add
 core:kept          ──▶ core:model
 core:alerts        ──▶ core:kept, core:model
 core:dashboard     ──▶ core:kept, core:model
-core:surface       adds core:kept
 core:ui            adds core:kept
 core:device        adds core:kept
 app                adds core:kept
@@ -315,7 +317,7 @@ keeps its colour.
 
 - A queue of writes, also not as a setting.
 - Kept data for dashboards without a star.
-- Kept results of the query console, log lines, targets, rules, health and history.
+- Kept results of the query console, log lines, traces, targets, rules, health and history.
 - An export or a share of kept data.
 - Other time ranges or variables in the offline view. Only the last one is kept.
 
@@ -330,8 +332,8 @@ keeps its colour.
   value of the other one.
 - `KeptWriter` with virtual time: one write per minute, the last value wins, no write after a sign-out.
 - The fill: visible panels first, two at the same time, no second fill before 15 minutes, no query without a star.
-- `SnapshotWriter` removes the result of each confidential panel. The test looks for the text of the
-  line in the encoded snapshot.
+- `SnapshotWriter` removes the result of each confidential panel. The test looks for the text of a log line and the tag of
+  a span in the encoded snapshot.
 - Each row of the table in section 5, as one list of cases for all screens.
 - MockWebServer gives the failures with TLS: a refused connection, a connection that ends before and after the request
   (`SocketEffect.CloseSocket`), a server that stalls (`SocketEffect.Stall`), an unknown certificate, a redirect, 502,
@@ -496,3 +498,9 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 67. The history of the queries goes at each end, and the saved queries go only with the profile or its address. This is the rule of the Loki screen. It replaces the one of this follow-up, which kept both after the end of a session and deleted both at a sign-out.
 68. The queries of a version without users get their user at the start of the app. Before, this happened only at the next write, and a sign-out before it deleted the saved queries.
 69. While the phone cannot read a login, `loginNames` still gives the last user. A busy Keystore thus does not close the open screens. At the start of the app there is no last user, and the screens open without one.
+70. `KeptContent` and `KeptData` of the watch app are gone. The items of the watch, the values of the widgets and the notifications are stores of the contract in section 4.7 of the base specification, so an end has one list and one order. `ProfileLogins.check` replaces `SurfaceLogins`.
+71. A deletion that Google Play services did not do is a debt of the phone (`WatchDebts`) and no failure of the end. The watch can be away for days, and the message about data that is left would stay for this time.
+72. The annotations and the alert states of a dashboard are in the snapshot. Section 3 of this specification names the annotations, and section 1 of [the annotations](annotations.md#1-decisions) decides both. The kept alert list already has more about an alert than such a state. `PanelResults` has them in memory and forgets them at each end. An answer that denies the events (status 403 or 404) deletes the kept ones, as it does for a panel. The refresh in the background does not read events, so the kept ones stay from the last time that the dashboard was open.
+73. `Panel.isConfidential` has the allow list of this follow-up and the rules of the base for spans, for the panels `logstable` and `traces`, and for a panel that shows the result of another one. A widget thus says "Can only show metrics" and not "Cannot show logs or traces", because it also refuses a source such as MySQL.
+74. A panel whose transformation the app does not have gives an error that ends its earlier value (`StackError.isEndOfEarlierValue`), because the old value can be wrong. A kept panel that shows the result of other panels is only valid while none of them changed.
+75. The transformations of a panel changed the format of a kept dashboard, so `KEPT_DASHBOARD` has version 2.

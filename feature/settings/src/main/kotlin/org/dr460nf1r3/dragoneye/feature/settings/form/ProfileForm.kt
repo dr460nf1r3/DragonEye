@@ -57,7 +57,10 @@ private fun ProfileForm.problemOfRelay(): FormProblem? =
         problemOfAddress(relayUrl) ?: FormProblem.SAME_SERVER.takeIf { serverOf(relayUrl) == serverOf(grafanaUrl) }
     }
 
-/** The data sources of the [earlier] profile stay only for the same Grafana, because another one has other UIDs. */
+/**
+ * The data sources of the [earlier] profile stay only for the same Grafana, because another one has other UIDs. Its
+ * dashboards also have other feeds, so the user answers the question for them again.
+ */
 internal fun ProfileForm.toProfile(
     id: ProfileId,
     earlier: Profile?,
@@ -76,6 +79,7 @@ internal fun ProfileForm.toProfile(
         silenceRules = silences.toRules(),
         lokiUid = known?.lokiUid,
         isLokiDeclined = known?.isLokiDeclined ?: false,
+        feedHosts = known?.feedHosts.orEmpty(),
     )
 }
 

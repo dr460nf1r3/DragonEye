@@ -25,7 +25,10 @@ class SurfaceFollowerTest {
                 store.update { it.remove(1).copy(hasTile = true) }
                 assertEquals(true, work.isRepeated)
 
-                store.update { it.copy(hasTile = false) }
+                store.update { it.copy(hasTile = false, hasWatch = true) }
+                assertEquals(true, work.isRepeated)
+
+                store.update { it.copy(hasWatch = false) }
                 assertEquals(false, work.isRepeated)
             }
         }

@@ -114,6 +114,7 @@ private fun ProfileContent(
             onReload = { onAction(ProfileAction.ReloadSources) },
             onSignIn = { onAction(ProfileAction.SignIn) },
         )
+        FeedsSection(state.profile, onForbid = { onAction(ProfileAction.ForbidFeed(it)) })
         if (refresh != null && state.session is SessionState.SignedIn) {
             RefreshSection(refresh, onRefreshChange)
         }

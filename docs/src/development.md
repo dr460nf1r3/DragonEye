@@ -144,10 +144,10 @@ links. To see the page with its images, run `mdbook serve docs`.
 
 ### Release builds
 
-To build the release APKs of both flavors and the archive of the relay, run:
+To build the release APKs of both flavors and of the watch app, and the archive of the relay, run:
 
 ```sh
-gradle :app:assembleFullRelease :app:assembleFossRelease :relay:distTar
+gradle :app:assembleFullRelease :app:assembleFossRelease :wear:app:assembleRelease :relay:distTar
 ```
 
 R8 removes unused code and resources from these APKs. They are not signed, so
@@ -228,18 +228,18 @@ Google hosts. The repositories of the project do not change. On a cloud machine 
 
 ### Jobs
 
-| Job               | Content                                                                                        | Runs for   |
-| ----------------- | ---------------------------------------------------------------------------------------------- | ---------- |
-| `Flake check`     | `nix flake check`                                                                              | everything |
-| `Release tag`     | The tag, the fingerprint of the signing key and the environment `release`                      | tags       |
-| `Gradle check`    | `gradle check` and the coverage report                                                         | everything |
-| `Test stack`      | `nix run .#stack-test` and `gradle stackTest`                                                  | everything |
-| `Release build`   | The release APKs of both flavors, without a signature, and the relay, built twice and compared | everything |
-| `End to end`      | `scripts/e2e.sh` with these APKs on the emulator                                               | everything |
-| `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake                       | everything |
-| `Sign`            | Signed APKs, the F-Droid repository and checksums, after an approval                           | tags       |
-| `Release`         | The attestation and the GitHub release with the files of `Sign`                                | tags       |
-| `Website`         | The book and the F-Droid repository of the release on GitHub Pages                             | tags       |
+| Job               | Content                                                                                                             | Runs for   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `Flake check`     | `nix flake check`                                                                                                   | everything |
+| `Release tag`     | The tag, the fingerprint of the signing key and the environment `release`                                           | tags       |
+| `Gradle check`    | `gradle check` and the coverage report                                                                              | everything |
+| `Test stack`      | `nix run .#stack-test` and `gradle stackTest`                                                                       | everything |
+| `Release build`   | The release APKs of both flavors and of the watch app, without a signature, and the relay, built twice and compared | everything |
+| `End to end`      | `scripts/e2e.sh` with these APKs on the emulator                                                                    | everything |
+| `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake                                            | everything |
+| `Sign`            | Signed APKs, the F-Droid repository and checksums, after an approval                                                | tags       |
+| `Release`         | The attestation and the GitHub release with the files of `Sign`                                                     | tags       |
+| `Website`         | The book and the F-Droid repository of the release on GitHub Pages                                                  | tags       |
 
 `Flake check` runs first, and a job does not start if a job that it needs has
 failed. `Pipeline result` is the only check that a branch rule of GitHub needs. The
@@ -329,7 +329,8 @@ nix run .#emulator
 
 The first start creates the device in `.dev/avd`. To delete the device, delete this
 directory. Options after `--` go to the emulator, for example
-`nix run .#emulator -- -no-window`.
+`nix run .#emulator -- -no-window`. If the first one is `wear`, the command starts a watch
+with Wear OS instead of a phone. The first start of the command downloads the system images of both.
 
 On Linux the emulator needs KVM. If the command prints `the emulator needs KVM`, turn on
 the virtualization in the firmware and add your user to the group `kvm`. A virtual

@@ -10,10 +10,10 @@ source "$(dirname "$0")/release-lib.sh"
 tag=$1 signed=$2
 
 files=("$signed"/*)
-expected=("$signed/SHA256SUMS" "$signed/dragoneye-$tag-foss.apk" "$signed/dragoneye-$tag-full.apk" "$signed/$(fdroid_archive)"
-	"$signed/dragoneye-relay-$tag.tar.gz")
+expected=("$signed/SHA256SUMS" "$signed/dragoneye-$tag-foss.apk" "$signed/dragoneye-$tag-full.apk" "$signed/dragoneye-$tag-wear.apk"
+	"$signed/$(fdroid_archive)" "$signed/dragoneye-relay-$tag.tar.gz")
 [ "$(printf '%s\n' "${files[@]}" | LC_ALL=C sort)" = "$(printf '%s\n' "${expected[@]}")" ] ||
-	fail "$signed must have exactly the APKs of both flavors, the relay, the F-Droid repository and SHA256SUMS"
+	fail "$signed must have exactly the APKs of both flavors and of the watch app, the relay, the F-Droid repository and SHA256SUMS"
 (cd "$signed" && sha256sum --check --strict SHA256SUMS) || fail "a file does not have its checksum in SHA256SUMS"
 [ "$(grep --invert-match --fixed-strings "$(fdroid_archive)" "$signed/SHA256SUMS")" = "${SIGNED_CHECKSUMS:-}" ] ||
 	fail "the files in $signed are not the files that sign-release.sh made"

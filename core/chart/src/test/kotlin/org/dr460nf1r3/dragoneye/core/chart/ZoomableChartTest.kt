@@ -3,15 +3,20 @@ package org.dr460nf1r3.dragoneye.core.chart
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import org.dr460nf1r3.dragoneye.core.chart.event.SAMPLE_EVENTS
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_RANGE
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -65,8 +70,9 @@ internal class ZoomableChartTest(
     fun `a tap shows the values at that time`() {
         chart.performTouchInput { click(Offset(x = width * 0.5f, y = centerY)) }
 
-        compose.onNodeWithText(type.second).assertIsDisplayed()
-        compose.onNodeWithText("2026-03-10 10:", substring = true).assertIsDisplayed()
+        compose.onAllNodesWithText(type.second).onLast().assertIsDisplayed()
+        val place = compose.onNodeWithText("2026-03-10 10:", substring = true).assertIsDisplayed()
+        place.assert(hasContentDescription(": ${type.second}", substring = true))
         assertEquals(listOf(type.tick), shown.haptics.felt)
     }
 
@@ -75,8 +81,8 @@ internal class ZoomableChartTest(
         chart.performTouchInput {
             down(Offset(x = width * 0.5f, y = centerY))
             advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
-            moveTo(Offset(x = width * 0.75f, y = centerY))
-            moveTo(Offset(x = width * 0.76f, y = centerY))
+            moveTo(Offset(x = width * 0.72f, y = centerY))
+            moveTo(Offset(x = width * 0.73f, y = centerY))
             up()
         }
 
@@ -125,6 +131,19 @@ internal class ZoomableChartTest(
         )
     }
 
+    @Test
+    fun `only the types with events of Grafana name and show them`() {
+        val shown = ShownChart(compose = compose, scene = type.scene, canAdd = true, events = SAMPLE_EVENTS)
+        val hasEvents = type != ChartType.STATUS_HISTORY
+
+        repeat(2) { shown.perform("Next value") }
+
+        assertEquals(hasEvents, "Show annotations and alerts" in shown.actions())
+        assertEquals(hasEvents, "Add annotation" in shown.actions())
+        assertEquals(hasEvents, "QueueFull" in shown.description())
+        assertEquals(hasEvents, compose.onAllNodesWithText("QueueFull is firing").fetchSemanticsNodes().isNotEmpty())
+    }
+
     /** The [second] value is the one from 10:00 to 11:00. */
     enum class ChartType(
         val scene: PanelScene,
@@ -133,6 +152,7 @@ internal class ZoomableChartTest(
     ) {
         TIME_SERIES(HOURLY, "20", HapticFeedbackType.SegmentFrequentTick),
         STATE_TIMELINE(OUTAGE, "Down", HapticFeedbackType.SegmentTick),
+        STATUS_HISTORY(OUTAGE_HISTORY, "Down", HapticFeedbackType.SegmentFrequentTick),
     }
 
     companion object {

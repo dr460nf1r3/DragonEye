@@ -13,10 +13,10 @@ and the shortcuts. Section 12 of the specification has the open items.
 - `app/`: navigation, Hilt wiring, app lock, the flavors `full` and `foss`. Its package `push`
   connects the push with the login, and `link` opens what a notification or a surface links to.
 - `core/`, `data/`, `feature/`: the libraries. A contract is in a JVM module, and its implementation can be
-  in another one. Section 4.3 of the specification has the module graph and the content of each module.
-- `push/`: the push services and notifications. Only `push:fcm` can use a Google library.
-- `surface/`: widgets, tile, shortcuts (rules in `core:surface`). `offline/`: the refresh in the background.
-  `update/`: the daily check for a new version (rules in `core:update`).
+  in another one. Section 4.3 of the specification has the module graph. Only `push:fcm`, `wear:phone` and
+  `wear:watch` can use a Google library.
+- `push/`: the push services and notifications. `wear/`: the watch app and its link to the phone app. `offline/`: the
+  refresh in the background. `surface/`: widgets, tile, shortcuts. `update/`: the daily check for a new version.
 - `relay/`: the relay service of section 4.6. It shares `core:alerts` and `core:notify`.
 - `testing/`: only for tests. `fakes/`: a fake for each contract of a JVM module. `stack/`: login
   and HTTP client for the `stackTest` suites. `screens/`: the reference images of the screens.
@@ -24,14 +24,14 @@ and the shortcuts. Section 12 of the specification has the open items.
 - `lint-rules/`: the custom detekt rules of section 8.3. A gap is a role of `MaterialTheme.spacing` (section 5.2).
 - `architecture-tests/`: the Konsist tests of section 8.4. They read the source of all modules and `NOTICE.md`.
 - `NOTICE.md`: the files that are ported from Grafana and uPlot, and each drawable (section 9.5). A ported
-  declaration needs an origin line in its KDoc. An icon of two modules is in `core:ui`.
+  declaration needs an origin line in its KDoc. An icon of two modules is in `core:ui`, or in `core:look` for the watch.
 - `build-logic/`: the convention plugins `dragoneye.*`. All shared build configuration is here, and a module only has its
   dependencies and namespace. `dragoneye.hilt.jvm` is Hilt for a JVM module, and `dragoneye.stack.test` adds the suite
   `stackTest`.
 - `gradle/libs.versions.toml`: all dependency versions. Do not write a version in
   a build script, because Renovate only updates the catalog.
 - `config/detekt/`, `.editorconfig`, `renovate.json`: the limits and the exceptions of
-  detekt and ktlint, and the updates of Renovate. Android Lint has no exception.
+  detekt and ktlint, and the updates of Renovate. `lint.xml` and `wear/phone/lint.xml` have the ones of Android Lint.
 - `flake.nix`: inputs, development shell, packages, apps and checks. The parts
   are in `nix/`. The `chaotic` input provides jscpd and does not follow our
   nixpkgs, because its binary cache only has builds with its own nixpkgs.
@@ -76,7 +76,7 @@ nix flake check         # formatting, file sizes, duplicated code, secrets, Reno
 gradle check            # compiler, detekt, ktlint, Android Lint, tests, coverage, dependencies
 gradle :app:assembleFullDebug :app:assembleFossDebug
 gradle recordRoborazziFullDebug     # accept screenshots of app, recordRoborazziDebug for a library
-nix run .#emulator      # start Android with a device in .dev/avd
+nix run .#emulator      # start Android with a device in .dev/avd, or a watch with `-- wear`
 nix run .#stack         # start the test stack
 nix run .#stack-test    # start the test stack, run the smoke test, stop it
 with-stack gradle stackTest         # the same for the integration tests, in the shell

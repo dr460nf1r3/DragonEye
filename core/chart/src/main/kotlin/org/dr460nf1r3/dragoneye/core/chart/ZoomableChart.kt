@@ -19,27 +19,41 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.CursorStops
-import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
+import org.dr460nf1r3.dragoneye.core.chart.data.RefusedExpressions
 import org.dr460nf1r3.dragoneye.core.chart.data.cursorStops
-import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
+import org.dr460nf1r3.dragoneye.core.chart.data.style
 import org.dr460nf1r3.dragoneye.core.chart.data.timeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
-import org.dr460nf1r3.dragoneye.core.chart.math.toWindow
-import org.dr460nf1r3.dragoneye.core.chart.panel.ChartCommand
+import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
+import org.dr460nf1r3.dragoneye.core.chart.event.EventActions
+import org.dr460nf1r3.dragoneye.core.chart.event.rememberMarks
+import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartControl
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartCursor
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartShortcuts
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
+import org.dr460nf1r3.dragoneye.core.chart.panel.CursorHeight
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorLegend
 import org.dr460nf1r3.dragoneye.core.chart.panel.CursorRow
+import org.dr460nf1r3.dragoneye.core.chart.panel.EventControl
+import org.dr460nf1r3.dragoneye.core.chart.panel.LargeTimelinePlot
+import org.dr460nf1r3.dragoneye.core.chart.panel.LegendHeading
+import org.dr460nf1r3.dragoneye.core.chart.panel.PanelBoundary
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
+import org.dr460nf1r3.dragoneye.core.chart.panel.SameObject
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimeSeriesPlot
-import org.dr460nf1r3.dragoneye.core.chart.panel.TimelinePlot
+import org.dr460nf1r3.dragoneye.core.chart.panel.allRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.chartGestures
 import org.dr460nf1r3.dragoneye.core.chart.panel.chartKeys
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
-import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
+import org.dr460nf1r3.dragoneye.core.chart.panel.eventsAt
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightAtMost
+import org.dr460nf1r3.dragoneye.core.chart.panel.labelOn
+import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
+import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
+import org.dr460nf1r3.dragoneye.core.chart.plot.description
+import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -49,19 +63,26 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import java.time.ZoneId
 
-private const val LEGEND_SHARE = 0.4f
+internal const val LEGEND_SHARE = 0.4f
 
 // A few rows would otherwise fill the whole screen.
-private val MAX_ROW_HEIGHT = 72.dp
+internal val MAX_ROW_HEIGHT = 72.dp
 
 /** Whether the panel has a time axis, so [ZoomableChart] can zoom it. */
 public val PanelContent.isZoomable: Boolean
+    get() =
+        this is PanelContent.TimeSeries || this is PanelContent.StateTimeline ||
+            (this as? PanelContent.Plot)?.run { drawing().isZoomable } == true
+
+/** Whether the panel shows annotations and the states of the alerts, as in Grafana. */
+public val PanelContent.hasEvents: Boolean
     get() = this is PanelContent.TimeSeries || this is PanelContent.StateTimeline
 
 /**
  * A chart for a whole screen. Two fingers zoom the time axis, and one finger moves it. A tap or a mouse shows the
  * values at one time, and a finger that stays before it moves takes the cursor with it. A chart with the focus has the
- * same on the keyboard. The caller keeps the [viewport] and should load new [data] when it changes.
+ * same on the keyboard. The caller keeps the [viewport] and should load new [data] when it changes. With the
+ * [eventActions] a tap on a mark shows its [events], and a hold can add an annotation.
  */
 @Composable
 public fun ZoomableChart(
@@ -71,68 +92,81 @@ public fun ZoomableChart(
     onViewportChange: (TimeRange) -> Unit,
     modifier: Modifier = Modifier,
     zone: ZoneId = deviceZone(),
+    events: StableList<ChartEvent> = StableList(emptyList()),
+    eventActions: EventActions? = null,
 ) {
-    val region = rememberRegion(zone)
-    val fields = remember(panel, data, region) { StableList(panelFields(panel, data, region)) }
-    val window = viewport.toWindow()
-    val description =
-        remember(panel, data, region, window) {
-            chartDescription(panel = panel, data = data, region = region, window = window)
-        }
+    val refused = remember(SameObject(data)) { RefusedExpressions(data.refusedRegexes) }
     Column(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
         modifier = modifier.fillMaxSize(),
     ) {
-        PanelNotices(panel, data)
-        ZoomablePlot(
-            content = panel.content,
-            fields = fields,
-            view =
-                ChartView(
-                    viewport = viewport,
-                    onViewportChange = onViewportChange,
-                    description = descriptionText(description),
-                    region = region,
-                ),
-        )
+        PanelNotices(data, refused)
+        PanelBoundary(panel, SameObject(data), viewport, modifier = Modifier.weight(1f)) {
+            LargeBody(
+                panel = panel,
+                data = data,
+                refused = refused,
+                viewport = viewport,
+                onViewportChange = onViewportChange,
+                zone = zone,
+                events = if (panel.content.hasEvents) events else StableList(emptyList()),
+                eventActions = eventActions.takeIf { panel.content.hasEvents },
+            )
+        }
+    }
+}
+
+@Composable
+private fun LargeBody(
+    panel: Panel,
+    data: PanelData,
+    refused: RefusedExpressions,
+    viewport: TimeRange,
+    onViewportChange: (TimeRange) -> Unit,
+    zone: ZoneId,
+    events: StableList<ChartEvent>,
+    eventActions: EventActions?,
+    modifier: Modifier = Modifier,
+) {
+    val input = rememberInput(panel = panel, data = data, refused = refused, range = viewport, zone = zone)
+    if (input == null) {
+        CalculatingPanel(modifier)
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
+            ZoomablePlot(
+                content = panel.content,
+                input = input,
+                view =
+                    ChartView(
+                        viewport = viewport,
+                        onViewportChange = onViewportChange,
+                        description = spokenText(panel, input, events) ?: panel.title,
+                        region = input.region,
+                        events = events,
+                        actions = eventActions,
+                    ),
+            )
+        }
     }
 }
 
 @Composable
 private fun ColumnScope.ZoomablePlot(
     content: PanelContent,
-    fields: StableList<PanelField>,
+    input: PlotInput,
     view: ChartView,
 ) {
-    val window = view.viewport.toWindow()
-    val region = view.region
     when (content) {
         is PanelContent.TimeSeries -> {
-            val model = remember(fields, window) { timeSeriesModel(fields, window) }
-            ChartWithCursor(remember(model) { model.cursorRows() to model.cursorStops() }, view) { cursor, input ->
-                TimeSeriesPlot(
-                    model = model,
-                    region = region,
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    cursor = cursor,
-                    input = input,
-                )
-            }
+            LargeTimeSeries(input, view)
         }
 
         is PanelContent.StateTimeline -> {
-            val model = rememberTimeline(fields = fields, content = content, window = window, region = region)
-            ChartWithCursor(remember(model) { model.cursorRows() to model.cursorStops() }, view) { cursor, input ->
-                TimelinePlot(
-                    model = model,
-                    content = content,
-                    region = region,
-                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-                    maxRowHeight = MAX_ROW_HEIGHT,
-                    cursor = cursor,
-                    input = input,
-                )
-            }
+            LargeTimeline(input, content, view)
+        }
+
+        is PanelContent.Plot -> {
+            with(content.drawing()) { Large(input, view) }
         }
 
         is PanelContent.Stat,
@@ -140,7 +174,8 @@ private fun ColumnScope.ZoomablePlot(
         is PanelContent.BarGauge,
         is PanelContent.Table,
         is PanelContent.Text,
-        is PanelContent.Logs,
+        is PanelContent.Diagram,
+        is PanelContent.Listing,
         is PanelContent.Unsupported,
         -> {
             PanelMessage(stringResource(R.string.chart_no_data))
@@ -148,11 +183,75 @@ private fun ColumnScope.ZoomablePlot(
     }
 }
 
-// How the user operates a chart and the values below it are the same for each type.
 @Composable
-private fun ColumnScope.ChartWithCursor(
+private fun ColumnScope.LargeTimeSeries(
+    input: PlotInput,
+    view: ChartView,
+) {
+    val result =
+        rememberCalculated(input) {
+            val model = timeSeriesModel(input.fields, input.window)
+            model to (model.cursorRows() to model.cursorStops())
+        }
+    WithCursor(result, view) { model, cursor, gestures ->
+        TimeSeriesPlot(
+            model = model,
+            labels = TimePlaceLabels(input.region),
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            events = rememberMarks(view.events, model.window),
+            cursor = cursor,
+            input = gestures,
+        )
+    }
+}
+
+@Composable
+private fun ColumnScope.LargeTimeline(
+    input: PlotInput,
+    content: PanelContent.StateTimeline,
+    view: ChartView,
+) {
+    val result =
+        rememberCalculated(input, content) {
+            val model = timelineModel(input, content)
+            model.allRows(input.region) to (model.cursorRows() to model.cursorStops())
+        }
+    WithCursor(result, view) { page, cursor, gestures ->
+        LargeTimelinePlot(
+            page = page,
+            style = content.style,
+            region = input.region,
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+            marks = rememberMarks(view.events, page.model.window),
+            cursor = cursor,
+            input = gestures,
+        )
+    }
+}
+
+@Composable
+private fun <Model : Any> ColumnScope.WithCursor(
+    result: Pair<Model, Pair<StableList<CursorRow>, CursorStops>>?,
+    view: ChartView,
+    plot: @Composable ColumnScope.(Model, cursor: () -> Long?, input: @Composable (PlotFrame) -> Modifier) -> Unit,
+) {
+    if (result == null) {
+        CalculatingPanel()
+    } else {
+        val (model, values) = result
+        ChartWithCursor(values, view) { cursor, gestures -> plot(model, cursor, gestures) }
+    }
+}
+
+/**
+ * How the user operates a chart, and the values below it. Both are the same for each type of chart. The [height] is for
+ * a chart whose values are at a place on both axes.
+ */
+@Composable
+internal fun ColumnScope.ChartWithCursor(
     values: Pair<StableList<CursorRow>, CursorStops>,
     view: ChartView,
+    height: CursorHeight = remember { CursorHeight() },
     plot: @Composable ColumnScope.(cursor: () -> Long?, input: @Composable (PlotFrame) -> Modifier) -> Unit,
 ) {
     val (rows, stops) = values
@@ -160,47 +259,52 @@ private fun ColumnScope.ChartWithCursor(
         PanelMessage(stringResource(R.string.chart_no_data), Modifier.weight(1f))
         return
     }
-    val control = rememberChartControl(stops, view.viewport, view.onViewportChange)
-    ChartShortcuts()
+    val control = rememberChartControl(stops, view, height)
+    ChartShortcuts(StableList(control.commands), view.axis)
     plot({ control.cursor.time }) { frame ->
-        Modifier.operatedBy(control, view.description).chartKeys(control).chartGestures(frame, control)
+        Modifier.operatedBy(control, view).chartKeys(control).chartGestures(frame, control)
     }
     CursorLegend(
         rows = rows,
         cursor = control.cursor.time,
-        region = view.region,
+        axis = view.axis,
         modifier = Modifier.heightAtMost(LEGEND_SHARE),
+        events = remember(view.events, stops, control.cursor.time) { view.eventsAt(control.cursor.time, stops.window) },
+        heading = { title -> LegendHeading(control.events, title = title) },
     )
 }
 
 @Composable
-private fun rememberChartControl(
+internal fun rememberChartControl(
     stops: CursorStops,
-    viewport: TimeRange,
-    onViewportChange: (TimeRange) -> Unit,
+    view: ChartView,
+    height: CursorHeight = remember { CursorHeight() },
+    placeOf: (Long) -> Long = { it },
 ): ChartControl {
     val haptics = LocalHapticFeedback.current
     val currentStops by rememberUpdatedState(stops)
-    val currentViewport by rememberUpdatedState(viewport)
-    val currentChange by rememberUpdatedState(onViewportChange)
-    return remember(haptics) {
+    val currentView by rememberUpdatedState(view)
+    val currentPlaceOf by rememberUpdatedState(placeOf)
+    return remember(haptics, height) {
+        val cursor = ChartCursor(stops = { currentStops }, haptics = haptics, height = height)
         ChartControl(
-            viewport = { currentViewport },
-            onViewportChange = { currentChange(it) },
-            cursor = ChartCursor(stops = { currentStops }, haptics = haptics),
+            axis = { currentView.axis },
+            cursor = cursor,
+            events = EventControl(events = { currentView.events }, actions = { currentView.actions }, cursor = cursor),
+            placeOf = { currentPlaceOf(it) },
         )
     }
 }
 
 // The gestures need two fingers or a drag, so a screen reader or a switch has the same as actions.
 @Composable
-private fun Modifier.operatedBy(
+internal fun Modifier.operatedBy(
     control: ChartControl,
-    description: String,
+    view: ChartView,
 ): Modifier {
-    val labels = ChartCommand.entries.associateWith { stringResource(it.label) }
+    val labels = control.commands.associateWith { stringResource(it.labelOn(view.axis)) }
     return semantics {
-        contentDescription = description
+        contentDescription = view.description
         customActions =
             labels.map { (command, label) -> CustomAccessibilityAction(label) { control.perform(command) } }
     }

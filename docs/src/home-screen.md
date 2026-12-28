@@ -23,7 +23,11 @@ whose query can return log lines or parts of them, or whose data source is not P
 the list says why. See [Logs panel](dashboards.md#logs-panel) for the queries that this
 applies to.
 
-![The list of stat panels in the setup of a widget. The panel Last error is grey, with the reason below its title](images/home-screen/setup-log-lines.png)
+A panel with a transformation that the app does not have is also in the list with the
+reason. Its values without the transformation would be wrong, and a widget has no space
+for a notice. See [Data of a panel](panel-data.md) for the transformations.
+
+![The list of stat panels in the setup of a widget. The panels Last error and Load per rack are grey, with the reason below their titles](images/home-screen/setup-log-lines.png)
 
 If you leave the setup without a choice, Android does not add the widget. To choose
 something else later, touch and hold the widget and tap the button for its settings.
@@ -72,14 +76,15 @@ older than 30 minutes, or whose last refresh failed, is grey and always has a cl
 
 Do not rely on such a value. The text says why the refresh failed:
 
-| Text                  | What to do                                                               |
-| --------------------- | ------------------------------------------------------------------------ |
-| Not refreshed         | Android did not start the refresh. Open the app                          |
-| Server not reachable  | Check the network. The app tries again with the next refresh             |
-| Signed out            | Open the app and sign in again                                           |
-| Not found             | The dashboard or the panel was deleted. Choose another one in the widget |
-| Can only show metrics | The query of the panel can return other data. Choose another panel       |
-| Server error          | Open the alerts or the dashboard in the app to see the error             |
+| Text                   | What to do                                                               |
+| ---------------------- | ------------------------------------------------------------------------ |
+| Not refreshed          | Android did not start the refresh. Open the app                          |
+| Server not reachable   | Check the network. The app tries again with the next refresh             |
+| Signed out             | Open the app and sign in again                                           |
+| Not found              | The dashboard or the panel was deleted. Choose another one in the widget |
+| Can only show metrics  | The query of the panel can return other data. Choose another panel       |
+| Cannot show this panel | The app cannot calculate the panel. Open the dashboard to see the cause  |
+| Server error           | Open the alerts or the dashboard in the app to see the error             |
 
 If you sign out, or if the session ends, the app deletes the values of the profile. Its
 widgets then show _Signed out_ without an old value.
@@ -88,18 +93,18 @@ A widget without any value shows only the reason. It never shows `0` if the app 
 know the number. If a small widget does not have space for the whole reason, it shows a
 symbol. TalkBack still reads the reason, and a tap does the same as with the text:
 
-| Symbol                     | Reason                         |
-| -------------------------- | ------------------------------ |
-| Plus                       | Tap to set up                  |
-| Crossed-out person         | No profile                     |
-| Crossed-out link           | No Alertmanager in the profile |
-| Lock                       | Hidden by the app lock         |
-| Hourglass                  | No value yet                   |
-| Arrow that leaves a frame  | Signed out                     |
-| Crossed-out cloud          | Server not reachable           |
-| Magnifying glass with an x | Not found                      |
-| Exclamation mark           | Server error                   |
-| Crossed-out circle         | Can only show metrics          |
+| Symbol                     | Reason                                           |
+| -------------------------- | ------------------------------------------------ |
+| Plus                       | Tap to set up                                    |
+| Crossed-out person         | No profile                                       |
+| Crossed-out link           | No Alertmanager in the profile                   |
+| Lock                       | Hidden by the app lock                           |
+| Hourglass                  | No value yet                                     |
+| Arrow that leaves a frame  | Signed out                                       |
+| Crossed-out cloud          | Server not reachable                             |
+| Magnifying glass with an x | Not found                                        |
+| Exclamation mark           | Server error                                     |
+| Crossed-out circle         | Can only show metrics, or Cannot show this panel |
 
 ## Quick Settings tile
 

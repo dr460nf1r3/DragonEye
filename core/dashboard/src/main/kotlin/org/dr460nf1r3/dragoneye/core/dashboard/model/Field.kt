@@ -9,4 +9,6 @@ public data class Field(
     val labels: Map<String, String>,
     val displayName: String?,
     val column: Column,
+    /** What the data source or a transformation says about the field. It wins over the defaults of the panel. */
+    val options: FieldOptions = FieldOptions(),
 )

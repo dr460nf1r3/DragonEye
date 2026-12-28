@@ -10,7 +10,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.model.isDenial
+import org.dr460nf1r3.dragoneye.core.model.isEndOfEarlierValue
 import javax.inject.Inject
 import kotlin.time.Duration
 
@@ -24,7 +24,7 @@ private const val DEFAULT_WIDTH = 1_000
 internal class PanelFill
     @Inject
     constructor(
-        private val answers: PanelAnswers,
+        private val reader: PanelStates,
         private val results: PanelResults,
         private val periods: DashboardPeriods,
     ) {
@@ -76,7 +76,7 @@ internal class PanelFill
             onResult: suspend (DashboardView) -> Unit,
         ): StackError? {
             val period = periods.periodOf(view.resolved.dashboard)
-            val state = answers.answer(view, panel, period)
+            val state = reader.read(panel, view, period)
             results.noteFill(view, panel.key)
             if (state.isNewToStore) onResult(view)
             return (state as? PanelState.Failed)?.error
@@ -88,15 +88,15 @@ internal fun DashboardView.askedPanels(period: QueryPeriod): List<Panel> =
     resolved.rows
         .asSequence()
         .flatMap { it.panels }
-        .filter { it.sentTargets.isNotEmpty() && !it.canBeConfidential(targetsOf(it, period)) }
+        .filter { it.isKeepable && !canBeConfidential(it, period) }
         .filterIndexed { index, panel -> index < LARGEST_FILL || panel.key in widths }
         .toList()
 
-/** True for a new answer, and for a refusal, because the phone must then not keep the answer before. */
+/** True for a new answer, and for an error that ends the answer before. */
 internal val PanelState.isNewToStore: Boolean
     get() =
         when (this) {
             PanelState.Loading -> false
             is PanelState.Ready -> true
-            is PanelState.Failed -> error.isDenial
+            is PanelState.Failed -> error.isEndOfEarlierValue
         }

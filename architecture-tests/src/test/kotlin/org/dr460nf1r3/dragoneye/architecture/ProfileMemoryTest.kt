@@ -55,6 +55,12 @@ class ProfileMemoryTest {
                 "LoginViewModel" to "It has only the profile and the step or the end of the last login.",
                 "SessionCredentials" to "It has only a lock for each profile.",
                 "BrowserLogin" to "It has only the error of the last login, by the digest of its redirect.",
+                "WatchPublisher" to "It has only IDs and times.",
+                "WatchActions" to "It has only the IDs of actions, which end after some seconds.",
+                "HttpFeedReader" to "It has only public feeds, by their address.",
+                "Selection" to "It is a part of an open screen, and has only the name of an element.",
+                "PlaneState" to "It is a part of an open screen, and has only a zoom and sizes.",
+                "Tokenizer" to "It has only a place in a text, during one run of the parser.",
                 "FcmPreferences" to "It has only the public values of the Firebase project.",
             )
     }

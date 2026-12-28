@@ -21,8 +21,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.dr460nf1r3.dragoneye.core.kept.hasKnownAgeAt
-import org.dr460nf1r3.dragoneye.core.kept.isFreshAt
+import org.dr460nf1r3.dragoneye.core.model.hasKnownAgeAt
+import org.dr460nf1r3.dragoneye.core.model.isFreshAt
 import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.currentMinute

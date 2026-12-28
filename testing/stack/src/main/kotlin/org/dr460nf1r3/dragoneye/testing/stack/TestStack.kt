@@ -25,6 +25,7 @@ object TestStack {
 
     val issuer: String = "https://auth.$domain:8443"
     val grafanaUrl: String = "https://grafana.$domain:8443"
+    val feedUrl: String = "https://feed.$domain:8443/feed.xml"
     val relayUrl: String = "https://relay.$domain:8443"
 
     /** The push server of UnifiedPush. */

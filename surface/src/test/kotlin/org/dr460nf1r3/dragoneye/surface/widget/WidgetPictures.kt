@@ -1,8 +1,8 @@
 package org.dr460nf1r3.dragoneye.surface.widget
 
 import androidx.compose.ui.unit.DpSize
-import org.dr460nf1r3.dragoneye.core.kept.ReadProblem
-import org.dr460nf1r3.dragoneye.core.kept.Reading
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.surface.AlertCounts
 import org.dr460nf1r3.dragoneye.core.surface.StatValues
 import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice

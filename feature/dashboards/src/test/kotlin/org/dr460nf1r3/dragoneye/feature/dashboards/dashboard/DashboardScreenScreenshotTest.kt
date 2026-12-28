@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableProblem
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.CONTENT
@@ -97,6 +98,12 @@ class DashboardScreenScreenshotTest {
         }
 
     @Test
+    fun variableProblem() = screen("Dashboard_variable_problem", CONTENT.copy(variables = listOf(REFUSED)))
+
+    @Test
+    fun missingOptions() = picture("Variable_missing_options") { VariableChoice(REFUSED, onChoose = {}) }
+
+    @Test
     fun linkedDashboards() =
         picture("Link_several") {
             val dashboards =
@@ -108,4 +115,11 @@ class DashboardScreenScreenshotTest {
         name: String,
         state: DashboardState,
     ) = picture(name) { AtTime(NOW) { DashboardScreen(state, onBack = {}, onAction = {}) } }
+
+    private companion object {
+        val REFUSED =
+            CONTENT.variables.last().copy(
+                problem = VariableProblem.Failed(StackError.RegexRefused("/(web+)+$/", isSlow = true)),
+            )
+    }
 }

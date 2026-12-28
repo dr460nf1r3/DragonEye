@@ -6,7 +6,7 @@ import androidx.annotation.XmlRes
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.SizeMode
-import org.dr460nf1r3.dragoneye.core.kept.Reading
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.surface.StatValue
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceContent
 import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice

@@ -2,8 +2,8 @@ package org.dr460nf1r3.dragoneye.core.surface
 
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
-import org.dr460nf1r3.dragoneye.core.kept.ReadProblem
-import org.dr460nf1r3.dragoneye.core.kept.Reading
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -15,13 +15,11 @@ class SurfaceRefreshTest {
 
     @Test
     fun `reads the counts of the widgets and of the active profile for the tile`() =
-        runTest {
-            val bench = SurfaceBench(SurfaceState(widgets = mapOf(1 to WidgetChoice.Alerts(OFFICE.id)), hasTile = true))
+        assertReadsBothProfiles(SurfaceState(widgets = mapOf(1 to WidgetChoice.Alerts(OFFICE.id)), hasTile = true))
 
-            assertTrue(bench.refresh.refresh())
-
-            assertEquals(setOf(HOME.id, OFFICE.id), bench.state.alerts.keys)
-        }
+    @Test
+    fun `reads each profile for the watch, also without a widget`() =
+        assertReadsBothProfiles(SurfaceState(hasWatch = true))
 
     @Test
     fun `does not read counts again that the notifications have read`() =
@@ -121,4 +119,13 @@ class SurfaceRefreshTest {
             .getValue(HOME.id)
             .last
             ?.run { value.total }
+
+    private fun assertReadsBothProfiles(state: SurfaceState) =
+        runTest {
+            val bench = SurfaceBench(state)
+
+            assertTrue(bench.refresh.refresh())
+
+            assertEquals(setOf(HOME.id, OFFICE.id), bench.state.alerts.keys)
+        }
 }

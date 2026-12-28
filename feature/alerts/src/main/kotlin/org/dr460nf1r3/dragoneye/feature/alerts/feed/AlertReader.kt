@@ -7,8 +7,8 @@ import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.alerts.kept.alerts
 import org.dr460nf1r3.dragoneye.core.alerts.kept.silences
-import org.dr460nf1r3.dragoneye.core.kept.Dated
 import org.dr460nf1r3.dragoneye.core.kept.KeptStore
+import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.isRefusal

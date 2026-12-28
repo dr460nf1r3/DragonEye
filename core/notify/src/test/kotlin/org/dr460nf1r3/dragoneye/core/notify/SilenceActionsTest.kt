@@ -110,7 +110,7 @@ class SilenceActionsTest {
         runTest {
             control.silences += silence.copy(state = SilenceState.EXPIRED, end = NOW)
 
-            assertEquals(ActionResult.NothingToDo, actions.restore(SAMPLE_PROFILE, silence.id, end))
+            assertEquals(ActionResult.NothingToDo(), actions.restore(SAMPLE_PROFILE, silence.id, end))
 
             val copy = control.saved.single()
             assertNull(copy.id)
@@ -127,7 +127,7 @@ class SilenceActionsTest {
             actions.restore(SAMPLE_PROFILE, silence.id, end)
 
             control.areAnswersLost = false
-            assertEquals(ActionResult.NothingToDo, actions.restore(SAMPLE_PROFILE, silence.id, end))
+            assertEquals(ActionResult.NothingToDo(), actions.restore(SAMPLE_PROFILE, silence.id, end))
 
             assertEquals(1, control.silences.count { it.state == SilenceState.ACTIVE })
         }
@@ -137,7 +137,7 @@ class SilenceActionsTest {
         runTest {
             control.silences += silence.copy(end = NOW + Duration.ofHours(1))
 
-            assertEquals(ActionResult.NothingToDo, actions.restore(SAMPLE_PROFILE, silence.id, end = NOW))
+            assertEquals(ActionResult.NothingToDo(), actions.restore(SAMPLE_PROFILE, silence.id, end = NOW))
 
             assertEquals(SilenceState.EXPIRED, control.silences.single().state)
         }

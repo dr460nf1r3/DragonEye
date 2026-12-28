@@ -12,7 +12,7 @@ import androidx.work.Worker
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.dr460nf1r3.dragoneye.core.kept.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
 import org.dr460nf1r3.dragoneye.push.work.NotificationWork
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE

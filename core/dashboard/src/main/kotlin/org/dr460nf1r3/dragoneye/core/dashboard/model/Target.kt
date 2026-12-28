@@ -25,6 +25,8 @@ public data class Target(
     val model: JsonObject,
     /** The distance between two points after the server expression "resample", for example `10s`. */
     val resampleWindow: String? = null,
+    /** Only for a target with the source [SHARED_PANEL_SOURCE]. */
+    val shared: SharedPanel? = null,
     /** Null if the data source is not Loki. */
     val loki: LokiOptions? = null,
     /** The type of the data source, for example `prometheus`. Null if neither Grafana nor the dashboard gives it. */

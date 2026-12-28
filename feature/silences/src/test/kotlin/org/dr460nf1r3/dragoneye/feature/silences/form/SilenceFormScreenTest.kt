@@ -130,7 +130,7 @@ class SilenceFormScreenTest {
         find("Add a matcher that needs a value. The silence would otherwise match all alerts.").assertIsDisplayed()
     }
 
-    /** On this day of the calendar, the picker writes "Today" before the date. */
+    /** The picker reads the clock of the machine and puts "Today" before the date of that day. */
     @Test
     fun `the end can be a date and a time in the zone of the phone`() {
         screens.silences.silences += silence("one", end = NOW + HOUR)
@@ -232,5 +232,6 @@ class SilenceFormScreenTest {
 
     private fun text(text: String): SemanticsNodeInteraction = compose.onNodeWithText(text)
 
+    // The picker of Material writes "Today" before the day on which the test runs.
     private fun find(text: String) = text(text).performScrollTo()
 }

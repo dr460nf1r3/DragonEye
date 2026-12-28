@@ -21,12 +21,6 @@ android {
             applicationIdSuffix = ".foss"
         }
     }
-
-    androidResources {
-        generateLocaleConfig = true
-        // The libraries of Google have more languages, and a screen would mix them.
-        localeFilters += listOf("en", "de")
-    }
 }
 
 kotlin.compilerOptions.optIn.add("androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi")
@@ -58,18 +52,22 @@ dependencies {
     implementation(project(":core:health"))
     implementation(project(":core:kept"))
     implementation(project(":core:logs"))
+    implementation(project(":core:look"))
     implementation(project(":core:model"))
     implementation(project(":core:notify"))
     implementation(project(":core:query"))
     implementation(project(":core:queryview"))
     implementation(project(":core:surface"))
+    implementation(project(":core:transform"))
     implementation(project(":core:ui"))
     implementation(project(":core:update"))
+    implementation(project(":core:wear"))
     implementation(project(":data:alertmanager"))
     implementation(project(":data:github"))
     implementation(project(":data:grafana"))
     implementation(project(":data:health"))
     implementation(project(":data:loki"))
+    implementation(project(":data:news"))
     implementation(project(":data:prometheus"))
     implementation(project(":data:relay"))
     implementation(project(":feature:alerts"))
@@ -120,6 +118,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.core)
 
     "fullImplementation"(project(":push:fcm"))
+    "fullImplementation"(project(":wear:phone"))
 
     baselineProfile(project(":testing:baselineprofile"))
 

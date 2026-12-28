@@ -21,6 +21,10 @@ history, targets, rules or the stack health. Log lines and traces are never kept
 contain passwords and personal data. The app only keeps the results of Prometheus data sources
 and of metric queries of Loki. If a panel has a query for another data source, it shows
 _Only metrics are saved_ without a connection. See [Logs panel](dashboards.md#logs-panel).
+An alert list and a news panel show _Not in the saved data_.
+
+The annotations and the alert states of a dashboard are part of its saved data, without the
+authors of the annotations. They are from the last time that you opened the dashboard.
 
 ## What the screens show
 

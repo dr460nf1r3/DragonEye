@@ -8,9 +8,6 @@ import kotlin.math.log2
 import kotlin.math.pow
 import kotlin.math.round
 
-// Leaves room for the padding on each side of the axis.
-private const val LARGEST_VALUE = Double.MAX_VALUE / 16
-private val VALUES = -LARGEST_VALUE..LARGEST_VALUE
 private const val DECIMAL = 10.0
 private const val DEFAULT_MAX = 100.0
 private const val MAX_TICKS = 1000
@@ -29,7 +26,8 @@ internal fun linearAxis(
     size: AxisLength,
     steps: TickSteps = TickSteps.DECIMAL,
 ): ValueAxis {
-    val bounds = boundsOf(values.filter(Double::isFinite).map { it.coerceIn(VALUES) }.toList(), limits)
+    val numbers = values.filter(Double::isFinite).map { it.coerceIn(AXIS_NUMBERS) }.toList()
+    val bounds = boundsOf(numbers, limits.inAxisNumbers())
     return ValueAxis(LinearScale(bounds), linearTicks(bounds = bounds, limits = limits, size = size, steps = steps))
 }
 

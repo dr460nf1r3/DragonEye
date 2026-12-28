@@ -9,4 +9,6 @@ data class UpdateNotice(
     /** The APK of this flavor on the release page. */
     val file: String,
     val changes: Changes,
+    /** Null if no watch has the app. */
+    val watchFile: String? = null,
 )

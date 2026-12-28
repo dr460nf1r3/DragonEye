@@ -21,6 +21,13 @@ public val StackError.isRefusal: Boolean
 public val StackError.isDenial: Boolean
     get() = this is StackError.Forbidden || this == StackError.NotFound
 
+/**
+ * True if an earlier value of the same request must go, because the user must not see it or because the app cannot
+ * calculate the panel, so a value from before can be wrong.
+ */
+public val StackError.isEndOfEarlierValue: Boolean
+    get() = isDenial || toProblem() == ReadProblem.UNSUPPORTED
+
 /** True if the server works and only this request is wrong or not permitted, so the next one can have an answer. */
 public val StackError.isOfOneRequest: Boolean
     get() =
@@ -31,7 +38,7 @@ public val StackError.isOfOneRequest: Boolean
             StackError.NotFound,
             is StackError.Forbidden,
             is StackError.Malformed,
-            is StackError.QueryFailed,
+            is StackError.NoResult,
             -> true
 
             StackError.AnswerLost,

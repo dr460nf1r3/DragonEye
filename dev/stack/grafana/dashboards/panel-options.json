@@ -776,7 +776,7 @@
     },
     {
       "id": 13,
-      "type": "geomap",
+      "type": "dragoneye-invented-panel",
       "title": "Unsupported panel",
       "gridPos": {
         "x": 12,

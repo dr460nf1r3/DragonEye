@@ -4,6 +4,8 @@ import androidx.navigation3.runtime.NavKey
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
+import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
@@ -37,6 +39,10 @@ internal fun Link.toScreens(profile: ProfileId): LinkedScreens =
             above(profile, SilenceListKey)
         }
 
+        is Link.Watch -> {
+            LinkedScreens(profile, target.screens(), isAbove = true)
+        }
+
         is Link.Surface -> {
             LinkedScreens(profile, destination.screens(), isAbove = false)
         }
@@ -46,6 +52,8 @@ private fun above(
     profile: ProfileId,
     screen: NavKey,
 ) = LinkedScreens(profile, listOf(screen), isAbove = true)
+
+private fun PhoneTarget.screens(): List<NavKey> = listOfNotNull(AlertListKey(), alert?.let { AlertKey(it.value) })
 
 private fun SurfaceDestination.screens(): List<NavKey> =
     when (this) {

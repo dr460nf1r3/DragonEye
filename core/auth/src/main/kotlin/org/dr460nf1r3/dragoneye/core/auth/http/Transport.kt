@@ -9,7 +9,6 @@ import okhttp3.ConnectionSpec
 import okhttp3.EventListener
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.ResponseBody
 import okhttp3.coroutines.executeAsync
 import org.dr460nf1r3.dragoneye.core.auth.LocalNetworkAccess
 import org.dr460nf1r3.dragoneye.core.auth.TransportTrust
@@ -70,7 +69,8 @@ public class Transport(
             val sent = SentRequest().also(call::addEventListener)
             try {
                 call.executeAsync().use { response ->
-                    val body = response.body.readLimited()
+                    val limit = request.tag(ByteLimit::class)?.takeIf { response.isSuccessful } ?: ByteLimit.ANSWER
+                    val body = response.body.textWithin(limit)
                     when {
                         isWrite && (body == null || response.code in LOST_BY_A_PROXY) -> {
                             Outcome.Failure(StackError.AnswerLost)
@@ -152,17 +152,7 @@ public class Transport(
         }
     }
 
-    // An answer can have no header with its size, or a larger size after gzip, so the read has the limit too.
-    private fun ResponseBody.readLimited(): String? {
-        if (contentLength() > LARGEST_ANSWER) return null
-        val charset = contentType()?.charset() ?: Charsets.UTF_8
-        return source().use { if (it.request(LARGEST_ANSWER + 1)) null else it.readString(charset) }
-    }
-
     private companion object {
-        /** The parser needs some times this size, and Android gives an app 256 MB on many phones. */
-        const val LARGEST_ANSWER = 16L * 1024 * 1024
-
         /** A proxy also answers this if its connection to the server ended after the request. */
         val LOST_BY_A_PROXY = setOf(HttpURLConnection.HTTP_BAD_GATEWAY, HttpURLConnection.HTTP_GATEWAY_TIMEOUT)
     }

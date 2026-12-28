@@ -4,8 +4,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.kept.DASHBOARD_LIST
 import org.dr460nf1r3.dragoneye.core.dashboard.kept.KEPT_DASHBOARD_LIST
-import org.dr460nf1r3.dragoneye.core.kept.Dated
 import org.dr460nf1r3.dragoneye.core.kept.KeptEntry
+import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeOfflineStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners

@@ -6,11 +6,11 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.logs.LogLevel
 import org.dr460nf1r3.dragoneye.core.logs.LogLine
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.moment
 import java.time.temporal.ChronoUnit
-import org.dr460nf1r3.dragoneye.core.ui.R as Common
+import org.dr460nf1r3.dragoneye.core.look.R as Common
 
 /** Six levels share four colours, so a colour never stands without the [title]. */
 internal val LogLevel.look: Severity
@@ -26,10 +26,10 @@ internal val LogLevel.look: Severity
 internal val LogLevel.title: Int
     get() =
         when (this) {
-            LogLevel.CRITICAL -> Common.string.ui_critical
+            LogLevel.CRITICAL -> Common.string.look_critical
             LogLevel.ERROR -> R.string.logview_error
-            LogLevel.WARNING -> Common.string.ui_warning
-            LogLevel.INFO -> Common.string.ui_info
+            LogLevel.WARNING -> Common.string.look_warning
+            LogLevel.INFO -> Common.string.look_info
             LogLevel.DEBUG -> R.string.logview_debug
             LogLevel.TRACE -> R.string.logview_trace
         }

@@ -3,10 +3,10 @@ package org.dr460nf1r3.dragoneye.core.surface
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
-import org.dr460nf1r3.dragoneye.core.kept.ReadProblem
-import org.dr460nf1r3.dragoneye.core.kept.Reading
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -70,6 +70,20 @@ class SurfaceReadingsTest {
 
             assertEquals(mapOf(1 to Reading<StatValues>(problem = ReadProblem.CONFIDENTIAL)), bench.state.stats)
             assertFalse("disk almost full" in Json.encodeToString(bench.state))
+        }
+
+    /** The value before can be from a time when the app calculated without the transformation. */
+    @Test
+    fun `a panel that the app cannot calculate leaves no value`() =
+        runTest {
+            val old = readAt(StatValues(title = "CPU", values = emptyList()))
+            val bench = SurfaceBench(SurfaceState(widgets = mapOf(1 to HOME_CPU), stats = mapOf(1 to old)))
+            bench.pass(minutes = 15)
+            bench.panels.error = StackError.TransformationsMissing(listOf("spatial"))
+
+            assertTrue("Another attempt has the same result", bench.refresh.refresh())
+
+            assertEquals(mapOf(1 to Reading<StatValues>(problem = ReadProblem.UNSUPPORTED)), bench.state.stats)
         }
 
     @Test

@@ -35,7 +35,7 @@ internal class ActionCards
                 is ActionResult.Ended -> silences.ended(shown, undo = touch.undoOf(result))
                 ActionResult.SilenceOver -> silences.over(shown)
                 ActionResult.TakenBack -> results.takenBack(shown)
-                ActionResult.NothingToDo -> null
+                is ActionResult.NothingToDo -> null
                 ActionResult.OpenApp -> results.onlyOpen(shown, R.string.notifications_confirm)
                 is ActionResult.Failed -> results.failed(shown, touch, result.error)
             }

@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GaugeBar
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge
@@ -9,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.StateTimeline
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.TextMode
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -17,40 +17,9 @@ import org.junit.Test
 
 class PanelOptionsTest {
     @Test
-    fun `reads each calculation that gives one number`() {
-        val names =
-            listOf(
-                "lastNotNull",
-                "last",
-                "firstNotNull",
-                "first",
-                "min",
-                "logmin",
-                "max",
-                "mean",
-                "median",
-                "variance",
-                "stdDev",
-                "sum",
-                "count",
-                "countAll",
-                "range",
-                "diff",
-                "diffperc",
-                "delta",
-                "step",
-                "changeCount",
-                "distinctCount",
-            )
-
-        assertEquals(Calculation.Standard.entries, names.map(::calculationOf))
-        assertEquals(listOf(1, 95, 99).map(Calculation::Percentile), listOf("p1", "p95", "p99").map(::calculationOf))
-    }
-
-    @Test
-    fun `a calculation that does not give a number makes the panel unsupported`() {
-        listOf("allIsZero", "allIsNull", "allValues", "uniqueValues", "p0", "p100", "p5x").forEach { name ->
-            assertEquals(PanelContent.Unsupported("stat ($name)"), withCalculation(name))
+    fun `an unknown calculation makes the panel unsupported`() {
+        listOf("smoke", "p0", "p100", "p5x").forEach { name ->
+            assertEquals(PanelContent.Unsupported("stat ($name)", Reason.UNKNOWN_CALCULATION), withCalculation(name))
         }
     }
 
@@ -152,9 +121,7 @@ class PanelOptionsTest {
     private inline fun <reified T : PanelContent> parse(
         type: String,
         options: String,
-    ): T = PanelContentParser.parse(json("""{"type": "$type", "options": $options}""")).cast()
-
-    private fun calculationOf(name: String) = withCalculation(name).cast<Stat>().reduce.calculation
+    ): T = contentOf(type, options).cast()
 
     private fun withCalculation(name: String) =
         PanelContentParser.parse(json("""{"type": "stat", "options": {"reduceOptions": {"calcs": ["$name"]}}}"""))

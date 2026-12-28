@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.transformLatest
-import org.dr460nf1r3.dragoneye.core.kept.FRESH_FOR
+import org.dr460nf1r3.dragoneye.core.model.FRESH_FOR
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant

@@ -52,9 +52,7 @@ internal fun ProfileRoute(
                 ProfileAction.Edit -> onEdit()
                 ProfileAction.Delete -> viewModel.delete()
                 ProfileAction.ReloadSources -> viewModel.reloadSources()
-                is ProfileAction.ChoosePrometheus -> viewModel.choosePrometheus(action.uid)
-                is ProfileAction.ChooseAlertmanager -> viewModel.chooseAlertmanager(action.uid)
-                is ProfileAction.ChooseLoki -> viewModel.chooseLoki(action.uid)
+                is ProfileAction.Change -> viewModel.change(action)
             }
         },
         onBack = onBack.takeIf { LocalListDetailSceneScope.current == null },

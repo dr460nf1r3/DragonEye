@@ -2,8 +2,8 @@ package org.dr460nf1r3.dragoneye.surface.widget
 
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import org.dr460nf1r3.dragoneye.core.kept.ReadProblem
-import org.dr460nf1r3.dragoneye.core.kept.Reading
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceContent
 import org.dr460nf1r3.dragoneye.surface.SurfaceApplication
 import org.dr460nf1r3.dragoneye.surface.readBefore

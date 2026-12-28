@@ -82,6 +82,7 @@
     <string name="settings_updates_installed">DragonEye %1$s</string>
     <string name="settings_updates_available">DragonEye %1$s ist verfügbar</string>
     <string name="settings_updates_file">Die Datei für dieses Gerät heißt %1$s. Ein F-Droid-Client bietet das Update von selbst an.</string>
+    <string name="settings_updates_watch">Die Uhr braucht %1$s. Installiere die Datei mit einem Computer, denn dieses Gerät kann das nicht.</string>
     <string name="settings_updates_page">Release-Seite öffnen</string>
     <string name="settings_updates_news">Was ist neu?</string>
     <string name="settings_updates_news_in">Neu in %1$s</string>
@@ -141,6 +142,8 @@
     <string name="settings_alertmanager">Alertmanager-Datenquelle</string>
     <string name="settings_loki">Loki-Datenquelle</string>
     <string name="settings_no_source">Keine</string>
+    <string name="settings_feeds">Feeds der News-Panels</string>
+    <string name="settings_forbid_feed">Keine Feeds mehr von %1$s laden</string>
 
     <string name="settings_name">Name</string>
     <string name="settings_name_hint">Steht in der Liste der Profile</string>

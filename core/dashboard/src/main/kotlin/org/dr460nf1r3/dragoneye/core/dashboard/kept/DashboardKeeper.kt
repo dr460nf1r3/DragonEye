@@ -2,9 +2,9 @@ package org.dr460nf1r3.dragoneye.core.dashboard.kept
 
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardObserver
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
-import org.dr460nf1r3.dragoneye.core.kept.Dated
 import org.dr460nf1r3.dragoneye.core.kept.KeptEntry
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
+import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import java.time.Clock
 import javax.inject.Inject

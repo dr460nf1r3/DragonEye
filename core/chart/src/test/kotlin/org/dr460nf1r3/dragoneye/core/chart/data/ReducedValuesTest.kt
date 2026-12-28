@@ -1,8 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
+import org.dr460nf1r3.dragoneye.core.chart.format.RampStyle
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
@@ -15,7 +17,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds.Mode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds.Step
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -125,11 +127,47 @@ class ReducedValuesTest {
         )
     }
 
+    @Test(timeout = 10_000)
+    fun `an expression for the fields that cannot be used chooses none`() {
+        val long = seriesOf("x".repeat(100), listOf(1.0))
+
+        listOf("/(/", "/(x+x+)+y/").forEach { expression ->
+            assertEquals(expression, emptyList<Any>(), valuesOf(long, options = reduceWith(fields = expression)))
+        }
+    }
+
     @Test
     fun `shows at most 25 values`() {
         val many = seriesOf("a", List(40) { it.toDouble() })
 
         assertEquals(25, valuesOf(many, options = reduceWith(isShowingAllValues = true)).size)
+    }
+
+    @Test
+    fun `a calculation has a value for each series`() {
+        val many = Array(40) { seriesOf("s$it", listOf(1.0)) }
+
+        assertEquals(40, valuesOf(*many, options = reduceWith()).size)
+        assertEquals(40, valuesOf(*many, options = reduceWith(limit = 2)).size)
+    }
+
+    @Test
+    fun `a continuous colour mode gives each value its place on the ramp`() {
+        val mapping = ValueMapping.Exact("30", ValueMapping.Display(text = null, color = "red"))
+        val options =
+            FieldOptions(color = FieldColor("continuous-reds", fixed = null), min = 0.0, max = 40.0)
+                .copy(mappings = listOf(mapping))
+        val values = seriesOf("a", listOf(10.0, 30.0, null))
+        val shown = reducedValues(fieldsOf(values, panel = statOf(options)), reduceWith(isShowingAllValues = true))
+
+        assertEquals(
+            listOf(
+                ChartColor.Ramp(RampStyle.OneHue(0.0), share = 0.25),
+                ChartColor.Meaning(Severity.CRITICAL),
+                ChartColor.Slot(2),
+            ),
+            shown.map { it.color },
+        )
     }
 
     @Test

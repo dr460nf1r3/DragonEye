@@ -9,7 +9,7 @@ import org.dr460nf1r3.dragoneye.core.kept.KeptKind
 public val KEPT_DASHBOARD: KeptKind<DashboardSnapshot> =
     KeptKind(
         name = "dashboard",
-        version = 1,
+        version = 2,
         serializer = DashboardSnapshot.serializer(),
         isEvictable = true,
         trim = DashboardSnapshot::withoutTooLarge,

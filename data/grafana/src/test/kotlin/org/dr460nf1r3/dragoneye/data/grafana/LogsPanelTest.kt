@@ -153,7 +153,6 @@ class LogsPanelTest {
             mapOf(
                 """{"type": "elasticsearch", "uid": "elastic"}""" to loki,
                 """{"uid": "-- Mixed --"}""" to "$prometheus, $loki",
-                """{"type": "datasource", "uid": "-- Dashboard --"}""" to """{"refId": "A", "panelId": 2}""",
                 """{"uid": "-- Mixed --"}""" to
                     """$loki, {"refId": "C", "datasource": {"uid": "__expr__"}, "expression": "B"}""",
             )
@@ -163,6 +162,14 @@ class LogsPanelTest {
             assertEquals(source, Unsupported("logs", Reason.LOG_SOURCE), panel.content)
             assertEquals(source, emptyList<Target>(), panel.targets)
         }
+    }
+
+    /** The panel shows what the other one has, and that panel knows its source. */
+    @Test
+    fun `a panel can show the lines of another panel`() {
+        val shared = """{"refId": "A", "panelId": 4, "datasource": {"uid": "-- Dashboard --"}}"""
+
+        assertEquals(PanelContent.Logs(), logs(source = """{"uid": "-- Mixed --"}""", targets = shared).content)
     }
 
     @Test

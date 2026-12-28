@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.kept
 
+import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.core.model.StackError
 
 /** What a screen knows about a value. The [problem] is the one of the last attempt that ended. */

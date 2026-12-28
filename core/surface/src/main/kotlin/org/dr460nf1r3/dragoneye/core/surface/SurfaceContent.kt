@@ -1,8 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.surface
 
-import org.dr460nf1r3.dragoneye.core.kept.ReadProblem
-import org.dr460nf1r3.dragoneye.core.kept.Reading
-import org.dr460nf1r3.dragoneye.core.kept.isFreshAt
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
+import org.dr460nf1r3.dragoneye.core.model.isCurrentAt
 import java.time.Instant
 
 /** What a surface shows in the place of its value. Only [Current] can look like the state of the stack now. */
@@ -38,13 +38,14 @@ public sealed interface SurfaceContent<out T> {
         UNREACHABLE,
         GONE,
         CONFIDENTIAL,
+        UNSUPPORTED,
         FAILED,
     }
 }
 
 internal fun <T> Reading<T>?.contentAt(now: Instant): SurfaceContent<T> {
     val last = this?.last ?: return SurfaceContent.Missing(this?.problem.reason())
-    return if (problem == null && last.readAt.isFreshAt(now)) {
+    return if (isCurrentAt(now)) {
         SurfaceContent.Current(last.value, last.readAt)
     } else {
         SurfaceContent.Stale(last.value, last.readAt, problem)
@@ -58,5 +59,6 @@ private fun ReadProblem?.reason(): SurfaceContent.Reason =
         ReadProblem.UNREACHABLE -> SurfaceContent.Reason.UNREACHABLE
         ReadProblem.GONE -> SurfaceContent.Reason.GONE
         ReadProblem.CONFIDENTIAL -> SurfaceContent.Reason.CONFIDENTIAL
+        ReadProblem.UNSUPPORTED -> SurfaceContent.Reason.UNSUPPORTED
         ReadProblem.FAILED -> SurfaceContent.Reason.FAILED
     }

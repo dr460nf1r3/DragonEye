@@ -14,7 +14,9 @@ kotlin.compilerOptions.optIn.addAll(
 dependencies {
     api(project(":core:alerts"))
     api(project(":core:kept"))
+    api(project(":core:look"))
     api(project(":core:model"))
+    api(project(":core:update"))
     api(libs.androidx.compose.animation)
     api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.material3)

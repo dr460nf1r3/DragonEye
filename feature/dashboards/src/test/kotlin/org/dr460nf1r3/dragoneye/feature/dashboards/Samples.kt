@@ -34,9 +34,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
-import org.dr460nf1r3.dragoneye.core.kept.Dated
 import org.dr460nf1r3.dragoneye.core.kept.KeptEntry
+import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.junit.Assert.assertEquals
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -77,6 +78,7 @@ internal val TIMELINE =
         valueVisibility = PanelContent.StateTimeline.ValueVisibility.AUTO,
         legend = LEGEND,
     )
+internal val UNSUPPORTED = PanelContent.Unsupported("acme-map", PanelContent.Unsupported.Reason.EXTERNAL_PLUGIN)
 internal val PERCENT =
     FieldOptions(
         unit = "percent",
@@ -123,7 +125,7 @@ internal fun panel(
     fields = FieldRules(defaults = options, overrides = emptyList()),
     repeat = null,
     scope = VariableSelection(),
-    hasTransformations = false,
+    transformations = emptyList(),
     content = content,
 )
 
@@ -204,6 +206,12 @@ internal fun ready(
     middle: Double = 50.0,
     range: TimeRange = RANGE,
 ) = PanelState.Ready(data(name, middle), range, readAt = range.end)
+
+/** Compares the values, because a state is only equal to itself. */
+internal fun assertShows(
+    expected: PanelState.Ready,
+    answer: PanelState.Ready?,
+) = assertEquals(expected.data to expected.range, answer?.run { data to range })
 
 internal fun customVariable(
     name: String,

@@ -5,10 +5,15 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.last
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.dashboard.events.EventExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelFill
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelLists
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelStates
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelWork
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.QueryPermits
 import org.dr460nf1r3.dragoneye.core.dashboard.kept.SnapshotWriter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
@@ -19,12 +24,20 @@ import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.query.rule.RuleAlertListing
+import org.dr460nf1r3.dragoneye.core.transform.panelTransformer
+import org.dr460nf1r3.dragoneye.data.grafana.GrafanaAnnotationSource
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaDashboardCatalog
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
+import org.dr460nf1r3.dragoneye.data.grafana.PublicFiles
+import org.dr460nf1r3.dragoneye.data.prometheus.ProxyAlertStates
 import org.dr460nf1r3.dragoneye.data.prometheus.ProxyLabelQueries
+import org.dr460nf1r3.dragoneye.data.prometheus.ProxyRuleSource
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeFeedReader
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.CuttableConnection
@@ -51,32 +64,66 @@ internal class WiredApp private constructor(
     private val authentication = stackAuthentication(connection, storage)
     private val threads = ParserThreads()
     val sessions = authentication.sessions
+    private val rules = ProxyRuleSource(authentication.http, threads)
     val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
     private val scope = CoroutineScope(SupervisorJob())
     val writer = KeptWriter(kept, scope)
-    private val results = PanelResults(periods, FakeProfileOwners(sessions))
+    private val owners = FakeProfileOwners(sessions)
+    private val results = PanelResults(periods, owners)
     private val queries = GrafanaPanelQueries(authentication.http, threads)
-    private val answers = PanelAnswers(queries, results)
+    private val permits = QueryPermits()
+    private val answers =
+        PanelAnswers(
+            queries = queries,
+            transformer = panelTransformer(),
+            lists =
+                PanelLists(
+                    catalog = catalog,
+                    alerts = RuleAlertListing(rules),
+                    feeds = FakeFeedReader(),
+                    profiles = FakeProfileStore(),
+                ),
+            files = PublicFiles(authentication.http),
+            device = zone,
+            work = PanelWork(CalculationThreads(), logger),
+        )
     private val snapshots = SnapshotWriter(writer, results, periods)
+    private val states = PanelStates(answers, results)
     private val execution =
         PanelExecution(
-            answers = answers,
-            fill = PanelFill(answers = answers, results = results, periods = periods),
-            snapshots = snapshots,
             results = results,
             periods = periods,
+            permits = permits,
+            snapshots = snapshots,
+            reader = states,
+            fill = PanelFill(reader = states, results = results, periods = periods),
         )
     val viewer: DashboardViewer =
         LiveDashboardViewer(
             opening = DashboardOpening(catalog = catalog, kept = kept, clock = clock, execution = execution),
             variables = VariableResolution(ProxyLabelQueries(authentication.http, threads), catalog, logger),
             execution = execution,
+            events =
+                EventExecution(
+                    annotations = GrafanaAnnotationSource(authentication.http, threads, queries),
+                    alerts =
+                        ProxyAlertStates(
+                            http = authentication.http,
+                            threads = threads,
+                            clock = clock,
+                            owners = owners,
+                        ),
+                    permits = permits,
+                    results = results,
+                    snapshots = snapshots,
+                    periods = periods,
+                ),
             periods = periods,
             threads = CalculationThreads(),
         )
 
     val reader: PanelReader =
-        LivePanelReader(catalog = catalog, viewer = viewer, queries = queries, periods = periods, device = zone)
+        LivePanelReader(catalog = catalog, viewer = viewer, answers = answers, periods = periods, device = zone)
 
     constructor() : this(FakeSealedStorage(), FakeKeptStore(), CuttableConnection())
 

@@ -1,12 +1,14 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
 import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toZoneId
 import org.dr460nf1r3.dragoneye.core.dashboard.model.zoneOf
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.eventSettings
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardChoices
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
@@ -21,6 +23,7 @@ import java.time.ZoneId
 internal fun LoadedDashboard.Ready.toContent(
     choices: DashboardChoices,
     panels: PanelResults,
+    events: DashboardEvents,
     device: ZoneId,
     recent: TimeRange,
 ): DashboardState.Content {
@@ -45,6 +48,8 @@ internal fun LoadedDashboard.Ready.toContent(
         links = resolved.links,
         rows = resolved.rows.mapIndexed { index, row -> row.toPanelRow(index, choices) },
         results = results,
+        events = events.byPanel,
+        eventSettings = eventSettings(choices, events),
         snapshot = snapshot,
         time = readAt?.let { DataTime(it, isOutdated = problem != null || current.hasNoNewAnswer) },
         problem = problem,

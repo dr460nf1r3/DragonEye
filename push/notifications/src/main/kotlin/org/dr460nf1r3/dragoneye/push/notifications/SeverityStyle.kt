@@ -5,8 +5,8 @@ import androidx.annotation.PluralsRes
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.graphics.toArgb
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.look.look
 import org.dr460nf1r3.dragoneye.core.ui.status.colorOf
-import org.dr460nf1r3.dragoneye.core.ui.status.look
 
 /** Where a notification with a severity goes, and how the lock screen counts it. */
 internal enum class SeverityStyle(

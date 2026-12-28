@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SharedPanel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -81,6 +82,21 @@ class TargetParserTest {
         assertEquals(
             listOf("prometheus", "prometheus", "__expr__"),
             sources(panelSource = """{"uid": "prometheus"}""", targets = "$hidden, $shown, $expression"),
+        )
+    }
+
+    @Test
+    fun `reads the panel whose result the data source of the dashboard gives`() {
+        val query = """{"refId": "A", "panelId": 4, "withTransforms": true}, {"refId": "B", "panelId": 5}"""
+        val panel = """{"datasource": {"type": "datasource", "uid": "-- Dashboard --"}, "targets": [$query]}"""
+
+        assertEquals(
+            listOf(SharedPanel("4", hasTransformations = true), SharedPanel("5", hasTransformations = false)),
+            parse(panel).map { it.shared },
+        )
+        assertEquals(
+            listOf(null),
+            parse("""{"targets": [{"refId": "A", "expr": "up", "panelId": 4}]}""").map { it.shared },
         )
     }
 

@@ -64,6 +64,10 @@
             inherit pkgs;
             includeEmulator = false;
           };
+          wear = import ./nix/android-sdk.nix {
+            inherit pkgs;
+            systemImageType = "android-wear-signed";
+          };
           # nixpkgs marks the web part of Authelia as broken on macOS.
           stack = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
             import ./nix/stack.nix {
@@ -71,7 +75,7 @@
               src = ./dev/stack;
             }
           );
-          emulator = import ./nix/emulator.nix { inherit pkgs android; };
+          emulator = import ./nix/emulator.nix { inherit pkgs android wear; };
           relay = import ./nix/relay.nix { inherit pkgs; };
           inherit (chaotic.legacyPackages.${system}) jscpd;
           secrets = import ./nix/secrets.nix { inherit pkgs; };
@@ -157,7 +161,7 @@
           emulator = {
             type = "app";
             program = lib.getExe emulator;
-            meta.description = "Start Android in the emulator";
+            meta.description = "Start Android in the emulator, or a watch with the argument wear";
           };
         }
         // lib.optionalAttrs (stack != { }) {

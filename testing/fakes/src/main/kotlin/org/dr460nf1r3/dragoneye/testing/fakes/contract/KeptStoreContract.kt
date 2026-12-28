@@ -2,11 +2,11 @@ package org.dr460nf1r3.dragoneye.testing.fakes.contract
 
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
-import org.dr460nf1r3.dragoneye.core.kept.Dated
 import org.dr460nf1r3.dragoneye.core.kept.KeptEntry
 import org.dr460nf1r3.dragoneye.core.kept.KeptHeader
 import org.dr460nf1r3.dragoneye.core.kept.KeptKind
 import org.dr460nf1r3.dragoneye.core.kept.KeptStore
+import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE

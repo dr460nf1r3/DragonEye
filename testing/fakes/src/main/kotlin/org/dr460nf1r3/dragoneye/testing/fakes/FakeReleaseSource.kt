@@ -20,6 +20,4 @@ class FakeReleaseSource(
         beforeAnswer()
         return answer
     }
-
-    override fun pageOf(version: ReleaseVersion): String = "https://releases.example/$version"
 }

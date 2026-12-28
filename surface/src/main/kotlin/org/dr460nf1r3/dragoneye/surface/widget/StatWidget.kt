@@ -8,13 +8,13 @@ import androidx.glance.LocalContext
 import androidx.glance.layout.Column
 import androidx.glance.text.Text
 import kotlinx.coroutines.flow.Flow
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.surface.StatValue
 import org.dr460nf1r3.dragoneye.core.surface.StatValues
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceContent
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceScene
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceScenes
 import org.dr460nf1r3.dragoneye.core.surface.WidgetPlace
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.surface.R
 import org.dr460nf1r3.dragoneye.surface.surfaces
 import org.dr460nf1r3.dragoneye.surface.text.SurfaceText

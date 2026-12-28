@@ -3,9 +3,9 @@ package org.dr460nf1r3.dragoneye.core.alerts.kept
 import kotlinx.serialization.builtins.ListSerializer
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
-import org.dr460nf1r3.dragoneye.core.kept.Dated
 import org.dr460nf1r3.dragoneye.core.kept.KeptKind
 import org.dr460nf1r3.dragoneye.core.kept.KeptStore
+import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.core.model.Profile
 
 /** All alerts of an Alertmanager. The ID is the UID of its data source. */

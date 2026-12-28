@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
+import org.dr460nf1r3.dragoneye.feature.dashboards.assertShows
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.feature.dashboards.data
@@ -63,7 +64,7 @@ class FullScreenPanelViewModelTest {
             val first = screens.panel("cpu").state.value as FullScreenPanelState.Content
 
             assertEquals(cpu, first.panel)
-            assertEquals(ready(), first.result.answer)
+            assertShows(expected = ready(), answer = first.result.answer)
             assertEquals(RANGE, first.viewport)
         }
 
@@ -92,20 +93,20 @@ class FullScreenPanelViewModelTest {
             }
             testScheduler.runCurrent()
             assertEquals(LAST_HOUR, viewModel.content().viewport)
-            assertEquals(ready(), viewModel.content().result.answer)
+            assertShows(expected = ready(), answer = viewModel.content().result.answer)
             settle()
 
             assertEquals(views + 1, viewer.views.size)
             assertEquals(LAST_HOUR_WINDOW, viewer.views.last().window)
             assertNull("A fixed time never has new data", viewer.views.last().refresh)
-            assertEquals(ready(), viewModel.content().result.answer)
+            assertShows(expected = ready(), answer = viewModel.content().result.answer)
         }
 
     @Test
     fun `without a session the chart is gone, because the next user can be another one`() =
         runTest {
             val viewModel = open()
-            assertEquals(ready(), viewModel.content().result.answer)
+            assertShows(expected = ready(), answer = viewModel.content().result.answer)
 
             viewer.panelStates.value = mapOf(CPU to PanelState.Failed(StackError.SignedOut))
             settle()
@@ -215,7 +216,7 @@ class FullScreenPanelViewModelTest {
         viewer.panelStates.value = mapOf<PanelKey, PanelState>(CPU to ready())
         val viewModel = screens.panel("cpu", saved)
         show(viewModel.state)
-        viewModel.measure(pixels = 1000)
+        viewModel.measure(samples = 1000, width = 300)
         settle()
         return viewModel
     }

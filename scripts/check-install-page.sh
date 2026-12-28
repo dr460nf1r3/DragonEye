@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Section 6 of docs/specs/update-channel.md: the page "Install and update" has the right repository, key and file names.
+# Section 6 of docs/specs/update-channel.md: the page "Install and update" has the right repository, key and file names,
+# and the page "Watch" has the name of its file.
 # check-install-page.sh <root of the repository>
 set -euo pipefail
 source "$(dirname "$0")/release-lib.sh"
@@ -33,4 +34,6 @@ for flavor in full foss; do
 	found=$(printf '%s\n' "${names[@]}" | grep --count --extended-regexp -e "$filter" || true)
 	((found == 1)) || fail "the filter $filter of $page finds $found files of a release, not 1. Correct the filter or the name in scripts/publish-release.sh"
 done
+grep --quiet --fixed-strings -- "dragoneye-<version>-wear.apk" docs/src/watch.md ||
+	fail "docs/src/watch.md does not have the file dragoneye-<version>-wear.apk of a release"
 echo "install page ok"

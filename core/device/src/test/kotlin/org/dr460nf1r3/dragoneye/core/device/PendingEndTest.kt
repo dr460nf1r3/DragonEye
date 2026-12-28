@@ -7,12 +7,12 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
-import org.dr460nf1r3.dragoneye.core.kept.Dated
-import org.dr460nf1r3.dragoneye.core.kept.Reading
 import org.dr460nf1r3.dragoneye.core.kept.RefreshRun
+import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.PendingEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.NotificationKey
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery

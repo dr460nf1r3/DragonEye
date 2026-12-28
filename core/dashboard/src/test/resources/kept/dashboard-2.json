@@ -1,0 +1,1512 @@
+{
+  "takenAt": "2026-12-28T05:40:52.049881657Z",
+  "resolved": {
+    "dashboard": {
+      "uid": "dragoneye-panels",
+      "title": "Panel options",
+      "window": {
+        "from": "now-1h",
+        "to": "now"
+      },
+      "refresh": null,
+      "timeZone": {
+        "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone.Fixed",
+        "zoneId": "UTC"
+      },
+      "variables": [
+        {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.DataSource",
+          "name": "source",
+          "label": "Source",
+          "isHidden": false,
+          "saved": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+            "options": [
+              {
+                "text": "Prometheus",
+                "value": "prometheus"
+              }
+            ]
+          },
+          "sourceType": "prometheus",
+          "regex": null,
+          "choice": {
+            "isMulti": false,
+            "hasAll": false,
+            "allValue": null
+          }
+        },
+        {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Query",
+          "name": "job",
+          "label": "Job",
+          "isHidden": false,
+          "saved": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.All"
+          },
+          "sourceUid": "${source}",
+          "query": "label_values(up, job)",
+          "regex": null,
+          "sort": {
+            "order": "ALPHABETICAL",
+            "isDescending": false
+          },
+          "hasTimeRefresh": false,
+          "choice": {
+            "isMulti": true,
+            "hasAll": true,
+            "allValue": ".+"
+          }
+        },
+        {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Query",
+          "name": "instance",
+          "label": "Instance",
+          "isHidden": false,
+          "saved": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.All"
+          },
+          "sourceUid": "prometheus",
+          "query": "label_values(up{job=~\"$job\"}, instance)",
+          "regex": "/.*:9.*/",
+          "sort": {
+            "order": "NUMERICAL",
+            "isDescending": false
+          },
+          "hasTimeRefresh": true,
+          "choice": {
+            "isMulti": false,
+            "hasAll": true,
+            "allValue": null
+          }
+        },
+        {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Interval",
+          "name": "step",
+          "label": "Step",
+          "isHidden": false,
+          "saved": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+            "options": [
+              {
+                "text": "1m",
+                "value": "1m"
+              }
+            ]
+          },
+          "options": [
+            {
+              "text": "30s",
+              "value": "30s"
+            },
+            {
+              "text": "1m",
+              "value": "1m"
+            },
+            {
+              "text": "5m",
+              "value": "5m"
+            }
+          ]
+        },
+        {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Constant",
+          "name": "env",
+          "label": null,
+          "isHidden": true,
+          "saved": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+            "options": [
+              {
+                "text": "test",
+                "value": "test"
+              }
+            ]
+          }
+        },
+        {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Textbox",
+          "name": "note",
+          "label": null,
+          "isHidden": false,
+          "saved": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+            "options": [
+              {
+                "text": "free text",
+                "value": "free text"
+              }
+            ]
+          }
+        }
+      ],
+      "rows": [
+        {
+          "title": "Graphs",
+          "isCollapsed": false,
+          "repeat": null,
+          "panels": [
+            {
+              "key": "2",
+              "title": "Stacked CPU",
+              "description": null,
+              "grid": {
+                "x": 0,
+                "y": 1,
+                "width": 12,
+                "height": 8
+              },
+              "targets": [
+                {
+                  "refId": "A",
+                  "sourceUid": "prometheus",
+                  "expression": "sum by (mode) (rate(node_cpu_seconds_total[$__rate_interval]))",
+                  "legend": "{{mode}}",
+                  "isInstant": false,
+                  "isRange": true,
+                  "format": "time_series",
+                  "minStep": null,
+                  "model": {
+                    "datasource": {
+                      "type": "prometheus",
+                      "uid": "prometheus"
+                    },
+                    "expr": "sum by (mode) (rate(node_cpu_seconds_total[$__rate_interval]))",
+                    "legendFormat": "{{mode}}",
+                    "refId": "A"
+                  }
+                }
+              ],
+              "query": {
+                "maxDataPoints": null,
+                "minInterval": null,
+                "relativeTime": null,
+                "timeShift": null
+              },
+              "fields": {
+                "defaults": {
+                  "unit": "percentunit",
+                  "min": 0.0,
+                  "graph": {
+                    "drawing": "LINE",
+                    "interpolation": "STEP_AFTER",
+                    "fillOpacity": 40,
+                    "points": "NEVER",
+                    "gaps": {
+                      "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Gaps.Open"
+                    },
+                    "stacking": {
+                      "mode": "PERCENT",
+                      "group": "A"
+                    },
+                    "axis": {
+                      "placement": "LEFT",
+                      "softMax": 1.0
+                    },
+                    "thresholds": "OFF"
+                  }
+                },
+                "overrides": []
+              },
+              "repeat": null,
+              "scope": {},
+              "transformations": [],
+              "content": {
+                "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.TimeSeries",
+                "legend": {
+                  "isVisible": true,
+                  "isTable": true,
+                  "calculations": ["LAST_NOT_NULL", "MAX"]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "isStarred": true,
+      "links": [
+        {
+          "title": "Nodes",
+          "target": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Address",
+            "url": "/d/dragoneye-node"
+          },
+          "hasTime": true,
+          "hasVariables": true
+        },
+        {
+          "title": "Test dashboards",
+          "target": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Tagged",
+            "tags": ["dragoneye", "test"]
+          },
+          "hasTime": true,
+          "hasVariables": false
+        }
+      ],
+      "scrapeIntervals": {
+        "prometheus": "5s"
+      }
+    },
+    "variables": [
+      {
+        "variable": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.DataSource",
+          "name": "source",
+          "label": "Source",
+          "isHidden": false,
+          "saved": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+            "options": [
+              {
+                "text": "Prometheus",
+                "value": "prometheus"
+              }
+            ]
+          },
+          "sourceType": "prometheus",
+          "regex": null,
+          "choice": {
+            "isMulti": false,
+            "hasAll": false,
+            "allValue": null
+          }
+        },
+        "options": [
+          {
+            "text": "Prometheus",
+            "value": "prometheus"
+          }
+        ],
+        "value": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+          "options": [
+            {
+              "text": "Prometheus",
+              "value": "prometheus"
+            }
+          ]
+        }
+      },
+      {
+        "variable": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Query",
+          "name": "job",
+          "label": "Job",
+          "isHidden": false,
+          "saved": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.All"
+          },
+          "sourceUid": "${source}",
+          "query": "label_values(up, job)",
+          "regex": null,
+          "sort": {
+            "order": "ALPHABETICAL",
+            "isDescending": false
+          },
+          "hasTimeRefresh": false,
+          "choice": {
+            "isMulti": true,
+            "hasAll": true,
+            "allValue": ".+"
+          }
+        },
+        "options": [
+          {
+            "text": "alertmanager",
+            "value": "alertmanager"
+          },
+          {
+            "text": "grafana",
+            "value": "grafana"
+          },
+          {
+            "text": "missing",
+            "value": "missing"
+          },
+          {
+            "text": "node",
+            "value": "node"
+          },
+          {
+            "text": "prometheus",
+            "value": "prometheus"
+          }
+        ],
+        "value": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.All"
+        }
+      },
+      {
+        "variable": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Query",
+          "name": "instance",
+          "label": "Instance",
+          "isHidden": false,
+          "saved": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.All"
+          },
+          "sourceUid": "prometheus",
+          "query": "label_values(up{job=~\"$job\"}, instance)",
+          "regex": "/.*:9.*/",
+          "sort": {
+            "order": "NUMERICAL",
+            "isDescending": false
+          },
+          "hasTimeRefresh": true,
+          "choice": {
+            "isMulti": false,
+            "hasAll": true,
+            "allValue": null
+          }
+        },
+        "options": [
+          {
+            "text": "127.0.0.1:9090",
+            "value": "127.0.0.1:9090"
+          },
+          {
+            "text": "127.0.0.1:9093",
+            "value": "127.0.0.1:9093"
+          },
+          {
+            "text": "127.0.0.1:9100",
+            "value": "127.0.0.1:9100"
+          },
+          {
+            "text": "127.0.0.1:9199",
+            "value": "127.0.0.1:9199"
+          }
+        ],
+        "value": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.All"
+        }
+      },
+      {
+        "variable": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Interval",
+          "name": "step",
+          "label": "Step",
+          "isHidden": false,
+          "saved": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+            "options": [
+              {
+                "text": "1m",
+                "value": "1m"
+              }
+            ]
+          },
+          "options": [
+            {
+              "text": "30s",
+              "value": "30s"
+            },
+            {
+              "text": "1m",
+              "value": "1m"
+            },
+            {
+              "text": "5m",
+              "value": "5m"
+            }
+          ]
+        },
+        "options": [
+          {
+            "text": "30s",
+            "value": "30s"
+          },
+          {
+            "text": "1m",
+            "value": "1m"
+          },
+          {
+            "text": "5m",
+            "value": "5m"
+          }
+        ],
+        "value": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+          "options": [
+            {
+              "text": "1m",
+              "value": "1m"
+            }
+          ]
+        }
+      },
+      {
+        "variable": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Constant",
+          "name": "env",
+          "label": null,
+          "isHidden": true,
+          "saved": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+            "options": [
+              {
+                "text": "test",
+                "value": "test"
+              }
+            ]
+          }
+        },
+        "options": [
+          {
+            "text": "test",
+            "value": "test"
+          }
+        ],
+        "value": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+          "options": [
+            {
+              "text": "test",
+              "value": "test"
+            }
+          ]
+        }
+      },
+      {
+        "variable": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Textbox",
+          "name": "note",
+          "label": null,
+          "isHidden": false,
+          "saved": {
+            "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+            "options": [
+              {
+                "text": "free text",
+                "value": "free text"
+              }
+            ]
+          }
+        },
+        "options": [],
+        "value": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+          "options": [
+            {
+              "text": "free text",
+              "value": "free text"
+            }
+          ]
+        }
+      }
+    ],
+    "rows": [
+      {
+        "title": "Graphs",
+        "isCollapsed": false,
+        "repeat": null,
+        "panels": [
+          {
+            "key": "2",
+            "title": "Stacked CPU",
+            "description": null,
+            "grid": {
+              "x": 0,
+              "y": 1,
+              "width": 12,
+              "height": 8
+            },
+            "targets": [
+              {
+                "refId": "A",
+                "sourceUid": "prometheus",
+                "expression": "sum by (mode) (rate(node_cpu_seconds_total[$__rate_interval]))",
+                "legend": "{{mode}}",
+                "isInstant": false,
+                "isRange": true,
+                "format": "time_series",
+                "minStep": null,
+                "model": {
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "sum by (mode) (rate(node_cpu_seconds_total[$__rate_interval]))",
+                  "legendFormat": "{{mode}}",
+                  "refId": "A"
+                }
+              }
+            ],
+            "query": {
+              "maxDataPoints": null,
+              "minInterval": null,
+              "relativeTime": null,
+              "timeShift": null
+            },
+            "fields": {
+              "defaults": {
+                "unit": "percentunit",
+                "min": 0.0,
+                "graph": {
+                  "drawing": "LINE",
+                  "interpolation": "STEP_AFTER",
+                  "fillOpacity": 40,
+                  "points": "NEVER",
+                  "gaps": {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Gaps.Open"
+                  },
+                  "stacking": {
+                    "mode": "PERCENT",
+                    "group": "A"
+                  },
+                  "axis": {
+                    "placement": "LEFT",
+                    "softMax": 1.0
+                  },
+                  "thresholds": "OFF"
+                }
+              },
+              "overrides": []
+            },
+            "repeat": null,
+            "scope": {},
+            "transformations": [],
+            "content": {
+              "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.TimeSeries",
+              "legend": {
+                "isVisible": true,
+                "isTable": true,
+                "calculations": ["LAST_NOT_NULL", "MAX"]
+              }
+            }
+          },
+          {
+            "key": "3",
+            "title": "Network",
+            "description": null,
+            "grid": {
+              "x": 12,
+              "y": 1,
+              "width": 12,
+              "height": 8
+            },
+            "targets": [
+              {
+                "refId": "Receive",
+                "sourceUid": "prometheus",
+                "expression": "sum(rate(node_network_receive_bytes_total[$__rate_interval]))",
+                "legend": "receive",
+                "isInstant": false,
+                "isRange": true,
+                "format": "time_series",
+                "minStep": null,
+                "model": {
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "sum(rate(node_network_receive_bytes_total[$__rate_interval]))",
+                  "legendFormat": "receive",
+                  "refId": "Receive"
+                }
+              },
+              {
+                "refId": "Transmit",
+                "sourceUid": "prometheus",
+                "expression": "-sum(rate(node_network_transmit_bytes_total[$__rate_interval]))",
+                "legend": "transmit",
+                "isInstant": false,
+                "isRange": true,
+                "format": "time_series",
+                "minStep": null,
+                "model": {
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "-sum(rate(node_network_transmit_bytes_total[$__rate_interval]))",
+                  "legendFormat": "transmit",
+                  "refId": "Transmit"
+                }
+              }
+            ],
+            "query": {
+              "maxDataPoints": null,
+              "minInterval": null,
+              "relativeTime": null,
+              "timeShift": null
+            },
+            "fields": {
+              "defaults": {
+                "unit": "Bps",
+                "graph": {
+                  "drawing": "BARS",
+                  "gaps": {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Gaps.ConnectedBelow",
+                    "milliseconds": 60000
+                  },
+                  "axis": {
+                    "scale": {
+                      "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Scale.Linear"
+                    }
+                  }
+                }
+              },
+              "overrides": [
+                {
+                  "matcher": {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher.ByName",
+                    "name": "receive"
+                  },
+                  "options": {
+                    "displayName": "Received",
+                    "color": {
+                      "mode": "fixed",
+                      "fixed": "blue"
+                    }
+                  }
+                },
+                {
+                  "matcher": {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher.ByRegexp",
+                    "pattern": "/trans.*/"
+                  },
+                  "options": {
+                    "graph": {
+                      "fillOpacity": 10,
+                      "axis": {
+                        "placement": "RIGHT"
+                      }
+                    }
+                  }
+                },
+                {
+                  "matcher": {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher.ByFrameRefId",
+                    "refId": "Transmit"
+                  },
+                  "options": {
+                    "decimals": 1
+                  }
+                }
+              ]
+            },
+            "repeat": null,
+            "scope": {},
+            "transformations": [],
+            "content": {
+              "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.TimeSeries",
+              "legend": {
+                "isVisible": true,
+                "isTable": false,
+                "calculations": []
+              }
+            }
+          }
+        ]
+      },
+      {
+        "title": "Values",
+        "isCollapsed": false,
+        "repeat": null,
+        "panels": [
+          {
+            "key": "5/job=alertmanager",
+            "title": "Target alertmanager",
+            "description": null,
+            "grid": {
+              "x": 0,
+              "y": 10,
+              "width": 8,
+              "height": 4
+            },
+            "targets": [
+              {
+                "refId": "A",
+                "sourceUid": "prometheus",
+                "expression": "up{job=\"$job\"}",
+                "legend": null,
+                "isInstant": true,
+                "isRange": false,
+                "format": "time_series",
+                "minStep": null,
+                "model": {
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "up{job=\"$job\"}",
+                  "instant": true,
+                  "range": false,
+                  "refId": "A"
+                }
+              }
+            ],
+            "query": {
+              "maxDataPoints": null,
+              "minInterval": null,
+              "relativeTime": null,
+              "timeShift": null
+            },
+            "fields": {
+              "defaults": {
+                "thresholds": {
+                  "mode": "ABSOLUTE",
+                  "steps": [
+                    {
+                      "start": null,
+                      "color": "red"
+                    },
+                    {
+                      "start": 1.0,
+                      "color": "green"
+                    }
+                  ]
+                },
+                "mappings": [
+                  {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Exact",
+                    "value": "0",
+                    "display": {
+                      "text": "Down",
+                      "color": "red"
+                    }
+                  },
+                  {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Exact",
+                    "value": "1",
+                    "display": {
+                      "text": "Up",
+                      "color": "green"
+                    }
+                  },
+                  {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Range",
+                    "from": 2.0,
+                    "to": null,
+                    "display": {
+                      "text": "Many",
+                      "color": "blue"
+                    }
+                  },
+                  {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Pattern",
+                    "pattern": "err.*",
+                    "display": {
+                      "text": "Error",
+                      "color": null
+                    }
+                  },
+                  {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Special",
+                    "match": "NULL_OR_NAN",
+                    "display": {
+                      "text": "Unknown",
+                      "color": "gray"
+                    }
+                  }
+                ]
+              },
+              "overrides": []
+            },
+            "repeat": "job",
+            "scope": {
+              "values": {
+                "job": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+                  "options": [
+                    {
+                      "text": "alertmanager",
+                      "value": "alertmanager"
+                    }
+                  ]
+                }
+              }
+            },
+            "transformations": [],
+            "content": {
+              "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat",
+              "reduce": {
+                "calculation": "LAST_NOT_NULL",
+                "isShowingAllValues": false,
+                "limit": null,
+                "fields": null
+              },
+              "orientation": "AUTO",
+              "textMode": "AUTO",
+              "colorMode": "BACKGROUND",
+              "hasSparkline": false
+            },
+            "repeatLayout": {
+              "perRow": 3
+            }
+          },
+          {
+            "key": "6",
+            "title": "Heap",
+            "description": null,
+            "grid": {
+              "x": 0,
+              "y": 18,
+              "width": 8,
+              "height": 6
+            },
+            "targets": [
+              {
+                "refId": "A",
+                "sourceUid": "prometheus",
+                "expression": "go_memstats_heap_alloc_bytes{job=\"prometheus\"}",
+                "legend": null,
+                "isInstant": false,
+                "isRange": true,
+                "format": "time_series",
+                "minStep": null,
+                "model": {
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "go_memstats_heap_alloc_bytes{job=\"prometheus\"}",
+                  "refId": "A"
+                }
+              }
+            ],
+            "query": {
+              "maxDataPoints": null,
+              "minInterval": null,
+              "relativeTime": null,
+              "timeShift": null
+            },
+            "fields": {
+              "defaults": {
+                "unit": "bytes",
+                "decimals": 1,
+                "min": 0.0,
+                "max": 100.0,
+                "thresholds": {
+                  "mode": "PERCENTAGE",
+                  "steps": [
+                    {
+                      "start": null,
+                      "color": "green"
+                    },
+                    {
+                      "start": 80.0,
+                      "color": "red"
+                    }
+                  ]
+                },
+                "noValue": "No heap"
+              },
+              "overrides": []
+            },
+            "repeat": null,
+            "scope": {},
+            "transformations": [],
+            "content": {
+              "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Gauge",
+              "reduce": {
+                "calculation": "MEAN",
+                "isShowingAllValues": false,
+                "limit": null,
+                "fields": null
+              },
+              "orientation": "AUTO",
+              "hasThresholdMarkers": false,
+              "hasThresholdLabels": true,
+              "bar": {
+                "hasGradient": false
+              }
+            }
+          },
+          {
+            "key": "7",
+            "title": "Scrape duration",
+            "description": null,
+            "grid": {
+              "x": 8,
+              "y": 18,
+              "width": 8,
+              "height": 6
+            },
+            "targets": [
+              {
+                "refId": "A",
+                "sourceUid": "prometheus",
+                "expression": "scrape_duration_seconds{job=~\"$job\"}",
+                "legend": "{{job}}",
+                "isInstant": true,
+                "isRange": false,
+                "format": "time_series",
+                "minStep": null,
+                "model": {
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "scrape_duration_seconds{job=~\"$job\"}",
+                  "instant": true,
+                  "legendFormat": "{{job}}",
+                  "range": false,
+                  "refId": "A"
+                }
+              }
+            ],
+            "query": {
+              "maxDataPoints": null,
+              "minInterval": null,
+              "relativeTime": null,
+              "timeShift": null
+            },
+            "fields": {
+              "defaults": {
+                "unit": "s",
+                "decimals": 3,
+                "color": {
+                  "mode": "continuous-GrYlRd",
+                  "fixed": null
+                }
+              },
+              "overrides": []
+            },
+            "repeat": null,
+            "scope": {},
+            "transformations": [],
+            "content": {
+              "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge",
+              "reduce": {
+                "calculation": "LAST_NOT_NULL",
+                "isShowingAllValues": false,
+                "limit": null,
+                "fields": null
+              },
+              "orientation": "HORIZONTAL",
+              "displayMode": "LCD"
+            }
+          },
+          {
+            "key": "8",
+            "title": "Scrape targets",
+            "description": null,
+            "grid": {
+              "x": 16,
+              "y": 18,
+              "width": 8,
+              "height": 6
+            },
+            "targets": [
+              {
+                "refId": "A",
+                "sourceUid": "prometheus",
+                "expression": "up{job=~\"$job\"}",
+                "legend": null,
+                "isInstant": true,
+                "isRange": false,
+                "format": "table",
+                "minStep": null,
+                "model": {
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "up{job=~\"$job\"}",
+                  "format": "table",
+                  "instant": true,
+                  "range": false,
+                  "refId": "A"
+                }
+              }
+            ],
+            "query": {
+              "maxDataPoints": null,
+              "minInterval": null,
+              "relativeTime": null,
+              "timeShift": null
+            },
+            "fields": {
+              "defaults": {
+                "cell": {
+                  "look": {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look.Plain"
+                  }
+                }
+              },
+              "overrides": [
+                {
+                  "matcher": {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher.ByName",
+                    "name": "Value"
+                  },
+                  "options": {
+                    "mappings": [
+                      {
+                        "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Exact",
+                        "value": "0",
+                        "display": {
+                          "text": "Down",
+                          "color": "red"
+                        }
+                      },
+                      {
+                        "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Exact",
+                        "value": "1",
+                        "display": {
+                          "text": "Up",
+                          "color": "green"
+                        }
+                      }
+                    ],
+                    "cell": {
+                      "look": {
+                        "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look.ColoredText"
+                      }
+                    }
+                  }
+                },
+                {
+                  "matcher": {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher.ByName",
+                    "name": "__name__"
+                  },
+                  "options": {
+                    "visibility": {
+                      "isHidden": true
+                    }
+                  }
+                },
+                {
+                  "matcher": {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher.ByType",
+                    "column": "TIME"
+                  },
+                  "options": {
+                    "unit": "dateTimeAsIso"
+                  }
+                }
+              ]
+            },
+            "repeat": null,
+            "scope": {},
+            "transformations": [
+              {
+                "id": "organize",
+                "options": {}
+              }
+            ],
+            "content": {
+              "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table",
+              "hasHeader": true,
+              "sort": [
+                {
+                  "column": "job",
+                  "isDescending": false
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "title": "Faults",
+        "isCollapsed": false,
+        "repeat": null,
+        "panels": [
+          {
+            "key": "13",
+            "title": "Unsupported panel",
+            "description": null,
+            "grid": {
+              "x": 12,
+              "y": 25,
+              "width": 12,
+              "height": 4
+            },
+            "targets": [
+              {
+                "refId": "A",
+                "sourceUid": "prometheus",
+                "expression": "up",
+                "legend": null,
+                "isInstant": false,
+                "isRange": true,
+                "format": "time_series",
+                "minStep": null,
+                "model": {
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "up",
+                  "refId": "A"
+                }
+              }
+            ],
+            "query": {
+              "maxDataPoints": null,
+              "minInterval": null,
+              "relativeTime": null,
+              "timeShift": null
+            },
+            "fields": {
+              "defaults": {},
+              "overrides": []
+            },
+            "repeat": null,
+            "scope": {},
+            "transformations": [],
+            "content": {
+              "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported",
+              "typeName": "geomap",
+              "reason": "EXTERNAL_PLUGIN"
+            }
+          }
+        ]
+      },
+      {
+        "title": "Collapsed",
+        "isCollapsed": true,
+        "repeat": null,
+        "panels": [
+          {
+            "key": "15",
+            "title": "Target state",
+            "description": null,
+            "grid": {
+              "x": 0,
+              "y": 30,
+              "width": 24,
+              "height": 6
+            },
+            "targets": [
+              {
+                "refId": "A",
+                "sourceUid": "prometheus",
+                "expression": "up{job=~\"$job\"}",
+                "legend": "{{job}}",
+                "isInstant": false,
+                "isRange": true,
+                "format": "time_series",
+                "minStep": null,
+                "model": {
+                  "datasource": {
+                    "type": "prometheus",
+                    "uid": "prometheus"
+                  },
+                  "expr": "up{job=~\"$job\"}",
+                  "legendFormat": "{{job}}",
+                  "refId": "A"
+                }
+              }
+            ],
+            "query": {
+              "maxDataPoints": null,
+              "minInterval": null,
+              "relativeTime": null,
+              "timeShift": null
+            },
+            "fields": {
+              "defaults": {
+                "mappings": [
+                  {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Exact",
+                    "value": "0",
+                    "display": {
+                      "text": "Down",
+                      "color": "red"
+                    }
+                  },
+                  {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Exact",
+                    "value": "1",
+                    "display": {
+                      "text": "Up",
+                      "color": "green"
+                    }
+                  },
+                  {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Range",
+                    "from": 2.0,
+                    "to": null,
+                    "display": {
+                      "text": "Many",
+                      "color": "blue"
+                    }
+                  },
+                  {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Pattern",
+                    "pattern": "err.*",
+                    "display": {
+                      "text": "Error",
+                      "color": null
+                    }
+                  },
+                  {
+                    "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping.Special",
+                    "match": "NULL_OR_NAN",
+                    "display": {
+                      "text": "Unknown",
+                      "color": "gray"
+                    }
+                  }
+                ],
+                "graph": {
+                  "lineWidth": 0,
+                  "fillOpacity": 70
+                }
+              },
+              "overrides": []
+            },
+            "repeat": null,
+            "scope": {},
+            "transformations": [],
+            "content": {
+              "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.StateTimeline",
+              "isMergingEqualValues": true,
+              "valueVisibility": "AUTO",
+              "legend": {
+                "isVisible": true,
+                "isTable": false,
+                "calculations": []
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "links": [
+      {
+        "title": "Nodes",
+        "target": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.OneDashboard",
+          "uid": "dragoneye-node",
+          "start": {
+            "window": {
+              "from": "now-1h",
+              "to": "now"
+            },
+            "selection": {
+              "values": {
+                "source": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+                  "options": [
+                    {
+                      "text": "prometheus",
+                      "value": "prometheus"
+                    }
+                  ]
+                },
+                "job": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.All"
+                },
+                "instance": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.All"
+                },
+                "step": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+                  "options": [
+                    {
+                      "text": "1m",
+                      "value": "1m"
+                    }
+                  ]
+                },
+                "note": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue.Chosen",
+                  "options": [
+                    {
+                      "text": "free text",
+                      "value": "free text"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "title": "Test dashboards",
+        "target": {
+          "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Dashboards",
+          "tags": ["dragoneye", "test"],
+          "start": {
+            "window": {
+              "from": "now-1h",
+              "to": "now"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "window": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "range": {
+    "start": "2026-12-28T04:40:52.189570387Z",
+    "end": "2026-12-28T05:40:52.189570387Z"
+  },
+  "panels": {
+    "5/job=alertmanager": {
+      "data": {
+        "frames": [
+          {
+            "refId": "A",
+            "name": null,
+            "fields": [
+              {
+                "name": "Time",
+                "labels": {},
+                "displayName": null,
+                "column": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Times",
+                  "epochMilliseconds": [1798436452049]
+                }
+              },
+              {
+                "name": "up",
+                "labels": {
+                  "__name__": "up",
+                  "instance": "127.0.0.1:9093",
+                  "job": "alertmanager"
+                },
+                "displayName": "up{instance=\"127.0.0.1:9093\", job=\"alertmanager\"}",
+                "column": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Numbers",
+                  "values": [1.0]
+                }
+              }
+            ]
+          }
+        ],
+        "errors": {}
+      },
+      "range": {
+        "start": "2026-12-28T04:40:52.049881657Z",
+        "end": "2026-12-28T05:40:52.049881657Z"
+      },
+      "readAt": "2026-12-28T05:40:52.049881657Z"
+    },
+    "2": {
+      "data": {
+        "frames": [
+          {
+            "refId": "A",
+            "name": null,
+            "fields": [
+              {
+                "name": "Time",
+                "labels": {},
+                "displayName": null,
+                "column": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Times",
+                  "epochMilliseconds": [1798436405000, 1798436410000]
+                }
+              },
+              {
+                "name": "Value",
+                "labels": {
+                  "mode": "idle"
+                },
+                "displayName": "idle",
+                "column": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Numbers",
+                  "values": [1.0801574000000032, 1.7844879499999777]
+                }
+              }
+            ]
+          }
+        ],
+        "errors": {}
+      },
+      "range": {
+        "start": "2026-12-28T04:40:52.049881657Z",
+        "end": "2026-12-28T05:40:52.049881657Z"
+      },
+      "readAt": "2026-12-28T05:40:52.049881657Z"
+    },
+    "8": {
+      "data": {
+        "frames": [
+          {
+            "refId": "A",
+            "name": null,
+            "fields": [
+              {
+                "name": "Time",
+                "labels": {},
+                "displayName": null,
+                "column": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Times",
+                  "epochMilliseconds": [1798436452049, 1798436452049]
+                }
+              },
+              {
+                "name": "__name__",
+                "labels": {},
+                "displayName": null,
+                "column": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Texts",
+                  "values": ["up", "up"]
+                }
+              },
+              {
+                "name": "instance",
+                "labels": {},
+                "displayName": null,
+                "column": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Texts",
+                  "values": ["127.0.0.1:9100", "127.0.0.1:9093"]
+                }
+              },
+              {
+                "name": "job",
+                "labels": {},
+                "displayName": null,
+                "column": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Texts",
+                  "values": ["node", "alertmanager"]
+                }
+              },
+              {
+                "name": "Value",
+                "labels": {},
+                "displayName": null,
+                "column": {
+                  "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Numbers",
+                  "values": [1.0, 1.0]
+                }
+              }
+            ]
+          }
+        ],
+        "errors": {}
+      },
+      "range": {
+        "start": "2026-12-28T04:40:52.049881657Z",
+        "end": "2026-12-28T05:40:52.049881657Z"
+      },
+      "readAt": "2026-12-28T05:40:52.049881657Z"
+    }
+  },
+  "events": {
+    "2": [
+      {
+        "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent.Annotation",
+        "start": "2026-12-28T05:00:00Z",
+        "end": null,
+        "text": "Release 1.2",
+        "tags": ["deploy"],
+        "color": "red",
+        "title": "Release"
+      },
+      {
+        "type": "org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent.AlertState",
+        "start": "2026-12-28T05:10:00Z",
+        "end": "2026-12-28T05:40:00Z",
+        "name": "TargetDown",
+        "severity": "critical",
+        "isFiring": true,
+        "isStartKnown": false,
+        "isActive": true
+      }
+    ]
+  }
+}

@@ -19,6 +19,7 @@ dependencies {
 
     "stackTestImplementation"(project(":core:auth"))
     "stackTestImplementation"(project(":core:query"))
+    "stackTestImplementation"(project(":core:transform"))
     "stackTestImplementation"(project(":data:grafana"))
     "stackTestImplementation"(project(":data:loki"))
     "stackTestImplementation"(project(":data:prometheus"))

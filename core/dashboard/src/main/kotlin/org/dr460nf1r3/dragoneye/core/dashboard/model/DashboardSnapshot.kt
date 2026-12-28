@@ -18,6 +18,7 @@ public data class DashboardSnapshot(
     val panels: Map<PanelKey, SnapshotPanel>,
     /** The panels whose result the phone must not or cannot keep. */
     val omitted: Map<PanelKey, Omission> = emptyMap(),
+    val events: Map<PanelKey, List<ChartEvent>> = emptyMap(),
 ) {
     public enum class Omission { TOO_LARGE, CONFIDENTIAL }
 }

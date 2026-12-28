@@ -472,8 +472,12 @@ The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
   panel. The alerts widget and the tile store counts, and the shortcuts store titles.
 - The widget says that it can only show metrics. In its setup, such a panel is in the list with the reason, and the user
   cannot choose it.
-- `Panel.isConfidential` in `core:dashboard` is the only function for this rule. `SnapshotWriter`, `PanelFill` and
-  `PanelReader` use it.
+- `Panel.isConfidential` in `core:dashboard` is the only function for this rule, which also covers the spans of a trace.
+  `PanelAnswers` calls it for each answer of Grafana, before the transformations, because a transformation can take away
+  the column that marks the lines. A panel that shows the result of another panel also has the log lines of that one.
+  `SnapshotWriter`, `PanelFill` and `PanelReader` use it.
+- The types `logs` and `logstable` count as log lines for each query. A frame with the type `log-lines` or the preferred
+  visualisation `logs` also does, for example from Elasticsearch.
 - `hasLineContent` in `core:logs` decides this from the syntax tree of the query. `Panel.isConfidential`
   gives it the query as the server got it, with the values of the variables, so a stage in a variable counts too. These
   queries can return a part of a line:

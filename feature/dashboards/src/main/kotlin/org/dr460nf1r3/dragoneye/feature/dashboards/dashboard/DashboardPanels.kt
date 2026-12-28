@@ -20,13 +20,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -38,10 +38,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
 import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.KeptNotice
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
@@ -49,12 +51,15 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.component.RefusedStarNotice
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.absenceOf
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.ends
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.onSpaceChanged
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.sides
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelArrangement
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBand
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBandLayout
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.bandsOf
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkChips
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.variable.VariableChips
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
@@ -72,6 +77,7 @@ private fun arrangementFor(width: Dp): PanelArrangement =
 @Composable
 internal fun DashboardPanels(
     state: DashboardState.Content,
+    files: PanelFiles,
     onAction: (DashboardAction) -> Unit,
     onOpenVariable: (String) -> Unit,
     margins: PaddingValues,
@@ -81,6 +87,7 @@ internal fun DashboardPanels(
     val sides = margins.sides()
     BoxWithConstraints(modifier) {
         val arrangement = arrangementFor(maxWidth)
+        MeasureEvents(maxWidth, onAction)
         val bands =
             remember(state.rows, arrangement) { state.rows.associate { it.key to bandsOf(it.panels, arrangement) } }
         val scroll = rememberLazyListState()
@@ -92,20 +99,7 @@ internal fun DashboardPanels(
             modifier = Modifier.fillMaxSize(),
         ) {
             notices(state, onAction, Modifier.padding(sides))
-            if (state.variables.isNotEmpty()) {
-                item(key = "variables", contentType = "variables") {
-                    VariableChips(state, onOpenVariable, sides)
-                }
-            }
-            if (state.links.isNotEmpty()) {
-                item(key = "links", contentType = "links") {
-                    LinkChips(
-                        state = state,
-                        onOpen = { onAction(DashboardAction.OpenLink(it)) },
-                        contentPadding = sides,
-                    )
-                }
-            }
+            chips(state = state, onOpenVariable = onOpenVariable, onAction = onAction, sides = sides)
             if (state.rows.all { it.panels.isEmpty() }) {
                 item(key = "empty") {
                     NoPanels(Modifier.fillParentMaxHeight(EMPTY_SHARE))
@@ -127,6 +121,7 @@ internal fun DashboardPanels(
                         Band(
                             band = band,
                             state = state,
+                            files = files,
                             onAction = onAction,
                             modifier = Modifier.padding(sides),
                             sharedPanel = sharedPanel,
@@ -136,6 +131,16 @@ internal fun DashboardPanels(
             }
         }
     }
+}
+
+// The space for all charts is known before the first one of them.
+@Composable
+private fun MeasureEvents(
+    width: Dp,
+    onAction: (DashboardAction) -> Unit,
+) {
+    val currentOnAction by rememberUpdatedState(onAction)
+    SideEffect(width) { currentOnAction(DashboardAction.ChangeEvents(EventAction.Measure(width.value.toInt()))) }
 }
 
 private val PanelBand.key: String get() = "band/${panels.first().panel.key.value}"
@@ -191,6 +196,7 @@ private fun NoPanels(modifier: Modifier = Modifier) {
 private fun Band(
     band: PanelBand,
     state: DashboardState.Content,
+    files: PanelFiles,
     onAction: (DashboardAction) -> Unit,
     modifier: Modifier = Modifier,
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier,
@@ -201,12 +207,22 @@ private fun Band(
             result = state.results[panel.key],
             absence = state.snapshot?.absenceOf(panel.key),
             isOlder = state.isOlder(panel.key),
+            events = StableList(state.events[panel.key].orEmpty()),
             zone = state.zoneOf(panel.key),
+            files = files,
             onOpen = { onAction(DashboardAction.OpenPanel(panel.key)) },
+            onUseList = { onAction(it.toDashboardAction()) },
             modifier = sharedPanel(Modifier.reportWidth(panel, onAction), panel.key),
         )
     }
 }
+
+private fun ListingAction.toDashboardAction(): DashboardAction =
+    when (this) {
+        is ListingAction.OpenLink -> DashboardAction.OpenLink(link)
+        is ListingAction.PermitFeed -> DashboardAction.PermitFeed(host)
+        is ListingAction.Leave -> DashboardAction.UseList(this)
+    }
 
 // The queries need the width, and only the panels on the screen are queried.
 @Composable
@@ -219,7 +235,7 @@ private fun Modifier.reportWidth(
     DisposableEffect(panel.key) {
         onDispose { currentOnAction(DashboardAction.ShowPanel(panel.key, width = null)) }
     }
-    return onSizeChanged { onAction(DashboardAction.ShowPanel(panel.key, it.width)) }
+    return onSpaceChanged(panel.content) { samples, _ -> onAction(DashboardAction.ShowPanel(panel.key, samples)) }
 }
 
 @Composable
@@ -271,6 +287,28 @@ private fun RowHeader(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+private fun LazyListScope.chips(
+    state: DashboardState.Content,
+    onOpenVariable: (String) -> Unit,
+    onAction: (DashboardAction) -> Unit,
+    sides: PaddingValues,
+) {
+    if (state.variables.isNotEmpty()) {
+        item(key = "variables", contentType = "variables") {
+            VariableChips(state, onOpenVariable, sides)
+        }
+    }
+    if (state.links.isNotEmpty()) {
+        item(key = "links", contentType = "links") {
+            LinkChips(
+                state = state,
+                onOpen = { onAction(DashboardAction.OpenLink(it)) },
+                contentPadding = sides,
+            )
         }
     }
 }

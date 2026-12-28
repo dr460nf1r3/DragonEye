@@ -122,6 +122,30 @@ class ProfileFormViewModelTest {
         }
 
     @Test
+    fun `the permitted feeds stay for a new name, but not for another Grafana`() =
+        runTest {
+            profiles.save(HOME.copy(feedHosts = setOf("feed.example.org")))
+
+            edit { it.copy(name = "House") }
+            assertEquals(
+                setOf("feed.example.org"),
+                profiles.profiles
+                    .first()
+                    .single()
+                    .feedHosts,
+            )
+            edit { it.copy(grafanaUrl = "https://other.example") }
+
+            assertEquals(
+                emptySet<String>(),
+                profiles.profiles
+                    .first()
+                    .single()
+                    .feedHosts,
+            )
+        }
+
+    @Test
     fun `another issuer or client ends the session`() =
         runTest {
             edit { it.copy(oidc = it.oidc.copy(issuer = "https://auth.other.example")) }
@@ -356,12 +380,11 @@ class ProfileFormViewModelTest {
             .single()
             .silenceRules
 
-    private fun edit(change: (ProfileForm) -> ProfileForm): ProfileFormViewModel {
-        val viewModel = viewModel(HOME.id, SavedStateHandle())
-        viewModel.change(change((viewModel.state.value as ProfileFormState.Editing).form))
-        viewModel.save()
-        return viewModel
-    }
+    private fun edit(change: (ProfileForm) -> ProfileForm): ProfileFormViewModel =
+        viewModel(HOME.id, SavedStateHandle()).apply {
+            this.change(change(editing().form))
+            save()
+        }
 
     private fun viewModel(
         id: ProfileId?,

@@ -9,6 +9,9 @@ public data class ReleaseVersion(
     val minor: Int,
     val patch: Int,
 ) : Comparable<ReleaseVersion> {
+    /** The page for the user. Its address never comes from an answer. */
+    public val page: String get() = "https://github.com/$PROJECT/releases/tag/$this"
+
     override fun compareTo(other: ReleaseVersion): Int =
         compareValuesBy(
             a = this,

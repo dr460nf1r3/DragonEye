@@ -1,12 +1,15 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.kept
 
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.sourcesOf
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.model.isDenial
+import org.dr460nf1r3.dragoneye.core.model.isEndOfEarlierValue
 import org.dr460nf1r3.dragoneye.core.model.isOfOneRequest
 
 /**
@@ -22,7 +25,7 @@ internal fun DashboardSnapshot.over(
     problems: Map<PanelKey, StackError>,
 ): DashboardSnapshot? {
     val known = earlier?.panelsFor(resolved, window).orEmpty()
-    val carried = known.filterKeys { it !in omitted && problems[it]?.isDenial != true }
+    val carried = known.filterKeys { it !in omitted && problems[it]?.isEndOfEarlierValue != true }
     val all = carried + panels
     val isEmpty = all.isEmpty() && known.isEmpty() && asked.isNotEmpty()
     val hasLoss =
@@ -37,15 +40,26 @@ internal fun DashboardSnapshot.panelsFor(
     other: ResolvedDashboard,
     window: TimeWindow,
 ): Map<PanelKey, SnapshotPanel> {
-    val isSame =
-        this.window == window && resolved.dashboard.uid == other.dashboard.uid && resolved.values() == other.values()
     val before = resolved.panels()
-    val after = if (isSame) other.panels() else emptyMap()
+    val after = if (isFor(other, window)) other.panels() else emptyMap()
     return panels.filterKeys { key -> key in after && after[key] == before[key] }
 }
+
+/** The events of [other] in the [window]. */
+internal fun DashboardSnapshot.eventsFor(
+    other: ResolvedDashboard,
+    window: TimeWindow,
+): Map<PanelKey, List<ChartEvent>> = if (isFor(other, window)) events else emptyMap()
+
+private fun DashboardSnapshot.isFor(
+    other: ResolvedDashboard,
+    window: TimeWindow,
+) = this.window == window && resolved.dashboard.uid == other.dashboard.uid && resolved.values() == other.values()
 
 private fun Map<PanelKey, SnapshotPanel>.newest() = values.maxOfOrNull { it.readAt }
 
 private fun ResolvedDashboard.values() = variables.associate { it.variable.name to it.value }
 
-private fun ResolvedDashboard.panels() = rows.flatMap { it.panels }.associateBy { it.key }
+// A panel can show the result of other panels, so a change of one of them also counts.
+private fun ResolvedDashboard.panels(): Map<PanelKey, List<Panel>> =
+    rows.flatMap { it.panels }.associate { it.key to sourcesOf(it) }

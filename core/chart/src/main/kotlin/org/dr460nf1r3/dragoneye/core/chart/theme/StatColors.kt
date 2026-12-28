@@ -5,12 +5,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
 import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.ColorMode
 import org.dr460nf1r3.dragoneye.core.ui.status.SeverityContainer
@@ -42,8 +41,7 @@ internal fun ChartColors.statColors(
         }
 
         ColorMode.VALUE -> {
-            val text = if (value.color is ChartColor.Meaning) mark else text
-            StatColors(background = NO_BACKGROUND, name = quietText, value = text, line = mark)
+            StatColors(background = NO_BACKGROUND, name = quietText, value = textColorOf(value.color), line = mark)
         }
 
         ColorMode.NONE -> {
@@ -81,7 +79,8 @@ internal fun ChartColors.gradientOf(container: SeverityContainer): List<Color> =
 
 /** A gradient with an angle of 120 degrees, as in Grafana. */
 internal fun Modifier.gradientBackground(colors: List<Color>): Modifier =
-    drawBehind {
+    drawWithCache {
         val end = Offset(x = size.width, y = minOf(a = size.height, b = size.width * GRADIENT_WIDTH))
-        drawRect(Brush.linearGradient(colors, start = Offset.Zero, end = end))
+        val brush = Brush.linearGradient(colors, start = Offset.Zero, end = end)
+        onDrawBehind { drawRect(brush) }
     }

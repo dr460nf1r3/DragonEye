@@ -1,22 +1,31 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
 import org.dr460nf1r3.dragoneye.core.chart.math.GridSize
 import org.dr460nf1r3.dragoneye.core.chart.math.gridSize
+import org.dr460nf1r3.dragoneye.core.chart.math.itemsInView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import kotlin.math.floor
@@ -25,8 +34,8 @@ private val SPACE = 8.dp
 
 /**
  * Puts the values of a panel next to each other or above each other. If an item would be smaller than [minimum], the
- * panel scrolls. Ported from packages/grafana-ui/src/components/VizRepeater/VizRepeater.tsx of Grafana 13.4.0
- * (Apache-2.0).
+ * panel scrolls, and only the items in view are there.
+ * Ported from packages/grafana-ui/src/components/VizRepeater/VizRepeater.tsx of Grafana 13.4.0 (Apache-2.0).
  */
 @Composable
 internal fun ValueGrid(
@@ -38,37 +47,77 @@ internal fun ValueGrid(
 ) {
     val density = LocalDensity.current
     BoxWithConstraints(modifier) {
-        val count = values.size
-        val totalWidth = maxWidth
-        val grid = gridOf(count = count, orientation = orientation, width = totalWidth, height = maxHeight)
+        val grid = gridOf(count = values.size, orientation = orientation, width = maxWidth, height = maxHeight)
+        val shared =
+            DpSize(width = density.partOf(maxWidth, grid.columns), height = density.partOf(maxHeight, grid.rows))
         val cell =
             DpSize(
-                width = maxOf(a = density.partOf(totalWidth, grid.columns), b = minimum.width.coerceAtMost(maxWidth)),
-                height = maxOf(a = density.partOf(maxHeight, grid.rows), b = minimum.height.coerceAtMost(maxHeight)),
+                width = maxOf(a = shared.width, b = minimum.width.coerceAtMost(maxWidth)),
+                height = maxOf(a = shared.height, b = minimum.height.coerceAtMost(maxHeight)),
             )
-        Column(
-            verticalArrangement = Arrangement.spacedBy(SPACE),
-            modifier =
-                Modifier
-                    .verticalScroll(rememberScrollState())
-                    .horizontalScroll(
-                        rememberScrollState(),
-                        enabled = cell.width > density.partOf(totalWidth, grid.columns),
-                    ),
-        ) {
-            repeat(grid.rows) { row ->
-                val inRow = minOf(a = grid.columns, b = count - row * grid.columns)
-                val width = if (row > 0 && row == grid.rows - 1) density.partOf(totalWidth, inRow) else cell.width
-                Row(horizontalArrangement = Arrangement.spacedBy(SPACE)) {
-                    repeat(inRow) { column ->
-                        item(
-                            values[row * grid.columns + column],
-                            DpSize(width = maxOf(a = width, b = cell.width), height = cell.height),
-                        )
-                    }
-                }
-            }
+        if (grid.rows == 1) {
+            SingleRow(values = values, cell = cell, item = item)
+        } else {
+            val columns = grid.columns
+            Rows(values = values, columns = columns, cell = cell, isWide = cell.width > shared.width, item = item)
         }
+    }
+}
+
+@Composable
+private fun SingleRow(
+    values: StableList<ReducedValue>,
+    cell: DpSize,
+    item: @Composable (value: ReducedValue, size: DpSize) -> Unit,
+) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(SPACE)) { items(values.size) { item(values[it], cell) } }
+}
+
+@Composable
+private fun BoxWithConstraintsScope.Rows(
+    values: StableList<ReducedValue>,
+    columns: Int,
+    cell: DpSize,
+    isWide: Boolean,
+    item: @Composable (value: ReducedValue, size: DpSize) -> Unit,
+) {
+    val density = LocalDensity.current
+    val scroll = rememberScrollState()
+    val rows = Math.ceilDiv(values.size, columns)
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(SPACE),
+        modifier = Modifier.horizontalScroll(scroll, enabled = isWide),
+    ) {
+        items(rows) { row ->
+            val first = row * columns
+            val count = minOf(a = columns, b = values.size - first)
+            val width = if (row == rows - 1) density.partOf(maxWidth, count) else cell.width
+            val size = cell.copy(width = maxOf(a = width, b = cell.width))
+            ItemsInView(count = count, width = size.width, scroll = scroll) { item(values[first + it], size) }
+        }
+    }
+}
+
+// A row can have a hundred items.
+@Composable
+private fun ItemsInView(
+    count: Int,
+    width: Dp,
+    scroll: ScrollState,
+    item: @Composable (Int) -> Unit,
+) {
+    val step = with(LocalDensity.current) { width.roundToPx() + SPACE.roundToPx() }
+    val visible by remember(key1 = count, key2 = step, key3 = scroll) {
+        derivedStateOf { itemsInView(from = scroll.value, length = scroll.viewportSize, step = step, count = count) }
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(SPACE),
+        modifier =
+            Modifier
+                .width((width + SPACE) * count - SPACE)
+                .offset { IntOffset(x = visible.first * step, y = 0) },
+    ) {
+        visible.forEach { item(it) }
     }
 }
 

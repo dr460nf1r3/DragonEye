@@ -10,10 +10,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
+import org.dr460nf1r3.dragoneye.core.ui.address.ReleasePage
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.core.update.InstalledApp
 import org.dr460nf1r3.dragoneye.core.update.Release
-import org.dr460nf1r3.dragoneye.core.update.ReleaseSource
 import org.dr460nf1r3.dragoneye.core.update.UpdateCheck
 import org.dr460nf1r3.dragoneye.core.update.UpdateSettings
 import org.dr460nf1r3.dragoneye.core.update.UpdateState
@@ -32,21 +33,27 @@ class UpdateViewModel
     constructor(
         private val settings: UpdateSettings,
         private val updateCheck: UpdateCheck,
-        private val source: ReleaseSource,
         private val installed: InstalledApp,
         profiles: ProfileStore,
+        surfaces: SurfaceStore,
     ) : ViewModel() {
         private val progress = MutableStateFlow(UpdateProgress())
 
         /** Null until the phone has read the settings. */
         val state: StateFlow<UpdatesState?> =
-            combine(settings.state, profiles.profiles, progress) { saved, all, progress ->
+            combine(
+                flow = settings.state,
+                flow2 = profiles.profiles,
+                flow3 = surfaces.state,
+                flow4 = progress,
+            ) { saved, all, surfaces, progress ->
                 UpdatesState(
                     installed = installed.version.toString(),
                     isOn = saved.isOn,
                     checkedAt = saved.checkedAt,
-                    notice = saved.noticeFor(installed.version)?.let(::noticeOf),
+                    notice = saved.noticeFor(installed.version)?.let { noticeOf(it, surfaces.hasWatch) },
                     card = saved.cardFor(installed.version, hasProfile = all.isNotEmpty()),
+                    ownWatchFile = installed.watchFileOf(installed.version).takeIf { surfaces.hasWatch },
                     progress = progress,
                 )
             }.stateIn(viewModelScope, KEEP_FOR_ROTATION, null)
@@ -81,15 +88,19 @@ class UpdateViewModel
             }
         }
 
-        private fun noticeOf(release: Release): UpdateNotice =
+        private fun noticeOf(
+            release: Release,
+            hasWatch: Boolean,
+        ): UpdateNotice =
             UpdateNotice(
                 version = release.version.toString(),
                 file = installed.fileOf(release.version),
+                watchFile = installed.watchFileOf(release.version).takeIf { hasWatch },
                 changes =
                     Changes(
                         version = release.version.toString(),
                         lines = changelogLines(release.changes),
-                        page = source.pageOf(release.version),
+                        page = ReleasePage(release.version),
                         hasVersionsBetween = !release.version.isNextAfter(installed.version),
                     ),
             )

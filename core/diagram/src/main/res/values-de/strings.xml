@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagram_plane">Diagramm</string>
+    <string name="diagram_list">Liste</string>
+    <string name="diagram_show_all">Alles zeigen</string>
+    <string name="diagram_zoom_in">Vergrößern</string>
+    <string name="diagram_zoom_out">Verkleinern</string>
+    <string name="diagram_left">Nach links</string>
+    <string name="diagram_right">Nach rechts</string>
+    <string name="diagram_up">Nach oben</string>
+    <string name="diagram_down">Nach unten</string>
+    <string name="diagram_names_in_full_screen">Öffne das Panel, um die Namen zu lesen.</string>
+    <string name="diagram_no_data">Keine Daten</string>
+    <string name="diagram_graph">%1$s, %2$s</string>
+    <string name="diagram_edge">Von %1$s nach %2$s</string>
+    <string name="diagram_some_nodes">Knoten: nur die ersten %1$d von %2$d</string>
+    <string name="diagram_some_edges">Kanten: nur die ersten %1$d von %2$d</string>
+    <string name="diagram_missing_field">Im Frame „%1$s“ fehlt das Feld „%2$s“.</string>
+    <string name="diagram_mixed_places">Jeder Knoten braucht eine Zahl in fixedX und fixedY.</string>
+    <string name="diagram_missing_node">%1$s (%2$s)</string>
+    <string name="diagram_no_field">Feld nicht gefunden</string>
+    <string name="diagram_image">Bild</string>
+    <string name="diagram_button">Die App führt die Aktion einer Schaltfläche nicht aus.</string>
+    <plurals name="diagram_nodes">
+        <item quantity="one">%d Knoten</item>
+        <item quantity="other">%d Knoten</item>
+    </plurals>
+    <plurals name="diagram_edges">
+        <item quantity="one">%d Kante</item>
+        <item quantity="other">%d Kanten</item>
+    </plurals>
+    <plurals name="diagram_missing_nodes">
+        <item quantity="one">%1$d Kante führt zu einem Knoten, der nicht in den Daten steht: %2$s</item>
+        <item quantity="other">%1$d Kanten führen zu Knoten, die nicht in den Daten stehen: %2$s</item>
+    </plurals>
+    <string name="diagram_map">Karte</string>
+    <string name="diagram_map_layers">Karte: %1$s</string>
+    <string name="diagram_layer">Ebene %1$d</string>
+    <string name="diagram_range">%1$s %2$s bis %3$s</string>
+    <string name="diagram_east">%1$s° O</string>
+    <string name="diagram_outlines">Die Karte zeigt die Umrisse der Länder und nicht die Grundkarte „%1$s“.</string>
+    <string name="diagram_other_layers">Ebenen, die die App nicht zeichnet: %1$s</string>
+    <string name="diagram_other_host">Die App lädt keine Kartendatei von %1$s.</string>
+    <string name="diagram_missing_file">Die Datei „%1$s“ wurde nicht geladen.</string>
+    <string name="diagram_no_places">%1$s: Kein Feld enthält einen Ort</string>
+    <plurals name="diagram_places">
+        <item quantity="one">%d Ort</item>
+        <item quantity="other">%d Orte</item>
+    </plurals>
+    <string name="diagram_some_places">%1$s: nur die ersten %2$d von %3$d</string>
+    <plurals name="diagram_unknown_places">
+        <item quantity="one">%1$s: %2$d Zeile ohne bekannten Ort</item>
+        <item quantity="other">%1$s: %2$d Zeilen ohne bekannten Ort</item>
+    </plurals>
+    <string name="diagram_functions">Funktionen</string>
+    <string name="diagram_profile">Flame Graph. Gesamt: %1$s. Höchste Eigenwerte: %2$s</string>
+    <string name="diagram_totals">vorher %1$s, nachher %2$s</string>
+    <string name="diagram_sort">Sortieren nach</string>
+    <string name="diagram_own">Eigen</string>
+    <string name="diagram_total">Gesamt</string>
+    <string name="diagram_before">Vorher</string>
+    <string name="diagram_after">Nachher</string>
+    <string name="diagram_change">Änderung</string>
+    <string name="diagram_new">neu</string>
+    <string name="diagram_gone">entfernt</string>
+    <string name="diagram_by_package">Nach Paket</string>
+    <string name="diagram_by_value">Nach Wert</string>
+    <string name="diagram_focus">Fokussieren</string>
+    <string name="diagram_reset">Zurücksetzen</string>
+    <string name="diagram_search_functions">Funktionen suchen</string>
+    <string name="diagram_no_function">Keine Funktion hat diesen Text im Namen.</string>
+    <string name="diagram_no_numbers">Das Feld „%1$s“ enthält keine Zahlen.</string>
+    <plurals name="diagram_spans">
+        <item quantity="one">%1$d Span</item>
+        <item quantity="other">%1$d Spans</item>
+    </plurals>
+    <plurals name="diagram_errors">
+        <item quantity="one">%1$d Fehler</item>
+        <item quantity="other">%1$d Fehler</item>
+    </plurals>
+    <string name="diagram_trace">Trace „%1$s“: %2$s</string>
+    <string name="diagram_search_spans">Spans suchen</string>
+    <string name="diagram_lost">„%1$s“ ist nicht mehr in den Daten.</string>
+    <string name="diagram_no_span">Kein Span enthält diesen Text.</string>
+    <string name="diagram_error">Fehler</string>
+    <string name="diagram_level">Stufe %1$d</string>
+    <string name="diagram_show_children">Spans unter %1$s einblenden</string>
+    <string name="diagram_hide_children">Spans unter %1$s ausblenden</string>
+    <string name="diagram_start">Beginn</string>
+    <string name="diagram_after_start">%1$s nach dem Start</string>
+    <string name="diagram_duration">Dauer</string>
+    <string name="diagram_kind">Art</string>
+    <string name="diagram_status_message">Meldung</string>
+    <string name="diagram_library">Bibliothek</string>
+    <string name="diagram_trace_state">Trace-Status</string>
+    <string name="diagram_span_id">Span-ID</string>
+    <string name="diagram_attributes">Attribute</string>
+    <string name="diagram_events">Ereignisse</string>
+    <string name="diagram_service">Dienst</string>
+    <string name="diagram_warnings">Warnungen</string>
+    <string name="diagram_stack_traces">Stacktraces</string>
+</resources>

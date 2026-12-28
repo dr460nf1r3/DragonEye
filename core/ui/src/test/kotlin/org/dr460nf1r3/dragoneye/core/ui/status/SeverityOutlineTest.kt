@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.toPixelMap
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith

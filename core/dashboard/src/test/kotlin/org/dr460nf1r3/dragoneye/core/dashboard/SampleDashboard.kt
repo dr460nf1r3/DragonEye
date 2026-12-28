@@ -2,19 +2,28 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldVisibility
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FlameGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Scale
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
+import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
@@ -23,8 +32,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.RepeatLayout
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
@@ -102,6 +114,8 @@ private val SAMPLE_CELLS =
         CellStyle.Look.ColoredBackground(isGradient = true, isWholeRow = true),
         CellStyle.Look.Gauge(PanelContent.BarGauge.DisplayMode.LCD, PanelContent.BarGauge.ValueMode.TEXT),
         CellStyle.Look.Pill,
+        CellStyle.Look.Links,
+        CellStyle.Look.Sparkline(isValueHidden = true),
     ).map { look ->
         CellStyle(
             look = look,
@@ -142,6 +156,7 @@ private val OPTIONS_OF_FIELDS =
         color = FieldColor(mode = "thresholds", fixed = null),
         cell = SAMPLE_CELLS.last(),
         visibility = FieldVisibility(isHidden = true, isHiddenInLegend = false),
+        links = listOf(DataLink(title = "Disk", url = "https://a.example/\${__value.raw}")),
     )
 
 private val RULES =
@@ -155,7 +170,16 @@ private val RULES =
                 FieldRules.Matcher.ByFrameRefId("A"),
             ).zip(STYLES + GraphStyle()).zip(SAMPLE_CELLS) { (matcher, style), cell ->
                 FieldRules.Override(matcher, FieldOptions(graph = style, cell = cell))
-            },
+            } + SAMPLE_CELLS.map { FieldRules.Override(FieldRules.Matcher.ByName("cell"), FieldOptions(cell = it)) },
+    )
+
+private val TRANSFORMATIONS =
+    listOf(
+        Transformation(
+            id = "limit",
+            options = buildJsonObject { put("limitField", JsonPrimitive(5)) },
+            filter = buildJsonObject { put("id", JsonPrimitive("byRefId")) },
+        ),
     )
 
 internal val EACH_PANEL: List<Panel> =
@@ -179,8 +203,24 @@ internal val EACH_PANEL: List<Panel> =
         PanelContent.Text(PanelContent.Text.Format.MARKDOWN, "# Title"),
         PanelContent.StateTimeline(true, PanelContent.StateTimeline.ValueVisibility.AUTO, LEGEND),
         PanelContent.Logs(hasTime = true),
-        PanelContent.Unsupported("geomap"),
+        PanelContent.Unsupported("live", PanelContent.Unsupported.Reason.BROWSER_ONLY),
         PanelContent.Unsupported("logs", PanelContent.Unsupported.Reason.NO_LOKI),
+        StatusHistoryContent(LEGEND, columnWidth = 0.5, rowsPerPage = 20),
+        HeatmapContent(
+            calculation = HeatmapContent.Calculation(time = HeatmapContent.Buckets("5m"), scale = Scale.Logarithmic(2)),
+            colors = HeatmapContent.Colors(fill = "red", exponent = null),
+        ),
+        NewsContent("https://feed.example.org/news.xml"),
+        DashboardListContent(tags = listOf("os"), folder = DashboardListContent.Folder.One("linux")),
+        AlertListContent(
+            states = setOf(AlertListContent.State.FIRING),
+            groups = listOf("job"),
+            origin = AlertListContent.Origin.Source(name = "Prometheus", uid = "p1"),
+        ),
+        NodeGraphContent(NodeGraphContent.Layout.GRID, arcColors = mapOf("arc__ok" to "green")),
+        LogsTableContent,
+        FlameGraphContent(),
+        TracesContent,
     ).mapIndexed { index, content ->
         Panel(
             key = PanelKey("$index"),
@@ -194,7 +234,7 @@ internal val EACH_PANEL: List<Panel> =
             repeatLayout = RepeatLayout(isVertical = true, perRow = 3),
             timeZone = DashboardZone.Fixed("Asia/Tokyo"),
             scope = VariableSelection(mapOf("job" to VariableValue.Chosen(OPTIONS))),
-            hasTransformations = false,
+            transformations = TRANSFORMATIONS,
             content = content,
         )
     }

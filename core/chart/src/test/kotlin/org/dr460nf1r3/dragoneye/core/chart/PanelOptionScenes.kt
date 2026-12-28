@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation.Standard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
@@ -127,6 +128,8 @@ internal val OPTION_SCENES: Map<String, PanelScene> =
                 ),
             ),
         "table_cells" to tableCells(),
+        "bar_gauge_ramp" to rampBars(),
+        "table_ramp" to rampTable(),
     )
 
 private fun received() =
@@ -168,5 +171,38 @@ private fun tableCells(): PanelScene {
                 },
         ),
         sampleData(frame),
+    )
+}
+
+private fun rampBars(): PanelScene {
+    val series =
+        listOf(20.0, 45.0, 95.0).mapIndexed { index, value ->
+            sampleSeries("web-${index + 1}", wave(middle = value, height = 0.0))
+        }
+    val options = SAMPLE_LOAD.copy(color = FieldColor("continuous-GrYlRd", fixed = null))
+    return PanelScene(samplePanel(sampleBarGauge(DisplayMode.GRADIENT), options), sampleData(*series.toTypedArray()))
+}
+
+private fun rampTable(): PanelScene {
+    val numbers = Column.Numbers(listOf(0.0, 25.0, 50.0, 75.0, 100.0))
+    val looks =
+        mapOf(
+            "Blue" to (Look.ColoredBackground() to "continuous-blues"),
+            "Middle" to (Look.ColoredBackground() to "continuous-BlYlRd"),
+            "Text" to (Look.ColoredText to "continuous-YlRd"),
+            "Bar" to (Look.Gauge(DisplayMode.BASIC, BarGauge.ValueMode.COLOR) to "continuous-viridis"),
+        )
+    val overrides =
+        looks.map { (name, style) ->
+            val (look, color) = style
+            FieldRules.Override(
+                FieldRules.Matcher.ByName(name),
+                FieldOptions(cell = CellStyle(look = look), color = FieldColor(color, fixed = null)),
+            )
+        }
+    val panel = samplePanel(Table(hasHeader = true, sort = emptyList()), FieldOptions(min = 0.0, max = 100.0))
+    return PanelScene(
+        panel.copy(fields = panel.fields.copy(overrides = overrides)),
+        sampleData(Frame(refId = "A", name = null, fields = looks.keys.map { sampleField(it, numbers) })),
     )
 }

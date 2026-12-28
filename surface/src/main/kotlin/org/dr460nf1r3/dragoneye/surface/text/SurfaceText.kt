@@ -6,7 +6,7 @@ import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
-import org.dr460nf1r3.dragoneye.core.kept.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.surface.AlertCounts
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceContent
 import org.dr460nf1r3.dragoneye.core.ui.time.TimeText
@@ -116,5 +116,6 @@ internal val SurfaceContent.Reason.text: Int
             SurfaceContent.Reason.UNREACHABLE -> R.string.surface_unreachable
             SurfaceContent.Reason.GONE -> R.string.surface_gone
             SurfaceContent.Reason.CONFIDENTIAL -> R.string.surface_confidential
+            SurfaceContent.Reason.UNSUPPORTED -> R.string.surface_unsupported
             SurfaceContent.Reason.FAILED -> R.string.surface_failed
         }

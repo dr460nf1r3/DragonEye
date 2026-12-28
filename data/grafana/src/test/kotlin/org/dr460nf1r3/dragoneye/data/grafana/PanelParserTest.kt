@@ -3,8 +3,8 @@ package org.dr460nf1r3.dragoneye.data.grafana
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -44,18 +44,26 @@ class PanelParserTest {
         assertEquals("Target \$job", stat.title)
         assertEquals(GridPosition(x = 0, y = 10, width = 8, height = 4), stat.grid)
         assertEquals("job", stat.repeat)
-        assertFalse(stat.hasTransformations)
+        assertTrue(stat.transformations.isEmpty())
         assertNull(table.repeat)
-        assertTrue(table.hasTransformations)
+        assertEquals(
+            listOf(Transformation("organize", json("""{"excludeByName": {"instance": true}}"""))),
+            table.transformations,
+        )
     }
 
     @Test
-    fun `reads the query options and ignores a disabled transformation`() {
+    fun `reads the query options and the transformations of its queries`() {
         val panel =
             json(
                 """
                 {"maxDataPoints": 50, "interval": "30s", "timeFrom": "2h", "timeShift": "", "repeat": "",
-                                "description": "Why", "transformations": [{"id": "merge", "disabled": true}]}
+                                "description": "Why", "transformations": [
+                                  {"id": "merge", "disabled": true},
+                                  {"id": "limit", "topic": "annotations"},
+                                  {"id": "limit", "topic": "series", "options": {"limitField": 5}},
+                                  {"id": "reduce", "filter": {"id": "byRefId", "options": "A"}},
+                                  {"options": {}}]}
                 """.trimIndent(),
             )
 
@@ -67,6 +75,16 @@ class PanelParserTest {
         )
         assertEquals("Why", parsed.description)
         assertNull(parsed.repeat)
-        assertFalse(parsed.hasTransformations)
+        assertEquals(
+            listOf(
+                Transformation("limit", json("""{"limitField": 5}""")),
+                Transformation(
+                    id = "reduce",
+                    options = json("{}"),
+                    filter = json("""{"id": "byRefId", "options": "A"}"""),
+                ),
+            ),
+            parsed.transformations,
+        )
     }
 }

@@ -49,7 +49,7 @@ internal fun StackError.toPushProblem(): PushProblem =
         is StackError.RedirectedToLogin,
         is StackError.Forbidden,
         StackError.NotFound,
-        is StackError.QueryFailed,
+        is StackError.NoResult,
         StackError.StorageFailed,
         StackError.AnswerTooLarge,
         is StackError.Malformed,

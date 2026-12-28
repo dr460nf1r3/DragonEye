@@ -28,7 +28,7 @@ class UpdateApplication :
         val installed = InstalledApp(NEW.copy(minor = 2), flavor = "full") { "" }
         val source = FakeReleaseSource(Release(NEW, changes = ""))
         val settings = FakeUpdateSettings()
-        internal val display = UpdateNotification(application, source)
+        internal val display = UpdateNotification(application)
 
         override fun check() =
             UpdateCheck(

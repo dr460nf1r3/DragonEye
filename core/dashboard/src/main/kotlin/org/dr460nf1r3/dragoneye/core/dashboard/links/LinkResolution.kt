@@ -2,30 +2,25 @@ package org.dr460nf1r3.dragoneye.core.dashboard.links
 
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Globals
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.ValueFormat
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.reference
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Address
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Tagged
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 
 /** Puts the values of the open dashboard into its links. A link that leads nowhere is left out. */
 internal class LinkResolution(
     private val addresses: LinkAddresses,
-    variables: List<ResolvedVariable>,
+    private val variables: List<ResolvedVariable>,
     globals: Globals,
     private val window: TimeWindow,
 ) {
-    // A constant belongs to its dashboard, so Grafana never puts it into an address.
-    private val given = variables.filterNot { it.variable is Variable.Constant }
-    private val timeQuery = "from=${window.from}&to=${window.to}"
-    private val variableQuery = given.joinToString("&") { ValueFormat.QUERYPARAM.format(it.reference(it.value)) }
-    private val interpolation =
+    private val timeQuery = timeQueryOf(window)
+    private val variableQuery = variableQueryOf(variables)
+
+    /** Also knows the period and the variables as parts of an address. */
+    val interpolation: Interpolation =
         Interpolation(
             variables,
             globals.with(mapOf("__url_time_range" to timeQuery, "__all_variables" to variableQuery)),
@@ -60,11 +55,8 @@ internal class LinkResolution(
     }
 
     private fun startOf(link: DashboardLink) =
-        DashboardStart(
+        startWith(
             window = window.takeIf { link.hasTime },
-            selection =
-                VariableSelection(
-                    if (link.hasVariables) given.associate { it.variable.name to it.value } else emptyMap(),
-                ),
+            variables = variables.takeIf { link.hasVariables },
         )
 }

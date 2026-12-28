@@ -7,7 +7,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.R
@@ -35,7 +34,30 @@ internal fun LogsPanel(
     hasDetails: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val lines = remember(data) { StableList(data.logLines().withKeys()) }
+    Calculated(
+        SameObject(data),
+        calculate = { StableList(data.logLines().withKeys()) },
+        modifier = modifier,
+    ) { lines ->
+        LogsPanel(
+            lines = lines,
+            content = content,
+            range = range,
+            zone = zone,
+            hasDetails = hasDetails,
+        )
+    }
+}
+
+@Composable
+private fun LogsPanel(
+    lines: StableList<KeyedLine>,
+    content: PanelContent.Logs,
+    range: TimeRange?,
+    zone: ZoneId,
+    hasDetails: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val time = ShownTime(now = range?.end ?: lines.firstOrNull()?.run { line.time } ?: Instant.EPOCH, zone = zone)
     val open = rememberOpenLine(lines)
     if (lines.isEmpty()) {

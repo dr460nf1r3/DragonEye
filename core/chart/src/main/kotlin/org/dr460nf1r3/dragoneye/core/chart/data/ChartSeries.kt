@@ -11,4 +11,6 @@ internal data class ChartSeries(
     val axis: AxisKey,
     val samples: List<TimedValue<Double>>,
     val extents: List<TimedValue<Extent>>,
+    /** The chart draws the values as a part of its own marks, and the series only gives its axis their range. */
+    val isMark: Boolean = false,
 )

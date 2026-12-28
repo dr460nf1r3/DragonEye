@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
+import org.dr460nf1r3.dragoneye.core.model.ProfileLogins
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.core.notify.AlertNotifier
@@ -34,7 +35,6 @@ import org.dr460nf1r3.dragoneye.core.notify.PushTransport
 import org.dr460nf1r3.dragoneye.core.notify.RefreshQueue
 import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import org.dr460nf1r3.dragoneye.core.notify.SilenceNotifier
-import org.dr460nf1r3.dragoneye.core.surface.SurfaceLogins
 import org.dr460nf1r3.dragoneye.feature.notifications.PushSettingsListener
 import java.time.Clock
 import java.time.ZoneId
@@ -157,8 +157,8 @@ internal interface PushModule {
 
         /** Not from the [sessions], because their sign-out changes the surfaces. */
         @Provides
-        fun surfaceLogins(authentication: Authentication): SurfaceLogins =
-            SurfaceLogins { profile ->
+        fun profileLogins(authentication: Authentication): ProfileLogins =
+            ProfileLogins { profile ->
                 authentication.sessions.userName(profile).then { Outcome.Success(Unit) }
             }
 

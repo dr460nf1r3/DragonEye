@@ -1,16 +1,25 @@
-# Starts Android with the emulator and the system image of the development shell.
-{ pkgs, android }:
+# Starts Android with the emulator. The phone has the SDK of the development shell, and the watch one of its own.
+{
+  pkgs,
+  android,
+  wear,
+}:
+let
+  imageOf = sdk: "system-images;android-${sdk.platformVersion};${sdk.systemImageType};${sdk.abi}";
+in
 pkgs.writeShellApplication {
   name = "dragoneye-emulator";
   runtimeInputs = [
-    android.sdk
     pkgs.coreutils
     pkgs.git
     pkgs.gnugrep
+    pkgs.gnused
   ];
-  text = ''
-    export ANDROID_HOME=${android.home}
-    system_image='system-images;android-${android.platformVersion};${android.systemImageType};${android.abi}'
-    ${builtins.readFile ../scripts/emulator.sh}
-  '';
+  runtimeEnv = {
+    phone_sdk = android.sdk;
+    phone_image = imageOf android;
+    wear_sdk = wear.sdk;
+    wear_image = imageOf wear;
+  };
+  text = builtins.readFile ../scripts/emulator.sh;
 }

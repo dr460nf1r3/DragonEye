@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.surface.widget
 
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel.Refusal
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -34,7 +35,7 @@ class PanelStatSourceTest {
     fun `a panel with log lines has no values`() =
         runTest {
             panels.dashboards["nodes"] = listOf(readingOf(panelOf("7", title = "Last line"), 1.0))
-            panels.confidential += PanelKey("7")
+            panels.refused += PanelKey("7") to Refusal.CONFIDENTIAL
 
             assertEquals(Outcome.Success(null), source.read(HOME, HOME_CPU))
         }

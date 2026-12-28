@@ -9,6 +9,8 @@ import java.time.ZonedDateTime
 
 private const val HOURS_PER_DAY = 24
 private const val MONTHS_PER_YEAR = 12
+private const val YEARS_FACTOR = 10
+private const val LONGEST_STEPS = 7
 
 // A tick on the last days of a month is too close to the first day of the next one.
 private const val SMALLEST_SHARE = 0.7
@@ -24,7 +26,7 @@ internal fun timeTicks(
 ): TimeTicks {
     val length = Duration.ofMillis(window.last - window.first)
     val exact = length.toMillis() * size.minimumDistance / size.length
-    val step = TIME_STEPS.firstOrNull { it.duration.toMillis() >= exact } ?: TIME_STEPS.last()
+    val step = TIME_STEPS.firstOrNull { it.duration.toMillis() >= exact } ?: longestStep(exact)
     val start = Instant.ofEpochMilli(window.first).atZone(zone)
     val times =
         when (step.unit) {
@@ -44,6 +46,12 @@ internal fun timeTicks(
         detail = timeDetail(step.duration, length),
     )
 }
+
+// The ticks of a very long time stay as far apart as those of a short one, so there are never many of them.
+private fun longestStep(exact: Double): TimeStep =
+    generateSequence(TIME_STEPS.last()) { it.copy(amount = it.amount * YEARS_FACTOR) }
+        .take(LONGEST_STEPS)
+        .run { firstOrNull { it.duration.toMillis() >= exact } ?: last() }
 
 // A change of the clock moves whole hours, so these steps stay round.
 private fun clockTimes(

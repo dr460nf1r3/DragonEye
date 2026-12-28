@@ -11,7 +11,7 @@ kover.reports.filters.excludes {
 dependencies {
     api(libs.kotlinx.coroutines.core)
     api(libs.kotlinx.serialization.core)
+    api(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
-    testImplementation(libs.kotlinx.serialization.json)
 }

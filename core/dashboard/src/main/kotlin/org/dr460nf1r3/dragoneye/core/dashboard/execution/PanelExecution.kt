@@ -10,8 +10,6 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import org.dr460nf1r3.dragoneye.core.dashboard.kept.SnapshotWriter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
@@ -28,8 +26,6 @@ import javax.inject.Inject
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
-private const val QUERIES_AT_ONCE = 4
-
 // The first view of a screen has no width of a panel yet. A dashboard with only closed rows never has one.
 private val LAYOUT_TIME = 1.seconds
 
@@ -44,7 +40,8 @@ private val NO_DATA = PanelData(frames = emptyList(), errors = emptyMap())
 internal class PanelExecution
     @Inject
     constructor(
-        private val answers: PanelAnswers,
+        private val reader: PanelStates,
+        private val permits: QueryPermits,
         private val fill: PanelFill,
         private val snapshots: SnapshotWriter,
         private val results: PanelResults,
@@ -61,7 +58,7 @@ internal class PanelExecution
                     view.resolved.rows
                         .flatMap { it.panels }
                         .filter { it.key in view.widths }
-                val queried = panels.filter { it.sentTargets.isNotEmpty() }
+                val queried = panels.filter { it.isRead }
                 var states = panels.associate { it.key to firstState(it, view, session) }
                 var due = queried.filterNot { session.canReuse(it) }
                 val querying = MutableStateFlow(true)
@@ -71,7 +68,7 @@ internal class PanelExecution
                     do {
                         querying.value = true
                         var hasNews = due.isEmpty()
-                        answers(view, due, periodOf(view)).collect { answer ->
+                        statesOf(due, view, periodOf(view)).collect { answer ->
                             states = states + answer
                             hasNews = hasNews || answer.second.isNewToStore
                             emit(states)
@@ -80,7 +77,7 @@ internal class PanelExecution
                         if (hasNews) snapshots.save(view)
                         filling = filling?.takeIf { it.isActive } ?: launch { fillWhileIdle(view, querying) }
                         due = queried
-                    } while (waitForRefresh(view))
+                    } while (waitFor(view.refresh))
                 }
             }
 
@@ -112,29 +109,30 @@ internal class PanelExecution
         ): PanelState {
             val range = periodOf(view).rangeOf(view.window)
             return when {
-                panel.sentTargets.isNotEmpty() -> session.results[panel.key]?.state ?: PanelState.Loading
+                panel.isRead -> session.results[panel.key]?.state ?: PanelState.Loading
                 range == null -> PanelState.Failed(invalidPeriod(view.window))
                 else -> PanelState.Ready(NO_DATA, range, periods.now())
             }
         }
 
-        private fun answers(
-            view: DashboardView,
+        private fun statesOf(
             panels: List<Panel>,
+            view: DashboardView,
             period: QueryPeriod,
         ): Flow<Pair<PanelKey, PanelState>> =
             channelFlow {
-                val permits = Semaphore(QUERIES_AT_ONCE)
+                val round = QueryRound()
                 panels.forEach { panel ->
-                    launch { send(panel.key to permits.withPermit { answers.answer(view, panel, period) }) }
+                    launch {
+                        send(
+                            panel.key to
+                                permits.run {
+                                    reader.read(panel = panel, view = view, period = period, round = round)
+                                },
+                        )
+                    }
                 }
             }
-
-        private suspend fun waitForRefresh(view: DashboardView): Boolean {
-            val refresh = view.refresh?.takeIf { it.isPositive() }
-            refresh?.let { delay(it) }
-            return refresh != null
-        }
 
         private fun periodOf(view: DashboardView) = periods.periodOf(view.resolved.dashboard)
     }

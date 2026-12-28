@@ -1,8 +1,8 @@
 package org.dr460nf1r3.dragoneye.surface.widget
 
 import androidx.compose.ui.unit.DpSize
-import org.dr460nf1r3.dragoneye.core.kept.ReadProblem
-import org.dr460nf1r3.dragoneye.core.kept.Reading
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.surface.StatValue
 import org.dr460nf1r3.dragoneye.core.surface.StatValue.Meaning
 import org.dr460nf1r3.dragoneye.core.surface.StatValues
@@ -133,11 +133,19 @@ class StatWidgetScreenshotTest {
     @Config(qualifiers = GERMAN + PHONE)
     fun logLinesInGermanRow() = refused("Stat_logLines_german_row", ROW)
 
+    @Test
+    fun unsupported() = refused("Stat_unsupported", problem = ReadProblem.UNSUPPORTED)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun unsupportedInGermanRow() = refused("Stat_unsupported_german_row", ROW, ReadProblem.UNSUPPORTED)
+
     private fun refused(
         name: String,
         size: DpSize = CARD,
+        problem: ReadProblem = ReadProblem.CONFIDENTIAL,
     ) {
-        statPicture(name, Reading(problem = ReadProblem.CONFIDENTIAL), size)
+        statPicture(name, Reading(problem = problem), size)
     }
 
     private fun picture(

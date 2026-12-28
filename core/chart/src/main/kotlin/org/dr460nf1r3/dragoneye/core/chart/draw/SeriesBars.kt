@@ -19,7 +19,7 @@ internal fun barsOf(
     val half = (distance * BAR_SHARE).coerceIn(minimumValue = MIN_BAR_WIDTH, maximumValue = sizes.maxBarWidth) / 2
     return points.zip(centers) { point, center ->
         val top = frame.yOf(point.top, scale)
-        val base = frame.yOf(point.base, scale)
+        val base = frame.startOf(point.base, scale)
         Rect(
             left = center - half,
             top = minOf(a = top, b = base),

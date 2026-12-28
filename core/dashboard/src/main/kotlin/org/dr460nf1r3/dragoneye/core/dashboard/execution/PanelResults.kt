@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.dr460nf1r3.dragoneye.core.dashboard.kept.panelsFor
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
@@ -19,7 +20,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.model.isDenial
+import org.dr460nf1r3.dragoneye.core.model.isEndOfEarlierValue
 import org.dr460nf1r3.dragoneye.core.model.ownerOf
 import java.time.Instant
 import javax.inject.Inject
@@ -47,6 +48,9 @@ internal class PanelResults
         private val turn = Mutex()
         private val kept = MutableStateFlow<Pair<Profile, DashboardSnapshot>?>(null)
 
+        // The events can be ready before the panels, so they do not belong to the session.
+        private val events = MutableStateFlow<Pair<DashboardView, Map<PanelKey, List<ChartEvent>>>?>(null)
+
         /** Forgets the results if the [view] shows another dashboard, other values or another time window. */
         fun open(view: DashboardView): Session =
             current.updateAndGet { session ->
@@ -69,15 +73,19 @@ internal class PanelResults
             session.with(results = session.results + (panel to marked), problems = session.problems - panel)
         }
 
-        /** After a refusal, the results do not have the earlier answer any more. */
+        /** The results do not have an earlier answer any more that the [error] ends. */
         fun noteProblem(
             view: DashboardView,
             panel: PanelKey,
             error: StackError,
         ) {
-            if (error.isDenial) kept.update { it?.copy(second = it.second.run { copy(panels = panels - panel) }) }
+            if (error.isEndOfEarlierValue) {
+                kept.update {
+                    it?.copy(second = it.second.run { copy(panels = panels - panel) })
+                }
+            }
             change(view) { session ->
-                val results = if (error.isDenial) session.results - panel else session.results
+                val results = if (error.isEndOfEarlierValue) session.results - panel else session.results
                 session.with(results = results, problems = session.problems + (panel to error))
             }
         }
@@ -88,7 +96,10 @@ internal class PanelResults
             end: ProfileEnd,
         ): Outcome<Unit> {
             current.update { if (it.view?.run { this.profile.id } == profile) NOTHING else it }
-            turn.withLock { kept.update { last -> last.takeUnless { it?.run { first.id } == profile } } }
+            turn.withLock {
+                kept.update { last -> last.takeUnless { it?.run { first.id } == profile } }
+                events.update { last -> last.takeUnless { it?.run { first.profile.id } == profile } }
+            }
             return Outcome.Success(Unit)
         }
 
@@ -101,6 +112,23 @@ internal class PanelResults
                 if (owners == null || owners.ownerOf(profile) != null) kept.value = profile to snapshot
             }
         }
+
+        /** The [answer] for one panel does not replace the events of the others. True if this changed something. */
+        suspend fun keepEvents(
+            view: DashboardView,
+            answer: Map<PanelKey, List<ChartEvent>>,
+        ): Boolean =
+            turn.withLock {
+                val before = eventsOf(view)
+                val all = (before.orEmpty() + answer).filterValues { it.isNotEmpty() }
+                val isNew = all != before && (owners == null || owners.ownerOf(view.profile) != null)
+                if (isNew) events.value = view to all
+                isNew
+            }
+
+        /** Null if nothing gave the events of the [view] yet. */
+        fun eventsOf(view: DashboardView): Map<PanelKey, List<ChartEvent>>? =
+            events.value?.takeIf { it.first.identity() == view.identity() }?.second
 
         /** Null if the [view] is no longer open. */
         fun session(view: DashboardView): Session? = current.value.takeIf { it.view?.identity() == view.identity() }
@@ -122,7 +150,11 @@ internal class PanelResults
         private fun keptResults(view: DashboardView): Map<PanelKey, Result> {
             val snapshot = kept.value?.takeIf { it.first == view.profile }?.second
             return snapshot?.panelsFor(view.resolved, view.window).orEmpty().mapValues { (_, panel) ->
-                Result(PanelState.Ready(panel.data, panel.range, panel.readAt), points = UNKNOWN)
+                Result(
+                    PanelState.Ready(panel.data, panel.range, panel.readAt),
+                    points = UNKNOWN,
+                    isConfidential = false,
+                )
             }
         }
 
@@ -130,6 +162,8 @@ internal class PanelResults
             val state: PanelState.Ready,
             /** The points that the query asked for. */
             val points: Int,
+            /** True if the answer, or one that it uses, has a part of a log line or a span. */
+            val isConfidential: Boolean,
             /** The time of the answer, or null if it is from another process. */
             val mark: TimeMark? = null,
         )

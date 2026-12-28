@@ -36,6 +36,7 @@ public class GrafanaDashboardCatalog
                     folder = hit.folderTitle,
                     tags = hit.tags,
                     isStarred = hit.isStarred,
+                    folderUid = hit.folderUid,
                 )
             }
         }
@@ -49,15 +50,17 @@ public class GrafanaDashboardCatalog
                 val stars = async { readList<String, _>(profile, ApiRequest(Method.GET, "/api/user/stars")) { it } }
                 val sources = async { readableSources(profile) }
                 val answer = DashboardAnswers(http, parserThreads).read(profile, uid)
-                answer.then { text ->
+                answer.then { (text, rights) ->
                     stars.await().then { starred ->
                         sources.await().then { readable ->
-                            parse(
-                                answer = text,
-                                sources = readable,
-                                isStarred = uid in starred,
-                                hasLoki = profile.lokiUid != null,
-                            )
+                            val dashboard =
+                                parse(
+                                    answer = text,
+                                    sources = readable,
+                                    isStarred = uid in starred,
+                                    hasLoki = profile.lokiUid != null,
+                                )
+                            dashboard.then { Outcome.Success(it.copy(annotationRights = rights)) }
                         }
                     }
                 }
@@ -118,6 +121,7 @@ public class GrafanaDashboardCatalog
             val uid: String,
             val title: String,
             val folderTitle: String? = null,
+            val folderUid: String? = null,
             val tags: List<String> = emptyList(),
             val isStarred: Boolean = false,
         )

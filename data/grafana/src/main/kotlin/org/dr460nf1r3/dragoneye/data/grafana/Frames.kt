@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.data.grafana
 
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -11,17 +12,25 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.then
 
-/** A query without data gives a frame without fields. */
-internal fun FrameJson.hasFields(): Boolean = schema.fields.isNotEmpty()
+private val FRAME_TYPES =
+    mapOf(
+        "timeseries-wide" to Frame.Type.TIME_SERIES_WIDE,
+        "timeseries-long" to Frame.Type.TIME_SERIES_LONG,
+        "timeseries-many" to Frame.Type.TIME_SERIES_MULTI,
+        "timeseries-multi" to Frame.Type.TIME_SERIES_MULTI,
+        "heatmap-rows" to Frame.Type.HEATMAP_ROWS,
+        "heatmap-cells" to Frame.Type.HEATMAP_CELLS,
+        "histogram" to Frame.Type.HISTOGRAM,
+        "log-lines" to Frame.Type.LOG_LINES,
+    )
 
-/** Prometheus says for each frame if it is a vector, a matrix or a scalar. A query for a text has no number. */
-internal fun FrameJson.isPrometheusSeries(): Boolean =
-    schema.meta?.run { group("custom").text("resultType") } != null && schema.fields.any { it.type == "number" }
+// A single long column would fill all the others with missing values.
+private const val MAX_CELLS = 5_000_000L
 
-/** The buckets of a native histogram already have their own counts. */
-internal fun FrameJson.isNativeHistogram(): Boolean = schema.meta?.text("type") == "heatmap-cells"
+private val SHOWN_TYPES = mapOf("logs" to Frame.Type.LOG_LINES, "trace" to Frame.Type.SPANS)
 
 /**
  * A column that is shorter than the longest one gets missing values.
@@ -33,10 +42,23 @@ internal fun frameOf(
 ): Outcome<Frame> {
     val fields = frame.schema.fields
     val columns = frame.data.values.ifEmpty { fields.map { emptyList() } }
-    if (columns.size < fields.size) {
-        return malformed("$refId has ${fields.size} fields and ${columns.size} columns")
-    }
     val length = columns.maxOfOrNull { it.size } ?: 0
+    return if (columns.size < fields.size) {
+        malformed("$refId has ${fields.size} fields and ${columns.size} columns")
+    } else if (length.toLong() * fields.size > MAX_CELLS) {
+        Outcome.Failure(StackError.TooManyRows((MAX_CELLS / fields.size).toInt()))
+    } else {
+        filledFrame(refId = refId, frame = frame, columns = columns, length = length)
+    }
+}
+
+private fun filledFrame(
+    refId: String,
+    frame: FrameJson,
+    columns: List<List<JsonElement>>,
+    length: Int,
+): Outcome<Frame> {
+    val fields = frame.schema.fields
     val read =
         fields.indices.toList().thenAll { index ->
             val values = List(length) { row -> columns[index].getOrNull(row) ?: JsonNull }
@@ -44,11 +66,16 @@ internal fun frameOf(
                 field = fields[index],
                 values = values,
                 entities = frame.data.entities?.getOrNull(index),
-                enumeration = frame.data.enums?.getOrNull(index),
+                enumeration = frame.data.enums?.getOrNull(index) ?: fields[index].enumeration,
             )
         }
-    return read.then { Outcome.Success(Frame(refId, frame.schema.name, it)) }
+    val type = typeOf(frame.schema.meta)
+    return read.then { Outcome.Success(Frame(refId = refId, name = frame.schema.name, fields = it, type = type)) }
 }
+
+// Only Loki uses the type. The other data sources for logs and those for traces say how to show the frame.
+private fun typeOf(meta: JsonObject?): Frame.Type? =
+    FRAME_TYPES[meta?.text("type")] ?: SHOWN_TYPES[meta?.text("preferredVisualisationType")]
 
 private fun fieldOf(
     field: FrameJson.FieldJson,
@@ -65,9 +92,15 @@ private fun fieldOf(
     return if (column == null) {
         malformed("The field ${field.name} has a value that is not a ${field.type}")
     } else {
-        val displayName = field.config?.text("displayNameFromDS")
-        val labels = field.labels.orEmpty()
-        Outcome.Success(Field(name = field.name, labels = labels, displayName = displayName, column = column))
+        Outcome.Success(
+            Field(
+                name = field.name,
+                labels = field.labels.orEmpty(),
+                displayName = field.config?.text("displayNameFromDS"),
+                column = column,
+                options = FieldRulesParser.optionsOf(field.config ?: JsonObject(emptyMap())),
+            ),
+        )
     }
 }
 

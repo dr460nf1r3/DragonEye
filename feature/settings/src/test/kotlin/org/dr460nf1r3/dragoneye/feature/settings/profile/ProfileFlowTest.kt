@@ -97,6 +97,19 @@ class ProfileFlowTest {
     }
 
     @Test
+    fun `the user takes back the permission for the server of a feed`() =
+        runTest {
+            profiles.save(HOME.copy(feedHosts = setOf("a.example.org", "b.example.org")))
+
+            compose
+                .onNodeWithContentDescription("Do not load feeds from a.example.org any more")
+                .performScrollTo()
+                .performClick()
+
+            assertEquals(HOME.copy(feedHosts = setOf("b.example.org")), profiles.profiles.first().first())
+        }
+
+    @Test
     fun `a profile with a password has a form and explains a refusal`() =
         runTest {
             profiles.save(HOME.copy(login = LoginMethod.Password))

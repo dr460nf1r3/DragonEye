@@ -9,6 +9,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalContext
+import org.dr460nf1r3.dragoneye.core.look.ThemeContrast
 import org.dr460nf1r3.dragoneye.core.model.ThemeColors
 import org.dr460nf1r3.dragoneye.core.ui.time.LocalDeviceClock
 import org.dr460nf1r3.dragoneye.core.ui.time.rememberDeviceClock

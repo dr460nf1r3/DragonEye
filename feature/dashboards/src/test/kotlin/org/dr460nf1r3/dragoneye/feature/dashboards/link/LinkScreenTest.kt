@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.link
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -14,6 +13,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Browser
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Dashboards
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.OneDashboard
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
+import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
@@ -56,14 +57,8 @@ class LinkScreenTest {
         screens.viewer.resolution = { source, _ -> Outcome.Success(resolved(source).copy(links = links)) }
         screens.serve(sampleDashboard())
         val viewModel = screens.dashboard()
-        val browser =
-            object : UriHandler {
-                override fun openUri(uri: String) {
-                    opened += uri
-                }
-            }
         compose.setContent {
-            CompositionLocalProvider(LocalUriHandler provides browser) {
+            CompositionLocalProvider(LocalUriHandler provides AddressOpener { opened += it }) {
                 DragonEyeTheme(isMotionRemoved = true) {
                     DashboardRoute(
                         key = DashboardKey(UID),
@@ -71,6 +66,7 @@ class LinkScreenTest {
                         onOpenPanel = {},
                         onOpenDashboard = { opened += it },
                         onSignIn = {},
+                        onUseList = {},
                         viewModel = viewModel,
                     )
                 }
@@ -80,11 +76,11 @@ class LinkScreenTest {
     }
 
     @Test
-    fun `a page opens in the browser and a dashboard in the app`() {
+    fun `a page opens after a question and a dashboard in the app`() {
         listOf("Runbook", "Disks", "This one").forEach { compose.onNodeWithText(it).performClick() }
         compose.settle()
 
-        assertEquals(listOf(RUNBOOK, OneDashboard("disks", START)), opened)
+        assertEquals(listOf(ServerAddress(RUNBOOK), OneDashboard("disks", START)), opened)
     }
 
     @Test

@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards
 
 import androidx.lifecycle.SavedStateHandle
+import org.dr460nf1r3.dragoneye.core.dashboard.FeedPermissions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
@@ -9,21 +10,25 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardViewModel
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationDesk
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkSearch
 import org.dr460nf1r3.dragoneye.feature.dashboards.list.DashboardListFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.list.DashboardListViewModel
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardConnections
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardLoader
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardSources
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DeviceTime
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.OpenDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelViewModel
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAnnotationEditor
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeGrafanaFiles
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
@@ -45,6 +50,8 @@ internal class ScreenEnvironment(
     val sessions = FakeSessions().apply { setState(SAMPLE_PROFILE.id, SIGNED_IN) }
     private val owners = FakeProfileOwners(sessions)
     val device = FakeDeviceZone(UTC)
+    val files = FakeGrafanaFiles()
+    val editor = FakeAnnotationEditor()
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
     private val feed = PanelFeed(viewer)
     private var open = OpenDashboards()
@@ -59,6 +66,8 @@ internal class ScreenEnvironment(
         open = OpenDashboards()
         stars = StarredDashboards(catalog, owners)
     }
+
+    fun shared() = open.find(UID, SavedStateHandle())
 
     fun list() =
         DashboardListViewModel(
@@ -75,14 +84,21 @@ internal class ScreenEnvironment(
         saved = saved,
         connections = connections(),
         feed = feed,
-        stars = stars,
         links = LinkSearch(catalog),
+        editor = editor,
     )
 
     fun panel(
         key: String,
         saved: SavedStateHandle = SavedStateHandle(),
-    ) = FullScreenPanelViewModel(uid = UID, panel = key, saved = saved, connections = connections(), feed = feed)
+    ) = FullScreenPanelViewModel(
+        uid = UID,
+        panel = key,
+        saved = saved,
+        connections = connections(),
+        feed = feed,
+        services = AnnotationDesk.Services(editor, sessions),
+    )
 
     private fun connections() =
         DashboardConnections(
@@ -91,6 +107,7 @@ internal class ScreenEnvironment(
             stars = stars,
             time = DeviceTime(clock, device),
             network = network,
+            sources = DashboardSources(files, FeedPermissions(profiles)),
         )
 }
 

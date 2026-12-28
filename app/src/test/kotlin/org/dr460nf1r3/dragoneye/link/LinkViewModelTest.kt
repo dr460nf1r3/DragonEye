@@ -4,10 +4,15 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeoutOrNull
+import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
+import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
@@ -18,8 +23,12 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+
+private val DISK = Fingerprint("00000000000000a1")
 
 class LinkViewModelTest {
     @get:Rule
@@ -71,6 +80,21 @@ class LinkViewModelTest {
             assertEquals(office, profiles.active.first())
         }
 
+    /** Each app and each web page can open the address of the watch, so a form must stay below. */
+    @Test
+    fun `the watch opens the alerts or one of them above the open screens`() =
+        runTest {
+            links.open(Link.Watch(PhoneTarget(office.id, alert = null)))
+            links.open(Link.Watch(PhoneTarget(office.id, DISK)))
+
+            assertEquals(LinkedScreens(office.id, listOf(AlertListKey()), isAbove = true), links.screens.first())
+            assertEquals(
+                LinkedScreens(office.id, listOf(AlertListKey(), AlertKey(DISK.value)), isAbove = true),
+                links.screens.first(),
+            )
+            assertEquals(office, profiles.active.first())
+        }
+
     @Test
     fun `a deleted profile opens nothing`() =
         runTest {
@@ -79,6 +103,7 @@ class LinkViewModelTest {
             links.open(Link.Group(deleted, emptyMap()))
             links.open(Link.Problem(deleted))
             links.open(Link.Silences(deleted))
+            links.open(Link.Watch(PhoneTarget(deleted, DISK)))
 
             assertEquals(null, screenOf(links))
             assertEquals(SAMPLE_PROFILE, profiles.active.first())
@@ -91,6 +116,27 @@ class LinkViewModelTest {
             withoutProfile.open(Link.Surface(SurfaceDestination.NewSilence))
 
             assertEquals(null, screenOf(withoutProfile))
+        }
+
+    @Test
+    fun `an address of a dashboard of the active Grafana opens above the open screens`() =
+        runTest {
+            val dashboards = "${SAMPLE_PROFILE.grafanaUrl}/d/nodes"
+
+            assertTrue("It does not open in the app", links.openDashboard("$dashboards/title?from=now-3h&to=now"))
+            val start = DashboardStart(window = TimeWindow(from = "now-3h", to = "now"))
+            val expected = LinkedScreens(SAMPLE_PROFILE.id, listOf(DashboardKey("nodes", start)), isAbove = true)
+            assertEquals(expected, links.screens.first())
+
+            val others = listOf("https://other.example/d/nodes", "${SAMPLE_PROFILE.grafanaUrl}/alerting/list", "")
+            assertEquals(others.map { false }, others.map { links.openDashboard(it) })
+            assertEquals(null, screenOf(links))
+        }
+
+    @Test
+    fun `an address opens nothing in the app without a profile`() =
+        runTest {
+            assertFalse(LinkViewModel(FakeProfileStore()).openDashboard("https://grafana.example.org/d/nodes"))
         }
 
     private fun replacing(

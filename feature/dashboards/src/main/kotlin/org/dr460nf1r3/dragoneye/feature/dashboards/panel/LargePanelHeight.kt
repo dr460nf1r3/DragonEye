@@ -20,7 +20,7 @@ internal fun PanelContent.usefulHeight(data: PanelData): Dp {
         is PanelContent.Gauge -> GAUGE_HEIGHT * values
         is PanelContent.BarGauge -> if (isStanding) STANDING_BAR_HEIGHT else BAR_HEIGHT * values
         is PanelContent.StateTimeline -> BAR_HEIGHT * values + AXIS_AND_LEGEND_HEIGHT
-        is PanelContent.TimeSeries, is PanelContent.Table, is PanelContent.Logs -> Dp.Infinity
+        is PanelContent.Chart, is PanelContent.Diagram, is PanelContent.Listing -> Dp.Infinity
         is PanelContent.Text, is PanelContent.Unsupported -> Dp.Infinity
     }
 }
