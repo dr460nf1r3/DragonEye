@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.wear.app
+package org.dr460nf1r3.dragoneye.testing.screens
 
 import org.junit.rules.ExternalResource
 import java.time.ZoneOffset

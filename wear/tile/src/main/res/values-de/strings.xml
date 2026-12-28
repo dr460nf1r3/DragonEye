@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tile_title">Alerts</string>
-    <string name="tile_firing">feuern</string>
+    <string name="tile_description">Die aktiven Alerts nach Schweregrad</string>
+    <string name="tile_empty">Keine Alerts</string>
+    <string name="tile_no_data">Noch keine Alerts</string>
+    <string name="tile_missing">Nichts vom Smartphone</string>
+    <string name="tile_update_phone">Aktualisiere das Smartphone</string>
+    <string name="tile_update_watch">Aktualisiere die Uhr</string>
+    <string name="tile_read_at">Stand %1$s</string>
+    <string name="tile_old">Veraltet</string>
+    <string name="tile_count">%1$s: %2$s</string>
+    <string name="complication_title">Aktive Alerts</string>
+    <string name="complication_old">%1$s, veraltet</string>
+    <plurals name="complication_active">
+        <item quantity="one">%d aktiver Alert</item>
+        <item quantity="other">%d aktive Alerts</item>
+    </plurals>
 </resources>

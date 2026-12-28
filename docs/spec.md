@@ -207,10 +207,10 @@ push:notifications ──▶ core:notify, core:alerts, core:look, core:ui, core:
 push:work          ──▶ core:notify, core:alerts, core:model
 push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
-wear:app           ──▶ wear:watch, core:look, core:wear, core:alerts, core:notify, core:model
+wear:app           ──▶ wear:tile, wear:watch, core:look, core:wear, core:alerts, core:notify, core:model
 wear:phone         ──▶ core:wear
 wear:watch         ──▶ core:wear
-wear:tile          ──▶
+wear:tile          ──▶ core:look, core:wear, core:alerts, core:model
 core:chart         ──▶ core:dashboard, core:look, core:ui, core:model
 core:ui            ──▶ core:look, core:model
 core:look          ──▶ core:alerts

@@ -28,14 +28,16 @@ internal class WatchTexts(
     fun ageOf(
         time: Instant,
         now: Instant,
-    ): String =
-        DateUtils
-            .getRelativeTimeSpanString(
+    ): String {
+        val age =
+            DateUtils.getRelativeTimeSpanString(
                 minOf(a = time, b = now).toEpochMilli(),
                 now.toEpochMilli(),
                 DateUtils.MINUTE_IN_MILLIS,
                 DateUtils.FORMAT_ABBREV_RELATIVE,
-            ).toString()
+            )
+        return age.toString()
+    }
 
     /** The time, and the day if it is not the one of [now]. */
     fun timeOf(

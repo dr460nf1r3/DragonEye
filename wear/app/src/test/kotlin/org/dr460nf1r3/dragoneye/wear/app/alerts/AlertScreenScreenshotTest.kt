@@ -5,10 +5,10 @@ import org.dr460nf1r3.dragoneye.core.wear.WatchAlert
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERT
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERTS
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
+import org.dr460nf1r3.dragoneye.testing.screens.TimeZoneOfTheImages
 import org.dr460nf1r3.dragoneye.testing.screens.WATCH_LARGE
 import org.dr460nf1r3.dragoneye.testing.screens.WATCH_SMALL
 import org.dr460nf1r3.dragoneye.wear.app.LARGEST
-import org.dr460nf1r3.dragoneye.wear.app.TimeZoneOfTheImages
 import org.dr460nf1r3.dragoneye.wear.app.appPicture
 import org.junit.Rule
 import org.junit.Test

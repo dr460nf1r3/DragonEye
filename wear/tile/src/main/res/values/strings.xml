@@ -1,5 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tile_title">Alerts</string>
-    <string name="tile_firing">firing</string>
+    <string name="tile_description">The active alerts by severity</string>
+    <string name="tile_empty">No alerts</string>
+    <string name="tile_no_data">No alerts yet</string>
+    <string name="tile_missing">Nothing from the phone</string>
+    <string name="tile_update_phone">Update the phone</string>
+    <string name="tile_update_watch">Update the watch</string>
+    <string name="tile_read_at">As of %1$s</string>
+    <string name="tile_old">Old data</string>
+    <string name="tile_count">%1$s: %2$s</string>
+    <string name="tile_many" translatable="false">999+</string>
+    <string name="complication_title">Active alerts</string>
+    <string name="complication_none" translatable="false">–</string>
+    <string name="complication_old_count" translatable="false">%1$s?</string>
+    <string name="complication_old">%1$s, old data</string>
+    <plurals name="complication_active">
+        <item quantity="one">%d active alert</item>
+        <item quantity="other">%d active alerts</item>
+    </plurals>
 </resources>

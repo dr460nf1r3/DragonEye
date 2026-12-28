@@ -21,10 +21,8 @@ internal fun WatchListScope.age(
     texts: WatchTexts,
     state: AlertsState.Shown,
 ) {
-    val readAt =
-        state.alerts.reading.last
-            ?.readAt ?: return
-    val time = texts.timeOf(readAt, now = state.now)
+    val last = state.alerts.reading.last ?: return
+    val time = texts.timeOf(last.readAt, now = state.now)
     if (state.isCurrent) {
         text(texts.textOf(R.string.watch_read_at, time), TextLook.QUIET)
     } else {

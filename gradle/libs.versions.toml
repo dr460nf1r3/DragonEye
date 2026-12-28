@@ -111,6 +111,8 @@ androidx-test-monitor = { module = "androidx.test:monitor", version.ref = "andro
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test-runner" }
 androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
 androidx-wear-complications = { module = "androidx.wear.watchface:watchface-complications-data-source-ktx", version.ref = "complications" }
+androidx-wear-complications-data = { module = "androidx.wear.watchface:watchface-complications-data", version.ref = "complications" }
+androidx-wear-complications-source = { module = "androidx.wear.watchface:watchface-complications-data-source", version.ref = "complications" }
 androidx-wear-compose-foundation = { module = "androidx.wear.compose:compose-foundation", version.ref = "wear-compose" }
 androidx-wear-compose-material3 = { module = "androidx.wear.compose:compose-material3", version.ref = "wear-compose" }
 androidx-wear-compose-navigation3 = { module = "androidx.wear.compose:compose-navigation3", version.ref = "wear-compose" }

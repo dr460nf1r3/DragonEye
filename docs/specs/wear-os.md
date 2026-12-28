@@ -76,7 +76,8 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 ## 6. Tile and complication
 
 - The tile shows the count of firing alerts by severity and the name of the most severe alert. A tap opens the watch application.
-- The complication shows the count of the critical and warning alerts (short text and ranged value types).
+- The complication shows the count of the active alerts (short text type). A ranged value needs an upper limit, which a
+  count of alerts does not have.
 - Both read the data item. They make no request.
 
 ## 7. Actions and the locks
@@ -273,3 +274,21 @@ removes their last user also deletes them.
 - The watch always sends the state of its screen lock and does not decide itself, so the rules are in one place.
 - A failed refresh has the text "try again", because it changes nothing. A failed action never has it if the phone could
   have done it.
+
+### Tile and complication
+
+- Both show the active profile of the phone. The tile has its name as the title if the phone has more than one profile and
+  the app lock is off.
+- The system changes to the old content by itself, because the tile and the complication have two entries on their
+  timeline. The current one ends at `WatchAlerts.currentUntil`.
+- An old tile says "Old data" and has the date and the time of the last answer. It has no name of an alert, and without an
+  alert it has no green mark. An old complication has a question mark after the number, for example "12?", and the
+  neutral icon.
+- Without data the tile gives the reason in one line, and the complication has a dash. A tap opens the app, which says
+  more.
+- A count over 999 is "999+", because a short text has at most seven characters.
+- `wear:watch` has no empty default for the set of `PhoneDataObserver`. The watch app does not build if nothing updates
+  the tile.
+- The watch asks for an update of both when an item of the phone changes. The phone writes the same content at most every
+  10 minutes, so the watch does not limit this again. The complication has no update period.
+- The preview of the tile is a copy of the reference image `AlertsTile_large`, scaled to 400 × 400 px.

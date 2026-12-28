@@ -104,13 +104,15 @@ internal class ActionViewModel
         private suspend fun ask(
             target: PhoneTarget,
             request: WatchRequest,
-        ): PhoneEnd? =
-            viewModelScope
-                .async {
+        ): PhoneEnd? {
+            val answer =
+                viewModelScope.async {
                     val end = phone.send(request).toEnd()
                     if (end?.isUnsure == true) doubt(target)
                     end
-                }.await()
+                }
+            return answer.await()
+        }
 
         private suspend fun doubt(target: PhoneTarget) {
             val alert = target.alert ?: return

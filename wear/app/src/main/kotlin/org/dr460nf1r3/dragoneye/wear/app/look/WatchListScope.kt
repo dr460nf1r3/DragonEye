@@ -146,10 +146,11 @@ internal fun Modifier.forText(
     with(item) {
         fillMaxWidth(TEXT_WIDTH)
             .transformedHeight(item, spec)
+            .graphicsLayer { transformBy(spec, scrollProgress) }
             .minimumVerticalContentPadding(
                 top = TextDefaults.minimumTopListContentPadding,
                 bottom = TextDefaults.minimumBottomListContentPadding,
-            ).graphicsLayer { transformBy(spec, scrollProgress) }
+            )
     }
 
 internal fun GraphicsLayerScope.transformBy(
