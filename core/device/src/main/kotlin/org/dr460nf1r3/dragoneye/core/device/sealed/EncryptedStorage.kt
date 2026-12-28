@@ -29,8 +29,9 @@ internal class EncryptedStorage(
     private val key: Aead,
     private val scope: CoroutineScope,
     private val logger: Logger,
-    private val plainFiles: Map<String, File> = emptyMap(),
+    plainFiles: Map<String, File> = emptyMap(),
 ) : SealedStorage {
+    private val plainFiles = plainFiles.mapValues { (_, file) -> PlainFile(file) }
     private val files = ConcurrentHashMap<String, DataStore<ByteArray>>()
 
     override fun <T> open(
@@ -40,7 +41,7 @@ internal class EncryptedStorage(
 
     /** Without it, a plain file stays until something reads its content. */
     suspend fun movePlainFiles() {
-        plainFiles.filterValues { it.exists() }.keys.forEach { name ->
+        plainFiles.filterValues { it.isThere() }.keys.forEach { name ->
             try {
                 files.computeIfAbsent(name, ::openFile).data.first()
             } catch (exception: IOException) {
@@ -57,7 +58,7 @@ internal class EncryptedStorage(
                     logger.warn("The encrypted file $name cannot be read and starts empty")
                     Bytes.defaultValue
                 },
-            migrations = listOfNotNull(plainFiles[name]?.let(::PlainFile)),
+            migrations = listOfNotNull(plainFiles[name]),
             scope = scope,
             produceFile = { File(directory, name) },
         )

@@ -67,18 +67,16 @@ internal class KeySetFile(
             ALGORITHMS,
         )
 
-    private fun create(): KeysetHandle {
-        val keySet = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM, ALGORITHMS)
-        val master =
-            try {
-                masterKey.create()
-            } catch (exception: GeneralSecurityException) {
-                throw IOException("The Android Keystore makes no key", exception)
-            }
-        val encrypted = TinkProtoKeysetFormat.serializeEncryptedKeyset(keySet, master, PURPOSE, ALGORITHMS)
-        AtomicFile(file).replaceContent(encrypted)
-        return keySet
-    }
+    private fun create(): KeysetHandle =
+        try {
+            val keySet = KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM, ALGORITHMS)
+            val master = masterKey.create()
+            val encrypted = TinkProtoKeysetFormat.serializeEncryptedKeyset(keySet, master, PURPOSE, ALGORITHMS)
+            AtomicFile(file).replaceContent(encrypted)
+            keySet
+        } catch (exception: GeneralSecurityException) {
+            throw IOException("The Android Keystore makes no key, or the key does not work", exception)
+        }
 
     private fun GeneralSecurityException.isTransient(): Boolean =
         generateSequence<Throwable>(this) { it.cause }.any { it is KeyStoreException && it.isTransientFailure }

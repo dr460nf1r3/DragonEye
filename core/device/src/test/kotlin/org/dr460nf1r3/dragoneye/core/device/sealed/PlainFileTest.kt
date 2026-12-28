@@ -8,6 +8,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.io.IOException
+import java.security.GeneralSecurityException
 import java.security.KeyStoreException
 import java.security.ProviderException
 
@@ -40,6 +41,19 @@ class PlainFileTest {
             assertEquals(false, phone.plainFile.exists())
             phone.restart()
             assertEquals("web-1", phone.load("moved"))
+        }
+
+    /** DataStore of the older version wrote it first, and the app can end before the file has its name. */
+    @Test
+    fun `the start of the app deletes what a write without encryption left`() =
+        runTest {
+            val leftover = File("${phone.plainFile.path}.tmp")
+            leftover.parentFile?.mkdirs()
+            leftover.writeText("web-1")
+
+            phone.storage().movePlainFiles()
+
+            assertEquals(false, leftover.exists())
         }
 
     /** The app can end between the write and the delete. */
@@ -92,6 +106,14 @@ class PlainFileTest {
     fun `a phone that makes no key gives the error of a file`() =
         runTest {
             phone.masterKey.fault = KeyStoreException("no keystore")
+
+            phone.save("secret")
+        }
+
+    @Test(expected = IOException::class)
+    fun `a phone that cannot use its new key gives the error of a file`() =
+        runTest {
+            phone.masterKey.encryptionFault = GeneralSecurityException("no answer")
 
             phone.save("secret")
         }

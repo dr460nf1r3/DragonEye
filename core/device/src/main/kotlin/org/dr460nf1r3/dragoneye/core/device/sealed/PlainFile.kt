@@ -13,7 +13,10 @@ internal class PlainFile(
 ) : DataMigration<ByteArray> {
     private val leftoverOfWrite = File("${file.path}.tmp")
 
-    override suspend fun shouldMigrate(currentData: ByteArray): Boolean = file.exists() || leftoverOfWrite.exists()
+    /** Also true for the leftover of a write, which can have the same content. */
+    fun isThere(): Boolean = file.exists() || leftoverOfWrite.exists()
+
+    override suspend fun shouldMigrate(currentData: ByteArray): Boolean = isThere()
 
     override suspend fun migrate(currentData: ByteArray): ByteArray =
         if (currentData.isEmpty() && file.exists()) file.readBytes() else currentData
