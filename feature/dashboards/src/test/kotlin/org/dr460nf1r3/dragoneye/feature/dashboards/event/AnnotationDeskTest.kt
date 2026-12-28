@@ -1,0 +1,254 @@
+package org.dr460nf1r3.dragoneye.feature.dashboards.event
+
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationRights
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
+import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
+import org.dr460nf1r3.dragoneye.feature.dashboards.UID
+import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelState
+import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelViewModel
+import org.dr460nf1r3.dragoneye.feature.dashboards.settle
+import org.dr460nf1r3.dragoneye.feature.dashboards.show
+import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
+import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Rule
+import org.junit.Test
+
+private val DRAFT = AnnotationDraft(text = "Restarted", tags = listOf("deploy"), start = NOW, end = null)
+
+class AnnotationDeskTest {
+    @get:Rule
+    val main = MainDispatcher()
+
+    private val screens = ScreenEnvironment().apply { serve(ANNOTATED) }
+    private val editor = screens.editor
+
+    @Test
+    fun `a new annotation belongs to the panel, and the chart reads it`() =
+        runTest {
+            val viewModel = open()
+            val reads = screens.viewer.eventRequests.size
+            viewModel.send(AnnotationAction.Add(start = NOW, end = null), AnnotationAction.Save(DRAFT))
+
+            assertEquals(listOf(UID to PANEL_ID), editor.places)
+            assertEquals(mapOf(1L to DRAFT), editor.annotations)
+            assertEquals(DeskState(notice = AnnotationNotice.Created(id = 1)), viewModel.annotations.state.value)
+            assertEquals(reads + 1, screens.viewer.eventRequests.size)
+        }
+
+    @Test
+    fun `undo deletes the new annotation`() =
+        runTest {
+            val viewModel = open()
+            viewModel.send(AnnotationAction.Add(start = NOW, end = null), AnnotationAction.Save(DRAFT))
+            viewModel.send(AnnotationAction.Undo(id = 1))
+
+            assertEquals(emptyMap<Long, AnnotationDraft>(), editor.annotations)
+            assertEquals(DeskState(notice = AnnotationNotice.Deleted), viewModel.annotations.state.value)
+        }
+
+    @Test
+    fun `a failure keeps the form open, and the user can save again`() =
+        runTest {
+            val viewModel = open()
+            editor.error = StackError.Unreachable
+            viewModel.send(AnnotationAction.Add(start = NOW, end = null), AnnotationAction.Save(DRAFT))
+
+            val form = viewModel.form()
+            assertEquals(StackError.Unreachable, form.error)
+            assertEquals(false, form.isBusy)
+            assertNull(viewModel.annotations.state.value.notice)
+            editor.error = null
+            viewModel.send(AnnotationAction.Save(DRAFT))
+            assertEquals(1, editor.annotations.size)
+        }
+
+    @Test
+    fun `two quick taps save one annotation`() =
+        runTest {
+            val viewModel = open()
+            viewModel.annotations.handle(AnnotationAction.Add(start = NOW, end = null))
+            repeat(2) { viewModel.annotations.handle(AnnotationAction.Save(DRAFT)) }
+            settle()
+
+            assertEquals(1, editor.annotations.size)
+        }
+
+    @Test
+    fun `a failure after the user closed the form is a message`() =
+        runTest {
+            val viewModel = open()
+            editor.error = StackError.Unreachable
+            viewModel.annotations.handle(AnnotationAction.Add(start = NOW, end = null))
+            viewModel.annotations.handle(AnnotationAction.Save(DRAFT))
+            viewModel.annotations.handle(AnnotationAction.Close)
+            settle()
+
+            val failed = AnnotationNotice.Failed(StackError.Unreachable)
+            assertEquals(DeskState(notice = failed), viewModel.annotations.state.value)
+        }
+
+    @Test
+    fun `the form proposes the tags of Grafana`() =
+        runTest {
+            editor.knownTags = listOf("deploy")
+            val viewModel = open()
+            viewModel.send(AnnotationAction.Add(start = NOW, end = null))
+
+            assertEquals(listOf("deploy"), viewModel.form().knownTags)
+        }
+
+    @Test
+    fun `the user can change an own annotation`() =
+        runTest {
+            editor.annotations[1] = DRAFT
+            val viewModel = open()
+            viewModel.send(AnnotationAction.Show(listOf(OWN)), AnnotationAction.Edit(OWN))
+            val form = viewModel.form()
+            assertEquals(AnnotationDraft(text = OWN.text, tags = OWN.tags, start = OWN.start, end = null), form.draft)
+
+            viewModel.send(AnnotationAction.Save(form.draft.copy(text = "New text")))
+
+            assertEquals("New text", editor.annotations.getValue(1).text)
+            assertEquals(DeskState(notice = AnnotationNotice.Changed), viewModel.annotations.state.value)
+        }
+
+    @Test
+    fun `a deletion waits for the answer of the user`() =
+        runTest {
+            editor.annotations[1] = DRAFT
+            val viewModel = open()
+            viewModel.send(AnnotationAction.Show(listOf(OWN)), AnnotationAction.Delete)
+            assertEquals("Nobody confirmed it", 1, editor.annotations.size)
+            viewModel
+                .send(AnnotationAction.AskDeletion(OWN), AnnotationAction.AskDeletion(null), AnnotationAction.Delete)
+            assertEquals("The user said no", 1, editor.annotations.size)
+
+            viewModel.send(AnnotationAction.AskDeletion(OWN), AnnotationAction.Delete)
+
+            assertEquals(0, editor.annotations.size)
+            assertEquals(DeskState(notice = AnnotationNotice.Deleted), viewModel.annotations.state.value)
+        }
+
+    @Test
+    fun `a failed deletion keeps the details open`() =
+        runTest {
+            val viewModel = open()
+            viewModel.send(AnnotationAction.Show(listOf(OWN)))
+            viewModel.send(AnnotationAction.AskDeletion(OWN), AnnotationAction.Delete)
+
+            val details = viewModel.details()
+            assertEquals(StackError.NotFound, details.error)
+            assertNull(details.asked)
+        }
+
+    @Test
+    fun `only an own annotation of this dashboard can be changed`() =
+        runTest {
+            val notOwn =
+                listOf(FOREIGN, OWN.copy(author = null), OWN.copy(dashboardUid = "other"), OWN.copy(id = null), FIRING)
+
+            assertEquals(ShownEvent(OWN, isEditable = true, isDeletable = true), shown(OWN))
+            assertEquals(notOwn.map { ShownEvent(it) }, notOwn.map { shown(it) })
+        }
+
+    @Test
+    fun `the rights for a change come from Grafana`() =
+        runTest {
+            screens.serve(ANNOTATED.copy(annotationRights = AnnotationRights(isDeletingAllowed = true)))
+
+            assertEquals(ShownEvent(OWN, isEditable = false, isDeletable = true), shown(OWN))
+        }
+
+    @Test
+    fun `nobody is the author without a login`() =
+        runTest {
+            screens.sessions.setState(SAMPLE_PROFILE.id, SessionState.SignedOut)
+
+            assertEquals(ShownEvent(OWN.copy(author = null)), shown(OWN.copy(author = null)))
+        }
+
+    @Test
+    fun `a chart takes an annotation only if Grafana permits it and shows it`() =
+        runTest {
+            val panel =
+                ANNOTATED.rows
+                    .first()
+                    .panels
+                    .first()
+            val hiddenByUser = ANNOTATED.copy(annotations = listOf(BUILT_IN.copy(isOn = false), DEPLOYMENTS))
+
+            assertEquals(true, isAddingAllowed(ANNOTATED))
+            assertEquals(false, isAddingAllowed(ANNOTATED.copy(annotationRights = AnnotationRights())))
+            assertEquals(false, isAddingAllowed(hiddenByUser))
+            assertEquals(false, isAddingAllowed(ANNOTATED.withPanel(panel.copy(id = null))))
+        }
+
+    @Test
+    fun `nobody can add to a snapshot or change its annotations`() =
+        runTest {
+            screens.viewer.opened = Outcome.Success(OpenDashboard.Snapshot(snapshot(ANNOTATED)))
+            val viewModel = open()
+            viewModel.send(AnnotationAction.Show(listOf(OWN)))
+
+            assertEquals(false, viewModel.content().isAddingAllowed)
+            assertEquals(EventSheet.Details(listOf(ShownEvent(OWN))), viewModel.annotations.state.value.sheet)
+        }
+
+    @Test
+    fun `the switch of the user counts for a new annotation`() =
+        runTest {
+            val dashboard = screens.dashboard()
+            show(dashboard.state)
+            dashboard.events.handle(EventAction.SwitchQuery(BUILT_IN.name, isOn = false))
+
+            assertEquals(false, open().content().isAddingAllowed)
+        }
+
+    private fun Dashboard.withPanel(panel: Panel) = copy(rows = rows.map { it.copy(panels = listOf(panel)) })
+
+    private fun TestScope.isAddingAllowed(dashboard: Dashboard): Boolean {
+        val screens = ScreenEnvironment().apply { serve(dashboard) }
+        return open(screens).content().isAddingAllowed
+    }
+
+    private fun TestScope.shown(event: ChartEvent): ShownEvent {
+        val viewModel = open()
+        viewModel.send(AnnotationAction.Show(listOf(event)))
+        return viewModel.details().events.single()
+    }
+
+    private fun TestScope.open(screens: ScreenEnvironment = this@AnnotationDeskTest.screens): FullScreenPanelViewModel {
+        val viewModel = screens.panel("cpu")
+        show(viewModel.state)
+        viewModel.measure(pixels = 900, width = 300)
+        settle()
+        return viewModel
+    }
+
+    context(scope: TestScope)
+    private fun FullScreenPanelViewModel.send(vararg actions: AnnotationAction) {
+        actions.forEach { action ->
+            annotations.handle(action)
+            scope.settle()
+        }
+    }
+
+    private fun FullScreenPanelViewModel.content() = state.value as FullScreenPanelState.Content
+
+    private fun FullScreenPanelViewModel.form() = checkNotNull(annotations.state.value.sheet) as EventSheet.Form
+
+    private fun FullScreenPanelViewModel.details() = checkNotNull(annotations.state.value.sheet) as EventSheet.Details
+}

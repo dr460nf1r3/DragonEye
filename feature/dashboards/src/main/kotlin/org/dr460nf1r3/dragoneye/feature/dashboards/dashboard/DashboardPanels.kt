@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -35,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
@@ -46,6 +48,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.component.SnapshotNotice
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.ends
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.sides
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelArrangement
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBand
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBandLayout
@@ -77,6 +80,7 @@ internal fun DashboardPanels(
     val sides = margins.sides()
     BoxWithConstraints(modifier) {
         val arrangement = arrangementFor(maxWidth)
+        MeasureEvents(maxWidth, onAction)
         val bands =
             remember(state.rows, arrangement) { state.rows.associate { it.key to bandsOf(it.panels, arrangement) } }
         LazyColumn(
@@ -131,6 +135,16 @@ internal fun DashboardPanels(
     }
 }
 
+// The space for all charts is known before the first one of them.
+@Composable
+private fun MeasureEvents(
+    width: Dp,
+    onAction: (DashboardAction) -> Unit,
+) {
+    val currentOnAction by rememberUpdatedState(onAction)
+    SideEffect(width) { currentOnAction(DashboardAction.ChangeEvents(EventAction.Measure(width.value.toInt()))) }
+}
+
 private val PanelBand.key: String get() = "band/${panels.first().panel.key.value}"
 
 private fun LazyListScope.notices(
@@ -176,6 +190,7 @@ private fun Band(
         PanelCard(
             panel = panel,
             result = state.results[panel.key],
+            events = StableList(state.events[panel.key].orEmpty()),
             isSnapshot = state.snapshot != null,
             zone = state.zoneOf(panel.key),
             onOpen = { onAction(DashboardAction.OpenPanel(panel.key)) },

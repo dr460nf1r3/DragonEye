@@ -4,7 +4,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EventRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
@@ -32,6 +34,8 @@ internal class PanelFeed
                 val awaited = if (isManual) query.view.queriedPanels() else emptySet()
                 follow(query.view, PanelResults(query.subject, shown, awaited))
             }
+
+        fun events(request: EventRequest): Flow<DashboardEvents> = viewer.events(request)
 
         fun expressions(
             ready: LoadedDashboard.Ready,

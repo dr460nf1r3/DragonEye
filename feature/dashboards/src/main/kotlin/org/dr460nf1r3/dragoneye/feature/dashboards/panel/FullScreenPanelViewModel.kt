@@ -24,13 +24,19 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationDesk
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventFeed
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventFocus
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.isAddingAllowed
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardConnections
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.KeptEvents
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelQuery
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResults
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefreshChoice
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.eventsFor
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.toQuery
 import java.time.Instant
 
@@ -47,6 +53,7 @@ internal class FullScreenPanelViewModel
         saved: SavedStateHandle,
         connections: DashboardConnections,
         private val feed: PanelFeed,
+        services: AnnotationDesk.Services,
     ) : ViewModel() {
         private val key = PanelKey(panel)
         private val connection = connections.connect(uid, saved, viewModelScope)
@@ -57,17 +64,34 @@ internal class FullScreenPanelViewModel
         private val width = MutableStateFlow<Int?>(null)
         private var last = dashboard.panels.shown[key] ?: PanelResult()
 
+        // The chart shows what a gesture did at once, and only the queries wait for its end.
+        private val restingZoom: Flow<TimeRange?> =
+            zoom.debounce { if (it == null) 0 else GESTURE_REST_MILLIS }.map { it?.toTimeRange() }
+        private val events = EventFeed(connection, feed, EventFocus(key, restingZoom))
+
+        val annotations =
+            AnnotationDesk(services = services, dashboard = dashboard, panel = key, scope = viewModelScope)
+
         val state: StateFlow<FullScreenPanelState> =
             combine(
                 flow = connection.loaded,
                 flow2 = results().onStart { emit(last) },
                 flow3 = zoom.map { it?.toTimeRange() },
                 flow4 = connection.snapshotClock,
-            ) { loaded, result, zoom, now ->
+                flow5 = events.events,
+            ) { loaded, result, zoom, now, events ->
                 when (loaded) {
-                    LoadedDashboard.Loading -> FullScreenPanelState.Loading
-                    is LoadedDashboard.Failed -> FullScreenPanelState.Failed(loaded.error)
-                    is LoadedDashboard.Ready -> content(ready = loaded, result = result, zoom = zoom, now = now)
+                    LoadedDashboard.Loading -> {
+                        FullScreenPanelState.Loading
+                    }
+
+                    is LoadedDashboard.Failed -> {
+                        FullScreenPanelState.Failed(loaded.error)
+                    }
+
+                    is LoadedDashboard.Ready -> {
+                        content(ready = loaded, result = result, zoom = zoom, now = now, events = events)
+                    }
                 }
             }.stateIn(
                 scope = viewModelScope,
@@ -94,15 +118,25 @@ internal class FullScreenPanelViewModel
             zoom.value = null
         }
 
-        /** The queries need the [pixels] of the chart, because more points than that are not visible. */
-        fun measure(pixels: Int) {
-            width.value = pixels
+        /** The queries need the size in [pixels] and the [width] in dp, because more points are not visible. */
+        fun measure(
+            pixels: Int,
+            width: Int,
+        ) {
+            this.width.value = pixels
+            events.measure(width)
         }
 
         // The panel must be there at the start of the transition from the dashboard.
         private fun firstState(): FullScreenPanelState =
             dashboard.loaded?.let { ready ->
-                content(ready = ready, result = last, zoom = zoom.value?.toTimeRange(), now = ready.snapshot?.takenAt)
+                content(
+                    ready = ready,
+                    result = last,
+                    zoom = zoom.value?.toTimeRange(),
+                    now = ready.snapshot?.takenAt,
+                    events = events.last,
+                )
             }
                 ?: FullScreenPanelState.Loading
 
@@ -111,12 +145,17 @@ internal class FullScreenPanelViewModel
             result: PanelResult,
             zoom: TimeRange?,
             now: Instant?,
+            events: KeptEvents,
         ): FullScreenPanelState =
             ready.find(key)?.let { panel ->
                 val device = connection.deviceZone()
                 ready
                     .toContent(panel = panel, result = result, zoom = zoom, now = now, device = device)
-                    .copy(queries = feed.expressions(ready.zoomedTo(zoom, key), key))
+                    .copy(
+                        queries = feed.expressions(ready.zoomedTo(zoom, key), key),
+                        events = events.eventsFor(ready).byPanel[key].orEmpty(),
+                        isAddingAllowed = ready.isAddingAllowed(panel, dashboard.choices.value),
+                    )
             } ?: FullScreenPanelState.Failed(StackError.NotFound)
 
         private fun results(): Flow<PanelResult> {
@@ -137,7 +176,7 @@ internal class FullScreenPanelViewModel
                 flow = connection.ready,
                 flow2 = width.filterNotNull().debounce(GESTURE_REST_MILLIS),
                 flow3 = dashboard.choices.map { it.refresh }.distinctUntilChanged(),
-                flow4 = zoom.debounce { if (it == null) 0 else GESTURE_REST_MILLIS }.map { it?.toTimeRange() },
+                flow4 = restingZoom,
                 flow5 = connection.refreshes,
             ) { ready, width, refresh, zoom, refreshes ->
                 val interval = if (zoom == null) refresh else RefreshChoice(interval = null)

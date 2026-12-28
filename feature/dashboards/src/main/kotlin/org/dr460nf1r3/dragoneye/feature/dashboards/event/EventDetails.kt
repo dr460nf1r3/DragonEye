@@ -1,0 +1,189 @@
+package org.dr460nf1r3.dragoneye.feature.dashboards.event
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextDecoration
+import org.dr460nf1r3.dragoneye.core.chart.event.EventIcon
+import org.dr460nf1r3.dragoneye.core.chart.event.name
+import org.dr460nf1r3.dragoneye.core.chart.event.plainText
+import org.dr460nf1r3.dragoneye.core.chart.time.text
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
+import org.dr460nf1r3.dragoneye.core.ui.label.Labels
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
+import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.status.alertTitle
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.timeText
+import org.dr460nf1r3.dragoneye.feature.dashboards.R
+import org.dr460nf1r3.dragoneye.feature.dashboards.panel.toWindow
+import java.time.ZoneId
+
+/** All annotations and alerts at one place of a chart. */
+@Composable
+internal fun EventDetails(
+    details: EventSheet.Details,
+    zone: ZoneId,
+    onSignIn: () -> Unit,
+    onAction: (AnnotationAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    SheetColumn(modifier, gap = MaterialTheme.spacing.sectionGap) {
+        details.error?.let {
+            ErrorCard(error = it, onRetry = null, onSignIn = onSignIn)
+        }
+        details.events.forEach { shown ->
+            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap)) {
+                EventHeading(shown.event)
+                when (val event = shown.event) {
+                    is ChartEvent.Annotation -> AnnotationFacts(event, zone)
+                    is ChartEvent.AlertState -> AlertFacts(event, zone)
+                }
+                if (shown.event is ChartEvent.Annotation) {
+                    AnnotationButtons(
+                        shown = shown,
+                        annotation = shown.event,
+                        isEnabled = !details.isBusy,
+                        onAction = onAction,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EventHeading(event: ChartEvent) {
+    val name =
+        when (event) {
+            is ChartEvent.Annotation -> event.title ?: stringResource(R.string.dashboards_annotation)
+            is ChartEvent.AlertState -> event.name()
+        }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        EventIcon(event)
+        Text(
+            text = name,
+            style = MaterialTheme.typography.headlineSmallEmphasized,
+            modifier = Modifier.semantics { heading() },
+        )
+    }
+}
+
+@Composable
+private fun AnnotationFacts(
+    annotation: ChartEvent.Annotation,
+    zone: ZoneId,
+) {
+    val text = remember(annotation) { annotation.plainText }
+    if (text.isNotEmpty()) LinkedText(text)
+    Fact(name = stringResource(R.string.dashboards_event_time), value = annotation.period(zone))
+    if (annotation.tags.isNotEmpty()) {
+        Fact(name = stringResource(R.string.dashboards_event_tags), value = annotation.tags.joinToString())
+    }
+    annotation.author?.let { Fact(name = stringResource(R.string.dashboards_event_author), value = it) }
+}
+
+@Composable
+private fun AlertFacts(
+    alert: ChartEvent.AlertState,
+    zone: ZoneId,
+) {
+    Fact(name = stringResource(R.string.dashboards_event_time), value = alert.period(zone))
+    alert.severity?.let { severity ->
+        Fact(
+            name = stringResource(R.string.dashboards_event_severity),
+            value = stringResource(alertTitle(severity)),
+        )
+    }
+    if (alert.labels.isNotEmpty()) LabelChips(Labels(alert.labels))
+    if (alert.expression.isNotEmpty()) {
+        Column(Modifier.semantics(mergeDescendants = true) {}) {
+            Text(
+                text = stringResource(R.string.dashboards_event_expression),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelLarge,
+            )
+            Text(
+                text = alert.expression,
+                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            )
+        }
+    }
+}
+
+@Composable
+private fun AnnotationButtons(
+    shown: ShownEvent,
+    annotation: ChartEvent.Annotation,
+    isEnabled: Boolean,
+    onAction: (AnnotationAction) -> Unit,
+) {
+    if (shown.isEditable || shown.isDeletable) {
+        ChipRow {
+            if (shown.isEditable) {
+                OutlinedButton(onClick = { onAction(AnnotationAction.Edit(annotation)) }, enabled = isEnabled) {
+                    Text(stringResource(R.string.dashboards_edit))
+                }
+            }
+            if (shown.isDeletable) {
+                OutlinedButton(onClick = { onAction(AnnotationAction.AskDeletion(annotation)) }, enabled = isEnabled) {
+                    Text(stringResource(R.string.dashboards_delete))
+                }
+            }
+        }
+    }
+}
+
+// The text is from another user, so each web address in it is visible in full before it opens.
+@Composable
+private fun LinkedText(text: String) {
+    val style = SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
+    Text(
+        text =
+            remember(text, style) {
+                buildAnnotatedString {
+                    append(text)
+                    webAddressesIn(text).forEach { place ->
+                        val link = LinkAnnotation.Url(text.substring(place), TextLinkStyles(style))
+                        addLink(link, start = place.first, end = place.last + 1)
+                    }
+                }
+            },
+        style = MaterialTheme.typography.bodyLarge,
+    )
+}
+
+@Composable
+@ReadOnlyComposable
+private fun ChartEvent.period(zone: ZoneId): String {
+    val time = timeText(zone)
+    val end = end
+    return when {
+        end != null -> TimeRange(start, end).toWindow().text(zone)
+        this is ChartEvent.AlertState -> stringResource(R.string.dashboards_event_since, time.moment(start))
+        else -> time.moment(start)
+    }
+}

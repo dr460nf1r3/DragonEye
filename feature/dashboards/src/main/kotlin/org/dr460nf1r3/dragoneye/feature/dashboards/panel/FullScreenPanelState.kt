@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import androidx.compose.runtime.Immutable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -31,5 +32,9 @@ internal sealed interface FullScreenPanelState {
         val snapshot: SnapshotAge?,
         /** What the query console can run. */
         val queries: List<PanelExpression> = emptyList(),
+        /** The annotations and the alert states of the panel. */
+        val events: List<ChartEvent> = emptyList(),
+        /** True if a hold on the chart can add an annotation. */
+        val isAddingAllowed: Boolean = false,
     ) : FullScreenPanelState
 }

@@ -17,6 +17,12 @@ internal class OpenDashboard(
     /** The last dashboard that loaded, so a screen that comes back does not start with an empty page. */
     var loaded: LoadedDashboard.Ready? = null
     var panels = PanelResults()
+    var events = KeptEvents()
+
+    private val mutableAnnotationChanges = MutableStateFlow(0)
+
+    /** Counts how many times the app changed an annotation, so each screen of the dashboard reads them again. */
+    val annotationChanges: StateFlow<Int> = mutableAnnotationChanges.asStateFlow()
 
     /** True if the next screen or the next attempt must ask the server for the dashboard itself. */
     var isOutdated = true
@@ -27,6 +33,8 @@ internal class OpenDashboard(
 
     /** The number of screens of the dashboard itself. A link can lead to a dashboard that is already open. */
     var visits = 0
+
+    fun noteAnnotationChange() = mutableAnnotationChanges.update { it + 1 }
 
     fun change(change: (DashboardChoices) -> DashboardChoices) = mutableChoices.update(change)
 

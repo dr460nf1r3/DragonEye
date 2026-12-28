@@ -4,9 +4,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -19,6 +22,8 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.DeskState
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventWindows
 
 private val LOW_WINDOW = 480.dp
 
@@ -34,8 +39,10 @@ internal fun FullScreenPanelRoute(
         hiltViewModel<FullScreenPanelViewModel, FullScreenPanelViewModel.Factory> { it.create(uid, panel) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val desk by viewModel.annotations.state.collectAsStateWithLifecycle()
     FullScreenPanelScreen(
         state = state,
+        desk = desk,
         onAction = { action ->
             when (action) {
                 FullScreenPanelAction.Back -> {
@@ -68,7 +75,11 @@ internal fun FullScreenPanelRoute(
                 }
 
                 is FullScreenPanelAction.Measure -> {
-                    viewModel.measure(action.pixels)
+                    viewModel.measure(pixels = action.pixels, width = action.width)
+                }
+
+                is FullScreenPanelAction.Annotate -> {
+                    viewModel.annotations.handle(action.action)
                 }
             }
         },
@@ -82,10 +93,22 @@ internal fun FullScreenPanelScreen(
     state: FullScreenPanelState,
     onAction: (FullScreenPanelAction) -> Unit,
     modifier: Modifier = Modifier,
+    desk: DeskState = DeskState(),
 ) {
+    val snackbars = remember { SnackbarHostState() }
+    if (state is FullScreenPanelState.Content) {
+        EventWindows(
+            desk = desk,
+            zone = state.zone,
+            snackbars = snackbars,
+            onSignIn = { onAction(FullScreenPanelAction.SignIn) },
+            onAction = { onAction(FullScreenPanelAction.Annotate(it)) },
+        )
+    }
     BoxWithConstraints(modifier) {
         val isLow = maxHeight < LOW_WINDOW
         Scaffold(
+            snackbarHost = { SnackbarHost(snackbars) },
             topBar = {
                 SmallTopBar(
                     onBack = { onAction(FullScreenPanelAction.Back) },

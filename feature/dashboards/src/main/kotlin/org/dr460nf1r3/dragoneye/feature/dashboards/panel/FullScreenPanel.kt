@@ -25,18 +25,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.chart.ZoomableChart
+import org.dr460nf1r3.dragoneye.core.chart.event.EventActions
 import org.dr460nf1r3.dragoneye.core.chart.isZoomable
+import org.dr460nf1r3.dragoneye.core.chart.panel.StableList
 import org.dr460nf1r3.dragoneye.core.chart.time.text
 import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
-import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.MenuButton
@@ -48,7 +50,9 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.component.SnapshotNotice
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StaleMark
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.text
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
+import java.time.Instant
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
@@ -59,6 +63,7 @@ internal fun FullScreenPanel(
     modifier: Modifier = Modifier,
 ) {
     val margin = MaterialTheme.spacing.screenMargin
+    val density = LocalDensity.current
     Column(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
         modifier =
@@ -71,10 +76,11 @@ internal fun FullScreenPanel(
             result = state.result,
             isSnapshot = state.snapshot != null,
             zone = state.zone,
-            chart = { LargeChart(state, it, onZoom = { range -> onAction(FullScreenPanelAction.Zoom(range)) }) },
+            chart = { LargeChart(state, it, onAction) },
             modifier =
-                Modifier.weight(1f).fillMaxWidth().onSizeChanged {
-                    onAction(FullScreenPanelAction.Measure(it.width))
+                Modifier.weight(1f).fillMaxWidth().onSizeChanged { size ->
+                    val width = with(density) { size.width.toDp() }
+                    onAction(FullScreenPanelAction.Measure(pixels = size.width, width = width.value.toInt()))
                 },
         )
         if (hasActionsBelow && state.isZoomed) {
@@ -117,16 +123,20 @@ private fun PanelStatus(
 private fun LargeChart(
     state: FullScreenPanelState.Content,
     result: PanelResult,
-    onZoom: (TimeRange) -> Unit,
+    onAction: (FullScreenPanelAction) -> Unit,
 ) {
+    val events = StableList(state.events)
     val data = result.answer?.data ?: PanelData(frames = emptyList(), errors = emptyMap())
     if (state.panel.content.isZoomable && state.viewport != null) {
         ZoomableChart(
             panel = state.panel,
             data = data,
             viewport = state.viewport,
-            onViewportChange = onZoom,
+            onViewportChange = { onAction(FullScreenPanelAction.Zoom(it)) },
             zone = state.zone,
+            events = events,
+            eventActions =
+                eventActions(state.isAddingAllowed) { onAction(FullScreenPanelAction.Annotate(it)) },
             modifier = Modifier.fillMaxSize(),
         )
     } else {
@@ -136,8 +146,17 @@ private fun LargeChart(
             modifier = Modifier.fillMaxWidth().heightIn(max = state.panel.content.usefulHeight(data)),
             range = result.answer?.range,
             zone = state.zone,
+            events = events,
         )
     }
+}
+
+private fun eventActions(
+    isAddingAllowed: Boolean,
+    onAction: (AnnotationAction) -> Unit,
+): EventActions {
+    val add = { start: Instant, end: Instant? -> onAction(AnnotationAction.Add(start, end)) }
+    return EventActions(onShow = { onAction(AnnotationAction.Show(it)) }, onAdd = add.takeIf { isAddingAllowed })
 }
 
 @Composable

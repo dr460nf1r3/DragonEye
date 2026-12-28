@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -27,6 +28,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
+import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
@@ -36,8 +39,12 @@ import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StarButton
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationsSheet
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventSettings
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.worst
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedSheet
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
@@ -90,6 +97,7 @@ private fun DashboardViewModel.handle(action: DashboardAction) {
         is DashboardAction.ShowPanel -> showPanel(action.key, action.width)
         is DashboardAction.OpenLink -> follow(action.link)
         DashboardAction.CloseLink -> follow(null)
+        is DashboardAction.ChangeEvents -> events.handle(action.action)
         is DashboardAction.OpenPanel, DashboardAction.SignIn -> Unit
     }
 }
@@ -118,6 +126,7 @@ internal fun DashboardScreen(
 ) {
     val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val isNextToList = LocalListDetailSceneScope.current != null
+    var areAnnotationsOpen by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
             SmallTopBar(
@@ -126,6 +135,9 @@ internal fun DashboardScreen(
                 actions = {
                     if (state is DashboardState.Content) {
                         StarButton(state.title, state.isStarred, onStar = { onAction(DashboardAction.Star(it)) })
+                        state.eventSettings?.let {
+                            DashboardMenu(it, onOpenAnnotations = { areAnnotationsOpen = true })
+                        }
                     }
                 },
                 title = { if (state is DashboardState.Content) Title(state.title) },
@@ -149,6 +161,13 @@ internal fun DashboardScreen(
 
             is DashboardState.Content -> {
                 Dashboard(state = state, onAction = onAction, insets = insets, sharedPanel = sharedPanel)
+                if (areAnnotationsOpen && state.eventSettings != null) {
+                    AnnotationsSheet(
+                        settings = state.eventSettings,
+                        onAction = { onAction(DashboardAction.ChangeEvents(it)) },
+                        onDismiss = { areAnnotationsOpen = false },
+                    )
+                }
                 if (linked != null) {
                     LinkedSheet(
                         linked = linked,
@@ -159,6 +178,16 @@ internal fun DashboardScreen(
             }
         }
     }
+}
+
+@Composable
+private fun DashboardMenu(
+    settings: EventSettings,
+    onOpenAnnotations: () -> Unit,
+) {
+    val description = stringResource(R.string.dashboards_annotations_notice)
+    val mark = settings.notices.worst?.let { Menu.Mark(it, description) }
+    OverflowMenu(Menu(listOf(Menu.Entry(stringResource(R.string.dashboards_annotations), mark, onOpenAnnotations))))
 }
 
 @Composable
