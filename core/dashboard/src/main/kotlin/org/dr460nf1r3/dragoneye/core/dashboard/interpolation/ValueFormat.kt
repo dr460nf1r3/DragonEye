@@ -59,7 +59,7 @@ internal enum class ValueFormat {
     },
     QUERYPARAM {
         override fun format(value: ReferencedValue): String {
-            val values = value.inAddress ?: if (value.isAll) listOf(ALL_VALUE) else value.values
+            val values = value.inAddress ?: if (value.isAll) listOf(ALL_VALUE) else value.values.ifEmpty { listOf("") }
             return values.joinToString("&") { "var-${value.name}=${encode(it)}" }
         }
     },

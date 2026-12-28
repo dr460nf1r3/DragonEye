@@ -53,6 +53,12 @@ class InterpolationTest {
         assertEquals("""C:\\\\x\\\"y""", using(multi("""C:\x"y""")).expression("\$job"))
     }
 
+    /** An address with an empty part between two signs is not the one that Grafana writes. */
+    @Test
+    fun `a list without a value stays in an address`() {
+        assertEquals("a=1&var-job=&b=2", using(multi()).plain("a=1&\${job:queryparam}&b=2"))
+    }
+
     @Test
     fun `formats two values`() {
         val interpolation = using(multi("a.b", "c'd"))
