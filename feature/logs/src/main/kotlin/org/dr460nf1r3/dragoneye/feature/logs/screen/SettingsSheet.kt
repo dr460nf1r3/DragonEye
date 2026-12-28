@@ -20,7 +20,7 @@ internal val limitChoices = listOf(100, 200, 500, 1_000, 2_000)
 @Composable
 internal fun SettingsSheet(
     settings: LogSettings,
-    onChange: (LogSettings) -> Unit,
+    onChange: (change: (LogSettings) -> LogSettings) -> Unit,
     onDismiss: () -> Unit,
 ) {
     ChoiceSheet(onDismiss) {
@@ -29,13 +29,13 @@ internal fun SettingsSheet(
                 name = stringResource(R.string.logs_wrap),
                 hint = stringResource(R.string.logs_wrap_hint),
                 isOn = settings.isWrapped,
-                onChange = { onChange(settings.copy(isWrapped = it)) },
+                onChange = { isOn -> onChange { it.copy(isWrapped = isOn) } },
             )
             Section(stringResource(R.string.logs_limit)) {
                 ConnectedChoice(
                     options = limitChoices,
                     chosen = settings.limit,
-                    onChoose = { onChange(settings.copy(limit = it)) },
+                    onChoose = { limit -> onChange { it.copy(limit = limit) } },
                 ) { stringResource(R.string.logs_number, it) }
                 Text(
                     text = stringResource(R.string.logs_limit_hint),

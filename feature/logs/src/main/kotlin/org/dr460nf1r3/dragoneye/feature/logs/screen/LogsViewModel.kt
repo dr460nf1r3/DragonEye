@@ -136,9 +136,9 @@ internal class LogsViewModel
             labels.ask(scope = viewModelScope, place = place, label = label, others = others)
         }
 
-        fun change(settings: LogSettings) {
+        fun change(change: (LogSettings) -> LogSettings) {
             viewModelScope.launch {
-                val written = reader.change(settings)
+                val written = reader.change(change)
                 if (written is Outcome.Failure) kept.tell(written.error)
             }
         }

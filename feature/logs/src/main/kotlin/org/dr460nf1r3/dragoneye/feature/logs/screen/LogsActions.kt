@@ -25,7 +25,7 @@ internal data class LogsActions(
     val onRefresh: () -> Unit = {},
     val onLoadOlder: () -> Unit = {},
     val onFilter: (LineFilterRequest) -> Unit = {},
-    val onChangeSettings: (LogSettings) -> Unit = {},
+    val onChangeSettings: (change: (LogSettings) -> LogSettings) -> Unit = {},
     val onSave: (name: String) -> Unit = {},
     /** The message about something that the phone kept is gone. */
     val onForgetNotice: () -> Unit = {},

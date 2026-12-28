@@ -4,6 +4,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.logs.LogSettings
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -34,7 +36,7 @@ class FileLogSettingsStoreTest {
         runTest {
             assertEquals(LogSettings(isWrapped = true, limit = 500), store.settings.first())
 
-            assertEquals(Outcome.Success(Unit), store.save(changed))
+            assertEquals(Outcome.Success(Unit), store.update { changed })
             process.cancelAndJoin()
             process = Job()
             openStore()
@@ -47,8 +49,19 @@ class FileLogSettingsStoreTest {
         runTest {
             File(folder.root, "logs.json.tmp").mkdir()
 
-            assertEquals(Outcome.Failure(StackError.StorageFailed), store.save(changed))
+            assertEquals(Outcome.Failure(StackError.StorageFailed), store.update { changed })
             assertEquals(LogSettings(), store.settings.first())
+        }
+
+    @Test
+    fun `two choices at the same time are both kept`() =
+        runTest {
+            listOf(
+                launch { store.update { it.copy(isWrapped = false) } },
+                launch { store.update { it.copy(limit = 100) } },
+            ).joinAll()
+
+            assertEquals(changed, store.settings.first())
         }
 
     @Test

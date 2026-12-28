@@ -13,6 +13,6 @@ internal class FileLogSettingsStore(
 ) : LogSettingsStore {
     override val settings: Flow<LogSettings> = file.data
 
-    override suspend fun save(settings: LogSettings): Outcome<Unit> =
-        file.save(logger, "settings of the logs") { settings }
+    override suspend fun update(change: (LogSettings) -> LogSettings): Outcome<Unit> =
+        file.save(logger, "settings of the logs", change)
 }

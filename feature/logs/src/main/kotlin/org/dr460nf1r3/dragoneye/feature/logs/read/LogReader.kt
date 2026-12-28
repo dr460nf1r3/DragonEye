@@ -36,7 +36,7 @@ internal class LogReader
             private set
 
         /** The next run of each log screen uses a new limit. */
-        suspend fun change(settings: LogSettings): Outcome<Unit> = store.save(settings)
+        suspend fun change(change: (LogSettings) -> LogSettings): Outcome<Unit> = store.update(change)
 
         fun rangeOf(window: TimeWindow): TimeRange = periods.rangeOf(window)
 

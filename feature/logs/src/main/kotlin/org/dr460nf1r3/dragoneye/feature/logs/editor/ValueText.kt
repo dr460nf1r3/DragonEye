@@ -1,7 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.logs.editor
 
 private const val OR = '|'
-private val SPECIAL = Regex("""[\\.+*?()|\[\]{}^$]""")
+private val SPECIAL = Regex("""[\\.+*?()|\[\]\{\}^$]""")
 
 /**
  * The text for a regular expression that also matches the [value]. The last alternative is what the user wrote to find

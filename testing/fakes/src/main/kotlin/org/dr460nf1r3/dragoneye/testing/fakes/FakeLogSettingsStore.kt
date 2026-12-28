@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.testing.fakes
 
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import org.dr460nf1r3.dragoneye.core.logs.LogSettings
 import org.dr460nf1r3.dragoneye.core.logs.LogSettingsStore
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -11,5 +12,6 @@ class FakeLogSettingsStore : LogSettingsStore {
     var error: StackError? = null
     override val settings = MutableStateFlow(LogSettings())
 
-    override suspend fun save(settings: LogSettings): Outcome<Unit> = error.orElse { this.settings.value = settings }
+    override suspend fun update(change: (LogSettings) -> LogSettings): Outcome<Unit> =
+        error.orElse { settings.update(change) }
 }

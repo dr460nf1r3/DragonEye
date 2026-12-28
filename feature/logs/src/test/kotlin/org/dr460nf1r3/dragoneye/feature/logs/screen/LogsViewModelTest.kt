@@ -63,10 +63,10 @@ class LogsViewModelTest {
     @Test
     fun `a query runs with the limit of the user`() =
         runTest {
-            environment.settings.save(LogSettings(limit = 100))
+            environment.settings.update { it.copy(limit = 100) }
             val model = shown(LogSearch(NODE))
 
-            model.change(LogSettings(limit = 2_000))
+            model.change { it.copy(limit = 2_000) }
             runCurrent()
             model.run()
             runCurrent()
@@ -80,7 +80,7 @@ class LogsViewModelTest {
             val first = shown(LogSearch(NODE))
             val second = shown(LogSearch(NODE))
 
-            second.change(LogSettings(limit = 100))
+            second.change { it.copy(limit = 100) }
             runCurrent()
             first.refresh()
             runCurrent()
@@ -99,7 +99,7 @@ class LogsViewModelTest {
             val model = shown()
             environment.settings.error = StackError.StorageFailed
 
-            model.change(LogSettings(isWrapped = false))
+            model.change { it.copy(isWrapped = false) }
             runCurrent()
 
             assertEquals(KeptNotice.NotKept(StackError.StorageFailed), model.open().kept.notice)
@@ -221,7 +221,7 @@ class LogsViewModelTest {
     @Test
     fun `older lines follow with the limit of the run`() =
         runTest {
-            environment.settings.save(LogSettings(limit = 2))
+            environment.settings.update { it.copy(limit = 2) }
             val model = shown(LogSearch(NODE))
             assertEquals(2, model.open().lines())
 
