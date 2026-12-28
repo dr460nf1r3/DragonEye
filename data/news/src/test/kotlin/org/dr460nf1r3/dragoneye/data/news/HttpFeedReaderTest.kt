@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.data.news
 
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
@@ -7,9 +8,11 @@ import mockwebserver3.MockResponseBody
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
+import okhttp3.Call
 import okhttp3.Cookie
 import okhttp3.CookieJar
 import okhttp3.Credentials
+import okhttp3.EventListener
 import okhttp3.Headers.Companion.headersOf
 import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
@@ -27,6 +30,8 @@ import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import java.util.zip.GZIPOutputStream
 
 private const val ITEM =
@@ -261,6 +266,22 @@ class HttpFeedReaderTest {
             }
         }
 
+    /** The body still arrives after the head, and the few threads for calculations must not wait for a slow server. */
+    @Test
+    fun `waits for the body on the threads for the network`() =
+        runTest {
+            val threads = BodyThreads()
+            val watched = client.newBuilder().eventListener(threads).build()
+            server.enqueue(feed(ITEM))
+
+            Executors.newSingleThreadExecutor { Thread(it, "network") }.asCoroutineDispatcher().use { network ->
+                val feed = HttpFeedReader(watched, clock, network = network).read(address, setOf(site))
+
+                assertEquals(1, feed.entries.size)
+            }
+            assertEquals(setOf("network"), threads.names)
+        }
+
     private suspend fun read(
         path: String = "/feed.xml",
         hosts: Set<String> = setOf(site),
@@ -271,6 +292,17 @@ class HttpFeedReaderTest {
     private fun redirect(address: String) = MockResponse(code = 302, headers = headersOf("Location", address))
 
     private fun Request.withLogin(login: String) = newBuilder().header(name = "Authorization", value = login).build()
+
+    private class BodyThreads : EventListener() {
+        val names: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+        override fun responseBodyEnd(
+            call: Call,
+            byteCount: Long,
+        ) {
+            names += Thread.currentThread().name.substringBefore(" @")
+        }
+    }
 
     private class Compressed(
         text: String,

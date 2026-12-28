@@ -37,12 +37,13 @@ private val PASSING = setOf(Problem.LOCKED, Problem.UNREACHABLE)
 
 /**
  * Reads RSS and Atom with a client of its own. It has no login, no cookies and no cache, and it follows a redirect only
- * to a permitted host.
+ * to a permitted host. The body still arrives when the call returns, so it is read on the threads for the [network].
  */
 public class HttpFeedReader(
     client: OkHttpClient,
     private val clock: Clock,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val calculation: CoroutineDispatcher = Dispatchers.Default,
+    private val network: CoroutineDispatcher = Dispatchers.IO,
 ) : FeedReader {
     private val client =
         client
@@ -101,17 +102,23 @@ public class HttpFeedReader(
             val request = Request.Builder().url(url).build()
             val answer =
                 try {
-                    client.newCall(request).executeAsync().use { response ->
-                        withContext(dispatcher) { answerOf(response) }
-                    }
+                    withContext(network) { client.newCall(request).executeAsync().use(::answerOf) }
                 } catch (_: IOException) {
                     FeedAnswer.Failure(Problem.UNREACHABLE)
                 }
             return when (answer) {
                 is FeedAnswer.Failure -> Feed(url.site, problem = answer.problem)
-                is FeedAnswer.Entries -> Feed(url.site, answer.entries)
+                is FeedAnswer.Document -> feedOf(url, answer)
                 is FeedAnswer.Redirect -> follow(url, answer)
             }
+        }
+
+        private suspend fun feedOf(
+            url: HttpUrl,
+            document: FeedAnswer.Document,
+        ): Feed {
+            val entries = withContext(calculation) { entriesOf(document, url) }
+            return if (entries == null) Feed(url.site, problem = Problem.NO_FEED) else Feed(url.site, entries)
         }
 
         private suspend fun follow(
@@ -154,18 +161,18 @@ private fun answerOf(response: Response): FeedAnswer {
         }
 
         else -> {
-            entriesIn(response).let {
-                if (it == null) FeedAnswer.Failure(Problem.NO_FEED) else FeedAnswer.Entries(it)
-            }
+            response.body.run { FeedAnswer.Document(bytes(), contentType()?.charset()) }
         }
     }
 }
 
-private fun entriesIn(response: Response): List<Feed.Entry>? {
-    val body = response.body
-    val items = FeedDocument.parse(decoded(body.bytes(), body.contentType()?.charset()))
-    return items?.run { take(MOST_ENTRIES).map { it.toEntry(response.request.url) } }
-}
+private fun entriesOf(
+    document: FeedAnswer.Document,
+    address: HttpUrl,
+): List<Feed.Entry>? =
+    FeedDocument
+        .parse(document.text())
+        ?.run { take(MOST_ENTRIES).map { it.toEntry(address) } }
 
 // A link can be a part of an address, which starts at the address of the feed.
 private fun FeedDocument.Item.toEntry(feed: HttpUrl): Feed.Entry =
