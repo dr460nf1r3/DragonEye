@@ -16,3 +16,13 @@ groups:
         annotations:
           summary: "Target {{ $labels.job }} is down"
           description: "Prometheus cannot scrape {{ $labels.instance }}."
+      # The clock decides the times of both states, so a test knows them: pending from the start of each even minute,
+      # firing 10 seconds later, and gone in each odd minute.
+      - alert: Blinking
+        expr: up{job="prometheus"} == 1 and on () (vector(time()) % 120 < 60)
+        for: 10s
+        labels:
+          severity: info
+        annotations:
+          summary: Test alert that comes and goes
+          description: The test stack uses this alert so that a chart has alert states with known times.
