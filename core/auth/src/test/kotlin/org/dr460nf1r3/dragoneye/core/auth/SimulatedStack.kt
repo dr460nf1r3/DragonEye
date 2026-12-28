@@ -84,8 +84,10 @@ internal class SimulatedStack(
         start(relay, relayAnswers)
     }
 
+    fun stopGrafana() = server.close()
+
     override fun after() {
-        server.close()
+        stopGrafana()
         relay.close()
     }
 

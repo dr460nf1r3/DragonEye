@@ -50,7 +50,7 @@ public class Transport(
         withContext(dispatcher) {
             val connected = if (profile.areUserCertificatesTrusted) userClient else systemClient
             val call = connected.newCall(request)
-            val start = RequestStart().also(call::addEventListener)
+            val sent = SentRequest().also(call::addEventListener)
             try {
                 call.executeAsync().use { response ->
                     if (isWrite && response.code in LOST_BY_A_PROXY) {
@@ -60,7 +60,7 @@ public class Transport(
                     }
                 }
             } catch (exception: IOException) {
-                val isLost = isWrite && start.isRecorded
+                val isLost = isWrite && sent.isPossible
                 Outcome.Failure(if (isLost) StackError.AnswerLost else errorOf(exception, request.url.host))
             }
         }
@@ -107,14 +107,20 @@ public class Transport(
         return seen
     }
 
-    /** Records if a server can have the request. OkHttp calls it from its own threads. */
-    private class RequestStart : EventListener() {
+    /**
+     * Records if a server can have the request. A connection that closes can refuse the headers, and OkHttp then sends
+     * the request on another one. The start of the headers thus proves nothing. OkHttp calls this from its own threads.
+     */
+    private class SentRequest : EventListener() {
         @Volatile
-        var isRecorded = false
+        var isPossible = false
             private set
 
-        override fun requestHeadersStart(call: Call) {
-            isRecorded = true
+        override fun requestHeadersEnd(
+            call: Call,
+            request: Request,
+        ) {
+            isPossible = true
         }
     }
 
