@@ -15,6 +15,7 @@ internal enum class AlertChannel(
     INFO("info", R.string.notifications_channel_info, NotificationManager.IMPORTANCE_DEFAULT),
     OTHER("other", R.string.notifications_channel_other, NotificationManager.IMPORTANCE_DEFAULT),
     UNREADABLE("unreadable", R.string.notifications_channel_unreadable, NotificationManager.IMPORTANCE_HIGH),
+    SILENCE("silence", R.string.notifications_channel_silence, NotificationManager.IMPORTANCE_DEFAULT),
     ;
 
     fun idFor(profile: ProfileId): String = "${profile.value}/$id"

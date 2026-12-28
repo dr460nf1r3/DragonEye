@@ -9,6 +9,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -18,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
+import org.dr460nf1r3.dragoneye.core.notify.RefreshQueue
 import org.dr460nf1r3.dragoneye.core.notify.RefreshScope
 import org.dr460nf1r3.dragoneye.core.notify.pollingPeriod
 import java.time.Duration
@@ -33,6 +35,7 @@ class WorkSchedule
         private val workManager: WorkManager,
         private val profiles: ProfileStore,
         private val store: NotificationStore,
+        private val queue: RefreshQueue,
     ) {
         /** Call it one time at the start of the process. It follows the profiles until the [scope] ends. */
         fun start(scope: CoroutineScope) {
@@ -40,7 +43,15 @@ class WorkSchedule
                 repeatRegistration()
                 pollingPeriods().distinctUntilChanged().collect(::poll)
             }
+            scope.launch { profilesAfterSilenceRules().collect { all -> all.forEach { queue.refreshSilences(it.id) } } }
         }
+
+        private fun profilesAfterSilenceRules(): Flow<List<Profile>> =
+            store.rules
+                .map { it.silences }
+                .distinctUntilChanged()
+                .drop(1)
+                .map { profiles.profiles.first() }
 
         @OptIn(ExperimentalCoroutinesApi::class)
         private fun pollingPeriods(): Flow<Map<ProfileId, Duration>> =

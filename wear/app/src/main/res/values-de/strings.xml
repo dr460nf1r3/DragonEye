@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="proof_title">Test-Build</string>
+    <string name="proof_sample">Beispiel-Alerts</string>
+    <string name="proof_counts">Kritisch %1$d, Warnung %2$d</string>
+    <string name="proof_item">Datenelement</string>
+    <string name="proof_item_missing">Nichts vom Smartphone</string>
+    <string name="proof_written">Nr. %1$d um %2$s</string>
+    <string name="proof_answer">Letzte Antwort</string>
+    <string name="proof_answer_missing">Nicht gefragt</string>
+    <string name="proof_asking">Wartet</string>
+    <string name="proof_no_phone">Kein Smartphone mit der App</string>
+    <string name="proof_failed">Keine Antwort, Code %1$s</string>
+    <string name="proof_ask">Smartphone fragen</string>
+</resources>

@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.surface.setup
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.surface.setup.SetupState.Content
 import org.dr460nf1r3.dragoneye.surface.setup.SetupState.Step
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -57,6 +58,10 @@ class WidgetSetupScreenScreenshotTest {
     @Test
     @Config(qualifiers = WIDE)
     fun wide() = screen("Setup_wide", DASHBOARDS)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun german() = screen("Setup_german", DASHBOARDS.copy(isValueHidden = true))
 
     @Test
     fun noPanel() = screen("Setup_noPanel", SetupState(Step.PANEL, Content.Choices(emptyList()), isBackPossible = true))

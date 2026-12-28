@@ -51,6 +51,19 @@ class ProxyLabelQueriesTest {
         }
 
     @Test
+    fun `asks for the series of the time range`() =
+        runTest {
+            http.answer = { answer("series") }
+
+            val series = queries.series(profile = SAMPLE_PROFILE, source = SOURCE, match = "up", range = range)
+
+            val query = period + ("match[]" to "up")
+            assertEquals(ApiRequest(Method.GET, "$API/series", query), http.requests.single())
+            val texts = (series as Outcome.Success).value
+            assertEquals("""up{instance="127.0.0.1:9100",job="node"}""", texts.last())
+        }
+
+    @Test
     fun `finds the metrics with a regular expression`() =
         runTest {
             assertEquals(Outcome.Success(jobs), metrics(SOURCE, pattern = "node_.*"))

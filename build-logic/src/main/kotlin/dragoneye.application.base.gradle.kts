@@ -20,6 +20,11 @@ android {
         includeInApk = false
         includeInBundle = false
     }
+    androidResources {
+        generateLocaleConfig = true
+        // The libraries of Google have more languages, and a screen would mix them.
+        localeFilters += listOf("en", "de")
+    }
 }
 
 androidComponents {

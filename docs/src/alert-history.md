@@ -4,8 +4,9 @@ The history shows which alerts fired, when they started and when they ended.
 Alertmanager only knows the alerts that fire at the moment, so the history comes
 from the DragonEye [relay](relay.md).
 
-To open the history, tap the clock in the top bar of the alerts. The button is only
-there if the active profile has a relay URL. _Show the history_ in an open alert
+To open the history, tap the clock in the top bar of the alerts. If the
+active profile has no relay URL, the page says _No relay_ and has a button to the
+settings. _Show the history_ in an open alert
 shows only this alert.
 
 ## Timeline

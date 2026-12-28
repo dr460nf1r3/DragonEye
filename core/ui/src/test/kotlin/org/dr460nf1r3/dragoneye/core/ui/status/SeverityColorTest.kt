@@ -7,9 +7,12 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
-import androidx.compose.ui.graphics.luminance
-import org.dr460nf1r3.dragoneye.core.ui.theme.BrandDark
-import org.dr460nf1r3.dragoneye.core.ui.theme.BrandLight
+import org.dr460nf1r3.dragoneye.core.ui.theme.BRAND_SCHEMES
+import org.dr460nf1r3.dragoneye.core.ui.theme.GRAPHIC
+import org.dr460nf1r3.dragoneye.core.ui.theme.TEXT
+import org.dr460nf1r3.dragoneye.core.ui.theme.ThemeContrast
+import org.dr460nf1r3.dragoneye.core.ui.theme.assertContrast
+import org.dr460nf1r3.dragoneye.core.ui.theme.contrast
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -17,10 +20,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import kotlin.math.sqrt
-
-private const val GRAPHIC = 3.0
-private const val TEXT = 4.5
-private const val FLARE = 0.05
 
 // The distance in Oklab. Two neighbours in a palette of ten clear colours have about 0.1.
 private const val CLEARLY_DIFFERENT = 0.1f
@@ -30,17 +29,20 @@ class SeverityColorTest {
     private val context = RuntimeEnvironment.getApplication()
 
     private val schemes: Map<String, ColorScheme> =
-        mapOf(
-            "brand light" to BrandLight,
-            "brand dark" to BrandDark,
-            "dynamic light" to dynamicLightColorScheme(context),
-            "dynamic dark" to dynamicDarkColorScheme(context),
-        ) +
+        BRAND_SCHEMES +
+            mapOf(
+                "dynamic light" to dynamicLightColorScheme(context),
+                "dynamic dark" to dynamicDarkColorScheme(context),
+            ) +
             (0 until 360 step 30).flatMap { hue ->
                 listOf(
                     "wallpaper $hue light" to lightColorScheme(primary = wallpaper(hue, lightness = 0.35f)),
                     "wallpaper $hue dark" to darkColorScheme(primary = wallpaper(hue, lightness = 0.8f)),
-                )
+                ) +
+                    BRAND_SCHEMES.map { (name, scheme) ->
+                        val lightness = if ("dark" in name) 0.85f else 0.25f
+                        "$name with wallpaper $hue" to scheme.copy(primary = wallpaper(hue, lightness))
+                    }
             }
 
     @Test
@@ -48,6 +50,7 @@ class SeverityColorTest {
         forEachSeverity { name, scheme, severity ->
             val mark = scheme.colorOf(severity)
             assertContrast("$name mark", mark to scheme.surface, minimum = GRAPHIC)
+            assertContrast("$name mark on its container", mark to scheme.containerOf(severity).color, GRAPHIC)
             assertContrast("$name icon", scheme.iconColorOn(severity) to mark, minimum = GRAPHIC)
         }
     }
@@ -57,6 +60,22 @@ class SeverityColorTest {
         forEachSeverity { name, scheme, severity ->
             val container = scheme.containerOf(severity)
             assertContrast("$name text", container.onColor to container.color, minimum = TEXT)
+        }
+    }
+
+    @Test
+    fun `the contrast of the system makes marks and text stronger`() {
+        listOf(
+            ThemeContrast.MEDIUM to (TEXT to 7f),
+            ThemeContrast.HIGH to (7f to 9f),
+        ).forEach { (contrast, minimum) ->
+            forEachSeverity { name, scheme, severity ->
+                if (scheme.contrast == contrast) {
+                    val container = scheme.containerOf(severity)
+                    assertContrast("$name mark", scheme.colorOf(severity) to scheme.surface, minimum.first)
+                    assertContrast("$name text", container.onColor to container.color, minimum.second)
+                }
+            }
         }
     }
 
@@ -95,16 +114,6 @@ class SeverityColorTest {
         schemes.forEach { (name, scheme) ->
             Severity.entries.forEach { severity -> check("$name $severity", scheme, severity) }
         }
-    }
-
-    private fun assertContrast(
-        what: String,
-        colors: Pair<Color, Color>,
-        minimum: Double,
-    ) {
-        val (dark, light) = listOf(colors.first.luminance(), colors.second.luminance()).sorted()
-        val contrast = (light + FLARE) / (dark + FLARE)
-        assertTrue("$what has a contrast of $contrast", contrast >= minimum)
     }
 
     private fun Color.lightness(): Float = convert(ColorSpaces.Oklab).component1()

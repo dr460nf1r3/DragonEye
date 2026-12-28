@@ -106,7 +106,7 @@ private fun LazyListScope.stateItem(
                 ErrorState(
                     error = timeline.error.fromRelay(),
                     onRetry = actions.onRefresh,
-                    onSignIn = actions.onSignIn,
+                    onSignIn = actions.common.onSignIn,
                     modifier = Modifier.fillParentMaxHeight(STATE_SHARE),
                 )
             }
@@ -118,7 +118,7 @@ private fun LazyListScope.stateItem(
                     ErrorCard(
                         error = problem.fromRelay(),
                         onRetry = actions.onRefresh,
-                        onSignIn = actions.onSignIn,
+                        onSignIn = actions.common.onSignIn,
                         modifier = Modifier.padding(top = spacing.itemGap),
                     )
                 }
@@ -201,7 +201,7 @@ private fun LazyListScope.footer(
             ErrorCard(
                 error = problem.fromRelay(),
                 onRetry = { actions.onLoadMore(next) },
-                onSignIn = actions.onSignIn,
+                onSignIn = actions.common.onSignIn,
                 modifier = Modifier.padding(top = spacing.itemGap),
             )
         }

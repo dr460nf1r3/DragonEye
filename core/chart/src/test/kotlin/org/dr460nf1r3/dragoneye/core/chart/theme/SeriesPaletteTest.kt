@@ -4,6 +4,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.ui.theme.contrastRatio
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -21,7 +22,7 @@ class SeriesPaletteTest {
                 val colors =
                     List(SERIES_COLORS, palette::series) + (0..<360 step 30).map { palette.fixed(it.toDouble()) }
 
-                val lowest = colors.minOf { contrast(first = it, second = scheme.surfaceContainerHigh) }
+                val lowest = colors.minOf { contrastRatio(first = it, second = scheme.surfaceContainerHigh) }
 
                 assertTrue("$lowest with $primary", lowest >= 3f)
             }
@@ -48,7 +49,7 @@ class SeriesPaletteTest {
             val colors = ChartColors(scheme)
             val lowest =
                 (marks + Severity.entries.map(colors::colorOf)).minOf {
-                    contrast(first = colors.textOn(it), second = it)
+                    contrastRatio(first = colors.textOn(it), second = it)
                 }
 
             assertTrue("$lowest", lowest >= 4.5f)

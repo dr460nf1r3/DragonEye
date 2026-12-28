@@ -53,8 +53,8 @@ and the shortcuts. Section 12 of the specification has the open items.
 - `docs/`: `spec.md` and an mdBook project with the user documentation in
   `docs/src/`. The specification is not part of the book.
 - `.github/workflows/`: `ci.yml` is the pipeline of section 7.6, from the flake checks
-  to the signed release. `docs.yml` builds the book. Both start only manually.
-  `.github/enable-triggers.patch` has the final triggers.
+  to the signed release. `docs.yml` builds the book and starts only manually.
+  `.github/enable-triggers.patch` has the triggers of `ci.yml`, which are applied.
 
 ### New modules
 

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="surface_alerts">Feuernde Alerts</string>
+    <string name="surface_alerts_description">Zeigt nach Schweregrad, wie viele Alerts eines Profils feuern.</string>
+    <string name="surface_stat">Stat-Panel</string>
+    <string name="surface_stat_description">Zeigt die Werte eines Stat-Panels aus einem Dashboard.</string>
+
+    <string name="surface_firing">feuern</string>
+    <plurals name="surface_firing_count">
+        <item quantity="one">%1$d feuert</item>
+        <item quantity="other">%1$d feuern</item>
+    </plurals>
+    <plurals name="surface_critical">
+        <item quantity="one">%1$d kritisch</item>
+        <item quantity="other">%1$d kritisch</item>
+    </plurals>
+    <plurals name="surface_warning">
+        <item quantity="one">%1$d Warnung</item>
+        <item quantity="other">%1$d Warnungen</item>
+    </plurals>
+    <plurals name="surface_info">
+        <item quantity="one">%1$d Info</item>
+        <item quantity="other">%1$d Infos</item>
+    </plurals>
+    <plurals name="surface_other">
+        <item quantity="one">%1$d anderer</item>
+        <item quantity="other">%1$d andere</item>
+    </plurals>
+    <plurals name="surface_more">
+        <item quantity="one">%1$d weiterer</item>
+        <item quantity="other">%1$d weitere</item>
+    </plurals>
+    <string name="surface_no_data">Keine Daten</string>
+    <string name="surface_read_at">Stand: %1$s</string>
+    <string name="surface_stale">Alt, %1$s: %2$s</string>
+    <string name="surface_stale_short">Alt, %1$s</string>
+
+    <string name="surface_not_chosen">Zum Einrichten tippen</string>
+    <string name="surface_no_profile">Kein Profil</string>
+    <string name="surface_no_alertmanager">Kein Alertmanager im Profil</string>
+    <string name="surface_locked">Durch die App-Sperre verborgen</string>
+    <string name="surface_waiting">Noch kein Wert</string>
+    <string name="surface_signed_out">Abgemeldet</string>
+    <string name="surface_unreachable">Server nicht erreichbar</string>
+    <string name="surface_gone">Nicht gefunden</string>
+    <string name="surface_failed">Serverfehler</string>
+    <string name="surface_not_refreshed">Nicht aktualisiert</string>
+
+    <string name="surface_shortcut_alerts">Alerts</string>
+    <string name="surface_shortcut_silence">Neue Stummschaltung</string>
+    <string name="surface_shortcut_dashboard">Dashboard</string>
+    <string name="surface_shortcut_gone">Das Profil dieses Dashboards ist gelöscht</string>
+
+    <string name="surface_choose_profile">Wähle ein Profil</string>
+    <string name="surface_choose_dashboard">Wähle ein Dashboard</string>
+    <string name="surface_choose_panel">Wähle ein Stat-Panel</string>
+    <string name="surface_untitled">Panel ohne Titel</string>
+    <string name="surface_starred">Favorit</string>
+    <string name="surface_empty_profile">Kein passendes Profil</string>
+    <string name="surface_empty_profile_hint">Lege in der App ein Profil an. Das Widget für Alerts braucht eines mit einem Alertmanager.</string>
+    <string name="surface_empty_dashboard">Kein Dashboard</string>
+    <string name="surface_empty_dashboard_hint">Grafana hat kein Dashboard, das dein Konto sehen kann.</string>
+    <string name="surface_empty_panel">Kein Stat-Panel</string>
+    <string name="surface_empty_panel_hint">Dieses Dashboard hat kein Panel vom Typ Stat. Geh zurück und wähle ein anderes.</string>
+    <string name="surface_lock_notice">Die App-Sperre ist an</string>
+    <string name="surface_lock_notice_hint">Das Widget zeigt keinen Wert, bis du die App-Sperre ausschaltest. Es öffnet trotzdem das Dashboard.</string>
+
+    <string name="surface_sample_panel">CPU-Last</string>
+</resources>

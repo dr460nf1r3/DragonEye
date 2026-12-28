@@ -22,6 +22,7 @@ private const val UNTIL_SCROLL_BAR_IS_GONE = 5_000L
 /**
  * Shows the round display, so the image has what a user loses at the edge. The [content] brings its theme, because the
  * watch has another Material library than the phone. The scroll bar fades with the clock, which the test moves itself.
+ * Each element that reacts to a tap has the 48 dp of a finger.
  */
 @OptIn(ExperimentalTestApi::class)
 fun watchPicture(
@@ -32,6 +33,7 @@ fun watchPicture(
         setContent(content)
         mainClock.advanceTimeBy(UNTIL_SCROLL_BAR_IS_GONE)
         onRoot().captureRoboImage(pathOf(name), roborazziOptions = CutToTheRoundDisplay)
+        assertTouchTargets()
     }
 }
 

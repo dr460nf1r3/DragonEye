@@ -9,7 +9,6 @@
     <string name="dashboards_star">Star %1$s</string>
     <string name="dashboards_no_profile">No profile</string>
     <string name="dashboards_no_profile_hint">Add a profile in the settings to connect the app to your stack.</string>
-    <string name="dashboards_open_settings">Open settings</string>
     <string name="dashboards_empty">No dashboards</string>
     <string name="dashboards_empty_hint">Grafana has no dashboard that your account can see.</string>
     <string name="dashboards_no_match">No match</string>
@@ -44,7 +43,7 @@
 
     <string name="dashboards_all">All</string>
     <string name="dashboards_none">None</string>
-    <string name="dashboards_name_and_value">%1$s: %2$s</string>
+    <string name="dashboards_name_and_value" translatable="false">%1$s: %2$s</string>
     <string name="dashboards_variable_unsupported">%1$s: not supported</string>
     <string name="dashboards_value">Value</string>
     <string name="dashboards_search_values">Search values</string>

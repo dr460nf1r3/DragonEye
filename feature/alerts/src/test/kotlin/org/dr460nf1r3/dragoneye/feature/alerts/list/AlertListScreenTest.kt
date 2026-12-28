@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.list
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -36,6 +37,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.silence
 import org.dr460nf1r3.dragoneye.feature.alerts.silencedBy
 import org.dr460nf1r3.dragoneye.feature.alerts.undo
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -58,6 +60,7 @@ class AlertListScreenTest {
     private val edited = mutableListOf<Fingerprint>()
     private val histories = mutableListOf<Fingerprint?>()
     private val menu = mutableListOf<String>()
+    private val haptics = FeltHaptics()
     private var backs = 0
     private var signIns = 0
     private var silenceLists = 0
@@ -75,6 +78,7 @@ class AlertListScreenTest {
         assertTrue(matchers.contains(LabelMatcher(name = "instance", value = "web-1")))
         compose.onNodeWithText(WEB).assertIsDisplayed()
         compose.onNodeWithText("1 alert acknowledged until", substring = true).assertIsDisplayed()
+        assertEquals(HapticFeedbackType.Confirm, haptics.felt.first())
 
         compose.undo(bench)
     }
@@ -185,25 +189,18 @@ class AlertListScreenTest {
 
         compose.onNodeWithText("Your account does not have the role for this", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Undo").assertDoesNotExist()
+        assertEquals(listOf(HapticFeedbackType.Reject), haptics.felt)
     }
 
     @Test
-    fun `the silences are one tap away, and without a relay there is no history`() {
+    fun `the silences and the history are one tap away, also without an Alertmanager and a relay`() {
+        bench = AlertBench(profile = SAMPLE_PROFILE.copy(alertmanagerUid = null, relayUrl = null))
         show()
         compose.onNodeWithContentDescription("Silences").performClick()
-
-        assertEquals(1, silenceLists)
-        compose.onNodeWithContentDescription("Alert history").assertDoesNotExist()
-    }
-
-    @Test
-    fun `with a relay the history of all alerts is one tap away, also without an Alertmanager`() {
-        bench = AlertBench(profile = SAMPLE_PROFILE.copy(relayUrl = "https://relay.example.org"))
-        show()
         compose.onNodeWithContentDescription("Alert history").performClick()
 
+        assertEquals(1, silenceLists)
         assertEquals(listOf<Fingerprint?>(null), histories)
-        compose.onNodeWithContentDescription("Silences").assertDoesNotExist()
     }
 
     @Test
@@ -274,7 +271,7 @@ class AlertListScreenTest {
 
     private fun show(key: AlertListKey = AlertListKey()) {
         val viewModel = bench.list(matchers = key.matchers)
-        compose.show {
+        compose.show(haptics) {
             AlertListRoute(
                 key = key,
                 onOpen = { opened += it },

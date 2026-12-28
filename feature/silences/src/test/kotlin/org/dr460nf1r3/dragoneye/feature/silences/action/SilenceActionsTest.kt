@@ -12,12 +12,12 @@ import org.dr460nf1r3.dragoneye.feature.silences.EXPIRED
 import org.dr460nf1r3.dragoneye.feature.silences.HOUR
 import org.dr460nf1r3.dragoneye.feature.silences.NODES
 import org.dr460nf1r3.dragoneye.feature.silences.NOW
+import org.dr460nf1r3.dragoneye.feature.silences.PROFILE
 import org.dr460nf1r3.dragoneye.feature.silences.ReplacingControl
 import org.dr460nf1r3.dragoneye.feature.silences.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.silences.alert
 import org.dr460nf1r3.dragoneye.feature.silences.silence
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
-import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -31,7 +31,7 @@ class SilenceActionsTest {
         runTest {
             val draft = EXPIRED.toDraft().copy(id = null, start = null, end = NOW + HOUR)
 
-            undo(SilenceChange(SAMPLE_PROFILE, saved = submit(draft), before = null))
+            undo(SilenceChange(PROFILE, saved = submit(draft), before = null))
 
             assertEquals(listOf(SilenceState.EXPIRED), silences.silences.map { it.state })
         }
@@ -43,7 +43,7 @@ class SilenceActionsTest {
             silences.silences += before
 
             val saved = submit(before.toDraft().copy(end = NOW + HOUR.multipliedBy(5)))
-            undo(SilenceChange(SAMPLE_PROFILE, saved, before))
+            undo(SilenceChange(PROFILE, saved, before))
 
             assertEquals(listOf(before), silences.silences)
         }
@@ -55,7 +55,7 @@ class SilenceActionsTest {
             silences.silences += before
 
             val saved = submit(before.toDraft().copy(matchers = listOf(NODES)))
-            undo(SilenceChange(SAMPLE_PROFILE, saved, before))
+            undo(SilenceChange(PROFILE, saved, before))
 
             val active = silences.silences.single { it.state == SilenceState.ACTIVE }
             assertEquals(before.matchers to before.end, active.matchers to active.end)
@@ -67,7 +67,7 @@ class SilenceActionsTest {
             silences.silences += EXPIRED
             val saved = submit(EXPIRED.toDraft().copy(id = null, start = null, end = NOW + HOUR))
 
-            undo(SilenceChange(SAMPLE_PROFILE, saved, EXPIRED))
+            undo(SilenceChange(PROFILE, saved, EXPIRED))
 
             assertEquals(List(2) { SilenceState.EXPIRED }, silences.silences.map { it.state })
         }
@@ -79,7 +79,7 @@ class SilenceActionsTest {
                 silence(id = "one", state = SilenceState.PENDING, start = NOW + HOUR, end = NOW + HOUR.multipliedBy(2))
             silences.silences += pending
 
-            val change = (actions.expire(SAMPLE_PROFILE, pending) as Outcome.Success).value
+            val change = (actions.expire(PROFILE, pending) as Outcome.Success).value
             undo(change)
 
             assertEquals(listOf(pending.toDraft().copy(id = null)), silences.saved)
@@ -91,7 +91,7 @@ class SilenceActionsTest {
             val before = silence("one", end = NOW)
             silences.silences += before.copy(end = NOW + HOUR)
 
-            undo(SilenceChange(SAMPLE_PROFILE, saved = before.id, before = before))
+            undo(SilenceChange(PROFILE, saved = before.id, before = before))
 
             assertEquals(listOf(SilenceState.EXPIRED), silences.silences.map { it.state })
         }
@@ -105,7 +105,7 @@ class SilenceActionsTest {
             screens.appLock.enabled.value = true
             screens.unlock.result = UnlockResult.Dismissed
 
-            undo(SilenceChange(SAMPLE_PROFILE, saved = before.id, before = before))
+            undo(SilenceChange(PROFILE, saved = before.id, before = before))
 
             assertEquals(listOf(before), silences.silences)
         }
@@ -115,14 +115,14 @@ class SilenceActionsTest {
         runTest {
             silences.silences += silence("new")
             silences.error = StackError.Unreachable
-            val change = SilenceChange(SAMPLE_PROFILE, saved = SilenceId("new"), before = silence("one"))
+            val change = SilenceChange(PROFILE, saved = SilenceId("new"), before = silence("one"))
 
             assertEquals(Outcome.Failure(StackError.Unreachable), actions.undo(change))
             assertEquals(listOf(SilenceState.ACTIVE), silences.silences.map { it.state })
         }
 
     private suspend fun submit(draft: SilenceDraft): SilenceId {
-        val answer = actions.submit(SAMPLE_PROFILE, draft, isConfirmed = false) as Outcome.Success
+        val answer = actions.submit(PROFILE, draft, isConfirmed = false) as Outcome.Success
         return (answer.value as Submission.Saved).id
     }
 

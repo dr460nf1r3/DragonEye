@@ -44,32 +44,45 @@ internal class QueryAnswerParser(
         answer: List<FrameJson>,
     ): Outcome<Result> =
         answer.thenAll { frameOf(target.refId, it) }.then { frames ->
-            Outcome.Success(Result(target, isTable(target, answer), frames))
+            Outcome.Success(Result(target, shapeOf(target, answer), frames))
         }
 
-    // Other data sources also have the format "table", but only Prometheus leaves the conversion to the client.
-    private fun isTable(
+    // Other data sources also have these formats, but only Prometheus leaves the conversion to the client.
+    private fun shapeOf(
         target: Target,
         answer: List<FrameJson>,
-    ) = target.format == "table" && answer.isNotEmpty() && answer.all(FrameJson::isPrometheusSeries)
+    ): Shape {
+        val isFromPrometheus = answer.isNotEmpty() && answer.all(FrameJson::isPrometheusSeries)
+        return when {
+            isFromPrometheus && target.format == "table" -> Shape.TABLE
+            isFromPrometheus && target.format == "heatmap" && answer.none(FrameJson::isNativeHistogram) -> Shape.BUCKETS
+            else -> Shape.SERIES
+        }
+    }
 
-    // Grafana puts the tables last. A table panel shows the first frame.
+    // Grafana puts the tables after the series, and the buckets last. A table panel shows the first frame.
     private fun shownFrames(results: List<Result>): List<Frame> {
         val all = results.flatMap { it.frames }
-        val (tables, series) = results.partition { it.isTable }
         val named =
-            series.flatMap { (target, _, frames) ->
-                if (target.legend == AUTOMATIC_LEGEND) withAutomaticLegend(frames, all) else frames
+            results.groupBy(keySelector = { it.shape }) { result ->
+                val (target, shape, frames) = result
+                val isAutomatic = shape != Shape.TABLE && target.legend == AUTOMATIC_LEGEND
+                if (isAutomatic) result.copy(frames = withAutomaticLegend(frames, all)) else result
             }
-        return named +
+        val tables = named[Shape.TABLE].orEmpty()
+        return named[Shape.SERIES].orEmpty().flatMap { it.frames } +
             tables.map { (target, _, frames) ->
                 labelTable(target.refId, frames, if (tables.size > 1) "Value #${target.refId}" else "Value")
-            }
+            } +
+            named[Shape.BUCKETS].orEmpty().flatMap { bucketTables(it.frames) }
     }
+
+    /** What the app makes of the series that Prometheus gives. */
+    private enum class Shape { SERIES, TABLE, BUCKETS }
 
     private data class Result(
         val target: Target,
-        val isTable: Boolean,
+        val shape: Shape,
         val frames: List<Frame>,
     )
 }

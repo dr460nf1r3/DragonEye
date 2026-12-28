@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">DragonEye</string>
+    <string name="app_name" translatable="false">DragonEye</string>
     <string name="app_alerts">Alerts</string>
     <string name="app_dashboards">Dashboards</string>
     <string name="app_query">Query</string>

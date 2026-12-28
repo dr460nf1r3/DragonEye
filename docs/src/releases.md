@@ -83,16 +83,11 @@ required reviewer. It cannot see the tag rule and the secrets.
 
 ## Turn on the pipeline
 
-Until this is done, no workflow starts by itself, and Renovate has no checks that
+Until `main` has the workflow, no pipeline starts for `main`, and Renovate has no checks that
 prove an update.
 
-1. Apply the patch with the final triggers on `main`, and push the commit:
-
-   ```sh
-   git apply .github/enable-triggers.patch
-   git commit -am "ci: start the pipeline for pull requests, main and tags"
-   git push origin main
-   ```
+1. Merge the branch that has the workflow with the final triggers into `main`. The triggers are
+   applied from `.github/enable-triggers.patch`.
 
    Keep the patch in the repository, because `nix flake check` compares the workflow
    with it. See [Triggers](development.md#triggers).

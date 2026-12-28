@@ -20,12 +20,15 @@ internal class ActivityLinks
         override fun open(
             profile: ProfileId,
             labels: Map<String, String>?,
-        ): PendingIntent {
-            val link = if (labels == null) Link.Problem(profile) else Link.Group(profile, labels.toSortedMap())
-            return PendingIntent.getActivity(context, 0, link.toIntent(context), PendingIntent.FLAG_IMMUTABLE)
-        }
+        ): PendingIntent =
+            pending(if (labels == null) Link.Problem(profile) else Link.Group(profile, labels.toSortedMap()))
+
+        override fun openSilences(profile: ProfileId): PendingIntent = pending(Link.Silences(profile))
 
         override fun open(destination: SurfaceDestination?): Intent =
             destination?.let { Link.Surface(it).toIntent(context) }
                 ?: checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName))
+
+        private fun pending(link: Link): PendingIntent =
+            PendingIntent.getActivity(context, 0, link.toIntent(context), PendingIntent.FLAG_IMMUTABLE)
     }

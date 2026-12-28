@@ -12,6 +12,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
+import java.time.Clock
 import java.util.concurrent.Executors
 
 /** The push services keep the process until the queue returns, so the message must then be in a file. */
@@ -26,11 +27,13 @@ class StoredWorkTest {
         WorkManager.initialize(application, Configuration.Builder().setTaskExecutor(executor).build())
         executor.execute { Thread.sleep(300) }
 
-        runBlocking { WorkRefreshQueue(WorkManager.getInstance(application)).refresh(WITH_RELAY.id, scopeOf("Disk")) }
+        runBlocking { queue().refresh(WITH_RELAY.id, scopeOf("Disk")) }
 
         val expected = RefreshWorker.inputOf(WITH_RELAY.id, attempts = 5, scopeOf("Disk"))
         assertEquals(listOf(expected), storedInputs())
     }
+
+    private fun queue() = WorkRefreshQueue(WorkManager.getInstance(application), Clock.systemUTC())
 
     // A connection of its own, as a new process has it.
     private fun storedInputs(): List<Data> {

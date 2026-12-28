@@ -19,6 +19,7 @@ internal class ActionRunner
         private val intents: ActionIntents,
         private val permission: ActionPermission,
         private val results: ResultCards,
+        private val silences: SilenceResultCards,
         private val posted: PostedNotifications,
     ) {
         /** The second touch of a double touch arrives when the notification has the result and no such action. */
@@ -43,7 +44,19 @@ internal class ActionRunner
                 }
 
                 is ActionResult.Done -> {
-                    posted.post(touch.tag, results.silenced(shown, touch, result.silence))
+                    posted.post(touch.tag, results.silenced(shown, touch, undo = touch.undoOf(result)))
+                }
+
+                is ActionResult.Extended -> {
+                    posted.post(touch.tag, silences.extended(shown, result.end, undo = touch.undoOf(result)))
+                }
+
+                is ActionResult.Ended -> {
+                    posted.post(touch.tag, silences.ended(shown, undo = touch.undoOf(result)))
+                }
+
+                ActionResult.SilenceOver -> {
+                    posted.post(touch.tag, silences.over(shown))
                 }
 
                 ActionResult.TakenBack -> {

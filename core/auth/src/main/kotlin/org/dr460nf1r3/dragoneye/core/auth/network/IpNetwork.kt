@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.device.network
+package org.dr460nf1r3.dragoneye.core.auth.network
 
 import java.math.BigInteger
 import java.net.InetAddress

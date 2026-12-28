@@ -29,10 +29,10 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 
 // High enough for the whole screen, because a picture does not scroll.
-private const val TALL = "w400dp-h1900dp-notnight-xhdpi"
-private const val TALL_DARK = "w400dp-h1900dp-night-xhdpi"
-private const val TALL_LARGE_FONT = "w400dp-h4200dp-notnight-xhdpi"
-private const val WIDE_TALL = "w900dp-h1300dp-notnight-xhdpi"
+private const val TALL = "w400dp-h2050dp-notnight-xhdpi"
+private const val TALL_DARK = "w400dp-h2050dp-night-xhdpi"
+private const val TALL_LARGE_FONT = "w400dp-h4300dp-notnight-xhdpi"
+private const val WIDE_TALL = "w900dp-h1550dp-notnight-xhdpi"
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

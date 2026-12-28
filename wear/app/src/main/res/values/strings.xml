@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">DragonEye</string>
+    <string name="app_name" translatable="false">DragonEye</string>
     <string name="proof_title">Proof build</string>
     <string name="proof_sample">Sample alerts</string>
     <string name="proof_counts">Critical %1$d, warning %2$d</string>

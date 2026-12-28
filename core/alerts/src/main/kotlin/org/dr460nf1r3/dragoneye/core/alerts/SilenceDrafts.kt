@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.alerts
 
+import org.dr460nf1r3.dragoneye.core.model.SilenceRules
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -8,15 +9,16 @@ import java.time.Instant
 public class SilenceDrafts(
     private val clock: Clock,
 ) {
-    /** Silences the [alerts] for a short time, so an alert that nobody corrected comes back. */
+    /** Silences the [alerts] for the short time of the [rules], so an alert that nobody corrected comes back. */
     public fun acknowledge(
         alerts: List<Alert>,
         creator: String,
+        rules: SilenceRules,
         note: String = "",
     ): SilenceDraft? =
         silence(
             alerts = alerts,
-            end = clock.instant() + ACKNOWLEDGEMENT,
+            end = clock.instant() + rules.acknowledgement,
             creator = creator,
             comment = "$ACKNOWLEDGEMENT_MARK ${note.trim().ifEmpty { "Acknowledged with DragonEye" }}",
         )
@@ -52,9 +54,5 @@ public class SilenceDrafts(
         } else {
             draft.copy(end = silence.end + by)
         }
-    }
-
-    private companion object {
-        val ACKNOWLEDGEMENT: Duration = Duration.ofMinutes(30)
     }
 }

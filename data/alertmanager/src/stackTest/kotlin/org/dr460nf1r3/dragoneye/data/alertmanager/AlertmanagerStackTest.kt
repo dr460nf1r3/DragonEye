@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.SilenceRules
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.stack.StackAlert
 import org.dr460nf1r3.dragoneye.testing.stack.StackHttp
@@ -62,7 +63,8 @@ class AlertmanagerStackTest {
                 val silences = ProxySilenceControl(StackHttp(user), ParserThreads())
                 val firing = eventually(read = { source.find() }) { it.state == AlertState.ACTIVE }
 
-                val draft = checkNotNull(drafts.acknowledge(listOf(firing), creator = "Dragön"))
+                val draft =
+                    checkNotNull(drafts.acknowledge(listOf(firing), creator = "Dragön", rules = profile.silenceRules))
                 val submission = RemoteControl(source, silences).submit(profile, draft, isConfirmed = false).value()
                 val id = (submission as Submission.Saved).id
 
@@ -123,9 +125,10 @@ class AlertmanagerStackTest {
 
             val control = RemoteControl(source, silences)
             val pattern = draft("a").copy(matchers = listOf(matcher, absent))
+            val careful = profile.copy(silenceRules = SilenceRules(confirmationLimit = 0))
             assertEquals(
                 Submission.NeedsConfirmation(alerts = 1),
-                control.submit(profile = profile, draft = pattern, isConfirmed = false, limit = 0).value(),
+                control.submit(careful, pattern, isConfirmed = false).value(),
             )
 
             val saved = control.submit(profile, pattern, isConfirmed = true).value() as Submission.Saved

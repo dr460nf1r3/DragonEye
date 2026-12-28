@@ -5,11 +5,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.model.Appearance
+import org.dr460nf1r3.dragoneye.core.model.ThemeColors
+import org.dr460nf1r3.dragoneye.core.model.ThemeMode
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.feature.settings.DRAGON
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.WORK
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppearanceSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceUnlock
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
@@ -25,6 +29,7 @@ class SettingsViewModelTest {
     private val sessions = FakeSessions()
     private val appLock = FakeAppLockSettings()
     private val unlock = FakeDeviceUnlock()
+    private val appearance = FakeAppearanceSettings()
     private var hasScreenLock = true
 
     @Test
@@ -75,7 +80,7 @@ class SettingsViewModelTest {
 
             viewModel.setAppLock(isEnabled = false)
 
-            val refused = SettingsState.Content(emptyList(), AppLockOption.ON, UnlockResult.Dismissed)
+            val refused = SettingsState.Content(emptyList(), AppLockOption.ON, refusal = UnlockResult.Dismissed)
             assertEquals(refused, content(viewModel))
             assertEquals(true, appLock.enabled.value)
 
@@ -95,6 +100,17 @@ class SettingsViewModelTest {
             assertEquals(AppLockOption.ON, content(viewModel(FakeProfileStore())).appLock)
         }
 
+    @Test
+    fun `the appearance is stored and shown`() =
+        runTest {
+            val viewModel = viewModel(FakeProfileStore())
+            val chosen = Appearance(ThemeColors.BRAND, ThemeMode.DARK)
+
+            viewModel.setAppearance(chosen)
+
+            assertEquals(chosen to chosen, appearance.appearance.value to content(viewModel).appearance)
+        }
+
     private fun viewModel(profiles: FakeProfileStore) =
         SettingsViewModel(
             profiles = profiles,
@@ -102,6 +118,7 @@ class SettingsViewModelTest {
             appLock = appLock,
             screenLock = { hasScreenLock },
             unlock = unlock,
+            appearance = appearance,
         )
 
     private suspend fun content(viewModel: SettingsViewModel) = viewModel.contents().first()

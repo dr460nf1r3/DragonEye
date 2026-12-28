@@ -214,6 +214,13 @@ come from the flake, as on a development machine. Most jobs use the shell
 `nix develop .#ci`, which is the development shell without the emulator, its system
 image and the git hooks.
 
+### Downloads of Gradle
+
+Maven Central answers the address ranges of the GitHub runners with status 429. The action `gradle-cache` thus
+copies an init script to the runner, which replaces `repo.maven.apache.org` with the mirror of Maven Central that
+Google hosts. The repositories of the project do not change. On a cloud machine with the same error, copy
+`.github/actions/gradle-cache/maven-central-mirror.init.gradle.kts` to `~/.gradle/init.d/`.
+
 ### Jobs
 
 | Job               | Content                                                                                        | Runs for        |
@@ -239,16 +246,16 @@ both after 90 days by default.
 
 ### Triggers
 
-The workflow starts only manually, because the repository is private and has no
-budget for runners. To start it for each pull request, for each push to `main` and
-for each version tag, apply this patch and commit the change:
+The workflow starts for each pull request, for each push to `main` and for each version tag. It can also be
+started manually. `.github/enable-triggers.patch` has these triggers, and a check compares the workflow with
+it. To go back to a manual start only, reverse the patch and commit the change:
 
 ```sh
-git apply .github/enable-triggers.patch
-git commit -am "ci: start the pipeline for pull requests, main and tags"
+git apply --reverse .github/enable-triggers.patch
+git commit -am "ci: start the pipeline only manually"
 ```
 
-Do not delete the patch afterwards. `nix flake check` tests that the workflow has
+Do not delete the patch. `nix flake check` tests that the workflow has
 either the manual trigger or exactly the triggers of the patch. If you change the
 first lines of `ci.yml` and the patch does not fit any more, the check fails.
 
@@ -314,8 +321,8 @@ To start the test stack, run:
 nix run .#stack
 ```
 
-This starts Authelia, Caddy, Grafana, Prometheus, Alertmanager, node_exporter,
-ntfy and the relay. In the development shell, the same command is available as `stack`. The
+This starts Authelia, Caddy, Grafana, Prometheus, Alertmanager, Loki,
+node_exporter, ntfy and the relay. In the development shell, the same command is available as `stack`. The
 command first builds the relay from the repository with Gradle. If this build fails,
 the stack does not start. To start another relay, for example the
 [package](#relay-package), set `DRAGONEYE_RELAY` to its directory, which has the start
@@ -390,11 +397,13 @@ ports, the stack does not start completely:
 | ------------- | ---- |
 | ntfy          | 2586 |
 | Grafana       | 3000 |
+| Loki          | 3100 |
 | Caddy         | 8443 |
 | Prometheus    | 9090 |
 | Authelia      | 9091 |
 | Alertmanager  | 9093 |
 | Relay         | 9095 |
+| Loki (gRPC)   | 9096 |
 | node_exporter | 9100 |
 
 ### Users
@@ -432,6 +441,45 @@ curl --cacert .dev/stack/caddy/pki/authorities/local/root.crt \
 
 The secret of the webhook is in `.dev/stack/alertmanager/webhook-secret`. If you
 delete one of these two files, the stack creates a new one at the next start.
+
+### Logs
+
+Loki has no login and no host name at Caddy. You can read it through the data source
+`loki` of Grafana, with any user of the stack. For example, to read the lines of the
+target that is down, run:
+
+```sh
+curl --cacert .dev/stack/caddy/pki/authorities/local/root.crt \
+  --header @<(printf 'Authorization: Bearer %s' "$(<.dev/stack/grafana-viewer-token)") \
+  --get --data-urlencode 'query={job="missing"}' \
+  https://grafana.127.0.0.1.sslip.io:8443/api/datasources/proxy/uid/loki/loki/api/v1/query_range
+```
+
+Grafana refuses a POST request to this data source with status 403, so a query must be
+a GET request.
+
+When the stack starts, `scripts/stack-logs.sh` sends the lines of
+`dev/stack/loki-lines.json` to Loki. No other process writes logs. The `age` of a line
+is its time in seconds before the start, so the newest line is two minutes old when the
+stack is ready.
+
+| `job`     | `instance`       | `level`                 | Lines   | Format |
+| --------- | ---------------- | ----------------------- | ------- | ------ |
+| `node`    | `127.0.0.1:9100` | `info`, `warn`, `error` | 3, 1, 1 | JSON   |
+| `missing` | `127.0.0.1:9199` | no label                | 4       | logfmt |
+
+The labels `job` and `instance` are the ones of the targets in Prometheus. The alert
+`TargetDown` has them as well, and it fires for the job `missing`. Two lines of this job
+have the same time. Three lines have a `request_id` as structured metadata, and the ID
+`req-0002` is in both jobs. Loki itself adds the label `service_name` and the structured
+metadata `detected_level` to each line.
+
+Each start deletes `.dev/stack/loki`, because Loki would otherwise also have the lines of
+the earlier starts. Lines that you send to Loki yourself are lost too. A query without
+`start` only reads the last hour, so it does not find the known lines if the stack runs
+for longer than that.
+
+If you change a line, also change the checks in `scripts/stack-test-logs.sh`.
 
 ### Push
 

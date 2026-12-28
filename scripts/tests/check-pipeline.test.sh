@@ -6,6 +6,14 @@ docs=.github/workflows/docs.yml
 patch=.github/enable-triggers.patch
 no_defect='$ a # a comment'
 
+# The tests describe the way from the manual start to the triggers, so each copy starts with the manual start.
+prepare_copy() {
+	cd "$work/copy" || return
+	if GIT_CEILING_DIRECTORIES=$work git apply --check --reverse "$patch" 2>/dev/null; then
+		GIT_CEILING_DIRECTORIES=$work git apply --reverse "$patch" || return
+	fi
+	cd "$OLDPWD" || return
+}
 changed() { defect "$1" "$2" .github docs/src scripts; }
 # broken <file> <sed expression> gives the check a copy of the repository with one defect.
 broken() {
@@ -50,6 +58,9 @@ refuses "check-pipeline: refuses a patch that changes more than the triggers" "m
 refuses "check-pipeline: refuses an unknown workflow" "is not a known file" added .github/workflows/new.yml
 refuses "check-pipeline: refuses an unknown workflow with the other extension" "is not a known file" \
 	added .github/workflows/new.yaml
+refuses "check-pipeline: refuses another address in the Gradle init script" "may only name the mirror" \
+	broken .github/actions/gradle-cache/maven-central-mirror.init.gradle.kts \
+	's#maven-central.storage-download.googleapis.com#mirror.example.org#'
 refuses "check-pipeline: refuses an unknown composite action" "is not a known file" added .github/actions/new/action.yml
 refuses "check-pipeline: refuses a local action in another place" "pin each action" \
 	broken "$docs" 's|\./.github/actions/setup-nix|./dev/setup-nix|'
