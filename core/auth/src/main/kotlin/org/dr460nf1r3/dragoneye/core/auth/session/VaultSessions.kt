@@ -59,15 +59,17 @@ internal class VaultSessions(
         return end
     }
 
-    private suspend fun remove(profile: ProfileId): Outcome<Unit> =
-        vault
-            .update { logins ->
+    private suspend fun remove(profile: ProfileId): Outcome<Unit> {
+        val saved =
+            vault.update { logins ->
                 logins.copy(
                     sessions = logins.sessions - profile,
                     pending = logins.pending?.takeIf { it.profile.id != profile },
                     relays = logins.relays - profile,
                 )
-            }.then { Outcome.Success(Unit) }
+            }
+        return saved.then { Outcome.Success(Unit) }
+    }
 
     private suspend fun revoke(session: StoredSession) {
         val tokens = session.credential as? OidcTokens

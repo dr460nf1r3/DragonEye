@@ -17,6 +17,8 @@ import java.net.HttpURLConnection
  * `SignedOut`.
  *
  * The user can sign out while a read is on its way. Its answer is then for nobody, so no caller can show or keep it.
+ * An error is also not for the next user, because a caller deletes data after a refusal. Without a next user, the error
+ * can be the reason for the end of the session.
  */
 internal class SessionHttp(
     private val grafana: GrafanaServer,
@@ -28,7 +30,8 @@ internal class SessionHttp(
     ): Outcome<ApiResponse> {
         val user = credentials.userOf(profile)
         val answer = sendAs(profile, request).then { it.toResponse() }
-        val isLate = answer is Outcome.Success && request.isRead && credentials.userOf(profile) != user
+        val now = credentials.userOf(profile)
+        val isLate = request.isRead && now != user && (answer is Outcome.Success || now != null)
         return if (isLate) Outcome.Failure(StackError.SignedOut) else answer
     }
 
