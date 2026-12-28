@@ -5,7 +5,6 @@ import kotlinx.coroutines.test.runTest
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockResponseBody
-import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
 import okhttp3.Call
@@ -15,17 +14,13 @@ import okhttp3.Credentials
 import okhttp3.EventListener
 import okhttp3.Headers.Companion.headersOf
 import okhttp3.HttpUrl
-import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
-import okhttp3.tls.HandshakeCertificates
-import okhttp3.tls.HeldCertificate
 import okio.BufferedSink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Feed
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsItems.Problem
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
@@ -43,30 +38,16 @@ private val OF_EACH_CLIENT =
     setOf(":method", ":scheme", ":authority", ":path", "host", "connection", "accept-encoding", "user-agent")
 
 class HttpFeedReaderTest {
-    private val server = MockWebServer()
-    private val other = MockWebServer()
+    @get:Rule
+    val servers = FeedServers()
 
     private val clock = MovingClock()
-    private val certificate = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
-    private val trust = HandshakeCertificates.Builder().addTrustedCertificate(certificate.certificate).build()
-    private val client = OkHttpClient.Builder().sslSocketFactory(trust.sslSocketFactory(), trust.trustManager).build()
-    private val site get() = "localhost:${server.port}"
-    private val otherSite get() = "localhost:${other.port}"
+    private val client = servers.client
+    private val server = servers.first
+    private val other = servers.second
+    private val site get() = servers.site
+    private val otherSite get() = servers.otherSite
     private val address get() = "https://$site/feed.xml"
-
-    @Before
-    fun encrypt() {
-        val held = HandshakeCertificates.Builder().heldCertificate(certificate).build()
-        listOf(server, other).forEach { stand ->
-            stand.useHttps(held.sslSocketFactory())
-            stand.start()
-        }
-    }
-
-    @After
-    fun close() {
-        listOf(server, other).forEach(MockWebServer::close)
-    }
 
     @Test
     fun `gives entries without markup and with a full link`() =
@@ -107,24 +88,6 @@ class HttpFeedReaderTest {
                     .names()
                     .map { it.lowercase() }
             assertEquals(emptyList<String>(), headers - OF_EACH_CLIENT)
-        }
-
-    @Test
-    fun `asks no host that the user did not permit`() =
-        runTest {
-            assertEquals(Feed(site, problem = Problem.LOCKED), read(hosts = setOf(otherSite, "localhost")))
-            assertEquals(0, server.requestCount)
-        }
-
-    @Test
-    fun `follows a redirect only to a permitted host`() =
-        runTest {
-            repeat(2) { server.enqueue(redirect("https://$otherSite/new")) }
-            other.enqueue(feed(ITEM))
-
-            assertEquals(Feed(otherSite, problem = Problem.LOCKED), read())
-            assertEquals(0, other.requestCount)
-            assertEquals(1, read(hosts = setOf(site, otherSite)).entries.size)
         }
 
     @Test

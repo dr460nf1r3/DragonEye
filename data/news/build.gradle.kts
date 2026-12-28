@@ -13,6 +13,7 @@ dependencies {
     implementation(libs.okio)
     implementation(libs.xmlutil.core)
 
+    testImplementation(project(":testing:fakes"))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)

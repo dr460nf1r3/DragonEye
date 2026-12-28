@@ -8,11 +8,19 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsItems
 class FakeFeedReader(
     var entries: List<Feed.Entry> = emptyList(),
 ) : FeedReader {
+    /** Each host that got a request. */
+    val asked = mutableListOf<String>()
+
+    /** The address that a host sends each request to. */
+    val redirects = mutableMapOf<String, String>()
+
     override suspend fun read(
         address: String,
         hosts: Set<String>,
     ): Feed {
         val host = address.removePrefix("https://").substringBefore('/')
-        return if (host in hosts) Feed(host, entries) else Feed(host, problem = NewsItems.Problem.LOCKED)
+        if (host !in hosts) return Feed(host, problem = NewsItems.Problem.LOCKED)
+        asked += host
+        return redirects[host]?.let { read(it, hosts) } ?: Feed(host, entries)
     }
 }
