@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -84,6 +85,26 @@ class AnnotationFormTest {
         save()
 
         assertEquals(emptyList<Any>(), actions)
+    }
+
+    @Test
+    fun `the form of another annotation never gets what the user wrote before the app stopped`() {
+        val restoration = StateRestorationTester(compose)
+        var form = EventSheet.Form(id = 1, draft = EMPTY.copy(text = "Restarted", tags = listOf("web")))
+        restoration.setContent {
+            Themed { AnnotationForm(form = form, zone = UTC, onSignIn = {}, onAction = { actions += it }) }
+        }
+        compose.onNodeWithText("Restarted").performTextInput(" it")
+
+        restoration.emulateSavedInstanceStateRestore()
+        save()
+        assertEquals("Restarted it", saved().text)
+
+        val other = EMPTY.copy(text = "Maintenance", tags = listOf("disk"), end = NOW)
+        form = EventSheet.Form(id = 2, draft = other)
+        restoration.emulateSavedInstanceStateRestore()
+        save()
+        assertEquals(other, saved())
     }
 
     @Test
