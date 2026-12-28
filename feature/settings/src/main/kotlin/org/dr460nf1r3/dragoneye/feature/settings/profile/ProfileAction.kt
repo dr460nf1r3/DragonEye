@@ -24,8 +24,13 @@ internal sealed interface ProfileAction {
         val uid: String,
     ) : ProfileAction
 
-    /** Null hides the alerts of the profile. */
+    /** Null leaves the profile without alerts. */
     data class ChooseAlertmanager(
+        val uid: String?,
+    ) : ProfileAction
+
+    /** Null leaves the profile without logs. */
+    data class ChooseLoki(
         val uid: String?,
     ) : ProfileAction
 }

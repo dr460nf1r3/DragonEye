@@ -1,7 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.query.promql
 
 import kotlinx.serialization.json.Json
-import org.dr460nf1r3.dragoneye.core.query.lezer.SyntaxNode
+import org.dr460nf1r3.dragoneye.core.lezer.SyntaxNode
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

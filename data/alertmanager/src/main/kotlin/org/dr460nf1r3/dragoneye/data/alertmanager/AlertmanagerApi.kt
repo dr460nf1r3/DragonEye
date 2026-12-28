@@ -14,12 +14,12 @@ import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.RequestContent
+import org.dr460nf1r3.dragoneye.core.auth.proxyPath
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.then
 import java.net.HttpURLConnection
-import java.net.URLEncoder
 import java.time.format.DateTimeParseException
 
 /** The API v2 of Alertmanager behind the data source proxy of Grafana. It reads each answer on the [threads]. */
@@ -60,7 +60,7 @@ internal class AlertmanagerApi(
         body: RequestContent? = null,
     ): Outcome<ApiResponse> {
         val source = profile.alertmanagerUid ?: return Outcome.Failure(StackError.NotFound)
-        val path = "/api/datasources/proxy/uid/${segment(source)}/api/v2/$endpoint"
+        val path = proxyPath(source, path = "api/v2/$endpoint")
         return http.send(profile, ApiRequest(method, path, body = body)).then { response ->
             if (response.status == HttpURLConnection.HTTP_BAD_REQUEST) {
                 Outcome.Failure(StackError.Server(response.status, reasonOfAlertmanagerOrGrafana(response.body)))
@@ -72,9 +72,6 @@ internal class AlertmanagerApi(
 
     companion object {
         val JSON = Json { ignoreUnknownKeys = true }
-
-        fun segment(text: String): String =
-            URLEncoder.encode(text, Charsets.UTF_8).replace(oldValue = "+", newValue = "%20")
 
         private fun reasonOfAlertmanagerOrGrafana(body: String): String? =
             when (val content = parseOrNull(body, JsonElement.serializer())) {

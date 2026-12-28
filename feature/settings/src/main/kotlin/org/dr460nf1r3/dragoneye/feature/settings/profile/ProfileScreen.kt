@@ -93,6 +93,7 @@ private fun ProfileContent(
             profile = state.profile,
             onChoosePrometheus = { onAction(ProfileAction.ChoosePrometheus(it)) },
             onChooseAlertmanager = { onAction(ProfileAction.ChooseAlertmanager(it)) },
+            onChooseLoki = { onAction(ProfileAction.ChooseLoki(it)) },
             onReload = { onAction(ProfileAction.ReloadSources) },
             onSignIn = { onAction(ProfileAction.SignIn) },
         )
@@ -138,6 +139,7 @@ private fun ProfileScreenPreview() {
                                     DataSource(uid = "main", name = "Main", type = "prometheus", isDefault = true),
                                 ),
                             alertmanager = emptyList(),
+                            loki = emptyList(),
                         ),
                 ),
             login = LoginState.Idle,

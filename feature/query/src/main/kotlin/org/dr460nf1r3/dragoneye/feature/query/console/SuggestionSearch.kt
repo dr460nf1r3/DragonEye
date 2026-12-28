@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.query.completion.CompletionRequest
 import org.dr460nf1r3.dragoneye.core.query.completion.PromqlCompletion
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import javax.inject.Inject
 import kotlin.time.Duration
@@ -42,7 +43,12 @@ internal class SuggestionSearch
             asking =
                 scope.launch {
                     if (cause == Cause.TYPING) delay(TYPING_PAUSE)
-                    val past = logs.log(profile.id).first().past
+                    val past =
+                        logs
+                            .log(profile.id)
+                            .first()
+                            .past
+                            .filter { it.language == QueryLanguage.PROMQL }
                     val request =
                         CompletionRequest(
                             query = draft.expression,
