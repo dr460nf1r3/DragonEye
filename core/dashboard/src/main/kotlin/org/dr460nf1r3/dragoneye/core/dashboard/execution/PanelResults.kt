@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard.execution
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
+import org.dr460nf1r3.dragoneye.core.dashboard.logs.isFromLoki
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
@@ -99,11 +100,14 @@ internal class PanelResults
         }
     }
 
-// A log line is data of the user, so the device must not store one. A table can show lines too.
+// A log line is data of the user, so the device must not store one. An expression gives the lines of a query under its
+// own name, so each text of a panel with a Loki query counts.
 private fun Panel.hasLogLines(data: PanelData): Boolean {
-    val queries = targets.filter { it.loki != null }.map { it.refId }
+    val hasLokiQuery = targets.any { it.loki != null }
     return content is PanelContent.Logs ||
-        data.frames.any { frame -> frame.refId in queries && frame.fields.any { it.column is Column.Texts } }
+        data.frames.any { frame ->
+            frame.isFromLoki() || (hasLokiQuery && frame.fields.any { it.column is Column.Texts })
+        }
 }
 
 // The part of a view that decides which results it can show.
