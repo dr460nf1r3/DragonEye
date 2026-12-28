@@ -115,8 +115,12 @@ rule "the job deploy may only deploy what the job build made" \
 rule "a newer website must wait for the one before" \
 	'.concurrency == {group: "website", "cancel-in-progress": false}' "$docs"
 rule "nothing may stop a release, and only a newer push may stop the run of a pull request" \
-	".concurrency == {group: \"pipeline-\${{ github.ref }}\",
-	\"cancel-in-progress\": \"\${{ github.event_name == 'pull_request' }}\"}" "$ci"
+	".concurrency[\"cancel-in-progress\"] == \"\${{ github.event_name == 'pull_request' }}\"" "$ci"
+rule "a manual start must have its own group, or a push to the branch stops its run" \
+	".concurrency.group == \"pipeline-\${{ github.event_name }}-\${{ github.ref }}\"" "$ci"
+rule "the job end-to-end must run for a tag, for main and for a manual start, and not for a pull request" \
+	".jobs[\"end-to-end\"].if == \"github.ref_type == 'tag' || github.ref == 'refs/heads/main'\"
+		+ \" || github.event_name == 'workflow_dispatch'\"" "$ci"
 
 rule "the job release must run for a tag only" ".jobs.release.if == \"github.ref_type == 'tag'\"" "$ci"
 rule "the job release must need the jobs pipeline-result and release-build" \
@@ -161,6 +165,9 @@ rule "the job website must publish docs.yml after the job release of a tag" \
 rule "the job pipeline-result must need all jobs except release and website" \
 	'(.jobs["pipeline-result"].needs | sort) == (.jobs | del(.release, .website, .["pipeline-result"]) | keys)' "$ci"
 rule "the job pipeline-result must run after a failed job" '.jobs["pipeline-result"].if == "always()"' "$ci"
+rule "the job pipeline-result must give the ref and the event to its script, which knows the jobs that may be skipped" \
+	".jobs[\"pipeline-result\"].steps[-1].run
+		== \"scripts/pipeline-result.sh \\\"\$GITHUB_REF\\\" \\\"\$GITHUB_EVENT_NAME\\\" <<<\\\"\$NEEDS\\\"\"" "$ci"
 
 page=docs/src/development.md
 documented=$(awk '/^#/ { inside = /^### Jobs$/ } inside && /^\| `/ { print }' "$root/$page" | cut -d '`' -f 2 | sort)

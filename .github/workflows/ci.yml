@@ -8,7 +8,8 @@ on:
     tags: ["[0-9]+.[0-9]+.[0-9]+"]
 
 concurrency:
-  group: pipeline-${{ github.ref }}
+  # With the event in the group, a push to a branch does not stop a manual run of the same branch.
+  group: pipeline-${{ github.event_name }}-${{ github.ref }}
   # A push to main must not stop the run of the push before it, and nothing must stop a release.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -155,7 +156,8 @@ jobs:
   end-to-end:
     name: End to end
     needs: [gradle, stack-test, release-build]
-    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main'
+    # A manual start tests a branch before its merge. A pull request does not wait 90 minutes for each push.
+    if: github.ref_type == 'tag' || github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -202,7 +204,7 @@ jobs:
       - name: Check the result of each job
         env:
           NEEDS: ${{ toJSON(needs) }}
-        run: scripts/pipeline-result.sh "$GITHUB_REF" <<<"$NEEDS"
+        run: scripts/pipeline-result.sh "$GITHUB_REF" "$GITHUB_EVENT_NAME" <<<"$NEEDS"
 
   release:
     name: Release
