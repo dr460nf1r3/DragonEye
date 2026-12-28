@@ -2,7 +2,7 @@ package org.dr460nf1r3.dragoneye.data.grafana
 
 import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -54,10 +54,11 @@ internal class DashboardParser(
 
                 else -> {
                     val variables = variablesOf(dashboard, answer)
+                    val read = dashboardOf(source = dashboard, uid = uid, title = title, variables = variables)
                     Outcome.Success(
-                        dashboardOf(source = dashboard, uid = uid, title = title, variables = variables).copy(
+                        read.copy(
                             isStarred = isStarred,
-                            notices = answer.notices,
+                            notices = answer.notices + read.notices,
                             hasAccountNames = ACCOUNT_NAME.containsMatchIn(answer.text + answer.shared),
                         ),
                     )
@@ -91,6 +92,15 @@ internal class DashboardParser(
         val settings = if (hasSections) classicSettings(source) else source
         val time = settings.group("time")
         val panels = PanelParser(names.with(variables), hasLoki)
+        val budget = PanelBudget()
+        val rows =
+            if (hasSections) {
+                val elements = source.group("elements")
+                SectionReader(panels = panels, variables = this.variables, elements = elements, budget = budget)
+                    .rowsOf(source.group(LAYOUT))
+            } else {
+                RowReader(panels, budget).rowsOf(source.groups(PANELS))
+            }
         return Dashboard(
             uid = uid,
             title = title,
@@ -98,19 +108,15 @@ internal class DashboardParser(
             refresh = settings.filledText("refresh")?.let(Duration::parseOrNull)?.takeIf { it.isPositive() },
             timeZone = zoneOf(settings.text("timezone").orEmpty()),
             variables = variables,
-            rows = if (hasSections) sectionsOf(source, panels) else RowReader(panels).rowsOf(source.groups(PANELS)),
+            rows = rows,
             isStarred = false,
+            notices = setOfNotNull(DashboardNotice.TOO_MANY_PANELS.takeIf { budget.isExceeded }),
             links = linksOf(settings),
             calendar = calendarOf(settings),
             scrapeIntervals = names.scrapeIntervals,
             sourceTypes = names.types,
         )
     }
-
-    private fun sectionsOf(
-        source: JsonObject,
-        panels: PanelParser,
-    ): List<Row> = SectionReader(panels, variables, source.group("elements")).rowsOf(source.group(LAYOUT))
 
     // Before schema version 16 the panels were in a list of rows and had no position.
     private fun JsonObject.hasOldRows() = PANELS !in this && groups("rows").isNotEmpty()

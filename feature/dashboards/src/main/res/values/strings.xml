@@ -47,6 +47,8 @@
     <string name="dashboards_unnamed_tab">Tab without a title</string>
     <string name="dashboards_simplified">Simplified layout</string>
     <string name="dashboards_simplified_hint">The app does not know a layout of this dashboard, so it shows these panels in rows.</string>
+    <string name="dashboards_many_panels">Not all panels are shown</string>
+    <string name="dashboards_many_panels_hint">This dashboard has more than 2000 panels and rows, and the app reads only the first ones. Open it in Grafana to see the others.</string>
     <string name="dashboards_many_copies">Not all copies are shown</string>
     <string name="dashboards_many_copies_hint">The repeats of this dashboard add more than 1000 panels and rows. Choose fewer values of their variables to see the others.</string>
     <string name="dashboards_shared_missing">Shared variables are missing</string>

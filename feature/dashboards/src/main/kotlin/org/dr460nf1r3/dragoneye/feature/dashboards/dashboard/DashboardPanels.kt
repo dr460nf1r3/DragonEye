@@ -218,6 +218,10 @@ private fun UnreadPart(
                 R.string.dashboards_shared_missing to R.string.dashboards_shared_missing_hint
             }
 
+            DashboardNotice.TOO_MANY_PANELS -> {
+                R.string.dashboards_many_panels to R.string.dashboards_many_panels_hint
+            }
+
             DashboardNotice.TOO_MANY_COPIES -> {
                 R.string.dashboards_many_copies to R.string.dashboards_many_copies_hint
             }

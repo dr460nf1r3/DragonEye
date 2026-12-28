@@ -64,6 +64,9 @@ phone would run out of memory otherwise. Each panel in the copy of a row counts,
 with nine panels has at most 101 copies. If there are more, a notice above the panels says
 _Not all copies are shown_. Choose fewer values to see the others.
 
+The app reads the first 2000 panels and rows of a dashboard itself. If it has more, the notice is
+_Not all panels are shown_. Open the dashboard in Grafana to see the others.
+
 ## Kept values
 
 The app keeps the values that you choose, for each profile and dashboard. They are

@@ -239,9 +239,13 @@ The built-in variables are:
   loaded data and the opened rows of the copies that remain.
 - **Difference from Grafana**: All repeats of a dashboard add at most 1000 panels and rows together (`MOST_COPIES`). A
   copy of a row or a tab counts with each panel and row in it, also with the ones that have no repeat of their own. The
-  first copy is in the place of the original and counts nothing, so each panel of the dashboard is there. The first
+  first copy is in the place of the original and counts nothing, so each panel that the app reads is there. The first
   copies stay, in the order of the dashboard, and a notice above the panels says that some are missing. Rows in rows
   count level by level. Grafana has no limit, but a phone would run out of memory.
+- **Difference from Grafana**: The app reads the first 2000 panels and rows of a dashboard (`MOST_PANELS`), in the order
+  of the screen, and a notice above the panels says that some are missing. The number is far above what a person can
+  read on a phone, and a phone still has the memory for them with the copies of the repeats. The time and the memory to
+  read a dashboard grow linearly with its size.
 - The cost: 100 copies of a row fit with nine panels, and with ten panels only 91 copies are there.
 
 ## 9. Variables that Grafana adds

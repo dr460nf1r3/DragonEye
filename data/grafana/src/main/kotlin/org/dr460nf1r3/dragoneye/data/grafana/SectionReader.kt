@@ -13,6 +13,7 @@ internal class SectionReader(
     private val panels: PanelParser,
     private val variables: VariableParser,
     private val elements: JsonObject,
+    private val budget: PanelBudget,
 ) {
     private val sectionNames = UniqueNames(unnamed = "row")
     private val panelNames = UniqueNames(unnamed = "panel")
@@ -30,7 +31,7 @@ internal class SectionReader(
         val spec = layout.group(SPEC)
         val rows = spec.groups("rows").map { it.group(SPEC) to false }
         val tabs = spec.groups("tabs").map { it.group(SPEC) to true }
-        return (rows + tabs).flatMap { (section, isTab) ->
+        return (rows + tabs).asSequence().takeWhile { budget.take() }.flatMapTo(mutableListOf()) { (section, isTab) ->
             val row = sectionOf(section, isTab, parent)
             listOf(row) + sectionsOf(section.group(LAYOUT), row.key)
         }
@@ -78,7 +79,8 @@ internal class SectionReader(
         item: JsonObject,
         position: GridPosition,
     ): Panel? {
-        val element = elements[item.group("element").text("name")] as? JsonObject ?: return null
+        val element = elements[item.group("element").text("name")] as? JsonObject
+        if (element == null || !budget.take()) return null
         val key = PanelKey(panelNames.next(element.group(SPEC).text("id")))
         return panels
             .parse(classicPanel(element, item.group(REPEAT)), key)

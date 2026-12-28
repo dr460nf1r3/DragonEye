@@ -8,6 +8,9 @@ public enum class DashboardNotice {
     /** The variables that the dashboard takes from its folder or from the organization are missing. */
     MISSING_SHARED_VARIABLES,
 
+    /** The dashboard has more panels and rows than the app reads. */
+    TOO_MANY_PANELS,
+
     /** A repeat has more values than the app makes copies. */
     TOO_MANY_COPIES,
 }
