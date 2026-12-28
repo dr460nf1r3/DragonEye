@@ -22,7 +22,7 @@ internal class ChartControl(
     val commands: List<ChartCommand>
         get() =
             ChartCommand.entries
-                .filter { it != ChartCommand.SHOW_EVENTS || events.hasEvents }
+                .filter { it != ChartCommand.SHOW_EVENTS || events.hasEventsIn(viewport().toWindow()) }
                 .filter { it != ChartCommand.ADD_ANNOTATION || events.isAddingAllowed }
 
     /** Makes the time [factor] times shorter around the [focus], and then moves it by a [fraction] of its length. */

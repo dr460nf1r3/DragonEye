@@ -23,10 +23,11 @@ internal class EventControl(
     private var marked by mutableStateOf<Marked?>(null)
 
     val isAddingAllowed: Boolean get() = actions()?.onAdd != null
-    val hasEvents: Boolean get() = actions() != null && events().isNotEmpty()
 
     /** The time over which a finger moved the cursor. It is gone as soon as the cursor is at another place. */
     val range: LongRange? get() = marked?.takeIf { isAddingAllowed && it.cursor == cursor.time }?.range
+
+    fun hasEventsIn(window: LongRange): Boolean = actions() != null && events().within(window).isNotEmpty()
 
     fun mark(range: LongRange) {
         marked = cursor.time?.let { Marked(cursor = it, range = range) }

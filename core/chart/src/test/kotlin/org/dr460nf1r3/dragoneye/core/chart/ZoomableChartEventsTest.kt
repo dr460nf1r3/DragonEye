@@ -138,6 +138,17 @@ internal class ZoomableChartEventsTest(
     }
 
     @Test
+    fun `the events outside of the visible time have no command`() {
+        val shown = ShownChart(compose, type.scene, events = listOf(annotation(10)))
+        assertTrue("Show annotations and alerts" in shown.actions())
+
+        shown.viewport = minutes(from = 60, to = 120)
+        compose.waitForIdle()
+
+        assertEquals(false, "Show annotations and alerts" in shown.actions())
+    }
+
+    @Test
     fun `the legend names what happened at the cursor`() {
         val shown = ShownChart(compose, type.scene, events = SAMPLE_EVENTS)
 
