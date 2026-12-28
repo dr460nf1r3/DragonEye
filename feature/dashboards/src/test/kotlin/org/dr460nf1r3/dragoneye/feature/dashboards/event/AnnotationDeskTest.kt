@@ -105,6 +105,19 @@ class AnnotationDeskTest {
         }
 
     @Test
+    fun `a change of the tags keeps the text that another person changed in the meantime`() =
+        runTest {
+            editor.annotations[1] = OWN.toDraft().copy(text = "Text of another person")
+            val viewModel = openPanel(screens)
+            viewModel.send(AnnotationAction.Show(listOf(OWN)), AnnotationAction.Edit(OWN))
+
+            viewModel.send(AnnotationAction.Save(OWN.toDraft().copy(tags = listOf("new"))))
+
+            val saved = editor.annotations.values.single()
+            assertEquals("Text of another person" to listOf("new"), saved.text to saved.tags)
+        }
+
+    @Test
     fun `a deletion and an undo whose answer got lost say so, and the chart reads what exists`() =
         runTest {
             editor.annotations += mapOf(1L to DRAFT, 2L to DRAFT)

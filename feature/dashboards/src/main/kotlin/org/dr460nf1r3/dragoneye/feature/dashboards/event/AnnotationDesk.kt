@@ -92,7 +92,7 @@ internal class AnnotationDesk(
                 create(ready, draft).then { Outcome.Success(AnnotationNotice.Created(it)) }
             } else {
                 services.editor
-                    .update(ready.profile, form.id, draft)
+                    .update(profile = ready.profile, id = form.id, before = form.draft, after = draft)
                     .then { Outcome.Success(AnnotationNotice.Changed) }
             }
         }

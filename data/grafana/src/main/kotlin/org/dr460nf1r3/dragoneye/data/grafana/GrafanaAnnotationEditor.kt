@@ -41,8 +41,16 @@ public class GrafanaAnnotationEditor
         override suspend fun update(
             profile: Profile,
             id: Long,
-            draft: AnnotationDraft,
-        ): Outcome<Unit> = change(profile, ApiRequest(Method.PUT, pathOf(id), body = draft.toWire().toContent()))
+            before: AnnotationDraft,
+            after: AnnotationDraft,
+        ): Outcome<Unit> {
+            val changes = after.toWire().changesOf(before.toWire())
+            return if (changes == WireDraft()) {
+                Outcome.Success(Unit)
+            } else {
+                change(profile, ApiRequest(Method.PATCH, pathOf(id), body = changes.toContent()))
+            }
+        }
 
         override suspend fun delete(
             profile: Profile,
@@ -74,15 +82,23 @@ public class GrafanaAnnotationEditor
                 tags = tags,
             )
 
+        private fun WireDraft.changesOf(before: WireDraft) =
+            WireDraft(
+                time = time.takeIf { it != before.time },
+                timeEnd = timeEnd.takeIf { it != before.timeEnd },
+                text = text.takeIf { it != before.text },
+                tags = tags.takeIf { it != before.tags },
+            )
+
         private fun WireDraft.toContent() = RequestContent.Json(Json.encodeToString(this))
 
-        /** The encoder leaves out a place that is null, because an update cannot move an annotation. */
+        /** The encoder leaves out each part that is null. */
         @Serializable
         private data class WireDraft(
-            val time: Long,
-            val timeEnd: Long,
-            val text: String,
-            val tags: List<String>,
+            val time: Long? = null,
+            val timeEnd: Long? = null,
+            val text: String? = null,
+            val tags: List<String>? = null,
             val dashboardUID: String? = null,
             val panelId: Long? = null,
         )

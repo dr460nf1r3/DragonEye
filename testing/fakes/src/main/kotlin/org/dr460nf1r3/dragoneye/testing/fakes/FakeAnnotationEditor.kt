@@ -33,8 +33,19 @@ class FakeAnnotationEditor(
     override suspend fun update(
         profile: Profile,
         id: Long,
-        draft: AnnotationDraft,
-    ): Outcome<Unit> = ifKnown(id) { annotations[id] = draft }
+        before: AnnotationDraft,
+        after: AnnotationDraft,
+    ): Outcome<Unit> =
+        ifKnown(id) {
+            annotations.computeIfPresent(id) { _, now ->
+                AnnotationDraft(
+                    text = if (after.text == before.text) now.text else after.text,
+                    tags = if (after.tags == before.tags) now.tags else after.tags,
+                    start = if (after.start == before.start) now.start else after.start,
+                    end = if (after.end == before.end) now.end else after.end,
+                )
+            }
+        }
 
     override suspend fun delete(
         profile: Profile,

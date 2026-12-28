@@ -14,10 +14,12 @@ public interface AnnotationEditor {
         draft: AnnotationDraft,
     ): Outcome<Long>
 
+    /** Writes only what differs from [before], so a change that another person made in the meantime stays. */
     public suspend fun update(
         profile: Profile,
         id: Long,
-        draft: AnnotationDraft,
+        before: AnnotationDraft,
+        after: AnnotationDraft,
     ): Outcome<Unit>
 
     public suspend fun delete(

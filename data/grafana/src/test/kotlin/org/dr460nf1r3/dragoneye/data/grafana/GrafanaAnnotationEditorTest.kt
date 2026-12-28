@@ -42,12 +42,42 @@ class GrafanaAnnotationEditorTest {
         }
 
     @Test
-    fun `an update without an end sends the start, because Grafana keeps the old end otherwise`() =
+    fun `a change sends only what differs, so the change of another person stays`() =
         runTest {
-            editor.update(SAMPLE_PROFILE, 12, draft.copy(end = null)).value()
+            val changes =
+                listOf(
+                    draft.copy(text = "Reboot") to """{"text": "Reboot"}""",
+                    draft.copy(tags = emptyList()) to """{"tags": []}""",
+                    draft.copy(start = Instant.ofEpochMilli(2_000)) to """{"time": 2000}""",
+                    draft.copy(end = Instant.ofEpochMilli(9_000)) to """{"timeEnd": 9000}""",
+                )
 
-            val sent = """{"time": 1000, "timeEnd": 1000, "text": "Restart", "tags": ["node"]}"""
-            assertEquals(Triple(Method.PUT, "/api/annotations/12", json(sent)), sent())
+            changes.forEach { (after, sent) ->
+                http.requests.clear()
+                editor.update(profile = SAMPLE_PROFILE, id = 12, before = draft, after = after).value()
+                assertEquals(Triple(Method.PATCH, "/api/annotations/12", json(sent)), sent())
+            }
+        }
+
+    @Test
+    fun `a point sends both of its times, because Grafana keeps the old end otherwise`() =
+        runTest {
+            val point = draft.copy(end = null)
+            editor.update(profile = SAMPLE_PROFILE, id = 12, before = draft, after = point).value()
+            assertEquals(json("""{"timeEnd": 1000}"""), sent().third)
+
+            http.requests.clear()
+            val moved = point.copy(start = Instant.ofEpochMilli(3_000))
+            editor.update(profile = SAMPLE_PROFILE, id = 12, before = point, after = moved).value()
+            assertEquals(json("""{"time": 3000, "timeEnd": 3000}"""), sent().third)
+        }
+
+    @Test
+    fun `no change needs no request`() =
+        runTest {
+            assertEquals(Outcome.Success(Unit), editor.update(SAMPLE_PROFILE, id = 12, before = draft, after = draft))
+
+            assertEquals(0, http.requests.size)
         }
 
     @Test
@@ -99,7 +129,8 @@ class GrafanaAnnotationEditorTest {
         runTest {
             http.answer = { answer("<html>") }
 
-            assertEquals(Outcome.Success(Unit), editor.update(SAMPLE_PROFILE, 12, draft))
+            val after = draft.copy(text = "Reboot")
+            assertEquals(Outcome.Success(Unit), editor.update(SAMPLE_PROFILE, id = 12, before = draft, after = after))
             assertEquals(Outcome.Success(Unit), editor.delete(SAMPLE_PROFILE, 12))
         }
 

@@ -102,8 +102,16 @@ class GrafanaAnnotationStackTest {
                 assertEquals(Triple(DASHBOARD, 2L, "editor"), created?.run { Triple(dashboardUid, panelId, author) })
                 assertTrue("app" in editor.tags(profile).value())
 
-                editor.update(profile, id, draft.copy(text = "Changed", end = null)).value()
-                assertEquals("Changed" to null, ownAnnotation(id)?.run { text to end })
+                val point = draft.copy(text = "Changed", end = null)
+                editor.update(profile = profile, id = id, before = draft, after = point).value()
+                assertEquals(listOf("Changed", listOf("app"), null), ownAnnotation(id)?.run { listOf(text, tags, end) })
+
+                // The form of a second person still has the old text.
+                editor
+                    .update(profile = profile, id = id, before = draft, after = draft.copy(tags = emptyList()))
+                    .value()
+                val changed = ownAnnotation(id)
+                assertEquals(listOf("Changed", emptyList<String>(), null), changed?.run { listOf(text, tags, end) })
             } finally {
                 withContext(NonCancellable) { editor.delete(profile, id).value() }
             }
