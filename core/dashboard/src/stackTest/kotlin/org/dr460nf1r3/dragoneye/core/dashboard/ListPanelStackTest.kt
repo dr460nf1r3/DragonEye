@@ -47,14 +47,15 @@ class ListPanelStackTest {
 
             val found = items.sections.single { it.kind == DashboardItems.Kind.FOUND }
             assertEquals(listOf(DashboardItems.Kind.FOUND), items.sections.map { it.kind })
-            assertEquals("Panel lists", found.dashboards?.single { it.uid == DASHBOARD }?.title)
-            assertEquals(emptyList<String>(), found.dashboards?.map { it.title }?.filterNot { "Panel" in it })
+            val dashboards = checkNotNull(found.dashboards)
+            assertEquals("Panel lists", dashboards.single { it.uid == DASHBOARD }.title)
+            assertEquals(emptyList<String>(), dashboards.map { it.title }.filterNot { "Panel" in it })
             assertEquals(TimeWindow(from = "now-15m", to = "now"), items.start.window)
         }
 
-    private suspend fun WiredApp.items(title: String): PanelItems? {
+    private suspend fun WiredApp.items(title: String): PanelItems {
         val state = statesByTitle(profile, DASHBOARD).getValue(title)
         check(state is PanelState.Ready) { "The panel has the state $state" }
-        return state.data.items
+        return checkNotNull(state.data.items)
     }
 }

@@ -7,8 +7,7 @@ dependencies {
     api(project(":core:dashboard"))
     api(libs.okhttp)
 
-    implementation(project(":core:model"))
-    implementation(libs.kotlinx.coroutines.core)
+    api(libs.kotlinx.coroutines.core)
     implementation(libs.okhttp.coroutines)
     implementation(libs.okio)
 

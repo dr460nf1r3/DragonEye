@@ -424,7 +424,7 @@ The graph of section 4.3 gets these edges, each in the stage that first uses it:
 core:transform     ──▶ core:dashboard, core:model
 core:chart         ──▶ core:transform
 core:diagram       ──▶ core:chart, core:dashboard, core:transform, core:ui, core:model
-data:news          ──▶ core:dashboard, core:model
+data:news          ──▶ core:dashboard
 feature:dashboards ──▶ core:diagram
 app                ──▶ core:transform, data:news
 ```
