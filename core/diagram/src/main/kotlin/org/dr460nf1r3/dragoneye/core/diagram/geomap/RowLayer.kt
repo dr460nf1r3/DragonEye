@@ -46,7 +46,7 @@ internal class RowLayer(
                 MapTrack.Stop(at = point.onPlane(), color = values.colorAt(row), width = values.sizeAt(row))
             }
         return drawn.copy(
-            parts = listOf(MapPart.Tracks(listOf(MapTrack(stops, figure.arrow, ROUTE_ARROW)))),
+            parts = if (stops.isEmpty()) emptyList() else listOf(MapPart.Tracks(listOf(trackOf(stops, figure)))),
             items = placed.items { row -> values.sizeAt(row) / 2 },
             legend = values.legend(drawn.name).takeIf { values.measured.isNotEmpty() }.orEmpty(),
             description = texts.describe(drawn.name, placed, values.measured),
@@ -91,4 +91,9 @@ internal class RowLayer(
             description = texts.describe(drawn.name, placed, listOfNotNull(field)),
         )
     }
+
+    private fun trackOf(
+        stops: List<MapTrack.Stop>,
+        figure: MapFigure.Route,
+    ) = MapTrack(stops, figure.arrow, ROUTE_ARROW)
 }

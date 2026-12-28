@@ -133,6 +133,19 @@ class GeomapDiagramTest {
     }
 
     @Test
+    fun `a route without a known place has no line`() {
+        val nowhere =
+            cities().run {
+                copy(fields = fields.map { if (it.name == "latitude") fieldOf("latitude", null, null, null) else it })
+            }
+
+        val drawing = drawing(MapLayer("Way", MapFigure.Route()), frames = arrayOf(nowhere))
+
+        assertEquals(emptyList<MapPart>(), (drawing.scene as MapScene).parts)
+        assertEquals(listOf("Way: 3 rows have no known place"), drawing.notices)
+    }
+
+    @Test
     fun `the last point is the one of the last row`() {
         val scene = drawing(MapLayer("Now", MapFigure.LastPoint)).scene as MapScene
 
