@@ -35,6 +35,11 @@ class GrafanaDashboardCatalogStackTest {
                     "dragoneye-v2",
                     "dragoneye-expressions",
                     "dragoneye-browser",
+                    "dragoneye-variables",
+                    "dragoneye-filters",
+                    "dragoneye-repeats",
+                    "dragoneye-sections",
+                    "dragoneye-shared",
                 ),
                 all.keys,
             )
@@ -97,8 +102,8 @@ class GrafanaDashboardCatalogStackTest {
                 }
             val catalog = GrafanaDashboardCatalog(withoutList, ParserThreads())
 
-            assertEquals(mapOf("prometheus" to "5s"), viewer.load(profile, "dragoneye-node").value().scrapeIntervals)
-            assertEquals(mapOf("prometheus" to "5s"), catalog.load(profile, "dragoneye-node").value().scrapeIntervals)
+            assertEquals(INTERVALS, viewer.load(profile, "dragoneye-node").value().scrapeIntervals)
+            assertEquals(INTERVALS, catalog.load(profile, "dragoneye-node").value().scrapeIntervals)
             assertEquals(SOURCES, catalog.dataSources(profile).value().toSet())
         }
 
@@ -148,9 +153,17 @@ class GrafanaDashboardCatalogStackTest {
                     isDefault = true,
                     scrapeInterval = "5s",
                 ),
+                DataSource(
+                    uid = "prometheus-b",
+                    name = "Prometheus B",
+                    type = "prometheus",
+                    isDefault = false,
+                    scrapeInterval = "5s",
+                ),
                 DataSource(uid = "alertmanager", name = "Alertmanager", type = "alertmanager", isDefault = false),
                 DataSource(uid = "loki", name = "Loki", type = "loki", isDefault = false),
             )
+        val INTERVALS = mapOf("prometheus" to "5s", "prometheus-b" to "5s")
         const val OLD = "dragoneye-old"
         const val STARRED = "dragoneye-panels"
     }
