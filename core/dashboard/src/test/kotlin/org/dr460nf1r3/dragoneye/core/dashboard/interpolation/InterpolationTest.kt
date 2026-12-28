@@ -25,6 +25,13 @@ class InterpolationTest {
         assertEquals("node node node node node anodeb", using(single("node")).expression(text))
     }
 
+    /** JavaScript only has the letters and digits of ASCII in a name, so Grafana ends the name there. */
+    @Test
+    fun `another letter ends the name of a reference`() {
+        assertEquals("nodeé node\u0663", using(single("node")).expression("\$jobé \$job\u0663"))
+        assertEquals("[[jobé]] \${job\u0663}", using(single("node")).expression("[[jobé]] \${job\u0663}"))
+    }
+
     @Test
     fun `leaves an unknown name and the macros of the data source`() {
         val text = "rate(up[\$__rate_interval])[\${__range}:\$__interval] \$jobs \${job.path} \$1 [[nothing]] \$"

@@ -42,6 +42,8 @@ class ChangelogTest {
                 "<a href=\"https://evil.example\">Update</a><script>alert(1)</script>",
                 "![image](https://evil.example/pixel.png)",
                 "#hashtag",
+                "#\u00a0no heading",
+                "-\u00a0no item",
                 "-5 degrees",
             )
 

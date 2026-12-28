@@ -76,7 +76,17 @@ class TimeMathTest {
 
     @Test
     fun `refuses a text that is not a time`() {
-        listOf("", "yesterday", "now-1x", "now-1h-", "2026-13-01").forEach { text ->
+        listOf(
+            "",
+            "yesterday",
+            "now-1x",
+            "now-1h-",
+            "2026-13-01",
+            "\u0663",
+            "now-\u0663h",
+            "\u0662026-12-26",
+            "now -\u00a01d",
+        ).forEach { text ->
             assertNull(text, saturday.start(text))
         }
     }

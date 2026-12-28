@@ -15,7 +15,7 @@ private const val DASHBOARD_PATH = "/d/"
 private const val VARIABLE_PREFIX = "var-"
 
 // A browser also encodes these signs, for example the space in the value of a variable, and keeps all others.
-private val REFUSED_IN_ADDRESS = Regex("""[^!-~]|["<>\\^`{|}]""")
+private val REFUSED_IN_ADDRESS = Regex("""[^!-~]|["<>\\^`\{|\}]""")
 private val DEFAULT_PORTS = mapOf("https" to 443, "http" to 80)
 
 // Old addresses have the text of the choice in them.

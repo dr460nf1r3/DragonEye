@@ -1,9 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.chart.format
 
 private const val FENCE = "```"
-private val HEADING = Regex("""^(#{1,6})\s+(.*?)\s*#*\s*$""")
-private val BULLET = Regex("""^\s*[-*+]\s+(.*)$""")
-private val NUMBERED = Regex("""^\s*(\d+)[.)]\s+(.*)$""")
+private val HEADING = Regex("""^(#{1,6})[ \t]+(.*?)[ \t]*#*[ \t]*$""")
+private val BULLET = Regex("""^[ \t]*[-*+][ \t]+(.*)$""")
+private val NUMBERED = Regex("""^[ \t]*([0-9]+)[.)][ \t]+(.*)$""")
 
 /** A part of a text in Markdown that is above or below the others. */
 internal sealed interface MarkdownBlock {

@@ -19,12 +19,12 @@ private const val MONTHS_OF_A_QUARTER = 3L
 private const val MONTHS_OF_A_YEAR = 12L
 private const val FISCAL_QUARTER = "fQ"
 private const val FISCAL_YEAR = "fy"
-private val EPOCH_MILLISECONDS = Regex("""\d{1,15}""")
-private val DATE = Regex("""\d{4}-\d{2}-\d{2}""")
-private val SPACE = Regex("""\s""")
+private val EPOCH_MILLISECONDS = Regex("[0-9]{1,15}")
+private val DATE = Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}")
+private val SPACE = Regex("""[ \t\r\n]""")
 
 // The limit of the digits keeps the result in the range of `Instant`.
-private val STEP = Regex("""([+-])(\d{0,5})f?([smhdwMQy])|/(?:0{0,4}1)?(f[Qy]|[smhdwMQy])""")
+private val STEP = Regex("([+-])([0-9]{0,5})f?([smhdwMQy])|/(?:0{0,4}1)?(f[Qy]|[smhdwMQy])")
 private val STEPS = Regex("(?:${STEP.pattern})+")
 
 /**

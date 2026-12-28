@@ -5,8 +5,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Sort.Order
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import java.math.BigInteger
 
-private val DIGITS = Regex("""\d+""")
-private val PARTS = Regex("""\d+|\D+""")
+private val DIGITS = Regex("[0-9]+")
+private val PARTS = Regex("[0-9]+|[^0-9]+")
 private val WITHOUT_NUMBER = BigInteger.ONE.negate()
 
 // Compares each number in the texts by its value, so `web-2` is before `web-10`.
