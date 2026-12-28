@@ -42,6 +42,7 @@ class ValueMappingTest {
         assertEquals("Many", textOf(CellValue.Text("12 ms")))
         assertEquals("Yes", textOf(CellValue.Text("true")))
         assertNull(textOf(CellValue.Text("busy")))
+        assertNull(textOf(CellValue.Text("\u0663")))
     }
 
     @Test
@@ -71,6 +72,7 @@ class ValueMappingTest {
             "hostname",
             patternText(pattern = "([^.]*).example.com", text = "$1", value = "hostname.example.com"),
         )
+        assertEquals("$\u0663", patternText(pattern = "/.*/", text = "$\u0663", value = "host"))
         assertEquals("", patternText(pattern = "([^.]*).example.com", text = "", value = "hostname.example.com"))
         assertNull(patternText(pattern = "([^.]*).example.com", text = "$1", value = "hostname.acme.com"))
     }

@@ -16,7 +16,7 @@ private val STEP = Regex("""(["'])(.*?)\1|[A-Za-z0-9_]+""")
 private val QUOTES = Regex("""["']+""")
 private val PLACES =
     mapOf("after" to Variable.FixedOptions.Place.AFTER, "sorted" to Variable.FixedOptions.Place.SORTED)
-private val TEXT_AND_VALUE = Regex("""(.+)\s:\s(.+)""")
+private val TEXT_AND_VALUE = Regex("""(.+)[ \t\r\n]:[ \t\r\n](.+)""")
 
 /**
  * The options of a custom variable. Grafana reads them from the text, because the list `options` can be empty.

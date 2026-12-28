@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye
 
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.platform.ViewRootForTest
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -43,19 +45,31 @@ class ScriptedSetupTest(
             val isLast = tag == steps.last().second
             app.waitFor(hasTestTag(tag), "no element has the tag $tag")
             val node = compose.onNodeWithTag(tag).performScrollTo()
-            assertEquals("The emulator does not see the tag", tag, resourceIdOf(tag))
+            assertEquals("The emulator does not see the tag", tag, seenByEmulator(tag)?.viewIdResourceName)
             when {
                 isLast -> node.assertIsEnabled()
-                action == "write" -> node.performTextInput(if (tag.endsWith("url")) "https://grafana.example" else "x")
+                action == "write" -> writeWithFocus(tag, node)
                 else -> node.performClick()
             }
         }
     }
 
-    private fun resourceIdOf(tag: String): String? {
+    private fun writeWithFocus(
+        tag: String,
+        field: SemanticsNodeInteraction,
+    ) {
+        field.performTextInput(if (tag.endsWith("url")) "https://grafana.example" else "x")
+        assertEquals(
+            "The script types only into a field with the focus, and $tag has none",
+            true,
+            seenByEmulator(tag)?.isFocused,
+        )
+    }
+
+    private fun seenByEmulator(tag: String): AccessibilityNodeInfo? {
         val node = compose.onNodeWithTag(tag).fetchSemanticsNode()
         val view = (checkNotNull(node.root) as ViewRootForTest).view
-        return view.accessibilityNodeProvider.createAccessibilityNodeInfo(node.id)?.viewIdResourceName
+        return view.accessibilityNodeProvider.createAccessibilityNodeInfo(node.id)
     }
 
     companion object {

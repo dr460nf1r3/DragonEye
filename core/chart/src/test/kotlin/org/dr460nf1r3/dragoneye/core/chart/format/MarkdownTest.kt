@@ -39,6 +39,18 @@ class MarkdownTest {
     }
 
     @Test
+    fun `a mark after a letter of any language is a part of the name`() {
+        val text = "café_au_ и__b__ \u0663_c_"
+
+        assertEquals("<p>$text</p>", markdownToHtml(text))
+    }
+
+    @Test
+    fun `only a normal space makes a block`() {
+        assertEquals("<p>#\u00a0a<br>-\u00a0b</p>", markdownToHtml("#\u00a0a\n-\u00a0b"))
+    }
+
+    @Test
     fun `a code block keeps its characters and lines`() {
         assertEquals(
             "<p><tt>rate(x[5m]) &lt; 1<br>&nbsp;&nbsp;# no heading</tt></p>",

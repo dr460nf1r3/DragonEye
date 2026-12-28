@@ -1,9 +1,14 @@
 package org.dr460nf1r3.dragoneye.core.chart.format
 
 private val CODE = Regex("""`([^`]+)`""")
-private val LINK = Regex("""\[([^]]+)]\(([^)\s]+)\)""")
-private val BOLD = Regex("""\*\*(\S(?:.*?\S)?)\*\*|(?<!\w)__(\S(?:.*?\S)?)__(?!\w)""")
-private val ITALIC = Regex("""\*(\S(?:.*?\S)?)\*|(?<!\w)_(\S(?:.*?\S)?)_(?!\w)""")
+private val LINK = Regex("""\[([^\]]+)\]\(([^) \t]+)\)""")
+private const val MARKED = """([^ \t](?:.*?[^ \t])?)"""
+
+// An underscore inside a name is not a mark.
+private const val NO_NAME_BEFORE = """(?<![\p{L}\p{N}_])"""
+private const val NO_NAME_AFTER = """(?![\p{L}\p{N}_])"""
+private val BOLD = Regex("""\*\*$MARKED\*\*|${NO_NAME_BEFORE}__${MARKED}__$NO_NAME_AFTER""")
+private val ITALIC = Regex("""\*$MARKED\*|${NO_NAME_BEFORE}_${MARKED}_$NO_NAME_AFTER""")
 
 /**
  * The common part of Markdown as HTML: headings, paragraphs, lists, code, emphasis and links. HTML in the text stays,

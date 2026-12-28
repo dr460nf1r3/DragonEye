@@ -26,11 +26,11 @@ class VariableParserTest {
     @Test
     fun `reads the steps of an interval as Grafana does`() {
         val steps =
-            listOf("1m 5m;10m", """"2 h",'1d'""", "")
+            listOf("1m 5m;10m", """"2 h",'1d'""", "", "1m\u06632m")
                 .map { parse(intervalOf(it)).cast<Variable.Interval>().options }
                 .map { options -> options.map { it.value } }
 
-        assertEquals(listOf(listOf("1m", "5m", "10m"), listOf("2 h", "1d"), emptyList()), steps)
+        assertEquals(listOf(listOf("1m", "5m", "10m"), listOf("2 h", "1d"), emptyList(), listOf("1m", "2m")), steps)
         val withoutQuery = parse("""{"type": "interval", "name": "a"}""").cast<Variable.Interval>()
         assertEquals("1m,10m,30m,1h,6h,12h,1d,7d,14d,30d", withoutQuery.options.joinToString(",") { it.value })
     }

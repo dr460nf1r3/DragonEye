@@ -11,7 +11,7 @@ private val COLUMN_TYPES =
         "string" to ColumnType.STRING,
         "boolean" to ColumnType.BOOLEAN,
     )
-private val SPECIAL_CHARACTER = Regex("""[\\^$.*+?()\[\]{}|/]""")
+private val SPECIAL_CHARACTER = Regex("""[\\^$.*+?()\[\]\{\}|/]""")
 
 /**
  * One matcher of Grafana can have several names, and each of them becomes a matcher here.

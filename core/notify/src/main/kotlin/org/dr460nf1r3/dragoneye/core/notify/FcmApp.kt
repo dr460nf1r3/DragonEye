@@ -2,7 +2,7 @@ package org.dr460nf1r3.dragoneye.core.notify
 
 import kotlinx.serialization.Serializable
 
-private val API_KEY = Regex("""A[\w-]{38}""")
+private val API_KEY = Regex("A[A-Za-z0-9_-]{38}")
 
 /**
  * The Android app in the Firebase project of the operator, as `google-services.json` names it. These values only

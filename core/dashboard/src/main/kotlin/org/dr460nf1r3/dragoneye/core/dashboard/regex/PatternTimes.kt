@@ -2,7 +2,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard.regex
 
 import org.dr460nf1r3.dragoneye.core.dashboard.regex.PatternNode.Times
 
-private val COUNTED = Regex("""\{(\d+)(,(\d*))?\}""")
+private val COUNTED = Regex("""\{([0-9]+)(,([0-9]*))?\}""")
 
 /** How often the part before the cursor can come. Null if there is no quantifier. */
 internal fun PatternCursor.times(): Times? {

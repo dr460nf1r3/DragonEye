@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Finds and taps what a user sees on the emulator. scripts/e2e.sh sources this file.
+# Finds and taps what a user sees on the emulator. scripts/e2e.sh sources this file and redact-lib.sh, and sets `app`.
 : "${evidence:?}" "${ui_timeout:?}"
 
 # bounds <xpath> <file> prints left, top, right and bottom of the last node in a dump of uiautomator that matches.
@@ -39,8 +39,38 @@ swipe() {
 	adb shell input swipe "$x" "$((top + from * eighth))" "$x" "$((top + to * eighth))" 400
 }
 
-# find_on_screen <xpath> <swipe or stay> waits for a node and prints its middle. A swipe that changes nothing is the end
-# of the screen, and the search then goes the other way.
+# crash_report prints the exception of the last crash of the app and its causes, without the lines of the stack.
+crash_report() {
+	[[ -f $evidence/logcat.txt ]] || return 0
+	awk -v process="Process: ${app:?}, PID: " '
+		(start = index($0, " AndroidRuntime: ")) == 0 { next }
+		{ text = substr($0, start + 17) }
+		text ~ /^FATAL EXCEPTION/ { is_ours = 0 }
+		is_ours && text !~ /^[ \t]*(at |\.\.\. )/ { report = report text "\n" }
+		index(text, process) == 1 { is_ours = 1; report = "" }
+		END { printf "%s", report }
+	' "$evidence/logcat.txt" | redact
+}
+
+# app_ended <what the test looks for> succeeds and prints the reason if the app does not run any more. A dialog can keep
+# the process after a crash, and Android can start it again, so the process alone does not show it.
+app_ended() {
+	local report process
+	process=$(adb shell "pidof ${app:?} || echo ended" | tr -d '\r')
+	# The log arrives a moment after the process ended.
+	[[ $process != ended ]] || sleep 2
+	report=$(crash_report)
+	if [[ -n $report ]]; then
+		printf 'e2e: %s crashed. The test was looking for %s\n%s\n' "$app" "$1" "$report" >&2
+	elif [[ $process = ended ]]; then
+		echo "e2e: $app ended without an exception in the log. The test was looking for $1" >&2
+	else
+		return 1
+	fi
+}
+
+# find_on_screen <xpath> <swipe or stay> [<name for a message>] waits for a node and prints its middle. A swipe that
+# changes nothing is the end of the screen, and the search then goes the other way.
 find_on_screen() {
 	local deadline=$((SECONDS + ui_timeout)) direction=forward screen='' last=''
 	while ((SECONDS < deadline)); do
@@ -55,20 +85,86 @@ find_on_screen() {
 				swipe "$direction"
 			fi
 		fi
+		! app_ended "${3:-$1}" || return 1
 		sleep 1
 	done
-	echo "e2e: not on the screen after $ui_timeout seconds: $1" >&2
+	echo "e2e: not on the screen after $ui_timeout seconds: ${3:-$1}" >&2
+	return 1
+}
+
+# input_blocker prints why a tap would not reach the app, and nothing if it would. The shade is a window of System UI
+# over the whole screen. System UI also uses it for the lock screen, and only hides it after it has worked through its
+# own events, so a hidden shade shows that System UI has finished with the start of the phone.
+input_blocker() {
+	adb shell dumpsys window | tr -d '\r' | awk -v app="${app:?}" '
+		/^ *Window #/ { is_shade = / NotificationShade}:$/ }
+		is_shade && /^ *isVisible=/ { shade = $1 }
+		sub(/^ *mCurrentFocus=/, "") { focus = $0 }
+		END {
+			if (shade == "") print "System UI has not started"
+			else if (shade != "isVisible=false") print "the notification shade covers the app"
+			else if (!index(focus, " " app "/")) print "the focus is on " focus
+		}
+	'
+}
+
+# wait_for_input waits until a tap reaches the app. System UI can lose the order to close the shade while it starts.
+wait_for_input() {
+	local deadline=$((SECONDS + ui_timeout)) blocker=''
+	while ((SECONDS < deadline)); do
+		adb shell cmd statusbar collapse
+		blocker=$(input_blocker) && [[ -z $blocker ]] && return
+		! app_ended "the window of the app" || return 1
+		sleep 1
+	done
+	echo "e2e: the phone is not ready for a tap after $ui_timeout seconds: $blocker" >&2
 	return 1
 }
 
 see() { find_on_screen "$(labelled "$1")" stay >/dev/null; }
 
-# tap_on <xpath> <swipe or stay>
+# screen_changed <dump> waits for a screen that differs from the dump. `input tap` returns after the app has handled the
+# tap, so its effect is in the first dumps. While the screen moves there is no dump, and this does not count.
+screen_changed() {
+	local deadline=$((SECONDS + ui_timeout)) unchanged=0
+	while ((unchanged < 3 && SECONDS < deadline)); do
+		if dump_screen; then
+			[[ $(<"$evidence/ui.xml") = "$1" ]] || return 0
+			unchanged=$((unchanged + 1))
+		fi
+		sleep 1
+	done
+	return 1
+}
+
+# still_point <xpath> <swipe or stay> prints the middle of a node as soon as two dumps in a row have it at the same place.
+still_point() {
+	local deadline=$((SECONDS + ui_timeout)) point last=''
+	while point=$(find_on_screen "$1" "$2") || return; do
+		[[ $point != "$last" ]] || break
+		((SECONDS < deadline)) || {
+			echo "e2e: after $ui_timeout seconds, the screen does not stand still: $1" >&2
+			return 1
+		}
+		last=$point
+		sleep 1
+	done
+	echo "$point"
+}
+
+# tap_on <xpath> <swipe or stay> taps again only while the screen is the one of the first tap, because a second tap on
+# another screen can operate another element. Each tap must thus have an effect that a dump shows.
 tap_on() {
-	local point x y
-	point=$(find_on_screen "$1" "$2") || return
+	local point x y before attempt
+	point=$(still_point "$1" "$2") || return
 	read -r x y <<<"$point"
-	adb shell input tap "$x" "$y"
+	before=$(<"$evidence/ui.xml")
+	for attempt in 1 2 3; do
+		adb shell input tap "$x" "$y"
+		! screen_changed "$before" || return 0
+	done
+	echo "e2e: the tap on $1 had no effect after $attempt attempts" >&2
+	return 1
 }
 
 # tap <text> [swipe]
@@ -77,14 +173,35 @@ tap() { tap_on "$(labelled "$1")" "${2:-stay}"; }
 # tap_tag <tag>
 tap_tag() { tap_on "$(tagged "$1")" swipe; }
 
-# type_text <text>
-type_text() { adb shell input text "'$1'"; }
+# write_on <xpath of the field or its label> <text> <swipe or stay> gives the field the focus, if it does not have it,
+# and types the text. A password field shows a dot for each character, so only the length can be compared.
+write_on() {
+	local field="$1/ancestor-or-self::node[@focused='true']"
+	find_on_screen "$1" "$3" >/dev/null || return
+	center "$field" "$evidence/ui.xml" >/dev/null || {
+		tap_on "$1" "$3" && find_on_screen "$field" stay >/dev/null
+	} || return
+	adb shell input text "'$2'"
+	find_on_screen "//node[@focused='true'][contains(@text, '$2') or @password='true' and string-length(@text) = ${#2}]" \
+		stay "the text for $1" >/dev/null
+}
 
 # write <label of the field> <text> [swipe]
-write() { tap "$1" "${3:-stay}" && type_text "$2"; }
+write() { write_on "$(labelled "$1")" "$2" "${3:-stay}"; }
 
 # write_tag <tag> <text>
-write_tag() { tap_tag "$1" && type_text "$2"; }
+write_tag() { write_on "$(tagged "$1")" "$2" swipe; }
+
+# on_screen prints the tags and texts of the last dump in one line. The text of a password field is not a part of it.
+on_screen() {
+	local texts='' line
+	while IFS= read -r line; do
+		line=${line#*=\"}
+		[[ $line = '"' ]] || texts+="${texts:+ | }${line%\"}"
+	done < <(xmllint --xpath "//node/@resource-id | //node[not(@password='true')]/@text | //node/@content-desc" \
+		"$evidence/ui.xml" 2>/dev/null)
+	echo "e2e: the screen has: ${texts:-nothing}" | redact
+}
 
 is_english() { [[ $(adb shell am get-config) =~ [[:space:]-]en-rUS- ]]; }
 

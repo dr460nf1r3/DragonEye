@@ -4,7 +4,7 @@ import androidx.annotation.PluralsRes
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 
-private val LAST = Regex("""now-(\d{1,6})([smhdwMy])""")
+private val LAST = Regex("now-([0-9]{1,6})([smhdwMy])")
 private val UNITS =
     mapOf(
         "s" to R.plurals.chart_last_seconds,

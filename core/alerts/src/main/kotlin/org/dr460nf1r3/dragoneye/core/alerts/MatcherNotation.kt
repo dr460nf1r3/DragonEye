@@ -2,7 +2,10 @@ package org.dr460nf1r3.dragoneye.core.alerts
 
 private const val QUOTE = '"'
 private const val NEW_LINE = """\n"""
-private val NOTATION = Regex("""\s*([^=!~"\s]+)\s*(=~|!~|!=|=)\s*(.*?)\s*""")
+
+// Alertmanager only ignores the white space of ASCII.
+private const val SPACE = """[ \t\n\f\r]*"""
+private val NOTATION = Regex("""$SPACE([^=!~" \t\n\f\r]+)$SPACE(=~|!~|!=|=)$SPACE(.*?)$SPACE""")
 private val QUOTED = Regex(""""((?:[^"\\]|\\.)*)"""")
 private val ESCAPED = Regex("""\\(.)""")
 

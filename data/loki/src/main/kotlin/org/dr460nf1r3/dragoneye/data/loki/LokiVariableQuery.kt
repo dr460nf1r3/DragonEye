@@ -2,8 +2,8 @@ package org.dr460nf1r3.dragoneye.data.loki
 
 import org.dr460nf1r3.dragoneye.core.dashboard.SourceVariables
 
-private val LABEL_NAMES = Regex("""label_names\(\)\s*""")
-private val LABEL_VALUES = Regex("""label_values\((?:(.+),\s*)?([a-zA-Z_$][a-zA-Z0-9_]*)\)\s*""")
+private val LABEL_NAMES = Regex("""label_names\(\)[ \t\r\n]*""")
+private val LABEL_VALUES = Regex("""label_values\((?:(.+),[ \t\r\n]*)?([a-zA-Z_$][a-zA-Z0-9_]*)\)[ \t\r\n]*""")
 private const val EMPTY_SELECTOR = "{}"
 
 /**
