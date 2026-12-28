@@ -7,6 +7,12 @@ android {
 }
 
 dependencies {
+    api(platform(libs.androidx.compose.bom))
+    api(project(":core:alerts"))
+    api(libs.androidx.compose.ui)
+
+    implementation(libs.androidx.annotation)
+
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
 }

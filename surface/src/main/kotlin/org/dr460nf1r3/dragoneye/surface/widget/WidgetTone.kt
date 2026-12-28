@@ -5,7 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.glance.GlanceTheme
 import androidx.glance.LocalContext
 import androidx.glance.unit.ColorProvider
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 /** The colours of a widget and of the marks on it. */
 internal data class WidgetTone(

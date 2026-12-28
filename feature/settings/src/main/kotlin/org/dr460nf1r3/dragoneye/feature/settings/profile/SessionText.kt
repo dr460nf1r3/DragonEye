@@ -5,7 +5,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.shownName
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.feature.settings.R
 
 internal val SessionState.severity: Severity

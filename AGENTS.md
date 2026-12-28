@@ -24,7 +24,7 @@ and the shortcuts. Section 12 of the specification has the open items.
 - `lint-rules/`: the custom detekt rules of section 8.3. A gap is a role of `MaterialTheme.spacing` (section 5.2).
 - `architecture-tests/`: the Konsist tests of section 8.4. They read the source of all modules and `NOTICE.md`.
 - `NOTICE.md`: the files that are ported from Grafana and uPlot, and each drawable (section 9.5). A ported
-  declaration needs an origin line in its KDoc. An icon of two modules is in `core:ui`.
+  declaration needs an origin line in its KDoc. An icon of two modules is in `core:ui`, or in `core:look` for the watch.
 - `build-logic/`: the convention plugins `dragoneye.*`. All shared build
   configuration is here, and a module only has its dependencies and namespace.
   `dragoneye.hilt.jvm` is Hilt for a JVM module, and `dragoneye.stack.test` adds the

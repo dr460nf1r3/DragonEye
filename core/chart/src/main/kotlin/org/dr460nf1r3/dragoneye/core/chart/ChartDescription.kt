@@ -1,6 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart
 
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 /** The text alternative of a chart: the name of each series with its last, lowest and highest value. */
 internal data class ChartDescription(

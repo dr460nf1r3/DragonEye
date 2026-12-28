@@ -24,6 +24,7 @@ dependencies {
     api(libs.androidx.lifecycle.viewmodel)
     api(libs.kotlinx.coroutines.core)
 
+    implementation(project(":core:look"))
     implementation(libs.androidx.adaptive.navigation3)
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.animation.core)

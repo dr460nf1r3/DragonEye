@@ -272,24 +272,24 @@ repository. They were converted to vector drawables. The text
 of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 
 - `core/chart/src/main/res/drawable/chart_time.xml`
+- `core/look/src/main/res/drawable/look_critical.xml`
+- `core/look/src/main/res/drawable/look_info.xml`
+- `core/look/src/main/res/drawable/look_neutral.xml`
+- `core/look/src/main/res/drawable/look_ok.xml`
+- `core/look/src/main/res/drawable/look_warning.xml`
 - `core/ui/src/main/res/drawable/ui_add.xml`
 - `core/ui/src/main/res/drawable/ui_alert.xml`
 - `core/ui/src/main/res/drawable/ui_arrow_back.xml`
 - `core/ui/src/main/res/drawable/ui_browser.xml`
-- `core/ui/src/main/res/drawable/ui_check.xml`
 - `core/ui/src/main/res/drawable/ui_clear.xml`
-- `core/ui/src/main/res/drawable/ui_close.xml`
 - `core/ui/src/main/res/drawable/ui_collapse.xml`
 - `core/ui/src/main/res/drawable/ui_dashboard.xml`
 - `core/ui/src/main/res/drawable/ui_delete.xml`
 - `core/ui/src/main/res/drawable/ui_done.xml`
 - `core/ui/src/main/res/drawable/ui_drop_down.xml`
-- `core/ui/src/main/res/drawable/ui_exclamation.xml`
 - `core/ui/src/main/res/drawable/ui_expand.xml`
 - `core/ui/src/main/res/drawable/ui_history.xml`
-- `core/ui/src/main/res/drawable/ui_info.xml`
 - `core/ui/src/main/res/drawable/ui_lock.xml`
-- `core/ui/src/main/res/drawable/ui_minus.xml`
 - `core/ui/src/main/res/drawable/ui_more.xml`
 - `core/ui/src/main/res/drawable/ui_query.xml`
 - `core/ui/src/main/res/drawable/ui_search.xml`

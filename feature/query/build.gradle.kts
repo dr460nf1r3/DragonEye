@@ -20,6 +20,7 @@ dependencies {
     api(libs.androidx.compose.runtime)
     api(libs.androidx.lifecycle.viewmodel)
 
+    implementation(project(":core:look"))
     implementation(project(":core:chart"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.animation.core)

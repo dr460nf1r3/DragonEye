@@ -11,7 +11,7 @@ import org.dr460nf1r3.dragoneye.core.chart.ChartDescription
 import org.dr460nf1r3.dragoneye.core.chart.ChartDescription.Course
 import org.dr460nf1r3.dragoneye.core.chart.ChartDescription.Series
 import org.dr460nf1r3.dragoneye.core.chart.R
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 // Nobody listens to a hundred series.
 private const val MAX_SERIES = 10

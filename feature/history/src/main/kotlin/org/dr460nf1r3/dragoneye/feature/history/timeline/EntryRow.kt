@@ -12,11 +12,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.look.look
+import org.dr460nf1r3.dragoneye.core.look.title
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
-import org.dr460nf1r3.dragoneye.core.ui.status.look
 import org.dr460nf1r3.dragoneye.core.ui.status.shownAlertName
-import org.dr460nf1r3.dragoneye.core.ui.status.title
 
 private const val SUMMARY_LINES = 2
 

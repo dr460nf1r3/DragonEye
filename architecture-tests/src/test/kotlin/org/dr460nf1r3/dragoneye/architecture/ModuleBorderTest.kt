@@ -29,6 +29,18 @@ class ModuleBorderTest {
         }
     }
 
+    /** One APK must not have the Material library of the phone and the one of the watch. */
+    @Test
+    fun `the watch and what it shares with the phone do not use the Material library of the phone`() {
+        val shared = filesIn(":core:look") + filesIn(":core:wear") + filesIn(":wear:")
+        shared.assertNone("Give the colours as values of core:look, as SeverityPalette does") {
+            it.importsAnyOf("androidx.compose.material3.", "org.dr460nf1r3.dragoneye.core.ui.")
+        }
+        filesIn(":core:look").assertNone("Use the Material library of the watch in wear:app") {
+            it.importsAnyOf("androidx.wear.")
+        }
+    }
+
     @Test
     fun `a data module depends on neither Compose nor a feature module`() {
         filesIn(":data:").assertNone("Return a model and draw it in the feature module") {

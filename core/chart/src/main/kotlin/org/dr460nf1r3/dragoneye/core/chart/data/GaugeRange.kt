@@ -6,7 +6,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.numberText
 import org.dr460nf1r3.dragoneye.core.chart.format.severityOf
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 /** A part of a gauge or a bar with one meaning, from 0 to 1. The [label] is the value at its start. */
 internal data class GaugeRange(

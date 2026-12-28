@@ -1,6 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.format
 
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 private const val HEX = 16
 private const val SHORT_HEX_DIGITS = 3

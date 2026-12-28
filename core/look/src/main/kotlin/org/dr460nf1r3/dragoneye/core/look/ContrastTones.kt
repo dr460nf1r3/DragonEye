@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.ui.status
+package org.dr460nf1r3.dragoneye.core.look
 
 import androidx.compose.ui.graphics.Color
 
@@ -9,17 +9,17 @@ import androidx.compose.ui.graphics.Color
 internal class ContrastTones private constructor(
     private val tones: Tones,
 ) {
-    val lightMedium: FixedColors
-        get() = FixedColors(mark = tones.t40, onMark = Color.White, container = tones.t90, onContainer = tones.t20)
+    val lightMedium: SeverityColors
+        get() = SeverityColors(mark = tones.t40, onMark = Color.White, container = tones.t90, onContainer = tones.t20)
 
-    val lightHigh: FixedColors
-        get() = FixedColors(mark = tones.t30, onMark = Color.White, container = tones.t90, onContainer = tones.t10)
+    val lightHigh: SeverityColors
+        get() = SeverityColors(mark = tones.t30, onMark = Color.White, container = tones.t90, onContainer = tones.t10)
 
-    val darkMedium: FixedColors
-        get() = FixedColors(mark = tones.t80, onMark = tones.t10, container = tones.t30, onContainer = tones.t95)
+    val darkMedium: SeverityColors
+        get() = SeverityColors(mark = tones.t80, onMark = tones.t10, container = tones.t30, onContainer = tones.t95)
 
-    val darkHigh: FixedColors
-        get() = FixedColors(mark = tones.t80, onMark = tones.t10, container = tones.t20, onContainer = tones.t98)
+    val darkHigh: SeverityColors
+        get() = SeverityColors(mark = tones.t80, onMark = tones.t10, container = tones.t20, onContainer = tones.t98)
 
     companion object {
         val Green =

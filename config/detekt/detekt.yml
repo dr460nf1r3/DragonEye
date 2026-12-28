@@ -40,7 +40,9 @@ dragoneye:
   ConsoleOutput:
     excludes: ["**/core/device/**/AndroidLogger.kt"] # The project logger itself writes to the Android log.
   HardcodedColor:
-    excludes: ["**/core/ui/**"] # The theme module defines the colours.
+    excludes:
+      - "**/core/ui/**" # The theme module defines the colours.
+      - "**/core/look/**" # This module defines the colours of the severities.
   HardcodedSpacing:
     excludes:
       - "**/test/**" # The space around the picture of a component is not a part of the app.

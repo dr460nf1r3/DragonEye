@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.ui.status
+package org.dr460nf1r3.dragoneye.core.look
 
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.junit.Assert.assertEquals

@@ -25,14 +25,14 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 ## 3. Modules
 
-| Module       | Type    | Content                                                                                                    |
-| ------------ | ------- | ---------------------------------------------------------------------------------------------------------- |
-| `core:wear`  | JVM     | The format of the messages, their limits, the rules of the phone for a request, the ports of both sides.   |
-| `core:look`  | Android | Launcher icon, colours, type and spacing roles without a Material library, split from `core:ui` and `app`. |
-| `wear:phone` | Android | The phone side of the Data Layer. `app` has it as `fullImplementation` only.                               |
-| `wear:watch` | Android | The watch side of the Data Layer.                                                                          |
-| `wear:app`   | Android | The watch application: alert list, alert detail, confirmation.                                             |
-| `wear:tile`  | Android | The tile and the complication.                                                                             |
+| Module       | Type    | Content                                                                                                  |
+| ------------ | ------- | -------------------------------------------------------------------------------------------------------- |
+| `core:wear`  | JVM     | The format of the messages, their limits, the rules of the phone for a request, the ports of both sides. |
+| `core:look`  | Android | Launcher icon, backup rules, and the colour, icon and word of a severity, without a Material library.    |
+| `wear:phone` | Android | The phone side of the Data Layer. `app` has it as `fullImplementation` only.                             |
+| `wear:watch` | Android | The watch side of the Data Layer.                                                                        |
+| `wear:app`   | Android | The watch application: alert list, alert detail, confirmation.                                           |
+| `wear:tile`  | Android | The tile and the complication.                                                                           |
 
 - `wear:phone` and `wear:watch` are the only modules of the feature with a Google library. One shared module
   would put both services into both APKs.
@@ -165,7 +165,7 @@ These parts only test the sync, and the real data replaces them:
 
 ## 13. Shared parts
 
-Work package 1 made the messages and their rules. These are its decisions.
+Work packages 1 and 2 made the parts that the phone and the watch share. These are their decisions.
 
 ### Data
 
@@ -205,6 +205,17 @@ Work package 1 made the messages and their rules. These are its decisions.
   `core:notify`.
 - "Open on phone" has the URI `org.dr460nf1r3.dragoneye.watch://alerts/<profile>/<fingerprint>`. The phone accepts only a
   profile that it knows and a fingerprint of 16 hexadecimal digits.
+
+### Look
+
+- `SeverityPalette` of `core:look` has the colours of the severities. Each application gives it the roles of its own Material
+  library, so the colours cannot differ and no APK gets both libraries. An architecture test checks the second part.
+- The shapes of the severities stay in `core:ui`, because they are the ones of `MaterialShapes`, which only the library of
+  the phone has. The watch shows the icon and the word of a severity.
+- Type and spacing roles are not shared. The margins of a round display are a share of its width, and Compose for Wear OS
+  has its own type scale for it.
+- The brand colours are not shared either. The watch uses the colours of the watch face, as the phone uses the ones of the
+  wallpaper by default.
 
 ### Until the other packages are done
 

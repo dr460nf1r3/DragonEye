@@ -14,7 +14,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.Value
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table.Sort
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

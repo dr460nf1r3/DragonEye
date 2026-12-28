@@ -152,8 +152,8 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                                                       |
 | `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                                                           |
 | `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                                                               |
-| `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError` and for an alert                                                                             |
-| `core:look`               | Android | What the app of the phone and the app of the watch both show, without a Material library: the launcher icon and the backup rules                                          |
+| `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError`                                                                                              |
+| `core:look`               | Android | What the app of the phone and the app of the watch both show, without a Material library: the launcher icon, the backup rules, the colour, icon and word of a severity    |
 | `core:wear`               | JVM     | What the phone and the watch send to each other, the rules of the phone for a request of the watch, and the ports of both sides                                           |
 | `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                                                  |
 | `data:prometheus`         | JVM     | Prometheus HTTP API client                                                                                                                                                |
@@ -194,16 +194,16 @@ app                ──▶ feature:dashboards, feature:settings, feature:alert
                        data:grafana, data:prometheus, data:alertmanager, data:relay, data:health,
                        core:alerts, core:auth, core:dashboard, core:device, core:health, core:notify, core:query,
                        core:surface, core:look, core:ui, core:model
-feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:ui, core:model
-feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:ui, core:model
-feature:alerts     ──▶ core:alerts, core:auth, core:ui, core:model
-feature:silences   ──▶ core:alerts, core:auth, core:ui, core:model
-feature:history    ──▶ core:alerts, core:ui, core:model
-feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard, core:ui, core:model
-feature:health     ──▶ core:health, core:alerts, core:ui, core:model
-feature:notifications ──▶ core:notify, core:alerts, core:ui, core:model
-surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:ui, core:model
-push:notifications ──▶ core:notify, core:alerts, core:ui, core:model
+feature:dashboards ──▶ core:dashboard, core:chart, core:auth, core:look, core:ui, core:model
+feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:look, core:ui, core:model
+feature:alerts     ──▶ core:alerts, core:auth, core:look, core:ui, core:model
+feature:silences   ──▶ core:alerts, core:auth, core:look, core:ui, core:model
+feature:history    ──▶ core:alerts, core:look, core:ui, core:model
+feature:query      ──▶ core:query, core:alerts, core:chart, core:dashboard, core:look, core:ui, core:model
+feature:health     ──▶ core:health, core:alerts, core:look, core:ui, core:model
+feature:notifications ──▶ core:notify, core:alerts, core:look, core:ui, core:model
+surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:look, core:ui, core:model
+push:notifications ──▶ core:notify, core:alerts, core:look, core:ui, core:model
 push:work          ──▶ core:notify, core:alerts, core:model
 push:unifiedpush   ──▶ core:notify, core:model
 push:fcm           ──▶ core:notify, core:model
@@ -211,8 +211,9 @@ wear:app           ──▶ wear:watch, core:look, core:wear
 wear:phone         ──▶ core:wear
 wear:watch         ──▶ core:wear
 wear:tile          ──▶
-core:chart         ──▶ core:dashboard, core:ui, core:model
-core:ui            ──▶ core:alerts, core:model
+core:chart         ──▶ core:dashboard, core:look, core:ui, core:model
+core:ui            ──▶ core:look, core:model
+core:look          ──▶ core:alerts
 core:device        ──▶ core:auth, core:dashboard, core:notify, core:query, core:surface, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
@@ -1102,7 +1103,7 @@ Limits:
 - A class has no public mutable flow. A public function of `core` and `data` has no `@Throws` and returns no `kotlin.Result`.
 - The app has a baseline profile of its own (section 7.6).
 - `NOTICE.md` lists each ported file under its licence (section 9.5).
-- No two drawables have the same content. An icon of two modules is in `core:ui`.
+- No two drawables have the same content. An icon of two modules is in `core:ui`, or in `core:look` if the watch shows it.
 
 ### 8.5 Risks
 

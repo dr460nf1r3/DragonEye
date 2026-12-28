@@ -9,31 +9,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-
-// Android goes from -1 to 1 and gives 0.5 for the medium and 1 for the high contrast of its settings.
-private const val MEDIUM_FROM = 1f / 3
-private const val HIGH_FROM = 2f / 3
+import org.dr460nf1r3.dragoneye.core.look.ThemeContrast
 
 // Material gives the quiet outline a ratio of about 1.5, 3 and 5 on the strongest container, with each palette.
 private const val MEDIUM_OUTLINE = 2.4f
 private const val HIGH_OUTLINE = 4.3f
-
-/** The steps of the contrast in the system settings. */
-internal enum class ThemeContrast {
-    STANDARD,
-    MEDIUM,
-    HIGH,
-    ;
-
-    companion object {
-        fun fromSystem(systemValue: Float): ThemeContrast =
-            when {
-                systemValue >= HIGH_FROM -> HIGH
-                systemValue >= MEDIUM_FROM -> MEDIUM
-                else -> STANDARD
-            }
-    }
-}
 
 /**
  * The contrast that this scheme was made for. Android gives the colours of the wallpaper without their contrast, and a

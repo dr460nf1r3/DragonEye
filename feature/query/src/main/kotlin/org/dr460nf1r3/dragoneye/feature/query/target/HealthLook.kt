@@ -1,8 +1,8 @@
 package org.dr460nf1r3.dragoneye.feature.query.target
 
 import androidx.annotation.StringRes
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget.Health
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.feature.query.R
 
 internal val Health.mark: Severity

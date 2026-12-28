@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.ui.status
+package org.dr460nf1r3.dragoneye.core.look
 
 import androidx.compose.ui.graphics.Color
 

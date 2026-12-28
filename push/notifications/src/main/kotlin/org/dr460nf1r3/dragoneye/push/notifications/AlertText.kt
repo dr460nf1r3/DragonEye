@@ -2,8 +2,8 @@ package org.dr460nf1r3.dragoneye.push.notifications
 
 import android.content.Context
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
-import org.dr460nf1r3.dragoneye.core.ui.status.title
-import org.dr460nf1r3.dragoneye.core.ui.R as Texts
+import org.dr460nf1r3.dragoneye.core.look.title
+import org.dr460nf1r3.dragoneye.core.look.R as Texts
 
 private const val MOST_LINES = 6
 
@@ -11,7 +11,7 @@ internal fun Context.titleOf(alert: Alert): String =
     getString(
         R.string.notifications_title,
         getString(alert.severity.title),
-        alert.name ?: getString(Texts.string.ui_unnamed_alert),
+        alert.name ?: getString(Texts.string.look_unnamed_alert),
     )
 
 /**

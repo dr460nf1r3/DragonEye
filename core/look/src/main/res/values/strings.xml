@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="look_critical">Critical</string>
+    <string name="look_warning">Warning</string>
+    <string name="look_info">Info</string>
+    <string name="look_other">Other</string>
+    <string name="look_unnamed_alert">Alert without a name</string>
+</resources>
