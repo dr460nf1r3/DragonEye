@@ -4,8 +4,11 @@ import kotlinx.coroutines.flow.Flow
 
 /** The part of the Data Layer that the watch uses. A test has no Google Play services. */
 internal interface WatchDataLayer {
-    /** The content of all items whose path has this [start], from each phone. It emits after each change. */
-    fun items(start: String): Flow<List<ByteArray>>
+    /** Emits at once, and after each change of an item whose path has this [start]. */
+    fun changes(start: String): Flow<Unit>
+
+    /** The content of all items whose path has this [start], from each phone. Null if the read failed. */
+    suspend fun items(start: String): List<ByteArray>?
 
     /** Deletes the items whose path has this [start]. */
     suspend fun delete(start: String)

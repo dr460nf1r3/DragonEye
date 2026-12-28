@@ -2,19 +2,10 @@
 <resources>
     <string name="app_name" translatable="false">DragonEye</string>
     <string name="watch_alerts">Alerts</string>
-    <string name="watch_no_data">Nothing from the phone</string>
-    <string name="watch_no_data_hint">Connect the phone, open DragonEye there and add a profile.</string>
-    <string name="watch_never_read">No alerts yet</string>
-    <string name="watch_never_read_hint">The phone has not read the alerts yet.</string>
-    <string name="watch_empty">No alerts</string>
     <string name="watch_read_at">As of %1$s</string>
     <string name="watch_old">Old, as of %1$s</string>
     <string name="watch_silenced">Silenced</string>
     <string name="watch_part">Shows %1$d of %2$d</string>
-    <string name="watch_hidden">Names are hidden</string>
-    <string name="watch_hidden_hint">The app lock of the phone is on.</string>
-    <string name="watch_names_missing">Names are missing</string>
-    <string name="watch_names_missing_hint">The phone has not sent the names.</string>
     <string name="watch_refresh">Refresh</string>
     <string name="watch_refreshing">Refreshing</string>
     <string name="watch_profiles">Profile</string>
@@ -22,8 +13,6 @@
     <string name="watch_row">%1$s · %2$s</string>
     <string name="watch_label">%1$s: %2$s</string>
     <string name="watch_since">Since %1$s</string>
-    <string name="watch_gone">Alert is over</string>
-    <string name="watch_gone_hint">The phone does not have it any more.</string>
     <string name="watch_acknowledge">Acknowledge</string>
     <string name="watch_silence">Silence 1h</string>
     <string name="watch_open">Open on phone</string>
@@ -56,9 +45,6 @@
     <string name="watch_no_phone">No phone</string>
     <string name="watch_no_phone_hint">Connect the phone and install DragonEye there.</string>
     <string name="watch_not_opened">Not opened</string>
-    <string name="watch_update_watch">Update the watch</string>
-    <string name="watch_update_phone">Update the phone</string>
-    <string name="watch_update_hint">DragonEye needs the same version on the watch and the phone.</string>
     <string name="watch_app_locked">App lock is on</string>
     <string name="watch_app_locked_hint">Do this on the phone.</string>
     <string name="watch_turned_off">Turned off</string>
@@ -72,10 +58,8 @@
     <string name="watch_profile_gone">Profile is gone</string>
     <string name="watch_profile_gone_hint">Somebody deleted it on the phone.</string>
     <string name="watch_not_understood">Phone did not understand</string>
-    <string name="watch_signed_out">Signed out</string>
-    <string name="watch_signed_out_hint">Sign in on the phone.</string>
-    <string name="watch_unreachable">Server not reachable</string>
-    <string name="watch_unreachable_hint">Check the network and the VPN of the phone.</string>
-    <string name="watch_failed">Server error</string>
-    <string name="watch_failed_hint">The phone shows more.</string>
+    <string name="watch_not_written">Phone could not send</string>
+    <string name="watch_not_written_hint">The server answered, but the alerts did not get to the watch.</string>
+    <string name="watch_wrong_time">Clocks differ</string>
+    <string name="watch_wrong_time_hint">Set the time on the watch and the phone, then try again.</string>
 </resources>

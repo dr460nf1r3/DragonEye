@@ -64,9 +64,7 @@ internal class GooglePhoneDataLayer
         override suspend fun delete(
             node: String,
             path: String,
-        ) {
-            items.deleteDataItems(addressOf(node, path)).resultOrNull()
-        }
+        ): Boolean = items.deleteDataItems(addressOf(node, path)).resultOrNull() != null
     }
 
 /** An item that is not urgent can wait for 30 minutes. */

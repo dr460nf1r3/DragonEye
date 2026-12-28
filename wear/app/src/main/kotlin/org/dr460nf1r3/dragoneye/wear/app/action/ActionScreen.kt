@@ -64,7 +64,7 @@ internal fun ActionScreen(
 
         is ActionState.Ended -> {
             WatchList(edge = EdgeAction(texts.textOf(R.string.watch_close), onClick = reactions.onClose)) {
-                hint(texts, state.end, isAnnounced = true)
+                hint(texts, state.end.words, isAnnounced = true)
                 state.target?.let { openOnPhone(texts) { reactions.onOpen(it) } }
             }
         }

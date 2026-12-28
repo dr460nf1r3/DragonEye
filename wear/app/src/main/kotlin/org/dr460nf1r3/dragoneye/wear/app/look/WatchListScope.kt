@@ -50,7 +50,7 @@ internal class WatchListScope(
         ListHeader(
             modifier =
                 Modifier
-                    .semantics { if (isAnnounced) liveRegion = LiveRegionMode.Polite }
+                    .announced(isAnnounced)
                     .fillMaxWidth()
                     .transformedHeight(this, spec)
                     .minimumVerticalContentPadding(
@@ -80,10 +80,11 @@ internal class WatchListScope(
     fun text(
         text: String,
         look: TextLook = TextLook.BODY,
+        isAnnounced: Boolean = false,
     ) = list.item(contentType = "text") {
         Text(
             text = text,
-            modifier = Modifier.forText(this, spec),
+            modifier = Modifier.announced(isAnnounced).forText(this, spec),
             color = look.color(),
             textAlign = TextAlign.Center,
             style = look.style(),
@@ -136,6 +137,10 @@ internal class WatchListScope(
         ) { Text(label) }
     }
 }
+
+/** TalkBack says a change without a touch. */
+internal fun Modifier.announced(isAnnounced: Boolean): Modifier =
+    semantics { if (isAnnounced) liveRegion = LiveRegionMode.Polite }
 
 @Composable
 internal fun Modifier.forButton(

@@ -6,6 +6,7 @@ import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.look.icon
+import org.dr460nf1r3.dragoneye.core.wear.WatchState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,7 +22,7 @@ class AlertsComplicationTest {
         val timeline = alertsComplication(context, COUNTS)
         val current = timeline.timelineEntries.single()
 
-        assertEquals(COUNTS.currentUntil, current.validity.end)
+        assertEquals(COUNTS.next?.from, current.validity.end)
         assertEquals(
             Shown(text = "135", description = "135 active alerts", mark = Severity.CRITICAL),
             current.complicationData.shown(),
@@ -34,8 +35,8 @@ class AlertsComplicationTest {
 
     @Test
     fun `an old count and a message have one content`() {
-        val old = alertsComplication(context, COUNTS.copy(currentUntil = null))
-        val message = alertsComplication(context, Glance.Message(R.string.tile_missing))
+        val old = alertsComplication(context, watchAlerts(alerts = null).glance(LATER))
+        val message = alertsComplication(context, Glance(WatchState.Missing))
 
         assertTrue(old.timelineEntries.isEmpty())
         assertEquals("135?", old.defaultComplicationData.shown().text)
@@ -48,21 +49,25 @@ class AlertsComplicationTest {
 
     @Test
     fun `the count fits into the seven characters of a short text`() {
-        val many = COUNTS.copy(active = COUNTS.active.mapValues { 1_000 })
+        val many = watchAlerts(alerts = null, SEVERAL.mapValues { 1_000 }).glance()
 
         assertEquals("999+?", alertsComplication(context, many).defaultComplicationData.shown().text)
     }
 
     @Test
-    fun `no alert is the good news`() {
-        val none = alertsComplication(context, COUNTS.copy(active = emptyMap(), worst = null))
+    fun `no alert is the good news, but only while it is current`() {
+        val none = alertsComplication(context, NOTHING)
 
         assertEquals(
-            Shown(text = "0", description = "0 active alerts", mark = Severity.OK),
+            Shown(text = "0", description = "No alerts", mark = Severity.OK),
             none.timelineEntries
                 .single()
                 .complicationData
                 .shown(),
+        )
+        assertEquals(
+            Shown(text = "–", description = "Old data", mark = Severity.NEUTRAL),
+            none.defaultComplicationData.shown(),
         )
     }
 

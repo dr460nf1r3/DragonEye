@@ -4,8 +4,11 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -50,7 +53,7 @@ open class WatchAppUser {
         phone.data.value = PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS))
         val places = PlacesViewModel()
         val alerts = AlertsViewModel(phone, clock)
-        val action = ActionViewModel(phone) { WatchLock.UNLOCKED }
+        val action = ActionViewModel(phone, { WatchLock.UNLOCKED }, clock)
         compose.setContent {
             CompositionLocalProvider(
                 LocalAmbientModeManager provides ambient,
@@ -88,6 +91,11 @@ open class WatchAppUser {
             compose.onNode(hasScrollAction()).performScrollToNode(matching)
         }
         compose.onNode(matching).assertExists()
+    }
+
+    protected fun announces(text: String) {
+        val polite = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        compose.onNode(hasText(text, substring = true) and polite).assertExists()
     }
 
     protected fun show(alerts: WatchAlerts) {

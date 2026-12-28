@@ -5,13 +5,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.tooling.preview.devices.WearDevices
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
-import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.look.look
 import org.dr460nf1r3.dragoneye.core.look.title
 import org.dr460nf1r3.dragoneye.core.wear.WatchAlert
 import org.dr460nf1r3.dragoneye.core.wear.WatchContent
+import org.dr460nf1r3.dragoneye.core.wear.WatchState
 import org.dr460nf1r3.dragoneye.wear.app.R
-import org.dr460nf1r3.dragoneye.wear.app.action.PhoneEnd
+import org.dr460nf1r3.dragoneye.wear.app.action.words
 import org.dr460nf1r3.dragoneye.wear.app.look.EdgeAction
 import org.dr460nf1r3.dragoneye.wear.app.look.TextLook
 import org.dr460nf1r3.dragoneye.wear.app.look.WatchList
@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.wear.app.look.WatchTheme
 import org.dr460nf1r3.dragoneye.wear.app.look.hint
 import org.dr460nf1r3.dragoneye.wear.app.look.openOnPhone
 import org.dr460nf1r3.dragoneye.wear.app.look.rememberWatchTexts
+import org.dr460nf1r3.dragoneye.wear.tile.words
 
 /** Shows nothing while the watch reads, because a text for some milliseconds only flickers. */
 @Composable
@@ -34,106 +35,89 @@ internal fun AlertsScreen(
             ScreenScaffold {}
         }
 
-        is AlertsState.Missing -> {
-            WatchList(edge = refreshAction(texts, state.isRefreshing, reactions.onRefresh)) { missing(texts, state) }
-        }
-
-        AlertsState.UpdateWatch -> {
-            WatchList(edge = null) { hint(texts, PhoneEnd.UPDATE_WATCH) }
-        }
-
-        AlertsState.UpdatePhone -> {
-            WatchList(edge = null) { hint(texts, PhoneEnd.UPDATE_PHONE) }
-        }
-
         is AlertsState.Shown -> {
-            WatchList(edge = refreshAction(texts, state.isRefreshing, reactions.onRefresh)) {
+            val edge = refreshAction(texts, state, reactions.onRefresh).takeIf { state.state.isRefreshable }
+            WatchList(edge) {
                 profile(texts, state, reactions.onProfiles)
-                val content = state.content
-                if (content == null) {
+                val known = state.state as? WatchState.Known
+                if (known == null) {
                     unread(texts, state)
                 } else {
-                    read(texts = texts, state = state, content = content, reactions = reactions)
+                    read(texts = texts, shown = state, state = known, reactions = reactions)
                 }
             }
         }
     }
 }
 
-private fun WatchListScope.missing(
-    texts: WatchTexts,
-    state: AlertsState.Missing,
-) {
-    if (state.isRefreshing) {
-        title(texts.textOf(R.string.watch_sending))
-    } else if (state.problem != null) {
-        hint(texts, state.problem)
-    } else {
-        title(texts.textOf(R.string.watch_no_data), Severity.NEUTRAL)
-        text(texts.textOf(R.string.watch_no_data_hint))
-    }
-}
-
 private fun refreshAction(
     texts: WatchTexts,
-    isRefreshing: Boolean,
+    shown: AlertsState.Shown,
     onRefresh: () -> Unit,
 ) = EdgeAction(
-    label = texts.textOf(if (isRefreshing) R.string.watch_refreshing else R.string.watch_refresh),
-    isEnabled = !isRefreshing,
+    label = texts.textOf(if (shown.isRefreshing) R.string.watch_refreshing else R.string.watch_refresh),
+    result = shown.problem?.let { texts.textOf(it.title) },
+    isAnnounced = true,
+    isEnabled = !shown.isRefreshing,
     onClick = onRefresh,
 )
 
 private fun WatchListScope.profile(
     texts: WatchTexts,
-    state: AlertsState.Shown,
+    shown: AlertsState.Shown,
     onProfiles: () -> Unit,
 ) {
-    if (state.profiles.size > 1) {
-        val profile = state.nameOf(texts, state.alerts)
-        button(profile, hint = texts.textOf(R.string.watch_profiles), onClick = onProfiles)
+    if (shown.isProfileNeeded) {
+        val label = texts.textOf(R.string.watch_profiles)
+        val alerts = shown.state.alerts
+        val hint = label.takeIf { alerts != null }
+        button(alerts?.let { shown.nameOf(texts, it) } ?: label, hint = hint, onClick = onProfiles)
     }
 }
 
 private fun WatchListScope.unread(
     texts: WatchTexts,
-    state: AlertsState.Shown,
-) {
-    val trouble = state.trouble
-    if (trouble != null) return hint(texts, trouble)
-    title(texts.textOf(R.string.watch_never_read), Severity.NEUTRAL)
-    text(texts.textOf(R.string.watch_never_read_hint))
+    shown: AlertsState.Shown,
+) = if (shown.isRefreshing) {
+    title(texts.textOf(R.string.watch_sending), isAnnounced = true)
+} else {
+    hint(texts, shown.problem?.words ?: shown.state.words, isAnnounced = true)
 }
 
 private fun WatchListScope.read(
     texts: WatchTexts,
-    state: AlertsState.Shown,
-    content: WatchContent,
+    shown: AlertsState.Shown,
+    state: WatchState.Known,
     reactions: AlertsReactions,
 ) {
+    val content = state.last.value
     val details = content.details
-    val isEmpty = if (details == null) content.counts.isEmpty() else details.alerts.isEmpty()
+    val isEmpty = content.counts.isEmpty() && details?.alerts.isNullOrEmpty()
     if (isEmpty) {
-        title(texts.textOf(R.string.watch_empty), Severity.OK.takeIf { state.isCurrent } ?: Severity.NEUTRAL)
+        title(texts.textOf(state.words.title), state.words.mark)
     } else {
-        title(texts.textOf(R.string.watch_alerts))
+        title(
+            texts.textOf(R.string.watch_alerts),
+        )
     }
-    age(texts, state)
+    age(texts, shown, state)
+    if (state is WatchState.Incomplete) text(texts.textOf(state.words.title), TextLook.QUIET)
     if (details == null) {
         hidden(texts = texts, state = state, content = content, onPhone = reactions.onPhone)
     } else {
-        rows(texts = texts, state = state, details = details, reactions = reactions)
+        rows(texts = texts, state = shown, details = details, reactions = reactions)
     }
 }
 
 private fun WatchListScope.hidden(
     texts: WatchTexts,
-    state: AlertsState.Shown,
+    state: WatchState.Known,
     content: WatchContent,
     onPhone: () -> Unit,
 ) {
     content.counts.forEach { (severity, count) -> count(texts.textOf(severity.title), count, severity.look) }
-    text(texts.textOf(state.whyNoNames), TextLook.QUIET)
+    val why = WatchState.Nameless(isAppLocked = state.alerts.isAppLocked == true).words
+    why.hint?.let { text(texts.textOf(it), TextLook.QUIET) }
     openOnPhone(texts, onPhone)
 }
 

@@ -30,20 +30,26 @@ public data class WatchAlert(
     val labels: Map<String, String>,
 )
 
-internal fun Alert.forWatch(): WatchAlert =
+/** The [hosts] are the ones of its profile. */
+internal fun Alert.forWatch(hosts: OwnHosts): WatchAlert =
     WatchAlert(
         fingerprint = fingerprint,
-        name = name?.cutTo(NAME_LENGTH),
+        name = name?.cutTo(NAME_LENGTH, hosts),
         severity = severity,
-        summary = summary?.cutTo(SUMMARY_LENGTH),
+        summary = summary?.cutTo(SUMMARY_LENGTH, hosts),
         startedAt = startedAt,
         isSilenced = state == AlertState.SILENCED,
-        labels = placesIn(labels),
+        labels = placesIn(labels, hosts),
     )
 
 // A URL can be the address of the server, which does not leave the phone.
-private fun placesIn(labels: Map<String, String>): Map<String, String> =
+private fun placesIn(
+    labels: Map<String, String>,
+    hosts: OwnHosts,
+): Map<String, String> =
     PLACES
-        .filterNot { labels[it].isNullOrBlank() || "://" in labels.getValue(it) }
+        .filterNot { labels[it].isNullOrBlank() || labels.getValue(it).hasAddress(hosts) }
         .take(MAX_LABELS)
-        .associateWith { labels.getValue(it).cutTo(LABEL_LENGTH) }
+        .associateWith { labels.getValue(it).cutTo(LABEL_LENGTH, hosts) }
+
+private fun String.hasAddress(hosts: OwnHosts): Boolean = "://" in this || hosts.areIn(this)

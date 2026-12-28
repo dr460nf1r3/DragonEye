@@ -96,6 +96,33 @@ class WatchUndoTest {
             assertEquals(1, bench.silences.saved.size)
         }
 
+    /** After an undo the alert is active again, so the same bytes would silence it a second time. */
+    @Test
+    fun `a message that arrives again later changes nothing, also after a restart`() =
+        runTest {
+            bench.send(ACT)
+            bench.send(undo)
+
+            bench.pass(Duration.ofSeconds(16))
+            assertAnswer(WatchAnswer.Refused(Refusal.INVALID), bench.send(ACT))
+            bench.restart()
+            assertAnswer(WatchAnswer.Refused(Refusal.INVALID), bench.send(ACT))
+
+            bench.pass(Duration.ofSeconds(45))
+            assertAnswer(WatchAnswer.Refused(Refusal.WRONG_TIME), bench.send(ACT))
+            assertEquals(1, bench.silences.saved.size)
+        }
+
+    /** The request itself starts the process of the phone, so it is older than the process. */
+    @Test
+    fun `an action that starts the process works`() =
+        runTest {
+            bench.pass(Duration.ofSeconds(2))
+            bench.restart()
+
+            assertAnswer(WatchAnswer.Silenced, bench.send(ACT))
+        }
+
     @Test
     fun `the locks and the setting also refuse an undo, which works after the unlock`() =
         runTest {

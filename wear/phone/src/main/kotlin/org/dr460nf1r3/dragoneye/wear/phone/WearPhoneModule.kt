@@ -8,6 +8,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import org.dr460nf1r3.dragoneye.core.alerts.AlertObserver
 import org.dr460nf1r3.dragoneye.core.model.KeptContent
+import org.dr460nf1r3.dragoneye.core.wear.ActionLog
 import org.dr460nf1r3.dragoneye.core.wear.WatchItems
 import org.dr460nf1r3.dragoneye.core.wear.WatchOutlet
 import org.dr460nf1r3.dragoneye.core.wear.WatchPublisher
@@ -21,6 +22,9 @@ internal interface WearPhoneModule {
 
     @Binds
     fun outlet(outlet: DataLayerOutlet): WatchOutlet
+
+    @Binds
+    fun actionLog(log: StoredActionLog): ActionLog
 
     @Binds
     @IntoSet

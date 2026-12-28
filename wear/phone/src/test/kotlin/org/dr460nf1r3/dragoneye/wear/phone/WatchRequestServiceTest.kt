@@ -38,6 +38,7 @@ private val ACT =
         alert = Fingerprint(DISK),
         action = NotificationAction.ACKNOWLEDGE,
         lock = WatchLock.UNLOCKED,
+        sentAt = NOW,
     )
 
 @RunWith(RobolectricTestRunner::class)

@@ -1,8 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.surface
 
 import kotlinx.serialization.Serializable
+import org.dr460nf1r3.dragoneye.core.model.InstantSerializer
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.Reading
+import java.time.Instant
 
 /**
  * What the widgets and the tile show, and what the user chose for each widget. A widget has the number that Android
@@ -14,6 +16,12 @@ public data class SurfaceState(
     val hasTile: Boolean = false,
     /** Whether a watch has the app, which shows each profile. */
     val hasWatch: Boolean = false,
+    /** The last actions of the watch by their ID, each with the time until which its message could count again. */
+    val watchActions: Map<
+        String,
+        @Serializable(InstantSerializer::class)
+        Instant,
+    > = emptyMap(),
     val alerts: Map<ProfileId, Reading<AlertCounts>> = emptyMap(),
     val stats: Map<Int, Reading<StatValues>> = emptyMap(),
 ) {

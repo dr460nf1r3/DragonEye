@@ -62,6 +62,11 @@ internal class WatchBench(
         reply: (PhoneReply) -> Unit,
     ) = phone.requests.answer(bytes) { reply(PhoneReply.from(it)) }
 
+    /** The process of the phone ends and starts again. */
+    fun restart() {
+        phone.restart()
+    }
+
     fun pass(duration: Duration) {
         clock.pass(duration)
     }

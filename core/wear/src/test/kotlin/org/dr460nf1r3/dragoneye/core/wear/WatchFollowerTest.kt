@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.wear
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -10,6 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -34,6 +36,33 @@ class WatchFollowerTest {
             bench.lock.setEnabled(false)
             assertEquals(1, bench.details(HOME)?.run { alerts.size })
             assertEquals("Work", bench.item(WORK)?.name)
+        }
+
+    @Test
+    fun `the app lock removes the whole item if nothing takes the one without names`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.follow(backgroundScope)
+            bench.outlet.isFull = true
+
+            bench.lock.setEnabled(true)
+
+            assertEquals(emptySet<ProfileId>(), bench.written())
+        }
+
+    @Test
+    fun `the app lock removes the names as soon as Google Play services work again`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.follow(backgroundScope)
+            bench.outlet.isBroken = true
+            bench.lock.setEnabled(true)
+            advanceTimeBy(60_000)
+            assertTrue("DiskFull" in bench.outlet.textOf(HOME.id))
+
+            bench.outlet.isBroken = false
+            advanceTimeBy(60_000)
+
+            assertFalse("DiskFull" in bench.outlet.textOf(HOME.id))
+            assertEquals(true, bench.item()?.isAppLocked)
         }
 
     /** The names come with the next answer of the server, and the lock is not the reason for that. */

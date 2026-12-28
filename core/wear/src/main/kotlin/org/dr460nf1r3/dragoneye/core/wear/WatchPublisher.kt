@@ -1,7 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.wear
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withTimeoutOrNull
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertObserver
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -32,17 +33,19 @@ public class WatchPublisher
     ) : AlertObserver {
         private val wanted = ConcurrentHashMap.newKeySet<ProfileId>()
 
-        /** The reader of the alerts waits for each observer, so this gives up if Google Play services are slow. */
+        /** Emits at once, and each time that [correct] has something to do. */
+        internal val changes: Flow<Unit> = combine(sources.facts, items.owed) { _, _ -> }
+
         override suspend fun onAlerts(
             profile: Profile,
             answer: Outcome<List<Alert>>,
         ) {
-            withTimeoutOrNull(OUTLET_LIMIT) {
-                if (items.outlet.hasWatch()) {
-                    items.change { it.publish(profile, answer) }
-                } else if (answer == Outcome.Failure(StackError.SignedOut)) {
-                    items.forget(profile.id, ReadProblem.SIGNED_OUT)
-                }
+            val isSignedOut = answer == Outcome.Failure(StackError.SignedOut)
+            if (items.hasWatch()) {
+                val isPublished = items.change { it.publish(profile, answer) }
+                if (isSignedOut && isPublished != true) items.owe(profile.id, ReadProblem.SIGNED_OUT)
+            } else if (isSignedOut) {
+                items.forget(profile.id, ReadProblem.SIGNED_OUT)
             }
         }
 
@@ -55,42 +58,45 @@ public class WatchPublisher
         internal fun hasWritten(profile: ProfileId): Boolean = profile !in wanted
 
         /**
-         * Makes the items equal to the settings and the logins, also after a sign-out that could not do it. Gives the
-         * profiles whose alerts the watch still needs.
+         * Makes the items equal to the settings and the logins, also after a sign-out that could not do it. Until the
+         * result is done, the watch can have more than it may.
          */
-        internal suspend fun correct(): List<Profile> =
-            items.change { outlet ->
-                val facts = sources.facts.first()
-                val items = outlet.items()
-                val complete = if (items == null) outlet.clear(facts) else outlet.correct(items, facts)
-                facts.profiles
-                    .filter { it.id !in complete }
-                    .takeIf { outlet.hasWatch() }
-                    .orEmpty()
-            }
+        internal suspend fun correct(): Correction {
+            val facts = sources.facts.first()
+            val result =
+                items.change { outlet ->
+                    val items = outlet.items()
+                    if (items == null) outlet.clear(facts) else outlet.correct(items, facts)
+                }
+            val unread = facts.profiles.filter { it.id !in result?.complete.orEmpty() }
+            return Correction(unread.takeIf { items.hasWatch() }.orEmpty(), isDone = result?.isDone == true)
+        }
 
-        // Gives the profiles whose item has all that the watch may know.
+        // An item that nothing replaces can have too much for the watch, so it goes away.
         private suspend fun WatchOutlet.correct(
             items: Map<ProfileId, WatchAlerts?>,
             facts: WatchFacts,
-        ): Set<ProfileId> {
+        ): Corrected {
             val known = facts.profiles.associateBy { it.id }
-            items.filter { (id, item) -> id !in known || item == null }.keys.forEach { delete(it) }
+            val foreign = items.filter { (id, item) -> id !in known || item == null }.keys
+            val isClean = foreign.map { delete(it) }.all { it }
             val new =
                 known.values.mapNotNull { profile ->
                     items[profile.id]?.let { facts.describe(profile, it.reading.ifSignedIn(profile.id)) }
                 }
-            new.filter { it != items[it.profile] }.forEach { write(it) }
-            return new.filter { facts.isAppLocked || it.content?.details != null }.mapTo(mutableSetOf()) { it.profile }
+            val (written, failed) = new.partition { it == items[it.profile] || write(it) }
+            failed.forEach { delete(it.profile) }
+            val complete = written.filter { facts.isAppLocked || it.content?.details != null }
+            return Corrected(complete.mapTo(mutableSetOf()) { it.profile }, isDone = isClean && failed.isEmpty())
         }
 
         // Nobody can say what the items have, so the ones that can have too much go away.
-        private suspend fun WatchOutlet.clear(facts: WatchFacts): Set<ProfileId> {
+        private suspend fun WatchOutlet.clear(facts: WatchFacts): Corrected {
             facts.profiles
                 .map { it.id }
                 .filter { facts.isAppLocked || !sources.logins.isSignedIn(it) }
                 .forEach { delete(it) }
-            return emptySet()
+            return Corrected(complete = emptySet(), isDone = false)
         }
 
         private suspend fun Reading<WatchContent>.ifSignedIn(profile: ProfileId) =
@@ -101,19 +107,38 @@ public class WatchPublisher
         private suspend fun WatchOutlet.publish(
             reader: Profile,
             answer: Outcome<List<Alert>>,
-        ) {
+        ): Boolean {
             val facts = sources.facts.first()
             val id = reader.id
-            val profile = facts.profiles.find { it.id == id && it.grafanaUrl == reader.grafanaUrl } ?: return
+            val profile = facts.profiles.find { it.id == id && it.grafanaUrl == reader.grafanaUrl } ?: return true
             val valid = if (sources.logins.isSignedIn(id)) answer else Outcome.Failure(StackError.SignedOut)
             val items = items()
-            if (items == null && valid is Outcome.Failure && valid.error != StackError.SignedOut) return
             val old = items?.get(id)
-            val new = facts.describe(profile, old?.reading.next(valid, clock.instant()) { it.forWatch() })
-            val isWorthIt = id in wanted || old == null || !new.isRepetitionOf(old)
-            if (isWorthIt && write(new)) wanted -= id
+            val hasUnknownContent = items == null && valid is Outcome.Failure && valid.error != StackError.SignedOut
+            return hasUnknownContent ||
+                store(
+                    facts.describe(profile, old?.reading.next(valid, clock.instant()) { it.forWatch(profile.hosts) }),
+                    old,
+                )
+        }
+
+        // False if the item can have something that the watch may not have.
+        private suspend fun WatchOutlet.store(
+            new: WatchAlerts,
+            old: WatchAlerts?,
+        ): Boolean {
+            val isKnown = new.profile !in wanted && old != null && new.isRepetitionOf(old)
+            if (!isKnown && !write(new)) return new.content != null || delete(new.profile)
+            wanted -= new.profile
+            return true
         }
 
         private fun WatchAlerts.isRepetitionOf(old: WatchAlerts): Boolean =
             copy(reading = old.reading) == old && reading.isRepetitionOf(old.reading, within = SAME_CONTENT_FOR)
+
+        // The complete ones have all that the watch may know.
+        private data class Corrected(
+            val complete: Set<ProfileId>,
+            val isDone: Boolean,
+        )
     }

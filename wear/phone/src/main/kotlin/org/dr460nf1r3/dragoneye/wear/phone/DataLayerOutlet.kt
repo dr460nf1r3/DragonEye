@@ -25,7 +25,8 @@ internal class DataLayerOutlet
         override suspend fun write(alerts: WatchAlerts): Boolean =
             dataLayer.put(WatchPaths.itemOf(alerts.profile), alerts.toBytes())
 
-        override suspend fun delete(profile: ProfileId) {
-            dataLayer.ownNode()?.let { dataLayer.delete(node = it, path = WatchPaths.itemOf(profile)) }
+        override suspend fun delete(profile: ProfileId): Boolean {
+            val node = dataLayer.ownNode() ?: return false
+            return dataLayer.delete(node, WatchPaths.itemOf(profile))
         }
     }

@@ -14,6 +14,9 @@ class FakeWatchOutlet(
     /** No call does anything while it is true. */
     var isBroken = false
 
+    /** Only a write fails while it is true. */
+    var isFull = false
+
     /** Only a read fails while it is true. */
     var isUnreadable = false
 
@@ -31,14 +34,15 @@ class FakeWatchOutlet(
 
     override suspend fun write(alerts: WatchAlerts): Boolean {
         delay?.await()
-        if (isBroken) return false
+        if (isBroken || isFull) return false
         writes++
         content[alerts.profile] = alerts.toBytes()
         return true
     }
 
-    override suspend fun delete(profile: ProfileId) {
+    override suspend fun delete(profile: ProfileId): Boolean {
         if (!isBroken) content -= profile
+        return !isBroken
     }
 
     /** What another version of the app wrote, or any other bytes. */

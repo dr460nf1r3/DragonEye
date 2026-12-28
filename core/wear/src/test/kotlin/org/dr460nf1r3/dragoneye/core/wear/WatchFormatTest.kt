@@ -37,9 +37,10 @@ class WatchFormatTest {
                     alert = DISK,
                     action = NotificationAction.SILENCE_ONE_HOUR,
                     lock = WatchLock.NOT_SET_UP,
+                    sentAt = NOW,
                 ) to
                     """{"type":"act","id":"1","profile":"home","alert":"00000000000000a1",""" +
-                    """"action":"SILENCE_ONE_HOUR","lock":"NOT_SET_UP"}""",
+                    """"action":"SILENCE_ONE_HOUR","lock":"NOT_SET_UP","sentAt":"2026-12-27T14:00:00Z"}""",
             )
 
         requests.forEach { (request, text) ->
@@ -58,6 +59,7 @@ class WatchFormatTest {
                 """{"type":"nothing-to-do"}""" to WatchAnswer.NothingToDo,
                 """{"type":"confirm-on-phone"}""" to WatchAnswer.ConfirmOnPhone,
                 """{"type":"unknown"}""" to WatchAnswer.Unknown,
+                """{"type":"not-written"}""" to WatchAnswer.NotWritten,
                 """{"type":"refused","refusal":"APP_LOCKED"}""" to WatchAnswer.Refused(Refusal.APP_LOCKED),
                 """{"type":"failed","problem":"SIGNED_OUT"}""" to WatchAnswer.Failed(ReadProblem.SIGNED_OUT),
             )
@@ -78,7 +80,10 @@ class WatchFormatTest {
         assertEquals(PhoneData.Missing, PhoneData.from(emptyList()))
         assertEquals(PhoneData.UpdateWatch, dataOf(ITEM, """{"version":2,"content":3}"""))
         assertEquals(PhoneData.UpdatePhone, dataOf("""{"version":0}"""))
-        assertEquals(PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS)), dataOf("""{"version":0}""", ITEM))
+        assertEquals(
+            PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS), isComplete = false),
+            dataOf("""{"version":0}""", ITEM),
+        )
     }
 
     /** The user updates the two apps one after the other. */
@@ -106,7 +111,7 @@ class WatchFormatTest {
         val time = ITEM.replace(oldValue = "2026-12-27T12:00:00Z", newValue = "noon")
         listOf("", "3", "{}", "\u0000", """{"version":1}""", time).forEach { text ->
             assertNull(text, WatchAlerts.decode(text.encodeToByteArray()))
-            assertEquals(text, PhoneData.Missing, dataOf(text))
+            assertEquals(text, PhoneData.Alerts(emptyList(), isComplete = false), dataOf(text))
         }
     }
 

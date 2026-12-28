@@ -48,6 +48,11 @@ public sealed interface WatchAnswer {
         val problem: ReadProblem,
     ) : WatchAnswer
 
+    /** The server answered, but the phone could not give its alerts to the watch. */
+    @Serializable
+    @SerialName("not-written")
+    public data object NotWritten : WatchAnswer
+
     /**
      * The change left the phone and nobody knows its end, so Alertmanager can have it. This is also the end of an undo.
      * The watch must not offer the same again, and the next data item shows the truth.

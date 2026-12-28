@@ -26,9 +26,12 @@ import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.look.icon
 import org.dr460nf1r3.dragoneye.core.look.look
 import org.dr460nf1r3.dragoneye.core.look.title
+import org.dr460nf1r3.dragoneye.core.wear.WatchState
 import org.dr460nf1r3.dragoneye.core.look.R as LookR
 
-private const val MARK_SIZE = 24f
+// The icons of core:look are drawn for this size.
+private const val ICON_SIZE = 24f
+
 private const val MAX_COUNT = 999
 private const val MESSAGE_LINES = 3
 
@@ -38,29 +41,23 @@ private const val WIDE_DIGITS = 2
 
 internal fun Context.shorten(count: Int): String = if (count > MAX_COUNT) getString(R.string.tile_many) else "$count"
 
-internal fun MaterialScope.message(
-    context: Context,
-    glance: Glance.Message,
-): LayoutElement = stack(listOf(mark(context, Severity.NEUTRAL), line(context.getString(glance.text), MESSAGE_LINES)))
-
-/** With the [oldTime], the counts are old and nothing looks like good news. */
+/** The counts, or the words for a state without them. The [oldTime] is the one of old data. */
 internal fun MaterialScope.glanceContent(
     context: Context,
-    glance: Glance.Counts,
+    state: WatchState,
     oldTime: String?,
 ): LayoutElement {
-    val counts =
-        if (glance.active.isEmpty()) {
-            listOf(
-                mark(context, if (oldTime == null) Severity.OK else Severity.NEUTRAL),
-                line(context.getString(R.string.tile_empty)),
-            )
-        } else {
-            listOf(counts(context, glance.active))
-        }
-    val below = oldTime?.let { old(context, it) } ?: glance.worst?.let { line(it.name ?: context.unnamed()) }
-    return stack(counts + listOfNotNull(below))
+    val active = state.counts
+    val first = if (active.isEmpty()) words(context, state.words) else listOf(counts(context, active))
+    val worst = (state as? WatchState.Known)?.worst
+    val below = oldTime?.let { old(context, it) } ?: worst?.let { line(it.name ?: context.unnamed()) }
+    return stack(first + listOfNotNull(below))
 }
+
+private fun MaterialScope.words(
+    context: Context,
+    words: StateWords,
+): List<LayoutElement> = listOf(mark(context, words.mark), line(context.getString(words.title), MESSAGE_LINES))
 
 private fun Context.unnamed(): String = getString(LookR.string.look_unnamed_alert)
 
@@ -104,8 +101,8 @@ private fun MaterialScope.mark(
     return box(
         icon(
             resource = imageResource(androidImageResource(severity.icon)),
-            width = dp(MARK_SIZE),
-            height = dp(MARK_SIZE),
+            width = dp(ICON_SIZE),
+            height = dp(ICON_SIZE),
             tintColor = colors.onMark.forLayout,
         ),
         modifier = LayoutModifier.background(colors.mark.forLayout).clip(shapes.small),

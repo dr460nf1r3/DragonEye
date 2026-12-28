@@ -3,7 +3,9 @@ package org.dr460nf1r3.dragoneye.core.wear
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.model.Reading
@@ -127,6 +129,69 @@ class WatchItemsTest {
 
             assertEquals(SIGNED_OUT, bench.item()?.reading)
             assertNotNull(bench.details(WORK))
+        }
+
+    /** Google Play services can update themselves at the moment of the sign-out. */
+    @Test
+    fun `the same process also does what a sign-out could not do`() =
+        runTest(UnconfinedTestDispatcher()) {
+            fill()
+            bench.follow(backgroundScope)
+            bench.outlet.isBroken = true
+            bench.logins.signedOut += HOME.id
+            bench.items.forget(HOME.id, ReadProblem.SIGNED_OUT)
+
+            bench.outlet.isBroken = false
+            advanceTimeBy(60_000)
+
+            assertEquals(SIGNED_OUT, bench.item()?.reading)
+        }
+
+    @Test
+    fun `the alerts of another Grafana also go later`() =
+        runTest(UnconfinedTestDispatcher()) {
+            fill()
+            bench.follow(backgroundScope)
+            bench.outlet.isBroken = true
+            bench.items.forget(HOME.id, problem = null)
+            bench.server.error = StackError.Unreachable
+
+            bench.outlet.isBroken = false
+            advanceTimeBy(60_000)
+
+            assertNull(bench.details())
+        }
+
+    @Test
+    fun `a session whose end nobody could write also ends later`() =
+        runTest(UnconfinedTestDispatcher()) {
+            fill()
+            bench.follow(backgroundScope)
+            bench.outlet.isBroken = true
+            bench.server.error = StackError.SignedOut
+            bench.alerts.alerts(HOME)
+
+            bench.outlet.isBroken = false
+            advanceTimeBy(60_000)
+
+            assertEquals(SIGNED_OUT, bench.item()?.reading)
+        }
+
+    /** One call that never ends would otherwise stop each sign-out until the end of the process. */
+    @Test
+    fun `a call that never ends does not stop the next sign-out`() =
+        runTest {
+            fill()
+            bench.outlet.delay = CompletableDeferred()
+            bench.lock.setEnabled(true)
+            bench.follow(backgroundScope)
+            runCurrent()
+            bench.outlet.delay = null
+            advanceTimeBy(1_500)
+
+            bench.items.forget(HOME.id, ReadProblem.SIGNED_OUT)
+
+            assertEquals(SIGNED_OUT, bench.item()?.reading)
         }
 
     @Test

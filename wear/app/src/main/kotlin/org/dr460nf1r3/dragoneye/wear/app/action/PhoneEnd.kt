@@ -1,7 +1,10 @@
 package org.dr460nf1r3.dragoneye.wear.app.action
 
 import androidx.annotation.StringRes
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.wear.app.R
+import org.dr460nf1r3.dragoneye.wear.tile.StateWords
+import org.dr460nf1r3.dragoneye.wear.tile.R as StateR
 
 /** How a request to the phone ended, if the user must know it. */
 internal enum class PhoneEnd(
@@ -24,18 +27,22 @@ internal enum class PhoneEnd(
     NOT_REFRESHED(R.string.watch_no_answer, R.string.watch_not_refreshed_hint),
     NO_PHONE(R.string.watch_no_phone, R.string.watch_no_phone_hint),
     NOT_OPENED(R.string.watch_not_opened, R.string.watch_no_phone_hint),
-    UPDATE_WATCH(R.string.watch_update_watch, R.string.watch_update_hint),
-    UPDATE_PHONE(R.string.watch_update_phone, R.string.watch_update_hint),
+    UPDATE_WATCH(StateR.string.state_update_watch, StateR.string.state_update_hint),
+    UPDATE_PHONE(StateR.string.state_update_phone, StateR.string.state_update_hint),
     APP_LOCKED(R.string.watch_app_locked, R.string.watch_app_locked_hint),
     TURNED_OFF(R.string.watch_turned_off, R.string.watch_turned_off_hint),
     WATCH_LOCKED(R.string.watch_locked, R.string.watch_locked_hint),
     WATCH_WITHOUT_LOCK(R.string.watch_without_lock, R.string.watch_without_lock_hint),
     NOT_PERMITTED(R.string.watch_not_permitted, R.string.watch_not_permitted_hint),
+    WRONG_TIME(R.string.watch_wrong_time, R.string.watch_wrong_time_hint),
     PROFILE_GONE(R.string.watch_profile_gone, R.string.watch_profile_gone_hint),
-    NOT_UNDERSTOOD(R.string.watch_not_understood, R.string.watch_update_hint),
-    SIGNED_OUT(R.string.watch_signed_out, R.string.watch_signed_out_hint),
-    UNREACHABLE(R.string.watch_unreachable, R.string.watch_unreachable_hint),
-    FAILED(R.string.watch_failed, R.string.watch_failed_hint),
+    NOT_UNDERSTOOD(R.string.watch_not_understood, StateR.string.state_update_hint),
+    SIGNED_OUT(StateR.string.state_signed_out, StateR.string.state_signed_out_hint),
+    UNREACHABLE(StateR.string.state_unreachable, StateR.string.state_unreachable_hint),
+    FAILED(StateR.string.state_failed, StateR.string.state_failed_hint),
+
+    /** The server answered, and the phone could not give the alerts to the watch. */
+    NOT_WRITTEN(R.string.watch_not_written, R.string.watch_not_written_hint),
     ;
 
     /** The user wanted it, so the screen closes itself. */
@@ -48,3 +55,14 @@ internal enum class PhoneEnd(
     val isForPhone: Boolean
         get() = isUnsure || this == CONFIRM_ON_PHONE || this == APP_LOCKED || this == SIGNED_OUT || this == TOO_LATE
 }
+
+internal val PhoneEnd.words: StateWords
+    get() {
+        val mark =
+            when {
+                isWanted -> Severity.OK
+                this == PhoneEnd.NOTHING_TO_DO -> Severity.INFO
+                else -> Severity.WARNING
+            }
+        return StateWords(title, hint, mark)
+    }

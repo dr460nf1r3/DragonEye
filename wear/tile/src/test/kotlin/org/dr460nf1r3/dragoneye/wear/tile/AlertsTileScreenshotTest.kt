@@ -6,6 +6,8 @@ import android.widget.FrameLayout
 import androidx.wear.tiles.renderer.TileRenderer
 import com.google.common.util.concurrent.Futures
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.wear.WatchState
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERT
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.TimeZoneOfTheImages
 import org.dr460nf1r3.dragoneye.testing.screens.WATCH_LARGE
@@ -44,29 +46,39 @@ class AlertsTileScreenshotTest {
 
     @Test
     @Config(qualifiers = WATCH_SMALL)
-    fun `no alert`() = picture("AlertsTile_empty", COUNTS.copy(active = emptyMap(), worst = null))
+    fun `no alert`() = picture("AlertsTile_empty", NOTHING)
 
     @Test
     @Config(qualifiers = WATCH_LARGE)
-    fun `app lock on`() = picture("AlertsTile_locked", TWO.copy(worst = null))
+    fun `app lock on`() = picture("AlertsTile_locked", watchAlerts(alerts = null, FEW).glance())
 
     @Test
     @Config(qualifiers = WATCH_SMALL)
-    fun `old counts`() = picture("AlertsTile_old", TWO.copy(currentUntil = null))
+    fun `old counts`() = picture("AlertsTile_old", watchAlerts(alerts = null, FEW).glance(LATER))
 
     @Test
     @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
     fun `old counts in german with the largest font`() =
-        picture("AlertsTile_old_german", COUNTS.copy(currentUntil = null))
+        picture("AlertsTile_old_german", watchAlerts(alerts = null).glance(LATER))
 
     @Test
     @Config(qualifiers = WATCH_SMALL)
-    fun `nothing from the phone`() = picture("AlertsTile_missing", Glance.Message(R.string.tile_missing))
+    fun `no alert, but old`() =
+        picture("AlertsTile_old_empty", watchAlerts(emptyList(), counts = emptyMap()).glance(LATER))
+
+    @Test
+    @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
+    fun `alerts that nobody read in german with the largest font`() =
+        picture("AlertsTile_not_read_german", Glance(WatchState.NotRead(alerts = null, problem = null), "Home"))
+
+    @Test
+    @Config(qualifiers = WATCH_SMALL)
+    fun `nothing from the phone`() = picture("AlertsTile_missing", Glance(WatchState.Missing))
 
     @Test
     @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
     fun `message in german with the largest font`() =
-        picture("AlertsTile_update_german", Glance.Message(R.string.tile_update_phone))
+        picture("AlertsTile_update_german", Glance(WatchState.UpdatePhone))
 
     private fun picture(
         name: String,
@@ -86,6 +98,7 @@ class AlertsTileScreenshotTest {
     }
 
     private companion object {
-        val TWO = COUNTS.copy(active = mapOf(AlertSeverity.CRITICAL to 2, AlertSeverity.WARNING to 12))
+        val FEW = mapOf(AlertSeverity.CRITICAL to 2, AlertSeverity.WARNING to 12)
+        val TWO = watchAlerts(listOf(SAMPLE_WATCH_ALERT), FEW).glance()
     }
 }

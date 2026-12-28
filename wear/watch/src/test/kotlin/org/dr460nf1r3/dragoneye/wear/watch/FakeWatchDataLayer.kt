@@ -20,8 +20,21 @@ internal class FakeWatchDataLayer : WatchDataLayer {
     val requests = mutableListOf<ByteArray>()
     val opened = mutableListOf<String>()
 
-    override fun items(start: String): Flow<List<ByteArray>> =
-        stored.map { items -> items.filterKeys { it.startsWith(start) }.values.toList() }
+    /** How often a read fails before the next one works. */
+    var failures = 0
+
+    override fun changes(start: String): Flow<Unit> = stored.map { }
+
+    override suspend fun items(start: String): List<ByteArray>? {
+        if (failures > 0) {
+            failures--
+            return null
+        }
+        return stored.value
+            .filterKeys { it.startsWith(start) }
+            .values
+            .toList()
+    }
 
     override suspend fun delete(start: String) {
         stored.update { items -> items.filterKeys { !it.startsWith(start) } }

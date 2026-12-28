@@ -23,6 +23,7 @@ private fun WatchAnswer.toEnd(): PhoneEnd? =
         WatchAnswer.NothingToDo -> PhoneEnd.NOTHING_TO_DO
         WatchAnswer.ConfirmOnPhone -> PhoneEnd.CONFIRM_ON_PHONE
         WatchAnswer.Unknown -> PhoneEnd.UNKNOWN
+        WatchAnswer.NotWritten -> PhoneEnd.NOT_WRITTEN
         is WatchAnswer.Refused -> refusal.toEnd()
         is WatchAnswer.Failed -> problem.toEnd()
     }
@@ -35,10 +36,11 @@ private fun Refusal.toEnd(): PhoneEnd =
         Refusal.WATCH_WITHOUT_LOCK -> PhoneEnd.WATCH_WITHOUT_LOCK
         Refusal.NOT_PERMITTED -> PhoneEnd.NOT_PERMITTED
         Refusal.NO_PROFILE -> PhoneEnd.PROFILE_GONE
+        Refusal.WRONG_TIME -> PhoneEnd.WRONG_TIME
         Refusal.INVALID -> PhoneEnd.NOT_UNDERSTOOD
     }
 
-internal fun ReadProblem.toEnd(): PhoneEnd =
+private fun ReadProblem.toEnd(): PhoneEnd =
     when (this) {
         ReadProblem.SIGNED_OUT -> PhoneEnd.SIGNED_OUT
         ReadProblem.UNREACHABLE -> PhoneEnd.UNREACHABLE

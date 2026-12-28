@@ -1,11 +1,7 @@
 package org.dr460nf1r3.dragoneye.wear.app
 
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
@@ -37,6 +33,7 @@ import org.robolectric.annotation.Config
 import java.time.Duration
 
 private const val DISK = "DiskFull"
+private const val HOUR = 3600L
 private val TARGET = PhoneTarget(SAMPLE_WATCH_ALERTS.profile, SAMPLE_WATCH_ALERT.fingerprint)
 
 /** The way of a user through the app. */
@@ -116,6 +113,7 @@ class WatchAppTest : WatchAppUser() {
         show(SAMPLE_WATCH_ALERTS.with(alerts = emptyList()))
 
         shows("Alert is over")
+        announces("Alert is over")
         compose.onNodeWithText("Acknowledge").assertDoesNotExist()
     }
 
@@ -189,6 +187,43 @@ class WatchAppTest : WatchAppUser() {
         compose.onNode(isHeading() and hasText(DISK)).assertExists()
     }
 
+    @Test
+    fun `an open alert stays when the phone changes its profile, and its actions mean its own profile`() {
+        tap(DISK)
+        val work = SAMPLE_WATCH_ALERTS.copy(profile = ProfileId("work"), name = "Work")
+        val home = SAMPLE_WATCH_ALERTS.copy(isActive = false)
+        show(PhoneData.Alerts(listOf(work.with(emptyList()), home)))
+        shows("The disk of db-1 is full")
+
+        tap("Acknowledge")
+        val act = phone.requests.last() as WatchRequest.Act
+        assertEquals(TARGET, PhoneTarget(act.profile, act.alert))
+    }
+
+    @Test
+    fun `an open alert of another profile has the age of its own data`() {
+        tap(DISK)
+        val last = SAMPLE_WATCH_ALERTS.reading.last!!
+        val old = Reading(last.copy(readAt = last.readAt.minusSeconds(HOUR)))
+        val work = SAMPLE_WATCH_ALERTS.copy(profile = ProfileId("work"), name = "Work")
+        show(PhoneData.Alerts(listOf(work, SAMPLE_WATCH_ALERTS.copy(isActive = false, reading = old))))
+
+        shows("The disk of db-1 is full")
+        announces("Old, as of")
+    }
+
+    @Test
+    fun `without the item of the active profile the user can choose another one`() {
+        val work = SAMPLE_WATCH_ALERTS.copy(profile = ProfileId("work"), name = "Work", isActive = false)
+        show(PhoneData.Alerts(listOf(work), isComplete = false))
+        shows("Alerts not read")
+        hides(DISK)
+
+        tap("Profile")
+        tap("Work")
+        shows(DISK)
+    }
+
     /** The user does not look at the watch and waits for the result. */
     @Test
     fun `TalkBack says the result of an action without a touch`() {
@@ -201,11 +236,6 @@ class WatchAppTest : WatchAppUser() {
         tap("Undo")
         answer(WatchAnswer.TooLate)
         announces("Too late to undo")
-    }
-
-    private fun announces(text: String) {
-        val polite = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
-        compose.onNode(hasText(text)).assert(polite)
     }
 
     private fun numbered(number: Int) =

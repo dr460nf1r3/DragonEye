@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.wear.app.alerts
 
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.model.Reading
+import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.WatchContent
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERTS
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
@@ -45,7 +46,7 @@ class AmbientScreenScreenshotTest {
     @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
     fun `no phone in German`() =
         appPicture("AmbientScreen_no_phone_german") {
-            AmbientScreen { AlertsState.Missing(problem = PhoneEnd.NO_PHONE) }
+            AmbientScreen { AlertsState.Shown(PhoneData.Missing, last.readAt, problem = PhoneEnd.NO_PHONE) }
         }
 
     private fun capture(
@@ -55,6 +56,7 @@ class AmbientScreenScreenshotTest {
     ) {
         val content = WatchContent(counts, details = null)
         val alerts = SAMPLE_WATCH_ALERTS.copy(reading = Reading(last.copy(value = content)))
-        appPicture(name) { AmbientScreen { AlertsState.Shown(alerts, listOf(alerts), now = last.readAt + age) } }
+        val state = AlertsState.Shown(PhoneData.Alerts(listOf(alerts)), now = last.readAt + age)
+        appPicture(name) { AmbientScreen { state } }
     }
 }

@@ -13,6 +13,7 @@ import androidx.wear.tiles.tile
 import androidx.wear.tiles.timeInterval
 import androidx.wear.tiles.timeline
 import androidx.wear.tiles.timelineEntry
+import org.dr460nf1r3.dragoneye.core.wear.WatchState
 import java.time.Instant
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -29,49 +30,35 @@ internal fun MaterialScope.alertsTile(
     context: Context,
     glance: Glance,
 ): Tile {
-    val always =
-        when (glance) {
-            is Glance.Message -> frame(context) { message(context, glance) }
-            is Glance.Counts -> counts(context, glance, isOld = true)
-        }
-    val end = (glance as? Glance.Counts)?.currentUntil ?: return tile(timeline(timelineEntry(always)))
-    val current =
-        timelineEntry(
-            layout = counts(context, glance, isOld = false),
-            validity = timeInterval(start = Duration.ZERO, end = end.toEpochMilli().milliseconds),
-        )
-    return tile(timeline(current, timelineEntry(always)))
-}
-
-private fun MaterialScope.counts(
-    context: Context,
-    glance: Glance.Counts,
-    isOld: Boolean,
-): LayoutElement {
-    val bottom =
-        if (isOld) {
-            context.getString(R.string.tile_old)
-        } else {
-            context.getString(R.string.tile_read_at, context.format(glance.readAt, DateUtils.FORMAT_SHOW_TIME))
-        }
-    val oldTime = if (isOld) context.format(glance.readAt, DAY_AND_TIME) else null
-    return frame(context = context, title = glance.profile, bottom = bottom) {
-        glanceContent(context, glance, oldTime)
-    }
+    val next = glance.next
+    val now = frame(context, glance.profile, glance.state)
+    if (next == null) return tile(timeline(timelineEntry(now)))
+    val end = next.from.toEpochMilli().milliseconds
+    val current = timelineEntry(layout = now, validity = timeInterval(start = Duration.ZERO, end = end))
+    return tile(timeline(current, timelineEntry(frame(context, glance.profile, next.state))))
 }
 
 private fun MaterialScope.frame(
     context: Context,
-    title: String? = null,
-    bottom: String? = null,
-    content: MaterialScope.() -> LayoutElement,
-): LayoutElement =
-    primaryLayout(
-        titleSlot = { text((title ?: context.getString(R.string.tile_title)).layoutString) },
-        mainSlot = content,
+    profile: String?,
+    state: WatchState,
+): LayoutElement {
+    val readAt = (state as? WatchState.Known)?.run { last.readAt }
+    val oldTime = readAt?.takeIf { state is WatchState.Old }?.let { context.format(it, DAY_AND_TIME) }
+    val time = readAt?.let { context.format(it, DateUtils.FORMAT_SHOW_TIME) }
+    val bottom =
+        when {
+            oldTime == null -> time?.let { context.getString(R.string.tile_read_at, it) }
+            state.counts.isEmpty() -> null
+            else -> context.getString(state.words.title)
+        }
+    return primaryLayout(
+        titleSlot = { text((profile ?: context.getString(R.string.tile_title)).layoutString) },
+        mainSlot = { glanceContent(context, state, oldTime) },
         bottomSlot = bottom?.let { line -> { text(line.layoutString, typography = Typography.LABEL_SMALL) } },
         onClick = openApp(context),
     )
+}
 
 private fun Context.format(
     time: Instant,

@@ -16,6 +16,9 @@ public enum class Refusal {
     /** The user deleted the profile. */
     NO_PROFILE,
 
-    /** The phone does not understand the request. */
+    /** The clocks of the phone and the watch are too different, or the message is old. */
+    WRONG_TIME,
+
+    /** The phone does not understand the request, or did it already. */
     INVALID,
 }

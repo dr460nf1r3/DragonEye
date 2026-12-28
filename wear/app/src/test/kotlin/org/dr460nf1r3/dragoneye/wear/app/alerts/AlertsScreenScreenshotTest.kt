@@ -5,6 +5,8 @@ import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.model.Reading
+import org.dr460nf1r3.dragoneye.core.wear.PhoneData
+import org.dr460nf1r3.dragoneye.core.wear.WatchAlerts
 import org.dr460nf1r3.dragoneye.core.wear.WatchContent
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERT
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERTS
@@ -82,9 +84,9 @@ class AlertsScreenScreenshotTest {
     @Config(qualifiers = WATCH_SMALL)
     fun `silenced alerts of two profiles`() {
         val silenced = WatchContent(counts = emptyMap(), WatchContent.Details(listOf(SILENCED), total = 1))
-        val state = stateOf(silenced)
-        val work = state.alerts.copy(profile = ProfileId("work"), name = "Work")
-        capture("AlertsScreen_silenced", state.copy(profiles = listOf(state.alerts, work)))
+        val home = itemOf(silenced)
+        val work = home.copy(profile = ProfileId("work"), name = "Work", isActive = false)
+        capture("AlertsScreen_silenced", AlertsState.Shown(PhoneData.Alerts(listOf(home, work)), LAST.readAt))
     }
 
     @Test
@@ -121,49 +123,64 @@ class AlertsScreenScreenshotTest {
     @Test
     @Config(qualifiers = GERMAN + WATCH_SMALL)
     fun `names that the phone did not send in German`() {
-        val state = stateOf(WatchContent(COUNTS, details = null))
-        val old = state.copy(alerts = state.alerts.copy(isAppLocked = null))
-        capture("AlertsScreen_names_missing_german", old, isAtEnd = true)
+        val old = itemOf(WatchContent(COUNTS, details = null)).copy(isAppLocked = null)
+        capture("AlertsScreen_names_missing_german", stateOf(old), isAtEnd = true)
     }
 
     @Test
     @Config(qualifiers = WATCH_SMALL)
     fun `signed out`() {
         val alerts = SAMPLE_WATCH_ALERTS.copy(reading = Reading(problem = ReadProblem.SIGNED_OUT))
-        capture("AlertsScreen_signed_out", AlertsState.Shown(alerts, listOf(alerts), now = LAST.readAt))
+        capture("AlertsScreen_signed_out", stateOf(alerts))
     }
 
     @Test
     @Config(qualifiers = WATCH_SMALL)
     fun `never read`() {
         val alerts = SAMPLE_WATCH_ALERTS.copy(reading = Reading())
-        capture("AlertsScreen_never_read", AlertsState.Shown(alerts, listOf(alerts), now = LAST.readAt))
+        capture("AlertsScreen_never_read", stateOf(alerts))
+    }
+
+    @Test
+    @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
+    fun `active profile without an item in German`() {
+        val work = itemOf(EMPTY).copy(isActive = false)
+        capture("AlertsScreen_no_active_german", AlertsState.Shown(PhoneData.Alerts(listOf(work)), LAST.readAt))
     }
 
     @Test
     @Config(qualifiers = WATCH_SMALL)
-    fun `nothing from the phone`() = capture("AlertsScreen_missing", AlertsState.Missing())
+    fun `no alert, but old`() = capture("AlertsScreen_old_empty", stateOf(EMPTY, age = Duration.ofDays(1)))
 
     @Test
     @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
-    fun `nothing from the phone in German`() = capture("AlertsScreen_missing_german", AlertsState.Missing())
+    fun `failed read of the watch in German`() =
+        capture("AlertsScreen_unreadable_german", without(PhoneData.Unreadable))
 
     @Test
     @Config(qualifiers = WATCH_SMALL)
-    fun `first request`() = capture("AlertsScreen_first_request", AlertsState.Missing(isRefreshing = true))
+    fun `nothing from the phone`() = capture("AlertsScreen_missing", without(PhoneData.Missing))
+
+    @Test
+    @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
+    fun `nothing from the phone in German`() = capture("AlertsScreen_missing_german", without(PhoneData.Missing))
+
+    @Test
+    @Config(qualifiers = WATCH_SMALL)
+    fun `first request`() = capture("AlertsScreen_first_request", without(PhoneData.Missing).copy(isRefreshing = true))
 
     @Test
     @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
     fun `failed first request in German`() =
-        capture("AlertsScreen_first_failure_german", AlertsState.Missing(problem = PhoneEnd.NO_PHONE))
+        capture("AlertsScreen_first_failure_german", without(PhoneData.Missing).copy(problem = PhoneEnd.NO_PHONE))
 
     @Test
     @Config(qualifiers = WATCH_SMALL)
-    fun `old app on the watch`() = capture("AlertsScreen_update_watch", AlertsState.UpdateWatch)
+    fun `old app on the watch`() = capture("AlertsScreen_update_watch", without(PhoneData.UpdateWatch))
 
     @Test
     @Config(qualifiers = WATCH_SMALL)
-    fun `old app on the phone`() = capture("AlertsScreen_update_phone", AlertsState.UpdatePhone)
+    fun `old app on the phone`() = capture("AlertsScreen_update_phone", without(PhoneData.UpdatePhone))
 
     private fun capture(
         name: String,
@@ -171,14 +188,20 @@ class AlertsScreenScreenshotTest {
         isAtEnd: Boolean = false,
     ) = appPicture(name, isAtEnd = isAtEnd) { AlertsScreen(state, AlertsReactions()) }
 
+    private fun without(data: PhoneData) = AlertsState.Shown(data, LAST.readAt)
+
+    private fun itemOf(content: WatchContent) =
+        SAMPLE_WATCH_ALERTS.copy(
+            reading = Reading(LAST.copy(value = content)),
+            isAppLocked = content.details == null,
+        )
+
     private fun stateOf(
         content: WatchContent,
         age: Duration = Duration.ZERO,
-    ): AlertsState.Shown {
-        val isLocked = content.details == null
-        val alerts = SAMPLE_WATCH_ALERTS.copy(reading = Reading(LAST.copy(value = content)), isAppLocked = isLocked)
-        return AlertsState.Shown(alerts, listOf(alerts), now = LAST.readAt + age)
-    }
+    ) = stateOf(itemOf(content)).copy(now = LAST.readAt + age)
+
+    private fun stateOf(alerts: WatchAlerts) = without(PhoneData.Alerts(listOf(alerts)))
 
     private companion object {
         val EMPTY = WatchContent(counts = emptyMap(), WatchContent.Details(alerts = emptyList(), total = 0))

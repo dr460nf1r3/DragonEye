@@ -18,6 +18,8 @@ import org.dr460nf1r3.dragoneye.testing.fakes.PhoneOfWatch
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import java.time.Instant
 
+internal val NOW: Instant = Instant.parse("2026-12-28T14:00:00Z")
+
 /** Takes the place of the application with Hilt. */
 internal class WatchedPhone :
     Application(),
@@ -55,7 +57,7 @@ internal class WatchedPhone :
                 profiles = profiles,
                 outlet = outlet,
                 server = countedServer,
-                clock = FakeClock(Instant.parse("2026-12-28T14:00:00Z")),
+                clock = FakeClock(NOW),
             )
 
         override fun requests(): WatchRequests = phone.requests

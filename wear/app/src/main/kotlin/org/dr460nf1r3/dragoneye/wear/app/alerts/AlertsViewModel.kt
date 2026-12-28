@@ -13,11 +13,10 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.PhoneLink
 import org.dr460nf1r3.dragoneye.core.wear.WatchRequest
-import org.dr460nf1r3.dragoneye.core.wear.shown
+import org.dr460nf1r3.dragoneye.core.wear.WatchState
 import org.dr460nf1r3.dragoneye.wear.app.action.PhoneEnd
 import org.dr460nf1r3.dragoneye.wear.app.action.toEnd
 import java.time.Clock
@@ -53,12 +52,13 @@ internal class AlertsViewModel
 
         val state: StateFlow<AlertsState> =
             combine(flow = phone.data, flow2 = choice, flow3 = refresh, flow4 = minutes) { data, choice, refresh, _ ->
-                when (data) {
-                    PhoneData.Missing -> AlertsState.Missing(refresh is Refresh.Running, refresh.problemWith(data))
-                    PhoneData.UpdateWatch -> AlertsState.UpdateWatch
-                    PhoneData.UpdatePhone -> AlertsState.UpdatePhone
-                    is PhoneData.Alerts -> data.toState(choice, refresh)
-                }
+                AlertsState.Shown(
+                    data = data,
+                    now = clock.instant(),
+                    choice = choice,
+                    isRefreshing = refresh is Refresh.Running,
+                    problem = refresh.problemWith(data),
+                )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_FOR.inWholeMilliseconds), AlertsState.Loading)
 
         fun choose(profile: ProfileId) {
@@ -74,15 +74,14 @@ internal class AlertsViewModel
         /** Asks the phone if the user looks at something that is not from this minute. */
         fun refreshOld() {
             val state = state.value
-            val isNew = state is AlertsState.Shown && state.alerts.reading.isFromThisMinute()
+            val isNew = state is AlertsState.Shown && state.state.isFromThisMinute()
             if (!isNew) refresh()
         }
 
         fun refresh() {
             when (val state = state.value) {
-                is AlertsState.Missing -> ask(profile = null)
-                is AlertsState.Shown -> ask(state.alerts.profile)
-                AlertsState.Loading, AlertsState.UpdatePhone, AlertsState.UpdateWatch -> Unit
+                is AlertsState.Shown -> if (state.state.isRefreshable) ask(state.profile)
+                AlertsState.Loading -> Unit
             }
         }
 
@@ -95,22 +94,13 @@ internal class AlertsViewModel
             }
         }
 
-        private fun Reading<*>.isFromThisMinute(): Boolean {
-            val readAt = last?.readAt
-            return problem == null && readAt != null && Duration.between(readAt, clock.instant()) <= NEW_FOR
-        }
-
-        private fun PhoneData.Alerts.toState(
-            choice: ProfileId?,
-            refresh: Refresh?,
-        ) = AlertsState.Shown(
-            alerts = shown(choice),
-            profiles = profiles,
-            now = clock.instant(),
-            isRefreshing = refresh is Refresh.Running,
-            problem = refresh.problemWith(this),
-        )
+        private fun WatchState.isFromThisMinute(): Boolean =
+            this is WatchState.Known && this !is WatchState.Old &&
+                Duration.between(last.readAt, clock.instant()) <= NEW_FOR
     }
+
+/** Without the same version, the phone cannot answer. */
+internal val WatchState.isRefreshable: Boolean get() = this != WatchState.UpdateWatch && this != WatchState.UpdatePhone
 
 internal fun Refresh?.problemWith(data: PhoneData): PhoneEnd? =
     (this as? Refresh.Failed)?.takeIf { it.data == data }?.end

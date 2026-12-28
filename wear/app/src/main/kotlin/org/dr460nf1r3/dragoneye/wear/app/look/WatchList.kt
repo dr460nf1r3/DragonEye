@@ -11,6 +11,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.ScrollInfoProvider
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -24,7 +26,8 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 
-private val CLOCK_STAYS_FOR = 18.dp
+// The height of the line of the clock. A list that moved further has a text there.
+private val CLOCK_HEIGHT = 18.dp
 private val NoClock: @Composable () -> Unit = {}
 
 /**
@@ -55,7 +58,7 @@ internal fun WatchList(
 // clock of the app. It moves away with the first part of a scroll.
 @Composable
 private fun clockAbove(list: TransformingLazyColumnState): (@Composable () -> Unit)? {
-    val limit = with(LocalDensity.current) { CLOCK_STAYS_FOR.toPx() }
+    val limit = with(LocalDensity.current) { CLOCK_HEIGHT.toPx() }
     val isScrolled by remember(list, limit) {
         val scroll = ScrollInfoProvider(list)
         derivedStateOf { scroll.isScrollAwayValid && !(scroll.anchorItemOffset <= limit) }
@@ -67,6 +70,8 @@ private fun clockAbove(list: TransformingLazyColumnState): (@Composable () -> Un
 private fun Edge(action: EdgeAction) {
     EdgeButton(
         onClick = action.onClick,
+        modifier =
+            Modifier.announced(action.isAnnounced).semantics { action.result?.let { stateDescription = it } },
         buttonSize = EdgeButtonSize.Medium,
         enabled = action.isEnabled,
     ) { ShrunkLine(action.label) }

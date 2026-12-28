@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.WatchRequest
+import org.dr460nf1r3.dragoneye.core.wear.WatchState
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePhoneLink
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERTS
 import org.junit.Assert.assertEquals
@@ -32,8 +33,20 @@ class GlanceSourceTest {
     @Test
     fun `the system waits at most 2 seconds for a phone that writes nothing`() =
         runTest {
-            assertEquals(Glance.Message(R.string.tile_missing), phone.glanceAt { READ_AT })
+            assertEquals(Glance(WatchState.Missing), phone.glanceAt { READ_AT })
             assertEquals(2_000L, currentTime)
+        }
+
+    @Test
+    fun `after a failed read the tile waits for the next one and does not ask the phone`() =
+        runTest {
+            phone.data.value = PhoneData.Unreadable
+            val glance = async { phone.glanceAt { READ_AT } }
+            runCurrent()
+
+            phone.data.value = content
+            assertEquals(content.toGlance(READ_AT), glance.await())
+            assertTrue(phone.requests.isEmpty())
         }
 
     @Test

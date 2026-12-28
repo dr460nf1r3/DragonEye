@@ -45,18 +45,19 @@ abstract class WatchOutletContract {
             outlet.write(HOME)
             outlet.write(WORK)
 
-            repeat(2) { outlet.delete(HOME.profile) }
+            repeat(2) { assertTrue(outlet.delete(HOME.profile)) }
 
             assertEquals(mapOf(WORK.profile to WORK), outlet.items())
         }
 
     @Test
-    fun `a write that fails is an answer and keeps the old item`() =
+    fun `a change that fails is an answer and keeps the old item`() =
         runTest {
             outlet.write(HOME)
             setBroken(true)
 
             assertFalse(outlet.write(HOME.copy(isActive = false)))
+            assertFalse(outlet.delete(HOME.profile))
 
             setBroken(false)
             assertEquals(mapOf(HOME.profile to HOME), outlet.items())

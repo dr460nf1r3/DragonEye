@@ -17,6 +17,7 @@ import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
+import org.dr460nf1r3.dragoneye.core.wear.readAt
 import org.dr460nf1r3.dragoneye.wear.app.action.ActionHaptics
 import org.dr460nf1r3.dragoneye.wear.app.action.ActionReactions
 import org.dr460nf1r3.dragoneye.wear.app.action.ActionScreen
@@ -29,7 +30,6 @@ import org.dr460nf1r3.dragoneye.wear.app.alerts.AlertsState
 import org.dr460nf1r3.dragoneye.wear.app.alerts.AlertsViewModel
 import org.dr460nf1r3.dragoneye.wear.app.alerts.AmbientScreen
 import org.dr460nf1r3.dragoneye.wear.app.alerts.ProfilesScreen
-import org.dr460nf1r3.dragoneye.wear.app.alerts.find
 import org.dr460nf1r3.dragoneye.wear.app.look.WatchTheme
 import org.dr460nf1r3.dragoneye.wear.app.place.PlacesViewModel
 import org.dr460nf1r3.dragoneye.wear.app.place.WatchPlace
@@ -64,7 +64,7 @@ internal fun WatchApp(
                                 state = state,
                                 reactions =
                                     AlertsReactions(
-                                        onAlert = { alert -> places.open(WatchPlace.Alert(alert)) },
+                                        onAlert = { alert -> target(alert)?.let { places.open(WatchPlace.Alert(it)) } },
                                         onProfiles = { places.open(WatchPlace.Profiles) },
                                         onRefresh = alerts::refresh,
                                         onPhone = { target(null)?.let(action::open) },
@@ -79,15 +79,13 @@ internal fun WatchApp(
                         }
                         entry<WatchPlace.Alert> { place ->
                             AlertScreen(
-                                state = state,
-                                alert = state.find(place.fingerprint),
-                                isUnsure = state.isUnsure(place.fingerprint, doubts),
+                                shown = state,
+                                target = place.target,
+                                isUnsure = state.isUnsure(place.target, doubts),
                                 reactions =
                                     AlertsReactions(
-                                        onAct = { kind ->
-                                            target(place.fingerprint)?.let { alert -> action.act(alert, kind) }
-                                        },
-                                        onPhone = { target(place.fingerprint)?.let(action::open) },
+                                        onAct = { kind -> action.act(place.target, kind) },
+                                        onPhone = { action.open(place.target) },
                                     ),
                             )
                         }
@@ -134,13 +132,11 @@ private fun rememberLast(state: ActionState?): ActionState? {
     return last
 }
 
-private fun AlertsState.find(alert: Fingerprint) = (this as? AlertsState.Shown)?.find(alert)
-
 private fun AlertsState.target(alert: Fingerprint?) =
-    (this as? AlertsState.Shown)?.run { PhoneTarget(alerts.profile, alert) }
+    (this as? AlertsState.Shown)?.profile?.let { PhoneTarget(it, alert) }
 
 // Newer data shows what the action did.
 private fun AlertsState.isUnsure(
-    alert: Fingerprint,
-    doubts: Map<Fingerprint, Instant?>,
-) = this is AlertsState.Shown && alert in doubts && doubts[alert] == alerts.reading.last?.readAt
+    target: PhoneTarget,
+    doubts: Map<PhoneTarget, Instant?>,
+) = this is AlertsState.Shown && target in doubts && doubts[target] == data.readAt(target.profile)

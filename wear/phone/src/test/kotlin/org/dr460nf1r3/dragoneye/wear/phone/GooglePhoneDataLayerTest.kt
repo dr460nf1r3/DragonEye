@@ -45,7 +45,7 @@ class GooglePhoneDataLayerTest {
         assertNull(answerOf { watches() })
         assertNull(answerOf { ownNode() })
         assertNull(answerOf { items(node = "1a2b", prefix = "/alerts/") })
-        answerOf { delete(node = "1a2b", path = "/alerts/home") }
+        assertFalse(answerOf { delete(node = "1a2b", path = "/alerts/home") })
     }
 
     @Test

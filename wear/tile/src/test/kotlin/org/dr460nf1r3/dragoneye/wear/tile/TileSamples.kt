@@ -14,7 +14,9 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.model.Reading
+import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.WatchAlert
+import org.dr460nf1r3.dragoneye.core.wear.WatchAlerts
 import org.dr460nf1r3.dragoneye.core.wear.WatchContent
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERT
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERTS
@@ -24,25 +26,27 @@ import java.time.Instant
 internal val READ_AT: Instant = Instant.parse("2026-12-27T14:00:00Z")
 internal val SEVERAL =
     mapOf(AlertSeverity.CRITICAL to 2, AlertSeverity.WARNING to 128, AlertSeverity.INFO to 4, AlertSeverity.OTHER to 1)
-internal val COUNTS =
-    Glance.Counts(
-        profile = null,
-        active = SEVERAL,
-        worst = SAMPLE_WATCH_ALERT,
-        readAt = READ_AT,
-        currentUntil = READ_AT + Duration.ofMinutes(30),
-    )
+internal val NOTHING = watchAlerts(emptyList(), counts = emptyMap()).glance()
+internal val COUNTS = watchAlerts(listOf(SAMPLE_WATCH_ALERT)).glance()
+
+/** What the surfaces show at the [now], with the end of the current data. */
+internal fun WatchAlerts.glance(
+    now: Instant = READ_AT,
+    problem: ReadProblem? = null,
+) = PhoneData.Alerts(listOf(copy(reading = reading.copy(problem = problem)))).toGlance(now)
 
 internal fun watchAlerts(
     alerts: List<WatchAlert>?,
-    problem: ReadProblem?,
+    counts: Map<AlertSeverity, Int> = SEVERAL,
 ) = SAMPLE_WATCH_ALERTS.copy(
     reading =
         Reading(
-            last = Dated(WatchContent(SEVERAL, alerts?.let { WatchContent.Details(it, it.size) }), READ_AT),
-            problem = problem,
+            last = Dated(WatchContent(counts, alerts?.let { WatchContent.Details(it, it.size) }), READ_AT),
         ),
 )
+
+/** Longer than data is current. */
+internal val LATER: Instant = READ_AT + Duration.ofMinutes(31)
 
 /** The tile, and what the system needs to draw it. */
 internal fun Context.tileFor(glance: Glance): Pair<Tile, ProtoLayoutScope> {

@@ -19,7 +19,7 @@ internal fun ProfilesScreen(
         title(texts.textOf(R.string.watch_profiles))
         if (state is AlertsState.Shown) {
             state.sortedProfiles.forEach { alerts ->
-                val isChosen = alerts.profile == state.alerts.profile
+                val isChosen = alerts.profile == state.profile
                 choice(state.nameOf(texts, alerts), isChosen) { onChoose(alerts.profile) }
             }
         }

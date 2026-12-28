@@ -47,8 +47,9 @@ internal class FakePhoneDataLayer : PhoneDataLayer {
     override suspend fun delete(
         node: String,
         path: String,
-    ) {
+    ): Boolean {
         if (!isBroken) contents.update { it - (node to path) }
+        return !isBroken
     }
 
     fun putFrom(

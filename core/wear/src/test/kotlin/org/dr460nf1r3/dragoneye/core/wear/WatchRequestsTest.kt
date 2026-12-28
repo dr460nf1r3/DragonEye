@@ -73,6 +73,25 @@ class WatchRequestsTest {
         }
 
     @Test
+    fun `a message only counts for a minute, by the clock of the phone`() =
+        runTest {
+            val limit = Duration.ofMinutes(1)
+            listOf(NOW - limit, NOW + limit).forEachIndexed { index, sentAt ->
+                assertAnswer(
+                    WatchAnswer.NothingToDo,
+                    bench.send(ACT.copy(alert = Fingerprint("00000000000000ff"), id = "$index", sentAt = sentAt)),
+                )
+            }
+
+            listOf(NOW - limit, NOW + limit).forEach { edge ->
+                val outside = edge + Duration.between(NOW, edge).dividedBy(60)
+                assertRefused(Refusal.WRONG_TIME, ACT.copy(sentAt = outside))
+            }
+            assertRefused(Refusal.INVALID, ACT.copy(sentAt = null))
+            assertEquals(emptyList<Any>(), bench.silences.saved)
+        }
+
+    @Test
     fun `a silence of many alerts needs the phone`() =
         runTest {
             bench.profiles.save(HOME.copy(silenceRules = SilenceRules(confirmationLimit = 0)))
@@ -144,7 +163,7 @@ class WatchRequestsTest {
     @Test
     fun `a refresh whose alerts do not reach the watch is a failure`() =
         runTest {
-            val failed = WatchAnswer.Failed(ReadProblem.FAILED)
+            val failed = WatchAnswer.NotWritten
             bench.outlet.isBroken = true
             assertAnswer(failed, bench.send(WatchRequest.Refresh(HOME.id)))
 

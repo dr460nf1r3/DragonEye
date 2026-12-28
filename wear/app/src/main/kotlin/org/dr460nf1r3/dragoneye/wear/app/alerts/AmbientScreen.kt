@@ -21,10 +21,12 @@ import androidx.wear.compose.material3.Text
 import androidx.wear.tooling.preview.devices.WearDevices
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.look.title
+import org.dr460nf1r3.dragoneye.core.wear.WatchState
 import org.dr460nf1r3.dragoneye.wear.app.R
 import org.dr460nf1r3.dragoneye.wear.app.look.WatchTexts
 import org.dr460nf1r3.dragoneye.wear.app.look.WatchTheme
 import org.dr460nf1r3.dragoneye.wear.app.look.rememberWatchTexts
+import org.dr460nf1r3.dragoneye.wear.tile.words
 
 /**
  * What everybody can see on the dimmed display: numbers and no name, in grey and without an area of light. It only
@@ -56,18 +58,17 @@ internal fun AmbientScreen(stateNow: () -> AlertsState) {
 private fun AlertsState.summary(texts: WatchTexts): List<String> =
     when (this) {
         AlertsState.Loading -> emptyList()
-        is AlertsState.Missing -> listOf(texts.textOf(problem?.title ?: R.string.watch_no_data))
-        AlertsState.UpdateWatch -> listOf(texts.textOf(R.string.watch_update_watch))
-        AlertsState.UpdatePhone -> listOf(texts.textOf(R.string.watch_update_phone))
         is AlertsState.Shown -> summary(texts)
     }
 
 private fun AlertsState.Shown.summary(texts: WatchTexts): List<String> {
-    val last = alerts.reading.last ?: return listOf(texts.textOf(trouble?.title ?: R.string.watch_never_read))
-    val counts = last.value.counts.map { (severity, count) -> texts.countOf(severity, count) }
-    val age = if (isCurrent) R.string.watch_read_at else R.string.watch_old
-    return counts.ifEmpty { listOf(texts.textOf(R.string.watch_empty)) } +
-        texts.textOf(age, texts.timeOf(last.readAt, now = now))
+    val known = state as? WatchState.Known ?: return listOf(texts.textOf(problem?.title ?: state.words.title))
+    val counts =
+        known.last.value.counts
+            .map { (severity, count) -> texts.countOf(severity, count) }
+    val age = if (known is WatchState.Old) R.string.watch_old else R.string.watch_read_at
+    return counts.ifEmpty { listOf(texts.textOf(known.words.title)) } +
+        texts.textOf(age, texts.timeOf(known.last.readAt, now = now))
 }
 
 private fun WatchTexts.countOf(

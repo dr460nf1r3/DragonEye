@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.notify.ActionResult
 import org.dr460nf1r3.dragoneye.core.notify.NotificationActions
 import org.dr460nf1r3.dragoneye.core.notify.isRefreshNeeded
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -23,6 +24,11 @@ import kotlin.time.toJavaDuration
 // The time of the undo starts on the watch, so the answer and the undo still have to travel.
 private val KEPT_FOR = (UNDO_FOR + 5.seconds).toJavaDuration()
 
+// The watch waits 20 seconds for an answer. The rest is for two clocks that are not equal.
+private val VALID_FOR = Duration.ofMinutes(1)
+
+private const val MAX_ID_LENGTH = 64
+
 /** Writes to Alertmanager at once and never two times. An undo ends the silence of an action. */
 @Singleton
 public class WatchActions
@@ -31,19 +37,20 @@ public class WatchActions
         private val profiles: ProfileStore,
         private val permission: WatchPermission,
         private val actions: NotificationActions,
+        private val log: ActionLog,
         private val clock: Clock,
     ) {
         // An undo can arrive while its action still writes, and must not miss the silence.
         private val mutex = Mutex()
 
-        // By the ID of the action. An entry without a silence stays, so a repeated message does nothing.
+        // By the ID of the action, for its undo.
         private val attempts = mutableMapOf<String, Attempt>()
 
         internal suspend fun act(request: WatchRequest.Act): ActionEnd =
             mutex.withLock {
                 forgetOldAttempts()
                 val profile = find(request.profile)
-                val refusal = refusalOf(request, profile)
+                val refusal = refusalOf(request, profile) ?: Refusal.INVALID.takeUnless { request.isNew() }
                 if (profile == null || refusal != null) {
                     ActionEnd(WatchAnswer.Refused(refusal ?: Refusal.NO_PROFILE))
                 } else {
@@ -84,12 +91,20 @@ public class WatchActions
                 }
             }
 
+        // The same bytes can arrive a second time, and after an undo they would make a new silence.
+        private suspend fun WatchRequest.Act.isNew(): Boolean =
+            log.add(id = id, until = checkNotNull(sentAt) + VALID_FOR, now = clock.instant())
+
+        private fun Instant.isNear(): Boolean = Duration.between(this, clock.instant()).abs() <= VALID_FOR
+
         private suspend fun refusalOf(
             request: WatchRequest.Act,
             profile: Profile?,
         ): Refusal? =
             when {
-                !request.alert.isValid || request.id in attempts -> Refusal.INVALID
+                !request.alert.isValid || request.id.length > MAX_ID_LENGTH -> Refusal.INVALID
+                request.sentAt == null -> Refusal.INVALID
+                !request.sentAt.isNear() -> Refusal.WRONG_TIME
                 profile == null -> Refusal.NO_PROFILE
                 else -> permission.refusalFor(request.lock)
             }

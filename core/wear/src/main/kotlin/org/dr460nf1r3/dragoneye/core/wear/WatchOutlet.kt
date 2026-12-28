@@ -16,5 +16,6 @@ public interface WatchOutlet {
     /** Replaces the item of the profile. False if nothing took it, and the old item then stays. */
     public suspend fun write(alerts: WatchAlerts): Boolean
 
-    public suspend fun delete(profile: ProfileId)
+    /** Also true if there is no item. False if nothing took it. */
+    public suspend fun delete(profile: ProfileId): Boolean
 }

@@ -1,6 +1,6 @@
 package org.dr460nf1r3.dragoneye.wear.app.place
 
-import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
 
 /** A screen that the user can go back from. */
 internal sealed interface WatchPlace {
@@ -12,6 +12,6 @@ internal sealed interface WatchPlace {
     data object Action : WatchPlace
 
     data class Alert(
-        val fingerprint: Fingerprint,
+        val target: PhoneTarget,
     ) : WatchPlace
 }

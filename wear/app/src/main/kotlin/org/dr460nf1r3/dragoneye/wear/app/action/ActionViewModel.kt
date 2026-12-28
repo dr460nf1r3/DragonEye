@@ -12,15 +12,13 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
-import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.notify.NotificationAction
-import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.PhoneLink
 import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
 import org.dr460nf1r3.dragoneye.core.wear.UNDO_FOR
 import org.dr460nf1r3.dragoneye.core.wear.WatchRequest
-import org.dr460nf1r3.dragoneye.core.wear.shown
+import org.dr460nf1r3.dragoneye.core.wear.readAt
+import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
@@ -35,16 +33,17 @@ internal class ActionViewModel
     constructor(
         private val phone: PhoneLink,
         private val lock: ScreenLock,
+        private val clock: Clock,
     ) : ViewModel() {
         private val now = MutableStateFlow<ActionState?>(null)
 
         /** Null while there is nothing to show. */
         val state: StateFlow<ActionState?> = now.asStateFlow()
 
-        private val doubts = MutableStateFlow(emptyMap<Fingerprint, Instant?>())
+        private val doubts = MutableStateFlow(emptyMap<PhoneTarget, Instant?>())
 
         /** The alerts whose last action can be saved or not, each with the age of the data from before that. */
-        val unsure: StateFlow<Map<Fingerprint, Instant?>> = doubts.asStateFlow()
+        val unsure: StateFlow<Map<PhoneTarget, Instant?>> = doubts.asStateFlow()
 
         private var screen: Job? = null
         private var last: WatchRequest.Act? = null
@@ -62,6 +61,7 @@ internal class ActionViewModel
                     alert = alert,
                     action = action,
                     lock = lock.state(),
+                    sentAt = clock.instant(),
                 )
             last = request
             show(ActionState.Sending) {
@@ -109,7 +109,7 @@ internal class ActionViewModel
         ): PhoneEnd? {
             val answer =
                 viewModelScope.async {
-                    val readAt = ageOf(target.profile)
+                    val readAt = phone.data.first().readAt(target.profile)
                     val end = phone.send(request).toEnd()
                     if (end?.isUnsure == true) doubt(target, readAt)
                     end
@@ -117,22 +117,12 @@ internal class ActionViewModel
             return answer.await()
         }
 
-        private suspend fun ageOf(profile: ProfileId): Instant? {
-            val data = phone.data.first() as? PhoneData.Alerts
-            return data
-                ?.shown(profile)
-                ?.reading
-                ?.last
-                ?.readAt
-        }
-
         // A refresh changes nothing on the server, so it can follow a lost answer. Its data ends the doubt.
         private fun doubt(
             target: PhoneTarget,
             readAt: Instant?,
         ) {
-            val alert = target.alert ?: return
-            doubts.update { it + (alert to readAt) }
+            doubts.update { it + (target to readAt) }
             viewModelScope.launch { phone.send(WatchRequest.Refresh(target.profile)) }
         }
 

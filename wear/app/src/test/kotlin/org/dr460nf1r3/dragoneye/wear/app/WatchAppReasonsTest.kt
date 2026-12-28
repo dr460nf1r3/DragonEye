@@ -1,6 +1,9 @@
 package org.dr460nf1r3.dragoneye.wear.app
 
+import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.PhoneReply
 import org.dr460nf1r3.dragoneye.core.wear.Refusal
@@ -33,6 +36,47 @@ class WatchAppReasonsTest : WatchAppUser() {
         tap("Refresh")
         reply(PhoneReply.UpdatePhone)
         shows("Update the phone")
+    }
+
+    @Test
+    fun `TalkBack says that the phone works and how the first request ends`() {
+        show(PhoneData.Missing)
+        tap("Refresh")
+        announces("Phone is working")
+        reply(PhoneReply.NoPhone)
+        announces("No phone")
+
+        show(SAMPLE_WATCH_ALERTS.copy(reading = Reading()))
+        announces("Alerts not read")
+    }
+
+    @Test
+    fun `TalkBack says how a refresh ends`() {
+        tap("Refresh")
+        announces("Refreshing")
+        reply(PhoneReply.NoPhone)
+        announces("No phone")
+        val result = hasText("Refresh") and hasStateDescription("No phone")
+        compose.onNode(result).assertExists()
+
+        show(SAMPLE_WATCH_ALERTS.readLater())
+        announces("As of")
+        compose.onNode(result).assertDoesNotExist()
+    }
+
+    @Test
+    fun `the watch says which part did not work`() {
+        tap("DiskFull")
+        tap("Acknowledge")
+        answer(WatchAnswer.Refused(Refusal.WRONG_TIME))
+        shows("Clocks differ")
+        tap("Close")
+        goBack()
+
+        tap("Refresh")
+        answer(WatchAnswer.NotWritten)
+        shows("Phone could not send")
+        hides("Server error")
     }
 
     @Test

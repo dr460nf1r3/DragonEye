@@ -30,8 +30,8 @@ private val worstFirst =
     compareBy(WatchAlert::isSilenced, WatchAlert::severity).thenByDescending(WatchAlert::startedAt)
 
 /** Without the alerts that another alert or a time interval suppresses, because nobody can act on them. */
-internal fun List<Alert>.forWatch(): WatchContent {
-    val shown = filter { it.state in ACTIVE_STATES || it.state == AlertState.SILENCED }.map(Alert::forWatch)
+internal fun List<Alert>.forWatch(hosts: OwnHosts): WatchContent {
+    val shown = filter { it.state in ACTIVE_STATES || it.state == AlertState.SILENCED }.map { it.forWatch(hosts) }
     val details = WatchContent.Details(shown.sortedWith(worstFirst).take(MAX_ALERTS), total = shown.size)
     return WatchContent(counts = activeBySeverity(), details = details)
 }

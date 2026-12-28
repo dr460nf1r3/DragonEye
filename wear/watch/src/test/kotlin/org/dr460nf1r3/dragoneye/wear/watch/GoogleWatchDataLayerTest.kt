@@ -23,12 +23,13 @@ class GoogleWatchDataLayerTest {
     private val dataLayer = GoogleWatchDataLayer(RuntimeEnvironment.getApplication())
 
     @Test
-    fun `without Google Play services the watch has nothing and does not crash`() {
+    fun `without Google Play services the watch knows nothing and does not crash`() {
         val end =
             CompletableFuture.supplyAsync {
                 runBlocking {
                     withTimeout(10.seconds) {
-                        assertEquals(emptyList<ByteArray>(), dataLayer.items("/path").first())
+                        assertEquals(Unit, dataLayer.changes("/path").first())
+                        assertNull("a failed read is not an empty one", dataLayer.items("/path"))
                         assertNull(dataLayer.phoneWith("capability"))
                         assertFalse("nobody knows if the app is gone", dataLayer.isGone("capability"))
                         assertNull(dataLayer.request(phone = "node", path = "/path", content = ByteArray(0)))

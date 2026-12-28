@@ -3,8 +3,10 @@ package org.dr460nf1r3.dragoneye.core.wear
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.model.InstantSerializer
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.notify.NotificationAction
+import java.time.Instant
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
@@ -31,6 +33,8 @@ public sealed interface WatchRequest {
         val alert: Fingerprint,
         val action: NotificationAction,
         val lock: WatchLock,
+        /** The time of the touch. The phone refuses a message without it or with a time far from its own. */
+        @Serializable(InstantSerializer::class) val sentAt: Instant? = null,
     ) : WatchRequest
 
     /** Ends the silence that the [Act] with this [id] made. The phone tries it one time. */

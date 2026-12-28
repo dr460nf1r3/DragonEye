@@ -8,16 +8,15 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
-import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.PhoneReply
 import org.dr460nf1r3.dragoneye.core.wear.WatchAlerts
 import org.dr460nf1r3.dragoneye.core.wear.WatchAnswer
 import org.dr460nf1r3.dragoneye.core.wear.WatchRequest
+import org.dr460nf1r3.dragoneye.core.wear.WatchState
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeClock
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePhoneLink
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
-import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERT
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERTS
 import org.dr460nf1r3.dragoneye.wear.app.action.PhoneEnd
 import org.junit.Assert.assertEquals
@@ -43,36 +42,54 @@ class AlertsViewModelTest {
     private val shown get() = viewModel.state.value as AlertsState.Shown
 
     @Test
-    fun `says why there are no alerts`() =
+    fun `says nothing before the first read`() =
         runTest {
             assertEquals(AlertsState.Loading, viewModel.state.value)
+            assertEquals(WatchState.Missing, stateOf(PhoneData.Missing).state)
+        }
 
-            assertEquals(AlertsState.Missing(), stateOf(PhoneData.Missing))
-            assertEquals(AlertsState.UpdateWatch, stateOf(PhoneData.UpdateWatch))
-            assertEquals(AlertsState.UpdatePhone, stateOf(PhoneData.UpdatePhone))
+    @Test
+    fun `asks no phone that has another version`() =
+        runTest {
+            listOf(PhoneData.UpdateWatch, PhoneData.UpdatePhone).forEach { data ->
+                stateOf(data)
+                viewModel.refresh()
+                runCurrent()
+            }
+            assertEquals(emptyList<Any>(), phone.requests)
+        }
+
+    @Test
+    fun `after a failed read the watch asks the phone again`() =
+        runTest {
+            stateOf(PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS), isReadable = false))
+            viewModel.refreshOld()
+            runCurrent()
+
+            assertEquals(listOf(WatchRequest.Refresh(HOME)), phone.requests)
         }
 
     @Test
     fun `shows the active profile until the user chooses another one`() =
         runTest {
-            assertEquals(SAMPLE_WATCH_ALERTS, stateOf(SAMPLE_WATCH_ALERTS, OTHER).alerts)
+            assertEquals(SAMPLE_WATCH_ALERTS, stateOf(SAMPLE_WATCH_ALERTS, OTHER).state.alerts)
 
             viewModel.choose(OTHER.profile)
             runCurrent()
-            assertEquals(OTHER, shown.alerts)
+            assertEquals(OTHER, shown.state.alerts)
 
-            assertEquals("the phone deleted it", SAMPLE_WATCH_ALERTS, stateOf(SAMPLE_WATCH_ALERTS).alerts)
+            assertEquals("the phone deleted it", SAMPLE_WATCH_ALERTS, stateOf(SAMPLE_WATCH_ALERTS).state.alerts)
         }
 
     @Test
     fun `the data becomes old while the user looks at it`() =
         runTest {
-            assertTrue(stateOf(SAMPLE_WATCH_ALERTS).isCurrent)
+            assertTrue(stateOf(SAMPLE_WATCH_ALERTS).state is WatchState.Active)
 
             clock.pass(Duration.ofMinutes(31))
             advanceTimeBy(61_000)
 
-            assertFalse(shown.isCurrent)
+            assertTrue(shown.state is WatchState.Old)
         }
 
     @Test
@@ -83,17 +100,7 @@ class AlertsViewModelTest {
             viewModel.refreshOld()
             runCurrent()
 
-            assertFalse(shown.isCurrent)
-        }
-
-    @Test
-    fun `finds an alert in old data, but not after the phone removed the content`() =
-        runTest {
-            val offline = SAMPLE_WATCH_ALERTS.withProblem(ReadProblem.UNREACHABLE)
-            assertEquals(SAMPLE_WATCH_ALERT, stateOf(offline).find(SAMPLE_WATCH_ALERT.fingerprint))
-
-            val signedOut = SAMPLE_WATCH_ALERTS.copy(reading = Reading(problem = ReadProblem.SIGNED_OUT))
-            assertNull(stateOf(signedOut).find(SAMPLE_WATCH_ALERT.fingerprint))
+            assertTrue(shown.state is WatchState.Old)
         }
 
     @Test
@@ -120,7 +127,7 @@ class AlertsViewModelTest {
             stateOf(SAMPLE_WATCH_ALERTS)
             viewModel.refresh()
             reply(PhoneReply.NoPhone)
-            assertEquals(SAMPLE_WATCH_ALERTS to PhoneEnd.NO_PHONE, shown.alerts to shown.problem)
+            assertEquals(SAMPLE_WATCH_ALERTS to PhoneEnd.NO_PHONE, shown.state.alerts to shown.problem)
 
             viewModel.refresh()
             runCurrent()
@@ -170,32 +177,20 @@ class AlertsViewModelTest {
             runCurrent()
 
             assertEquals(listOf(WatchRequest.Refresh()), phone.requests)
-            assertEquals(AlertsState.Missing(isRefreshing = true), viewModel.state.value)
+            assertTrue(shown.isRefreshing)
 
             reply(PhoneReply.NoPhone)
-            assertEquals(AlertsState.Missing(problem = PhoneEnd.NO_PHONE), viewModel.state.value)
+            assertEquals(WatchState.Missing to PhoneEnd.NO_PHONE, shown.state to shown.problem)
         }
 
-    @Test
-    fun `an emptied item says why it is empty`() =
-        runTest {
-            val signedOut = SAMPLE_WATCH_ALERTS.copy(reading = Reading(problem = ReadProblem.SIGNED_OUT))
-            val moved = SAMPLE_WATCH_ALERTS.copy(reading = Reading())
-
-            assertEquals(PhoneEnd.SIGNED_OUT, stateOf(signedOut).trouble)
-            assertNull(stateOf(moved).trouble)
-            assertNull(shown.content)
-        }
-
-    private fun TestScope.stateOf(data: PhoneData): AlertsState {
+    private fun TestScope.stateOf(data: PhoneData): AlertsState.Shown {
         viewModel.state.launchIn(backgroundScope)
         phone.data.value = data
         runCurrent()
-        return viewModel.state.value
+        return shown
     }
 
-    private fun TestScope.stateOf(vararg alerts: WatchAlerts) =
-        stateOf(PhoneData.Alerts(alerts.toList())) as AlertsState.Shown
+    private fun TestScope.stateOf(vararg alerts: WatchAlerts) = stateOf(PhoneData.Alerts(alerts.toList()))
 
     private fun WatchAlerts.withProblem(problem: ReadProblem) = copy(reading = reading.copy(problem = problem))
 

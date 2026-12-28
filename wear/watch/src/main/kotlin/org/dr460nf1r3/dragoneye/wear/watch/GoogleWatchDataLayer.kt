@@ -17,7 +17,6 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
@@ -29,15 +28,17 @@ internal class GoogleWatchDataLayer
     ) : WatchDataLayer {
         private val data by lazy { Wearable.getDataClient(context) }
 
-        /** Reads all items after each event, so an old read cannot replace the content of a newer event. */
-        override fun items(start: String): Flow<List<ByteArray>> {
-            val uri = uriOf(start)
-            return callbackFlow {
+        override fun changes(start: String): Flow<Unit> =
+            callbackFlow {
                 val listener = DataClient.OnDataChangedListener { trySend(Unit) }
-                data.addListener(listener, uri, DataClient.FILTER_PREFIX).ended()
+                data.addListener(listener, uriOf(start), DataClient.FILTER_PREFIX).ended()
                 send(Unit)
                 awaitClose { data.removeListener(listener) }
-            }.conflate().map { read(uri) }
+            }.conflate()
+
+        override suspend fun items(start: String): List<ByteArray>? {
+            val task = data.getDataItems(uriOf(start), DataClient.FILTER_PREFIX).ended()
+            return if (task.isSuccessful) task.result.use { items -> items.mapNotNull { it.data } } else null
         }
 
         override suspend fun delete(start: String) {
@@ -73,11 +74,6 @@ internal class GoogleWatchDataLayer
             capability: String,
             filter: Int,
         ): Task<CapabilityInfo> = Wearable.getCapabilityClient(context).getCapability(capability, filter).ended()
-
-        private suspend fun read(uri: Uri): List<ByteArray> {
-            val task = data.getDataItems(uri, DataClient.FILTER_PREFIX).ended()
-            return if (task.isSuccessful) task.result.use { items -> items.mapNotNull { it.data } } else emptyList()
-        }
     }
 
 /** Each phone has its own items at the path. */

@@ -18,10 +18,10 @@ import java.time.Clock
 
 /** The classes of the phone in `core:wear`, wired as the app wires them. */
 class PhoneOfWatch(
-    profiles: ProfileStore,
+    private val profiles: ProfileStore,
     outlet: WatchOutlet,
     server: AlertSource,
-    clock: Clock,
+    private val clock: Clock,
 ) {
     val lock = FakeAppLockSettings()
     val notifications = FakeNotificationStore()
@@ -34,13 +34,28 @@ class PhoneOfWatch(
     private val sources = WatchSources(profiles, lock, logins)
     private val publisher = WatchPublisher(items, sources, clock)
     val alerts = ObservedAlertSource(server, setOf(publisher))
-    val follower = WatchFollower(sources, publisher, alerts)
-    private val actions =
+    val follower = WatchFollower(publisher, alerts)
+    private val log = FakeActionLog()
+    private val refresh = WatchRefresh(alerts, publisher, queue)
+    private val permission = WatchPermission(lock, notifications)
+    private val notificationActions = NotificationActions(alerts, silences, clock) { Outcome.Success("Dragon") }
+
+    var requests = newRequests()
+        private set
+
+    /** Only the files and what the server has survive the end of the process. */
+    fun restart() {
+        requests = newRequests()
+    }
+
+    private fun newRequests() = WatchRequests(profiles, newActions(), refresh)
+
+    private fun newActions() =
         WatchActions(
             profiles = profiles,
-            permission = WatchPermission(lock, notifications),
-            actions = NotificationActions(alerts, silences, clock) { Outcome.Success("Dragon") },
+            permission = permission,
+            actions = notificationActions,
+            log = log,
             clock = clock,
         )
-    val requests = WatchRequests(profiles, actions, WatchRefresh(alerts, publisher, queue))
 }

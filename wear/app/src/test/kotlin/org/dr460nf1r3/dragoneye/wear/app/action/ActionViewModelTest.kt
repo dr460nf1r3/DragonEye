@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.wear.Refusal
 import org.dr460nf1r3.dragoneye.core.wear.WatchAnswer
 import org.dr460nf1r3.dragoneye.core.wear.WatchLock
 import org.dr460nf1r3.dragoneye.core.wear.WatchRequest
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeClock
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePhoneLink
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERT
@@ -26,6 +27,7 @@ import org.junit.Test
 
 private val TARGET = PhoneTarget(SAMPLE_WATCH_ALERTS.profile, SAMPLE_WATCH_ALERT.fingerprint)
 private val READ_AT = SAMPLE_WATCH_ALERTS.reading.last!!.readAt
+private val SENT_AT = READ_AT.plusSeconds(90)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ActionViewModelTest {
@@ -34,7 +36,7 @@ class ActionViewModelTest {
 
     private val phone = FakePhoneLink().apply { data.value = PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS)) }
     private var lock = WatchLock.UNLOCKED
-    private val viewModel = ActionViewModel(phone) { lock }
+    private val viewModel = ActionViewModel(phone, { lock }, FakeClock(SENT_AT))
 
     @Test
     fun `sends the alert with the state of the screen lock and waits for the phone`() =
@@ -46,6 +48,7 @@ class ActionViewModelTest {
             val request = phone.requests.single() as WatchRequest.Act
             assertEquals(TARGET, PhoneTarget(request.profile, request.alert))
             assertEquals(NotificationAction.SILENCE_ONE_HOUR to WatchLock.NOT_SET_UP, request.action to request.lock)
+            assertEquals("the phone refuses an old message", SENT_AT, request.sentAt)
             assertEquals(ActionState.Sending, viewModel.state.value)
         }
 
@@ -123,7 +126,7 @@ class ActionViewModelTest {
                 reply(lost)
 
                 assertEquals(ActionState.Ended(lost.toEnd()!!, TARGET), viewModel.state.value)
-                assertEquals(mapOf(SAMPLE_WATCH_ALERT.fingerprint to READ_AT), viewModel.unsure.value)
+                assertEquals(mapOf(TARGET to READ_AT), viewModel.unsure.value)
             }
         }
 
@@ -138,7 +141,7 @@ class ActionViewModelTest {
             phone.data.value = PhoneData.Alerts(listOf(newer))
             reply(PhoneReply.NoAnswer)
 
-            assertEquals(mapOf(SAMPLE_WATCH_ALERT.fingerprint to READ_AT), viewModel.unsure.value)
+            assertEquals(mapOf(TARGET to READ_AT), viewModel.unsure.value)
         }
 
     @Test

@@ -1,12 +1,14 @@
 package org.dr460nf1r3.dragoneye.wear.app.place
 
+import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERT
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PlacesViewModelTest {
     private val viewModel = PlacesViewModel()
-    private val alert = WatchPlace.Alert(SAMPLE_WATCH_ALERT.fingerprint)
+    private val alert = WatchPlace.Alert(PhoneTarget(SAMPLE_PROFILE.id, SAMPLE_WATCH_ALERT.fingerprint))
 
     @Test
     fun `a second tap while the screen opens does not open it again`() {

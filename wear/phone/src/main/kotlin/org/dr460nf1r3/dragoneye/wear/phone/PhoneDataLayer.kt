@@ -25,8 +25,9 @@ internal interface PhoneDataLayer {
         content: ByteArray,
     ): Boolean
 
+    /** False if Google Play services did not do it. */
     suspend fun delete(
         node: String,
         path: String,
-    )
+    ): Boolean
 }

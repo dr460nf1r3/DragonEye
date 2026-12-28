@@ -6,7 +6,6 @@ import androidx.wear.watchface.complications.datasource.ComplicationDataTimeline
 import androidx.wear.watchface.complications.datasource.ComplicationRequest
 import androidx.wear.watchface.complications.datasource.SuspendingTimelineComplicationDataSourceService
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
-import java.time.Instant
 
 private const val PREVIEW_COUNT = 3
 
@@ -16,13 +15,5 @@ internal class AlertsComplicationService : SuspendingTimelineComplicationDataSou
 
     /** An example for the list of the complications, because the real one can be empty. */
     override fun getPreviewData(type: ComplicationType): ComplicationData =
-        current(
-            Glance.Counts(
-                profile = null,
-                active = mapOf(AlertSeverity.WARNING to PREVIEW_COUNT),
-                worst = null,
-                readAt = Instant.EPOCH,
-                currentUntil = null,
-            ),
-        )
+        active(mapOf(AlertSeverity.WARNING to PREVIEW_COUNT), isOld = false)
 }

@@ -2,14 +2,7 @@
 <resources>
     <string name="tile_title">Alerts</string>
     <string name="tile_description">The active alerts by severity</string>
-    <string name="tile_empty">No alerts</string>
-    <string name="tile_no_data">No alerts yet</string>
-    <string name="tile_missing">Nothing from the phone</string>
-    <string name="tile_signed_out">Sign in on the phone</string>
-    <string name="tile_update_phone">Update the phone</string>
-    <string name="tile_update_watch">Update the watch</string>
     <string name="tile_read_at">As of %1$s</string>
-    <string name="tile_old">Old data</string>
     <string name="tile_count">%1$s: %2$s</string>
     <string name="tile_many" translatable="false">999+</string>
     <string name="complication_title">Active alerts</string>
@@ -20,4 +13,33 @@
         <item quantity="one">%d active alert</item>
         <item quantity="other">%d active alerts</item>
     </plurals>
+    <string name="state_missing">Nothing from the phone</string>
+    <string name="state_missing_hint">Connect the phone, open DragonEye there and add a profile.</string>
+    <string name="state_update_watch">Update the watch</string>
+    <string name="state_update_phone">Update the phone</string>
+    <string name="state_update_hint">DragonEye needs the same version on the watch and the phone.</string>
+    <string name="state_unreadable">Watch error</string>
+    <string name="state_unreadable_hint">The watch could not read its data and tries again.</string>
+    <string name="state_not_read">Alerts not read</string>
+    <string name="state_not_read_hint">The phone has not sent them yet.</string>
+    <string name="state_signed_out">Signed out</string>
+    <string name="state_signed_out_hint">Sign in on the phone.</string>
+    <string name="state_unreachable">Server not reachable</string>
+    <string name="state_unreachable_hint">Check the network and the VPN of the phone.</string>
+    <string name="state_failed">Server error</string>
+    <string name="state_failed_hint">The phone shows more.</string>
+    <string name="state_other_profile">Another profile</string>
+    <string name="state_other_profile_hint">The watch now shows another profile.</string>
+    <string name="state_over">Alert is over</string>
+    <string name="state_over_hint">The phone does not have it any more.</string>
+    <string name="state_locked">Names are hidden</string>
+    <string name="state_locked_hint">The app lock of the phone is on.</string>
+    <string name="state_nameless">Names are missing</string>
+    <string name="state_nameless_hint">The phone has not sent the names.</string>
+    <string name="state_old">Old data</string>
+    <string name="state_old_hint">The phone can have newer alerts.</string>
+    <string name="state_part">Not all alerts</string>
+    <string name="state_part_hint">The watch has only a part of them. The phone has all.</string>
+    <string name="state_empty">No alerts</string>
+    <string name="state_active">Alerts</string>
 </resources>

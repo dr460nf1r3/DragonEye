@@ -21,6 +21,7 @@ internal val ACT =
         alert = DISK,
         action = NotificationAction.ACKNOWLEDGE,
         lock = WatchLock.UNLOCKED,
+        sentAt = NOW,
     )
 
 internal fun assertAnswer(

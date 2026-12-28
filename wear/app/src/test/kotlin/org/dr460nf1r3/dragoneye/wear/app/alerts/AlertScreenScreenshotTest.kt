@@ -1,7 +1,11 @@
 package org.dr460nf1r3.dragoneye.wear.app.alerts
 
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.Reading
+import org.dr460nf1r3.dragoneye.core.wear.PhoneData
+import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
 import org.dr460nf1r3.dragoneye.core.wear.WatchAlert
+import org.dr460nf1r3.dragoneye.core.wear.WatchContent
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERT
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERTS
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
@@ -18,7 +22,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 private val NOW = SAMPLE_WATCH_ALERTS.reading.last!!.readAt
-private val HOME = AlertsState.Shown(SAMPLE_WATCH_ALERTS, listOf(SAMPLE_WATCH_ALERTS), NOW)
+private const val PART = 73
+private val TARGET = PhoneTarget(SAMPLE_WATCH_ALERTS.profile, SAMPLE_WATCH_ALERT.fingerprint)
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -59,6 +64,11 @@ class AlertScreenScreenshotTest {
     fun `alert that is over`() = capture("AlertScreen_gone", alert = null)
 
     @Test
+    @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
+    fun `alert that can be missing in the list in German`() =
+        capture("AlertScreen_part_german", alert = null, total = PART)
+
+    @Test
     @Config(qualifiers = WATCH_SMALL)
     fun `two profiles`() = captureProfiles("ProfilesScreen", names = listOf("Home", "Work"))
 
@@ -71,8 +81,15 @@ class AlertScreenScreenshotTest {
         alert: WatchAlert? = SAMPLE_WATCH_ALERT,
         isUnsure: Boolean = false,
         isAtEnd: Boolean = false,
-    ) = appPicture(name, isAtEnd = isAtEnd) {
-        AlertScreen(state = HOME, alert = alert, isUnsure = isUnsure, reactions = AlertsReactions())
+        total: Int = listOfNotNull(alert).size,
+    ) {
+        val last = SAMPLE_WATCH_ALERTS.reading.last!!
+        val content = last.value.copy(details = WatchContent.Details(listOfNotNull(alert), total))
+        val alerts = SAMPLE_WATCH_ALERTS.copy(reading = Reading(last.copy(value = content)))
+        val shown = AlertsState.Shown(PhoneData.Alerts(listOf(alerts)), NOW)
+        appPicture(name, isAtEnd = isAtEnd) {
+            AlertScreen(shown = shown, target = TARGET, isUnsure = isUnsure, reactions = AlertsReactions())
+        }
     }
 
     private fun captureProfiles(
@@ -81,6 +98,8 @@ class AlertScreenScreenshotTest {
     ) {
         val profiles =
             names.mapIndexed { i, title -> SAMPLE_WATCH_ALERTS.copy(profile = ProfileId("p$i"), name = title) }
-        appPicture(name) { ProfilesScreen(AlertsState.Shown(profiles.first(), profiles, NOW)) {} }
+        appPicture(name) {
+            ProfilesScreen(AlertsState.Shown(PhoneData.Alerts(profiles), NOW, choice = profiles.first().profile)) {}
+        }
     }
 }
