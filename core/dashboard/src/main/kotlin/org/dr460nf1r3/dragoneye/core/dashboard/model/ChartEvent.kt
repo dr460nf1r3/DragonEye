@@ -26,9 +26,12 @@ public sealed interface ChartEvent {
         val color: String,
         val title: String? = null,
         /** Null if Grafana did not store the annotation, for example for the result of a query. */
+        @Transient
         val id: Long? = null,
+        @Transient
         val dashboardUid: String? = null,
         /** Null if the annotation belongs to no panel. */
+        @Transient
         val panelId: Long? = null,
         /** The login of the user that wrote the annotation. */
         @Transient

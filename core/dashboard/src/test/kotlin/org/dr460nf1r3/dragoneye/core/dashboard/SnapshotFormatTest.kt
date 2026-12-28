@@ -55,7 +55,10 @@ class SnapshotFormatTest {
                 text = "Deployment",
                 tags = listOf("deploy"),
                 color = "red",
-                id = 7,
+                title = "Release",
+                id = 7_001,
+                dashboardUid = "private-uid",
+                panelId = 7_002,
                 author = "grisu",
             )
         val alert =
@@ -67,14 +70,20 @@ class SnapshotFormatTest {
                 isFiring = true,
                 labels = mapOf("instance" to "missing:9100"),
                 expression = "up == 0",
+                isStartKnown = false,
             )
         val plain = snapshotOf(PanelData(frames = emptyList(), errors = emptyMap()))
 
         val text = SnapshotFormat.encode(plain.copy(events = mapOf(PanelKey("1") to listOf(note, alert))))
 
-        val expected = listOf(note.copy(author = null), alert.copy(labels = emptyMap(), expression = ""))
+        val expected =
+            listOf(
+                note.copy(id = null, dashboardUid = null, panelId = null, author = null),
+                alert.copy(labels = emptyMap(), expression = ""),
+            )
         assertEquals(mapOf(PanelKey("1") to expected), SnapshotFormat.decode(text).events)
-        assertFalse("grisu" in text)
+        val leaked = listOf("grisu", "private-uid", "7001", "7002", "missing:9100", "up == 0").filter { it in text }
+        assertEquals(emptyList<String>(), leaked)
     }
 
     @Test

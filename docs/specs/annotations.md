@@ -231,8 +231,10 @@ The snackbar for a change and its "Undo" is `NoticeEffect` of `core:ui`, which t
 
 - The snapshot of a starred dashboard has a new field with the events of its panels. Its default is empty, so the app
   reads the snapshots of earlier versions.
-- It contains the time, the text, the tags and the colour, and for an alert its name, severity and state. It does not
-  contain the author.
+- For an annotation it contains the start, the end, the title, the text, the tags and the colour.
+- For an alert it contains the start, the end, the name, the severity, the state and whether the start is known.
+- It contains nothing else. The author, the ID, the dashboard and the panel of an annotation are missing, because the
+  offline view cannot change it. The labels and the rule of an alert are missing, because they show the monitoring.
 - If a query of a round fails, the snapshot keeps its events and its age.
 - An app of an earlier version cannot read a new snapshot. It logs this and shows no offline copy until it saves
   again.
