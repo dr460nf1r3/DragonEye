@@ -6,6 +6,7 @@ private const val SHOWN_CHARACTERS = 1_000
 private const val READ_CHARACTERS = 5 * SHOWN_CHARACTERS
 private const val ELLIPSIS = "…"
 private const val EMPTY = "\"\""
+private const val LITERAL_EMPTY = """\"\""""
 
 private const val CONTROL_SEQUENCE = """(?:\u001B\[|\u009B)[0-?]*[ -/]*[@-~]"""
 private const val SYSTEM_COMMAND = """\u001B\][^\u0007\u001B]*(?:\u0007|\u001B\\)"""
@@ -37,22 +38,61 @@ public fun visibleStart(text: String): String =
     limited(visibleText(limited(text, READ_CHARACTERS)), SHOWN_CHARACTERS + ELLIPSIS.length)
 
 /**
- * The start of a name, a value or a query, which the user compares with another one or chooses. In contrast to
- * [visibleStart], it leaves nothing out: a code for a terminal and the white space at both ends are numbers too, and an
- * empty text is a pair of quotation marks.
+ * The start of a name or a value, which the user compares with another one or chooses, so two different ones look
+ * different. In contrast to [visibleStart], a code for a terminal and each white space are numbers too, except the
+ * U+0020 between two words. A backslash is doubled, an empty text is a pair of quotation marks, and a cut has the
+ * length of the whole text.
+ *
+ * Some differences stay hidden: letters of two scripts with the same picture, a joiner or a variation selector where an
+ * emoji or a script needs it, and what is behind the cut if the length is equal.
  */
 public fun visibleName(text: String): String {
     val start = limited(text, READ_CHARACTERS)
-    val name = start.trimStart()
-    val middle = name.trimEnd()
-    val before = start.take(start.length - name.length)
-    val shown = before.asNumbers() + withNumbers(middle) + name.drop(middle.length).asNumbers()
-    return limited(shown.ifEmpty { EMPTY }, SHOWN_CHARACTERS + ELLIPSIS.length)
+    val picture =
+        when (start) {
+            "" -> {
+                EMPTY
+            }
+
+            EMPTY -> {
+                LITERAL_EMPTY
+            }
+
+            else -> {
+                val words = start.trim()
+                val before = start.takeWhile { it.isWhitespace() }
+                val after = start.drop(before.length + words.length)
+                val shown = words.replace(oldValue = "\\", newValue = "\\\\").withSpacesAsNumbers(except = " ")
+                before.withSpacesAsNumbers() + withNumbers(shown) + after.withSpacesAsNumbers()
+            }
+        }
+    return cut(picture = picture, text = text)
+}
+
+/**
+ * The start of a query. The white space at its ends has no effect and is not there. A line break, a tab and a backslash
+ * stay as they are, because they belong to the language of the query. Everything else is as in [visibleName].
+ */
+public fun visibleQuery(text: String): String {
+    val query = text.trim()
+    val start = limited(query, READ_CHARACTERS).replace(oldValue = "\r\n", newValue = "\n")
+    return cut(picture = withNumbers(start.withSpacesAsNumbers(except = " \n\t")), text = query)
 }
 
 private fun withNumbers(text: String): String = text.replace(HIDDEN) { numberOf(it.value.codePointAt(0)) }
 
-private fun String.asNumbers(): String = map { numberOf(it.code) }.joinToString("")
+private fun String.withSpacesAsNumbers(except: String = ""): String =
+    map { if (it.isWhitespace() && it !in except) numberOf(it.code) else "$it" }.joinToString("")
+
+private fun cut(
+    picture: String,
+    text: String,
+): String =
+    if (picture.length <= SHOWN_CHARACTERS) {
+        picture
+    } else {
+        limited(picture, SHOWN_CHARACTERS + ELLIPSIS.length) + " [${text.length}]"
+    }
 
 private fun numberOf(sign: Int): String =
     (if (Character.isBmpCodePoint(sign)) "\\u%04X" else "\\U%08X").format(Locale.ROOT, sign)

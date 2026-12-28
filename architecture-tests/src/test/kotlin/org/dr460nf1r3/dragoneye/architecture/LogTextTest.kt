@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 private val TEXT = Regex("""\b(?:Text|RemovableChip)\(""")
+private val FACT = Regex("""\bFact\(""")
 private val RESOURCE = Regex("""\bstringResource\(""")
 private val SPACES = Regex("""\s+""")
 private val NAME = Regex("""^\w+ = """)
@@ -13,19 +14,32 @@ private val NAME = Regex("""^\w+ = """)
  * layout. An attacker can use this exactly where the user chooses a value.
  */
 class LogTextTest {
+    // The rest of the console shows PromQL only.
+    private val shared = productionFiles.filter { it.name in setOf("RunProblem", "QueryRow") }
+    private val logFiles = filesIn(":feature:logs") + filesIn(":core:logview") + shared
     private val texts =
-        (filesIn(":feature:logs") + filesIn(":core:logview")).flatMap { file ->
+        logFiles.flatMap { file ->
             val shown =
                 file.text.callsOf(TEXT).mapNotNull { call -> call.find { "text = " in it } ?: call.firstOrNull() }
             val formatted = file.text.callsOf(RESOURCE).flatMap { it.drop(1) }
-            (shown + formatted).map { "${file.name}: ${it.replace(NAME, "")}" }
+            val facts = file.text.callsOf(FACT).flatMap { it.take(2) }
+            (shown + facts + formatted).map { "${file.name}: ${it.replace(NAME, "")}" }
         }
 
     @Test
     fun `a text of the server is visible and has a limit`() {
         val raw = texts.filterNot { text -> text in OWN_TEXTS || text.isSafe() }
 
-        assertEquals("Use visibleName of core:model, or give a reason in OWN_TEXTS", emptyList<String>(), raw)
+        assertEquals(
+            "Use visibleName or visibleQuery of core:model, or give a reason in OWN_TEXTS",
+            emptyList<String>(),
+            raw,
+        )
+    }
+
+    @Test
+    fun `the shared files of both query languages still exist`() {
+        assertEquals(listOf(":core:queryview", ":feature:query"), shared.map { it.gradlePath }.sorted())
     }
 
     @Test
@@ -57,7 +71,7 @@ class LogTextTest {
     }
 
     private companion object {
-        val SAFE = listOf("stringResource(", "visibleName(")
+        val SAFE = listOf("stringResource(", "visibleName(", "visibleQuery(")
 
         /** The text and the reason. */
         val OWN_TEXTS =
@@ -68,6 +82,10 @@ class LogTextTest {
                 "LogLineDetail: text" to "It is a part of LineContent, which shows all of the visible text.",
                 "LogLineRow: heading" to "It is the time and the word for the level.",
                 "LogLineRow: remember(text, isWrapped) { shownText(text, isWrapped) }" to "It uses visibleStart.",
+                "QueryRow: query.view()" to "It is a word for the language and the view.",
+                "QueryRow: timeText(zone).moment(query.entry.ranAt)" to "It is a time.",
+                "QueryRow: query.entry.name" to "The user wrote the name of the saved query.",
+                "ValueRow: remember(value) { visibleName(value) }" to "It uses visibleName.",
                 "ValueRow: shownName" to "It uses visibleName.",
             )
     }

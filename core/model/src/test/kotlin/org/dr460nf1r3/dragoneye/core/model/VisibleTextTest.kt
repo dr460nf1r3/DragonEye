@@ -99,10 +99,60 @@ class VisibleTextTest {
             " " to """\u0020""",
             "  " to """\u0020\u0020""",
             "" to "\"\"",
-            "two words\nand a line" to "two words\nand a line",
+            "two words" to "two words",
+            "prod\u00A0eu\u2003a\u202Fb\u3000c" to """prod\u00A0eu\u2003a\u202Fb\u3000c""",
+            "pr\rod\tand\nline" to """pr\u000Dod\u0009and\u000Aline""",
+            """C:\new""" to """C:\\new""",
+            "\"\"" to """\"\"""",
+            """a "word"""" to """a "word"""",
             "safe\u202Egpj.exe" to """safe\u202Egpj.exe""",
-            "x".repeat(1_000_000) to "x".repeat(1_000) + "…",
+            "x".repeat(1_000) to "x".repeat(1_000),
+            "x".repeat(1_000_000) to "x".repeat(1_000) + "… [1000000]",
         ).forEach { (name, expected) -> assertEquals(expected, visibleName(name)) }
+    }
+
+    @Test
+    fun `two names that differ look different`() {
+        val names =
+            listOf(
+                "",
+                "\"\"",
+                """\"\"""",
+                """\\"\\"""",
+                "prod ",
+                """prod\u0020""",
+                """prod\\u0020""",
+                "prod eu",
+                "prod\u00A0eu",
+                "prod\teu",
+                "prod\neu",
+                "prod\r\neu",
+                "pro\rd eu",
+                "prod\u001B[0m eu",
+                "\u202Eprod eu",
+                """\u202Eprod eu""",
+                "x".repeat(1_000),
+                "x".repeat(1_001),
+                "x".repeat(200_000),
+                "x".repeat(1_000) + "… [1001]",
+            )
+
+        assertEquals(names.size, names.map(::visibleName).toSet().size)
+    }
+
+    /** The space between the parts of a query has no effect, and its strings already have their own escapes. */
+    @Test
+    fun `a query keeps its lines and its backslashes`() {
+        mapOf(
+            "\n {job=`a`} \n" to "{job=`a`}",
+            "{job=`a`}\r\n| json" to "{job=`a`}\n| json",
+            "{job=`a`}\t| json" to "{job=`a`}\t| json",
+            """{job=~"\\d+"}""" to """{job=~"\\d+"}""",
+            "{a=`prod\u00A0eu`}" to """{a=`prod\u00A0eu`}""",
+            "{a=`\u001B[0mprod`}\r" to """{a=`\u001B[0mprod`}""",
+            "a\rb" to """a\u000Db""",
+            "x".repeat(5_001) to "x".repeat(1_000) + "… [5001]",
+        ).forEach { (query, expected) -> assertEquals(expected, visibleQuery(query)) }
     }
 
     private fun assertVisible(vararg texts: Pair<String, String>) =
