@@ -77,6 +77,30 @@ class ChartRulesTest {
     }
 
     @Test
+    fun `a recording rule does not let an alert of another series through`() {
+        val recording = recording(name = "job:up:sum", expression = "sum by (job) (up)")
+        val rule = alerting("""job:up:sum{job="b"} == 0""")
+
+        val found = ChartRules(listOf(recording, rule)).matching(listOf("""job:up:sum{job="a"}""")).single()
+
+        assertFalse(found.isAbout(mapOf("job" to "b")))
+        assertTrue(found.isAbout(mapOf("job" to "a")))
+        assertTrue(found.isAbout(mapOf("severity" to "critical")))
+    }
+
+    @Test
+    fun `each selector of the chart that uses the recording rule can permit an alert`() {
+        val recording = recording(name = "job:up:sum", expression = """sum by (job) (up{team="ops"})""")
+        val chart = """job:up:sum{job="a"} or job:up:sum{job="b"}"""
+
+        val found = ChartRules(listOf(recording, alerting("up == 0"))).matching(listOf(chart)).single()
+
+        assertTrue(found.isAbout(mapOf("job" to "b")))
+        assertFalse(found.isAbout(mapOf("job" to "c")))
+        assertFalse(found.isAbout(mapOf("job" to "a", "team" to "web")))
+    }
+
+    @Test
     fun `follows recording rules to a depth of five`() {
         val chain = Array(6) { recording(name = "level${it + 1}", expression = "level$it") }
 

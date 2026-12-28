@@ -100,10 +100,12 @@ and one selector of the panel fulfil both conditions:
 Two regular expressions for the same label never exclude each other, because the app does not compare them.
 
 If a metric name is the name of a recording rule, the app also uses the selectors of that recording rule. It follows
-such names to a depth of 5 and visits each rule one time.
+such names to a depth of 5 and visits each rule one time. The recording rule can read more series than the panel shows,
+so the app keeps the selector of the panel next to each selector that it found this way.
 
 A series of `ALERTS` is then dropped if one of its labels contradicts a matcher of the panel. A chart of one instance
-thus does not show the alert of another instance. A label that the alert does not have contradicts nothing.
+thus does not show the alert of another instance. A label that the alert does not have contradicts nothing. If a
+recording rule is between the panel and the common metric, a contradiction with the selector of the panel also counts.
 
 ### Where the rule is wrong
 
