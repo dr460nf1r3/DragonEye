@@ -166,6 +166,9 @@ The sheet of an alert shows the expression of its rule, so the user can see why 
 - The app sends `POST /api/annotations`, shows the annotation and offers "Undo", which deletes it again.
 - When the user closes the sheet before the answer, an error appears as a snackbar. A result never changes a sheet that
   the user opened later, because each change has a number that its sheet keeps.
+- A change continues when the user leaves the full screen, as an action for an alert does. The dashboard then shows the
+  result as a snackbar with "Undo" and reads the annotations again. If the user also leaves the dashboard, no message
+  appears.
 - If Grafana accepts a write and the app cannot read the answer, this counts as a lost answer.
 - A creation, a change and a deletion are writes, so the app never sends them again itself. If the answer got lost, the
   charts read the annotations again. The form of a new annotation then says that it may be saved or not, and "Save" has

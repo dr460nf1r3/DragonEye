@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import org.dr460nf1r3.dragoneye.core.dashboard.DeviceZone
+import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import java.time.Clock
 import javax.inject.Inject
@@ -46,6 +48,13 @@ internal class DashboardConnections
                 load = { attempts -> loader.load(uid, dashboard, attempts) },
             )
         }
+
+        /** Null if the server took the star. */
+        suspend fun setStarred(
+            uid: String,
+            profile: Profile,
+            isStarred: Boolean,
+        ): StackError? = stars.set(profile, uid, isStarred)
 
         fun close(uid: String) = open.close(uid)
     }

@@ -54,6 +54,8 @@ internal class ScreenEnvironment(
         stars = StarredDashboards(catalog, snapshots)
     }
 
+    fun shared() = open.find(UID, SavedStateHandle())
+
     fun list() =
         DashboardListViewModel(
             profiles = profiles,
@@ -71,8 +73,8 @@ internal class ScreenEnvironment(
         saved = saved,
         connections = connections(),
         feed = feed,
-        stars = stars,
         links = LinkSearch(catalog),
+        editor = editor,
     )
 
     fun panel(

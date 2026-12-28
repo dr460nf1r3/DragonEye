@@ -1,11 +1,9 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.action
 
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.withContext
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.RemoteControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
@@ -19,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.auth.userName
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.finishWrite
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.SilenceChanges
 import java.time.Clock
@@ -75,7 +74,6 @@ internal class AlertControl
             }
         }
 
-        // The write continues if the user leaves the screen, because the user already gave the order.
         private suspend fun run(
             attempt: Attempt,
             isConfirmed: Boolean = false,
@@ -83,7 +81,7 @@ internal class AlertControl
             val action = attempt.action
             if (!states.value.isRunning(action)) {
                 states.update { it.copy(running = it.running + action, question = null, choice = null, notice = null) }
-                withContext(NonCancellable) {
+                finishWrite {
                     when (val end = perform(attempt, isConfirmed)) {
                         is End.Ask -> states.update { it.copy(question = end.question) }
                         is End.Tell -> show(end.notice)
@@ -197,7 +195,7 @@ internal class AlertControl
         private suspend fun takeBack(
             profile: Profile,
             undo: Undo,
-        ) = withContext(NonCancellable) {
+        ) = finishWrite {
             val answer =
                 when (undo) {
                     is Undo.Expire -> silences.expire(profile, undo.id)

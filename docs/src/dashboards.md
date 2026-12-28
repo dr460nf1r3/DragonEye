@@ -296,6 +296,9 @@ data.
 If Grafana refuses the annotation or is not reachable, the form stays open and shows the
 reason. The app does not send it again by itself.
 
+If you go back to the dashboard while the app saves, it continues, and the dashboard shows the
+result.
+
 _No answer_ means that the connection ended before Grafana answered, so the annotation may be
 saved or not. The app loads the annotations of the chart again, and _Save_ has no function, because
 it could add the annotation a second time. Close the form and look at the chart. If the

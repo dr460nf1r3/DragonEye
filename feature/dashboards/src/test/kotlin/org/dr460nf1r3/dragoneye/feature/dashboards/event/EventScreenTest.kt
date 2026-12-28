@@ -29,6 +29,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardRoute
+import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardViewModel
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelRoute
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
@@ -86,6 +87,22 @@ class EventScreenTest {
     }
 
     @Test
+    fun `the dashboard shows the result of a chart that is closed, and undo works there`() {
+        screens.editor.annotations[4] = AnnotationDraft(text = OWN.text, tags = OWN.tags, start = OWN.start, end = null)
+        val viewModel = showDashboard()
+        screens.shared().show(AnnotationNotice.Created(id = 4))
+        compose.settle()
+
+        compose.onNodeWithText("Annotation added").assertIsDisplayed()
+        compose.onNodeWithText("Undo").performClick()
+        compose.settle()
+
+        assertEquals(0, screens.editor.annotations.size)
+        assertEquals(AnnotationNotice.Deleted, viewModel.annotationResults.notice.value)
+        compose.onNodeWithText("Annotation deleted").assertIsDisplayed()
+    }
+
+    @Test
     fun `a hold without the permission opens nothing`() {
         screens.serve(ANNOTATED.copy(annotationRights = AnnotationRights()))
         showPanel()
@@ -133,20 +150,7 @@ class EventScreenTest {
 
     @Test
     fun `the menu of a dashboard says that something is missing and has the switches`() {
-        val viewModel = screens.dashboard()
-        compose.setContent {
-            Themed {
-                DashboardRoute(
-                    key = DashboardKey(UID),
-                    onBack = {},
-                    onOpenPanel = {},
-                    onOpenDashboard = {},
-                    onSignIn = {},
-                    viewModel = viewModel,
-                )
-            }
-        }
-        compose.settle()
+        showDashboard()
         compose.onNodeWithContentDescription("More").performClick()
         compose
             .onNodeWithContentDescription("Some annotations or alert states are missing", useUnmergedTree = true)
@@ -174,6 +178,24 @@ class EventScreenTest {
             actions.single { it.label == "Show annotations and alerts" }.action()
         }
         compose.settle()
+    }
+
+    private fun showDashboard(): DashboardViewModel {
+        val viewModel = screens.dashboard()
+        compose.setContent {
+            Themed {
+                DashboardRoute(
+                    key = DashboardKey(UID),
+                    onBack = {},
+                    onOpenPanel = {},
+                    onOpenDashboard = {},
+                    onSignIn = {},
+                    viewModel = viewModel,
+                )
+            }
+        }
+        compose.settle()
+        return viewModel
     }
 
     private fun showPanel() {

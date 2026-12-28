@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.AnnotationEditor
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.finishWrite
 import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.OpenDashboard
 
@@ -20,10 +21,12 @@ internal class AnnotationWriter(
         tell: (Outcome<AnnotationNotice>) -> Unit,
     ) {
         scope.launch {
-            val outcome = run()
-            tell(outcome)
-            if (outcome is Outcome.Success || outcome == Outcome.Failure(StackError.AnswerLost)) {
-                dashboard.noteAnnotationChange()
+            finishWrite {
+                val outcome = run()
+                tell(outcome)
+                if (outcome is Outcome.Success || outcome == Outcome.Failure(StackError.AnswerLost)) {
+                    dashboard.noteAnnotationChange()
+                }
             }
         }
     }

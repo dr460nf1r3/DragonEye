@@ -39,7 +39,7 @@ class AnnotationDeskTest {
     @Test
     fun `a new annotation belongs to the panel, and the chart reads it`() =
         runTest {
-            val viewModel = open()
+            val viewModel = openPanel(screens)
             val reads = screens.viewer.eventRequests.size
             viewModel.send(AnnotationAction.Add(start = NOW, end = null), AnnotationAction.Save(DRAFT))
 
@@ -52,7 +52,7 @@ class AnnotationDeskTest {
     @Test
     fun `undo deletes the new annotation`() =
         runTest {
-            val viewModel = open()
+            val viewModel = openPanel(screens)
             viewModel.send(AnnotationAction.Add(start = NOW, end = null), AnnotationAction.Save(DRAFT))
             viewModel.send(AnnotationAction.Undo(id = 1))
 
@@ -63,7 +63,7 @@ class AnnotationDeskTest {
     @Test
     fun `a failure keeps the form open, and the user can save again`() =
         runTest {
-            val viewModel = open()
+            val viewModel = openPanel(screens)
             editor.error = StackError.Unreachable
             viewModel.send(AnnotationAction.Add(start = NOW, end = null), AnnotationAction.Save(DRAFT))
 
@@ -79,7 +79,7 @@ class AnnotationDeskTest {
     @Test
     fun `a new annotation whose answer got lost is not sent again, and the chart reads what exists`() =
         runTest {
-            val viewModel = open()
+            val viewModel = openPanel(screens)
             viewModel.send(AnnotationAction.Add(start = NOW, end = null))
             assertEquals(1, viewModel.readsAfterLost(AnnotationAction.Save(DRAFT)))
             assertEquals(StackError.AnswerLost, viewModel.form().error)
@@ -94,7 +94,7 @@ class AnnotationDeskTest {
         runTest {
             editor.annotations[1] = DRAFT
             val change = AnnotationAction.Save(DRAFT.copy(text = "New text"))
-            val viewModel = open()
+            val viewModel = openPanel(screens)
             viewModel.send(AnnotationAction.Show(listOf(OWN)), AnnotationAction.Edit(OWN))
             assertEquals(1, viewModel.readsAfterLost(change))
             assertEquals(StackError.AnswerLost, viewModel.form().error)
@@ -108,7 +108,7 @@ class AnnotationDeskTest {
     fun `a deletion and an undo whose answer got lost say so, and the chart reads what exists`() =
         runTest {
             editor.annotations += mapOf(1L to DRAFT, 2L to DRAFT)
-            val viewModel = open()
+            val viewModel = openPanel(screens)
             viewModel.send(AnnotationAction.Show(listOf(OWN)), AnnotationAction.AskDeletion(OWN))
             assertEquals(1, viewModel.readsAfterLost(AnnotationAction.Delete))
             assertEquals(StackError.AnswerLost, viewModel.details().error)
@@ -123,7 +123,7 @@ class AnnotationDeskTest {
     @Test
     fun `two quick taps save one annotation`() =
         runTest {
-            val viewModel = open()
+            val viewModel = openPanel(screens)
             viewModel.annotations.handle(AnnotationAction.Add(start = NOW, end = null))
             repeat(2) { viewModel.annotations.handle(AnnotationAction.Save(DRAFT)) }
             settle()
@@ -134,7 +134,7 @@ class AnnotationDeskTest {
     @Test
     fun `a failure after the user closed the form is a message`() =
         runTest {
-            val viewModel = open()
+            val viewModel = openPanel(screens)
             editor.error = StackError.Unreachable
             viewModel.annotations.handle(AnnotationAction.Add(start = NOW, end = null))
             viewModel.annotations.handle(AnnotationAction.Save(DRAFT))
@@ -148,7 +148,7 @@ class AnnotationDeskTest {
     @Test
     fun `the success of an earlier form does not close the next one`() =
         runTest {
-            val viewModel = open()
+            val viewModel = openPanel(screens)
             val first = viewModel.saveAndClose()
             viewModel.saveNext()
 
@@ -162,7 +162,7 @@ class AnnotationDeskTest {
     @Test
     fun `the failure of an earlier form does not let the user save the next one two times`() =
         runTest {
-            val viewModel = open()
+            val viewModel = openPanel(screens)
             editor.error = StackError.Unreachable
             val first = viewModel.saveAndClose()
             editor.error = null
@@ -184,7 +184,7 @@ class AnnotationDeskTest {
     fun `an undo does not close a form that saves`() =
         runTest {
             editor.annotations[7] = DRAFT
-            val viewModel = open()
+            val viewModel = openPanel(screens)
             viewModel.saveNext()
             editor.beforeAnswer = {}
 
@@ -198,7 +198,7 @@ class AnnotationDeskTest {
     fun `the form proposes the tags of Grafana`() =
         runTest {
             editor.knownTags = listOf("deploy")
-            val viewModel = open()
+            val viewModel = openPanel(screens)
             viewModel.send(AnnotationAction.Add(start = NOW, end = null))
 
             assertEquals(listOf("deploy"), viewModel.form().knownTags)
@@ -208,7 +208,7 @@ class AnnotationDeskTest {
     fun `the user can change an own annotation`() =
         runTest {
             editor.annotations[1] = DRAFT
-            val viewModel = open()
+            val viewModel = openPanel(screens)
             viewModel.send(AnnotationAction.Show(listOf(OWN)), AnnotationAction.Edit(OWN))
             val form = viewModel.form()
             assertEquals(AnnotationDraft(text = OWN.text, tags = OWN.tags, start = OWN.start, end = null), form.draft)
@@ -223,7 +223,7 @@ class AnnotationDeskTest {
     fun `a deletion waits for the answer of the user`() =
         runTest {
             editor.annotations[1] = DRAFT
-            val viewModel = open()
+            val viewModel = openPanel(screens)
             viewModel.send(AnnotationAction.Show(listOf(OWN)), AnnotationAction.Delete)
             assertEquals("Nobody confirmed it", 1, editor.annotations.size)
             viewModel
@@ -239,7 +239,7 @@ class AnnotationDeskTest {
     @Test
     fun `a failed deletion keeps the details open`() =
         runTest {
-            val viewModel = open()
+            val viewModel = openPanel(screens)
             viewModel.send(AnnotationAction.Show(listOf(OWN)))
             viewModel.send(AnnotationAction.AskDeletion(OWN), AnnotationAction.Delete)
 
@@ -294,7 +294,7 @@ class AnnotationDeskTest {
     fun `nobody can add to a snapshot or change its annotations`() =
         runTest {
             screens.viewer.opened = Outcome.Success(OpenDashboard.Snapshot(snapshot(ANNOTATED)))
-            val viewModel = open()
+            val viewModel = openPanel(screens)
             viewModel.send(AnnotationAction.Show(listOf(OWN)))
 
             assertEquals(false, viewModel.content().isAddingAllowed)
@@ -308,28 +308,20 @@ class AnnotationDeskTest {
             show(dashboard.state)
             dashboard.events.handle(EventAction.SwitchQuery(BUILT_IN.name, isOn = false))
 
-            assertEquals(false, open().content().isAddingAllowed)
+            assertEquals(false, openPanel(screens).content().isAddingAllowed)
         }
 
     private fun Dashboard.withPanel(panel: Panel) = copy(rows = rows.map { it.copy(panels = listOf(panel)) })
 
     private fun TestScope.isAddingAllowed(dashboard: Dashboard): Boolean {
         val screens = ScreenEnvironment().apply { serve(dashboard) }
-        return open(screens).content().isAddingAllowed
+        return openPanel(screens).content().isAddingAllowed
     }
 
     private fun TestScope.shown(event: ChartEvent): ShownEvent {
-        val viewModel = open()
+        val viewModel = openPanel(screens)
         viewModel.send(AnnotationAction.Show(listOf(event)))
         return viewModel.details().events.single()
-    }
-
-    private fun TestScope.open(screens: ScreenEnvironment = this@AnnotationDeskTest.screens): FullScreenPanelViewModel {
-        val viewModel = screens.panel("cpu")
-        show(viewModel.state)
-        viewModel.measure(pixels = 900, width = 300)
-        settle()
-        return viewModel
     }
 
     context(scope: TestScope)
@@ -343,14 +335,6 @@ class AnnotationDeskTest {
     context(scope: TestScope)
     private fun FullScreenPanelViewModel.saveAndClose(): CompletableDeferred<Unit> =
         saveNext().also { send(AnnotationAction.Close) }
-
-    context(scope: TestScope)
-    private fun FullScreenPanelViewModel.send(vararg actions: AnnotationAction) {
-        actions.forEach { action ->
-            annotations.handle(action)
-            scope.settle()
-        }
-    }
 
     // How often the chart reads its events after an action whose answer gets lost.
     context(scope: TestScope)

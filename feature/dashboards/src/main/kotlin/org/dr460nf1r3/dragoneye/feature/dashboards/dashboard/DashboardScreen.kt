@@ -1,15 +1,21 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,6 +49,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StarButton
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationNoticeEffect
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationsSheet
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventSettings
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.worst
@@ -69,10 +76,19 @@ internal fun DashboardRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val linked by viewModel.linked.collectAsStateWithLifecycle()
+    val notice by viewModel.annotationResults.notice.collectAsStateWithLifecycle()
     val opener = addressOpener()
+    val snackbars = remember { SnackbarHostState() }
+    AnnotationNoticeEffect(
+        notice = notice,
+        snackbars = snackbars,
+        onUndo = viewModel.annotationResults::undo,
+        onConsume = viewModel.annotationResults::consume,
+    )
     DashboardScreen(
         state = state,
         linked = linked,
+        snackbars = snackbars,
         onBack = onBack,
         onAction = { action ->
             viewModel.handle(action)
@@ -123,12 +139,14 @@ internal fun DashboardScreen(
     onAction: (DashboardAction) -> Unit,
     modifier: Modifier = Modifier,
     linked: LinkedDashboards? = null,
+    snackbars: SnackbarHostState = remember { SnackbarHostState() },
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier = { original, _ -> original },
 ) {
     val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val isNextToList = LocalListDetailSceneScope.current != null
     var areAnnotationsOpen by rememberSaveable { mutableStateOf(false) }
     Scaffold(
+        snackbarHost = { SnackbarAboveToolbar(snackbars) },
         topBar = {
             SmallTopBar(
                 onBack = onBack.takeUnless { isNextToList },
@@ -178,6 +196,14 @@ internal fun DashboardScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SnackbarAboveToolbar(snackbars: SnackbarHostState) {
+    Column(Modifier.padding(bottom = MaterialTheme.spacing.screenMargin)) {
+        SnackbarHost(snackbars)
+        Box(Modifier.height(TOOLBAR_HEIGHT))
     }
 }
 

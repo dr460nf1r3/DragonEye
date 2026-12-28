@@ -106,6 +106,19 @@ class EventScreenshotTest {
         }
 
     @Test
+    fun createdAfterClosing() =
+        pictureWithText("Events_created_dashboard", text = "Annotation added") {
+            val snackbars = remember { SnackbarHostState() }
+            AnnotationNoticeEffect(
+                notice = AnnotationNotice.Created(id = 1),
+                snackbars = snackbars,
+                onUndo = {},
+                onConsume = {},
+            )
+            DashboardScreen(state = WORKING, onBack = {}, onAction = {}, snackbars = snackbars)
+        }
+
+    @Test
     fun details() = desk("Events_details", details(OWN))
 
     @Test

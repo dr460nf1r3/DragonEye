@@ -6,13 +6,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.event.name
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
-import org.dr460nf1r3.dragoneye.core.ui.state.NoticeEffect
-import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import java.time.ZoneId
 
@@ -56,14 +53,10 @@ internal fun EventWindows(
             onCancel = { onAction(AnnotationAction.AskDeletion(null)) },
         )
     }
-    val notice = desk.notice
-    NoticeEffect(
-        notice = notice,
-        text = notice?.text(),
-        isFailure = notice is AnnotationNotice.Failed,
-        host = snackbars,
-        undo = stringResource(R.string.dashboards_undo).takeIf { notice is AnnotationNotice.Created },
-        onUndo = { if (notice is AnnotationNotice.Created) onAction(AnnotationAction.Undo(notice.id)) },
+    AnnotationNoticeEffect(
+        notice = desk.notice,
+        snackbars = snackbars,
+        onUndo = { onAction(AnnotationAction.Undo(it)) },
         onConsume = { onAction(AnnotationAction.ConsumeNotice) },
     )
 }
@@ -82,25 +75,3 @@ private fun DeleteAnnotationDialog(
         dismissButton = { TextButton(onCancel) { Text(stringResource(R.string.dashboards_cancel)) } },
     )
 }
-
-@Composable
-@ReadOnlyComposable
-private fun AnnotationNotice.text(): String =
-    when (this) {
-        is AnnotationNotice.Created -> {
-            stringResource(R.string.dashboards_annotation_created)
-        }
-
-        AnnotationNotice.Changed -> {
-            stringResource(R.string.dashboards_annotation_changed)
-        }
-
-        AnnotationNotice.Deleted -> {
-            stringResource(R.string.dashboards_annotation_deleted)
-        }
-
-        is AnnotationNotice.Failed -> {
-            val message = error.message()
-            stringResource(R.string.dashboards_annotation_failed, message.title, message.explanation)
-        }
-    }

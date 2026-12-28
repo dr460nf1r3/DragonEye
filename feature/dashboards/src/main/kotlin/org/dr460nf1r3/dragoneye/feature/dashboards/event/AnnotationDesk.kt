@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
@@ -136,7 +137,9 @@ internal class AnnotationDesk(
     ) {
         val change = ++changes
         waiting?.let { open(it.waitingFor(change)) }
-        writer.write(run) { outcome -> mutableState.update { it.after(change, outcome) } }
+        writer.write(run) { outcome ->
+            if (scope.isActive) mutableState.update { it.after(change, outcome) } else dashboard.show(outcome.notice)
+        }
     }
 
     /** What each desk needs of the server. */
