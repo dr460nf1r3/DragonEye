@@ -40,6 +40,7 @@ object TestStack {
             grafanaUrl = grafanaUrl,
             prometheusUid = "prometheus",
             alertmanagerUid = "alertmanager",
+            lokiUid = "loki",
             relayUrl = relayUrl,
             areUserCertificatesTrusted = false,
         )
