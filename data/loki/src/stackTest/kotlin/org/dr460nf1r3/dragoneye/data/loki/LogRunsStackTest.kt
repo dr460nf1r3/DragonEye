@@ -93,7 +93,7 @@ class LogRunsStackTest {
     ): LogResult {
         val range = TimeRange(start = now - Duration.ofDays(7), end = now)
         val query = LogQuery(source = "loki", expression = expression, range = range, limit = limit)
-        runs.start(scope = scope, profile = TestStack.profile, query = query)
+        runs.start(scope = scope, profile = TestStack.profile) { query }
         return ended()
     }
 
