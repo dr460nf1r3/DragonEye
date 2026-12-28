@@ -123,6 +123,11 @@ wait_for_input() {
 
 see() { find_on_screen "$(labelled "$1")" stay >/dev/null; }
 
+# see_part <part of a text> [<swipe or stay>]. A chart has no text nodes: its values are in its description.
+see_part() {
+	find_on_screen "//node[contains(@text, \"$1\") or contains(@content-desc, \"$1\")]" "${2:-stay}" "a text with \"$1\"" >/dev/null
+}
+
 # screen_changed <dump> waits for a screen that differs from the dump. `input tap` returns after the app has handled the
 # tap, so its effect is in the first dumps. While the screen moves there is no dump, and this does not count.
 screen_changed() {
