@@ -15,13 +15,19 @@ internal class QueryPlace(
     // Ported from `isEndOfLine` in `promql/parser/lex.go` of Prometheus 3.16.0 (Apache-2.0).
     private val lineEnds = if (language == QueryLanguage.PROMQL) "\r\n" else "\n"
 
+    // The mode `GoTokens` in `pkg/logql/syntax/query_scanner.go` of Loki 3.7.11 also skips the comments with a slash.
+    private val hasSlashes = language == QueryLanguage.SQL || language == QueryLanguage.LOGQL
+
     private var part = Part.CODE
     private var quote = '"'
     private var isEscaped = false
 
-    // The two signs before this place. A comment of SQL starts with several ones.
+    // The two signs before this place in the same part. A comment can start with several ones.
     private var last = ' '
     private var beforeLast = ' '
+
+    // True for the sign that starts or ends a part. It cannot also be a part of the next mark, as in `/*/`.
+    private var isAtStart = false
 
     /** The form of the string around this place. Null outside of a string. */
     val form: StringForm? get() = if (part == Part.STRING) language.formOf(quote) else null
@@ -29,7 +35,7 @@ internal class QueryPlace(
     /** True in a comment, where no string can start. */
     val isInComment: Boolean get() = part == Part.LINE_COMMENT || part == Part.BLOCK_COMMENT
 
-    /** True in a comment of a language in which a line end is its only end. */
+    /** True in a comment of a data source that only a line end can end. */
     val isInLine: Boolean get() = part == Part.LINE_COMMENT && language != QueryLanguage.SQL
 
     fun pass(text: String) {
@@ -44,7 +50,8 @@ internal class QueryPlace(
             Part.BLOCK_COMMENT -> if (last == STAR && sign == SLASH) enter(Part.CODE)
         }
         beforeLast = last
-        last = sign
+        last = if (isAtStart) ' ' else sign
+        isAtStart = false
     }
 
     private fun start(sign: Char) {
@@ -53,7 +60,7 @@ internal class QueryPlace(
             enter(Part.STRING)
         } else if (startsLine(sign)) {
             enter(Part.LINE_COMMENT)
-        } else if (language == QueryLanguage.SQL && last == SLASH && sign == STAR) {
+        } else if (hasSlashes && last == SLASH && sign == STAR) {
             enter(Part.BLOCK_COMMENT)
         }
     }
@@ -62,7 +69,8 @@ internal class QueryPlace(
         val isAfterDashes = last == DASH && beforeLast == DASH && sign.isWhitespace() && sign != '\n'
         val isAfterSlash = last == SLASH && sign == SLASH
         return when (language) {
-            QueryLanguage.PROMQL, QueryLanguage.LOGQL -> sign == '#'
+            QueryLanguage.PROMQL -> sign == '#'
+            QueryLanguage.LOGQL -> sign == '#' || isAfterSlash
             QueryLanguage.SQL -> sign == '#' || isAfterDashes || isAfterSlash
             QueryLanguage.MATH -> false
         }
@@ -79,6 +87,7 @@ internal class QueryPlace(
     private fun enter(next: Part) {
         part = next
         isEscaped = false
+        isAtStart = true
     }
 
     private enum class Part { CODE, STRING, LINE_COMMENT, BLOCK_COMMENT }

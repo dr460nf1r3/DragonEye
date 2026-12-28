@@ -21,7 +21,9 @@ private val WORDS = listOf("""[A-Za-z0-9_:]+(\.[0-9]+)?""", """[ \n\r\t]+""", ""
 /** The reader does not use the code of the app. It has a letter for each token, and the other signs as they are. */
 class QueryStructureTest {
     private val raw = listOf("`[^`]*`")
-    private val lineComment = listOf("#[^\n]*")
+
+    // The scanner of Loki 3.7.11 has the mode `GoTokens`, which skips the comments of Go.
+    private val logqlComments = listOf("(#|//)[^\n]*", """/\*[\s\S]*?\*/""")
 
     // `isEndOfLine` in `promql/parser/lex.go` of Prometheus 3.16.0 also has the carriage return.
     private val promqlComment = listOf("#[^\r\n]*")
@@ -47,9 +49,15 @@ class QueryStructureTest {
     fun `no value changes the structure of a LogQL query`() =
         assertStructure(
             language = QueryLanguage.LOGQL,
-            tokens = STRING_WITH_ESCAPES + raw + lineComment,
+            tokens = STRING_WITH_ESCAPES + raw + logqlComments,
             queries =
-                listOf("""{a="@", b=~`@`} |= `@` | json | b="@" @ # @""" + "\n| @", "sum by (@) (rate({a='@'}[@]))"),
+                listOf(
+                    """{a="@", b=~`@`} |= `@` | json | b="@" @ # @""" + "\n| @",
+                    "sum by (@) (rate({a='@'}[@]))",
+                    """{a="@"} // @ '""" + "\n| b=@",
+                    """{a="@"} /* @ ' */ | b=@ | c="@"""",
+                    """rate({a="@"}[5m]) /*/ ' */ > @ /* a *// @""",
+                ),
         )
 
     @Test
@@ -60,6 +68,8 @@ class QueryStructureTest {
             queries =
                 listOf(
                     "SELECT 1 FROM A /* @ */",
+                    "SELECT 1 /*/ ' */ FROM A WHERE a = @",
+                    "SELECT 1 /* ' *// @ FROM A WHERE a = '@'",
                     "SELECT 1 FROM A -- @\nLIMIT 1",
                     "SELECT '@', \"@\", `@` FROM A",
                     """SELECT @, `@` FROM A WHERE b = '@' AND c = "@" /* @ ' */ AND d = @""",

@@ -450,9 +450,12 @@ Tests:
 - The cost: a word can have a meaning in the query. `unless` between two selectors and `inf` as a limit keep the
   structure and change the result. The app does not have a list of such words, because they depend on the place and on
   the version of the server.
-- In a comment, a quote does not keep a sign from ending it. A comment of PromQL or LogQL ends only at a line end, so a
-  free value gets the escapes of a string there. A comment of SQL takes only a word, also from a format with quotes and
-  from filters. PromQL ends a comment at a carriage return too, and LogQL only at a line feed.
+- In a comment, a quote does not keep a sign from ending it. A comment after `#` or `//` in PromQL or LogQL ends only
+  at a line end, so a free value gets the escapes of a string there. A comment of SQL and one in `/*` of LogQL takes only
+  a word, also from a format with quotes and from filters. PromQL ends a comment at a carriage return too, and LogQL
+  only at a line feed.
+- LogQL has the comments `//` and `/*`, which its documentation does not name. The scanner of Loki skips them. In `/*/`
+  the last sign does not end the comment, neither in LogQL nor in SQL.
 - A test writes random values of a text, a list, a filter and a group into queries of each language, and
   compares the strings, the comments and the brackets with the ones of a query with a value without special signs.
 - **Difference from Grafana**: In the default format of Prometheus and Loki, a value that the dashboard offers also gets
