@@ -1001,7 +1001,7 @@ Rules for all jobs:
 
 Rules for the end-to-end job:
 
-- The job does not run for a pull request, because each push would take up to 90 minutes. A manual start on a branch (_Actions_, _Pipeline_, _Run workflow_) runs it before the merge, and `Pipeline result` then fails if the job was skipped. A manual start on a branch never reaches the jobs `Release` and `Website`, which run for a tag only.
+- The job does not run for a pull request, because each push would take up to 90 minutes. A manual start on a branch (`gh workflow run ci.yml --ref <branch>`) runs it before the merge, and `Pipeline result` then fails if the job was skipped. A manual start on a branch never reaches the jobs `Release` and `Website`, which run for a tag only.
 - The job checks the checksums of the APKs, the same as the release job, so the tested APKs are the released ones.
 - The emulator needs KVM. The public Linux runners have it. The job fails if KVM is missing, and it is never skipped.
 - `scripts/e2e.sh` operates the app through its texts on the screen. It tests the APKs that a release signs, with a throwaway key that it makes for the run, because only these have passed through R8. There is thus no test build that trusts the CA of the test stack. The script installs the CA as a user certificate, and the profile permits it.

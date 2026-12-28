@@ -270,14 +270,19 @@ Then add a branch rule for `main` that requires the check `Pipeline result`.
 ### Manual start
 
 A pull request does not run the job `End to end`, because it takes up to 90 minutes. To test a branch on the
-emulator before the merge, start the workflow manually. On GitHub, open _Actions_, select the workflow
-_Pipeline_, click _Run workflow_ and choose the branch. Alternatively, run:
+emulator before the merge, push the branch and start the workflow for it:
 
-```sh
+```bash
 gh workflow run ci.yml --ref <branch>
 ```
 
-GitHub only offers a manual start if the default branch has the workflow too. The branch must be on GitHub.
+As of December 2026 `main` does not have the workflow, and GitHub shows the button _Run workflow_ only for a
+workflow of the default branch. Until the workflow is on `main`, the command is the only way. It finds the workflow
+because GitHub has it from the runs of a pull request, but the documentation of GitHub does not promise a manual
+start in this case. If the command is refused, merge the workflow into `main` first.
+
+Once `main` has the workflow, you can also open _Actions_ on GitHub, select the workflow _Pipeline_, click
+_Run workflow_ and choose the branch.
 
 A manual start on a branch runs all jobs except `Release tag`, `Release` and `Website`. If `End to end` fails or
 is skipped, `Pipeline result` fails as well. A later push to the branch does not stop the run, but a second manual
