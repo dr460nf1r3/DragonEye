@@ -57,8 +57,6 @@ internal class KeptVariables(
     fun firstChoice(name: String): VariableValue? =
         chosen[name].takeIf { earlierOf(name)?.isLoading != false && VariableKey(name, section) !in selection.kept }
 
-    fun isLinked(name: String): Boolean = VariableKey(name, section) in selection.linked
-
     fun earlierOf(name: String): ResolvedVariable? = before?.get(name)
 
     /** Null if the [variable] must load, or if it has no options. The [used] are the values that its query has now. */

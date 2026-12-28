@@ -5,7 +5,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import java.net.URLDecoder
 
 private const val INCLUDED = "include"
 private const val EXCLUDED = "exclude"
@@ -88,7 +87,7 @@ internal fun selectedParameters(
     val names = format?.substringAfter(':', "").orEmpty().split(',')
     val parameters =
         queries.flatMap { it.split('&') }.filter { parameter ->
-            val isNamed = URLDecoder.decode(parameter.substringBefore('='), Charsets.UTF_8) in names
+            val isNamed = decode(parameter.substringBefore('=')) in names
             when (format?.substringBefore(':')) {
                 INCLUDED -> isNamed
                 EXCLUDED -> !isNamed

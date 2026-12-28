@@ -3,8 +3,6 @@ package org.dr460nf1r3.dragoneye.core.dashboard.variables
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 
-private const val GRID_COLUMNS = 24
-
 /**
  * The places of the copies of a panel. Copies next to each other have the full width of the grid, as if the panel was
  * alone in its row.
@@ -29,29 +27,25 @@ internal fun Panel.positionsOf(copies: Int): List<GridPosition> {
  * Ported from public/app/features/dashboard-scene/scene/layout-default/DashboardGridItem.tsx of Grafana 13.4.0
  * (AGPL-3.0-only).
  */
-internal fun offsetsOf(positions: Map<Panel, List<GridPosition>>): Map<Panel, Int> {
-    val placed = mutableListOf<GridPosition>()
-    return positions.entries.sortedWith(compareBy({ it.key.grid.y }, { it.key.grid.x })).associate { (panel, own) ->
-        val added = positions.filterKeys { it.grid.y < panel.grid.y }.entries.sumOf { it.key.addedHeight(it.value) }
-        val offset = generateSequence(added) { own.offsetAfter(placed, it) }.last()
-        placed += own.map { it.movedBy(offset) }
-        panel to offset
+internal fun offsetsOf(
+    positions: Map<Panel, List<GridPosition>>,
+    columns: GridColumns = GridColumns(),
+): Map<Panel, Int> {
+    val offsets = mutableMapOf<Panel, Int>()
+    var added = 0
+    val rows = positions.entries.groupBy { it.key.grid.y }
+    rows.toSortedMap().values.forEach { beside ->
+        beside.sortedBy { it.key.grid.x }.forEach { (panel, own) ->
+            val offset = columns.freeOffset(own, added)
+            own.forEach { columns.fill(it.movedBy(offset)) }
+            offsets[panel] = offset
+        }
+        added += beside.sumOf { it.key.addedHeight(it.value) }
     }
+    return offsets
 }
 
 internal fun GridPosition.movedBy(rows: Int): GridPosition = copy(y = y + rows)
 
-// Null if the place is free.
-private fun List<GridPosition>.offsetAfter(
-    placed: List<GridPosition>,
-    offset: Int,
-): Int? =
-    firstNotNullOfOrNull { own ->
-        val moved = own.movedBy(offset)
-        placed.find(moved::overlaps)?.run { offset + y + height - moved.y }
-    }
-
-private fun GridPosition.overlaps(other: GridPosition): Boolean =
-    x < other.x + other.width && other.x < x + width && y < other.y + other.height && other.y < y + height
-
-private fun Panel.addedHeight(positions: List<GridPosition>): Int = positions.maxOf { it.y } - grid.y
+// A panel without a copy has no height.
+private fun Panel.addedHeight(positions: List<GridPosition>): Int = (positions.maxOfOrNull { it.y } ?: grid.y) - grid.y

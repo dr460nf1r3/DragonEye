@@ -22,7 +22,6 @@ public fun ListedPanel.selectionFrom(selection: VariableSelection): VariableSele
                 .groupBy { checkNotNull(it.section) }
                 .mapValues { (section, keys) -> keys.valuesOf(fixed, selection.sections[section].orEmpty()) }
                 .filterValues { it.isNotEmpty() },
-        linked = selection.linked intersect variables,
     )
 }
 

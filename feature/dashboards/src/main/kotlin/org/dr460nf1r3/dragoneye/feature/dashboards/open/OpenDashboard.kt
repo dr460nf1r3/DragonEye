@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
-import org.dr460nf1r3.dragoneye.core.dashboard.model.asLinked
 import org.dr460nf1r3.dragoneye.core.dashboard.model.startSelection
 
 /** The state that all screens of one dashboard share. Only the main thread uses it. */
@@ -40,7 +39,7 @@ internal class OpenDashboard(
         change { before ->
             before.copy(
                 window = start.window ?: before.window,
-                selection = before.selection.joined(start.selection.asLinked()),
+                selection = before.selection.joined(start.selection),
             )
         }
     }
@@ -51,7 +50,6 @@ internal class OpenDashboard(
             ?: VariableSelection(
                 values = values + link.values,
                 sections = sections + link.sections,
-                linked = linked + link.linked,
             )
     }
 

@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.interpolation
 
+import java.net.URLDecoder
 import java.net.URLEncoder
 
 private const val BACKSLASH = """\"""
@@ -24,6 +25,15 @@ internal fun escapeLucene(value: String): String =
 internal fun escapeHtml(value: String): String =
     HTML_CODES.entries.fold(value) { text, (sign, code) -> text.replace(sign, newValue = code) }
 
+/** The [value] as a string between the [quote]. Grafana does not escape a backslash and a line end here. */
+internal fun quoted(
+    value: String,
+    quote: Char,
+): String {
+    val codes = mapOf('\\' to """\\""", quote to "\\$quote", '\n' to """\n""", '\r' to """\r""")
+    return value.map { codes[it] ?: "$it" }.joinToString("", prefix = "$quote", postfix = "$quote")
+}
+
 internal fun escapeSql(value: String): String =
     value.replace("'", newValue = "''").replace(QUOTE, newValue = BACKSLASH + QUOTE)
 
@@ -38,3 +48,11 @@ internal fun encode(value: String): String =
 /** For a complete link, so the signs between its parts stay. */
 internal fun encodeLink(value: String): String =
     KEPT_IN_LINK.entries.fold(encode(value)) { text, (code, sign) -> text.replace(code, newValue = sign) }
+
+/** The text itself if it has a `%` that is no code. Each user who can write a link can write such a text. */
+internal fun decode(text: String): String =
+    try {
+        URLDecoder.decode(text, Charsets.UTF_8)
+    } catch (_: IllegalArgumentException) {
+        text
+    }

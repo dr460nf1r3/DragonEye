@@ -7,18 +7,17 @@ import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
 import org.dr460nf1r3.dragoneye.core.dashboard.SourceVariables
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.expression
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.label
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.QueryLanguage
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.ValueFormat
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.list
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.plain
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.refusedIn
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.regex
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.sources
+import org.dr460nf1r3.dragoneye.core.dashboard.mapOrFail
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableProblem
 import org.dr460nf1r3.dragoneye.core.dashboard.regex.SlowRegexException
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.StepBudget
 import org.dr460nf1r3.dragoneye.core.dashboard.time.AUTOMATIC_OPTION
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DEFAULT_SCRAPE_INTERVAL
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryInterval
@@ -26,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.time.withAutomaticInterval
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution.Scope
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.then
 import javax.inject.Inject
 
 /** The name that a query has for the text in the search field. */
@@ -57,7 +57,7 @@ internal class VariableOffers
                 }
 
                 is Variable.Custom -> {
-                    Outcome.Success(Offer(variable.options.flatMap { it.withValues(values) }))
+                    offerOf(variable.options) { it.withValues(values) }
                 }
 
                 is Variable.Interval -> {
@@ -70,7 +70,9 @@ internal class VariableOffers
                 }
 
                 is Variable.Constant -> {
-                    Outcome.Success(Offer(variable.savedOptions().map { optionOf(values.plain(it.value)) }))
+                    offerOf(variable.savedOptions()) { option ->
+                        values.replaceOrNull(option.value, ValueFormat.GLOB)?.let { listOf(optionOf(it)) }
+                    }
                 }
 
                 is Variable.Textbox,
@@ -88,12 +90,7 @@ internal class VariableOffers
         ): Outcome<Offer> {
             val uids = values.sources(variable.sourceUid).distinct()
             val other = uids.firstNotNullOfOrNull { uid -> scope.dashboard.sourceTypes[uid]?.takeIf { it !in sources } }
-            val refused = (variable.queryFields.values + variable.query).flatMapTo(mutableSetOf(), values::refusedIn)
             return when {
-                refused.isNotEmpty() -> {
-                    Outcome.Failure(StackError.LinkedValueRefused(refused))
-                }
-
                 other != null -> {
                     Outcome.Success(Offer(emptyList(), problem = VariableProblem.OtherSource(other)))
                 }
@@ -134,7 +131,7 @@ internal class VariableOffers
             return if (found.isEmpty() && failure != null) {
                 failure
             } else {
-                filtered(variable.regex, values) { filter ->
+                filtered(variable.regex, values, scope.steps) { filter ->
                     offerOf(variable, filter?.optionsIn(found, variable.isTextFiltered) ?: found)
                 }
             }
@@ -155,16 +152,18 @@ internal class VariableOffers
                 )
             val all = values.with(macros)
             val type = scope.dashboard.sourceTypes[source]
-            val isLogQl = type == LOKI
-            val query =
-                SourceVariables.Query(
-                    source = source,
-                    text = all.expression(variable.query, isLogQl),
-                    fields = variable.queryFields.mapValues { (_, text) -> all.expression(text, isLogQl) },
-                    range = scope.range,
-                )
-            return sources[type]?.options(scope.profile, query)
-                ?: Outcome.Failure(StackError.NotFound)
+            val language = if (type == LOKI) QueryLanguage.LOGQL else QueryLanguage.PROMQL
+            val fields = variable.queryFields.toList()
+            return (fields.map { it.second } + variable.query).mapOrFail { all.query(it, language) }.then { texts ->
+                val query =
+                    SourceVariables.Query(
+                        source = source,
+                        text = texts.last(),
+                        fields = fields.zip(texts) { (name), text -> name to text }.toMap(),
+                        range = scope.range,
+                    )
+                sources[type]?.options(scope.profile, query) ?: Outcome.Failure(StackError.NotFound)
+            }
         }
 
         private suspend fun sources(
@@ -178,7 +177,7 @@ internal class VariableOffers
                 }
 
                 is Outcome.Success -> {
-                    filtered(variable.regex, values) { filter ->
+                    filtered(variable.regex, values, scope.steps) { filter ->
                         val found =
                             all.value.filter { it.type == variable.sourceType && filter?.accepts(it.name) != false }
                         val default = (found.find { it.isDefault } ?: found.firstOrNull())?.toOption()
@@ -190,10 +189,13 @@ internal class VariableOffers
         private suspend fun filtered(
             regex: String?,
             values: Interpolation,
+            steps: StepBudget,
             offer: (OptionFilter?) -> Offer,
         ): Outcome<Offer> {
-            val text = regex?.let(values::regex).orEmpty()
-            val filter = OptionFilter.parse(text)
+            val text =
+                values.replaceOrNull(regex.orEmpty(), ValueFormat.REGEX)
+                    ?: return Outcome.Failure(StackError.TextTooLong)
+            val filter = OptionFilter.parse(text, steps)
             return try {
                 when {
                     text.isEmpty() -> Outcome.Success(offer(null))
@@ -232,18 +234,26 @@ private fun List<VariableOption>.withFixed(
 }
 
 // An option with a reference to a list gives one option for each value of the list.
-private fun VariableOption.withValues(values: Interpolation): List<VariableOption> =
-    if (fields.isEmpty() && text == value) {
-        values.list(value).map(::optionOf)
+private fun VariableOption.withValues(values: Interpolation): List<VariableOption>? {
+    if (fields.isEmpty() && text == value) return values.list(value)?.map(::optionOf)
+    val text = values.replaceOrNull(text, ValueFormat.TEXT)
+    val value = values.replaceOrNull(value, ValueFormat.GLOB)
+    val fields = fields.mapValues { values.replaceOrNull(it.value, ValueFormat.GLOB) }
+    return if (text == null || value == null || null in fields.values) {
+        null
     } else {
-        listOf(
-            VariableOption(
-                text = values.label(text),
-                value = values.plain(value),
-                fields = fields.mapValues { values.plain(it.value) },
-            ),
-        )
+        listOf(VariableOption(text = text, value = value, fields = fields.mapValues { it.value.orEmpty() }))
     }
+}
+
+// Fails if the values of other variables make the options too long.
+private fun offerOf(
+    options: List<VariableOption>,
+    withValues: (VariableOption) -> List<VariableOption>?,
+): Outcome<Offer> {
+    val found = options.map { withValues(it) ?: return Outcome.Failure(StackError.TextTooLong) }
+    return Outcome.Success(Offer(found.flatten()))
+}
 
 private fun Variable.Interval.offeredIntervals(scope: Scope): List<VariableOption> {
     val given = scope.kept.choiceOf(name)?.chosenOptions() ?: savedOptions()

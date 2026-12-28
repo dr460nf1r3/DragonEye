@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.links
 
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.decode
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.encode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
@@ -9,7 +10,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import java.net.URI
 import java.net.URISyntaxException
-import java.net.URLDecoder
 
 private const val DASHBOARD_PATH = "/d/"
 private const val VARIABLE_PREFIX = "var-"
@@ -76,11 +76,15 @@ internal class LinkAddresses(
         )
     }
 
+    // A selection without a value is `var-job=` in an address.
     private fun valueOf(values: List<String>): VariableValue =
         if (values.any { it in ALL_VALUES }) {
             VariableValue.All
         } else {
-            VariableValue.Chosen(values.map { VariableOption(text = it, value = it) })
+            VariableValue
+                .Chosen(
+                    values.filter { it.isNotEmpty() || values.size > 1 }.map { VariableOption(text = it, value = it) },
+                )
         }
 }
 
@@ -89,13 +93,6 @@ private val URI.origin: List<Any?>
     get() {
         val name = scheme?.lowercase()
         return listOf(name, host?.lowercase(), port.takeIf { it >= 0 } ?: DEFAULT_PORTS[name])
-    }
-
-private fun decode(text: String): String =
-    try {
-        URLDecoder.decode(text, Charsets.UTF_8)
-    } catch (_: IllegalArgumentException) {
-        text
     }
 
 private fun parse(address: String): URI? =

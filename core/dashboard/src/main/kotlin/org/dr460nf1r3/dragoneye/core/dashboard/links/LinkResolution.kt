@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.links
 
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.address
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.isInLinks
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.plain
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink
@@ -26,7 +27,7 @@ internal class LinkResolution(
         val title = values.plain(link.title)
         return when (val target = link.target) {
             is Address -> {
-                val url = values.plain(target.url)
+                val url = values.address(target.url)
                 ResolvedLink(title.ifBlank { url }, addresses.targetOf(withQueries(url, link)))
             }
 

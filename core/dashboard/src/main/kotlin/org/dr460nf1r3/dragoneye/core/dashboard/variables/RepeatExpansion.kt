@@ -7,20 +7,20 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
 
 /** Makes one copy of each panel of a row for each value of its variable, and puts the values into the visible texts. */
 internal class RepeatExpansion(
     private val values: Interpolation,
     private val section: SectionKey?,
+    private val budget: CopyBudget,
 ) {
     private val Panel.isRepeated: Boolean get() = repeat != null && values.variables.choicesOf(repeat) != null
 
     fun expand(
         panels: List<Panel>,
         copy: RepeatCopy,
-    ): List<Panel> = placed(panels.associateWith { values.copiesOf(it.repeat, copy) })
+    ): List<Panel> = placed(panels.associateWith { values.copiesOf(it.repeat, copy, budget) })
 
     private fun placed(copies: Map<Panel, List<RepeatCopy>>): List<Panel> {
         val positions =
@@ -41,7 +41,7 @@ internal class RepeatExpansion(
     ): Panel {
         val local = values.within(copy.scope)
         return panel.copy(
-            key = PanelKey(panel.key.value + copy.suffix),
+            key = copy.keyOf(panel),
             title = local.label(panel.title),
             description = panel.description?.let(local::label),
             fields = labelled(panel.fields, local),

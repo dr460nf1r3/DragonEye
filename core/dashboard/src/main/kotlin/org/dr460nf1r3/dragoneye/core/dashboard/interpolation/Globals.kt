@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard.interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Account
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.time.momentText
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.SEARCH_FILTER
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import java.time.Duration
 import java.time.Instant
@@ -75,8 +76,18 @@ internal class Globals(
         val path = reference.path?.text
         val name = listOfNotNull(reference.name, path).joinToString(".")
         val value = values[name] ?: values[reference.name].takeIf { reference.name in WITH_DEFAULT }
-        return value?.let { ReferencedValue.single(reference.name, value = it, text = texts[name] ?: it) }
+        return value?.let { found ->
+            ReferencedValue
+                .single(reference.name, value = found, text = texts[name] ?: found)
+                .copy(isFree = reference.name == SEARCH_FILTER && found.isNotEmpty())
+        }
     }
+
+    /** Null if the [reference] does not name a part of the address of the dashboard. */
+    fun pageText(
+        reference: Reference,
+        variables: CurrentValues,
+    ): String? = if (reference.name in PageAddress.NAMES) address?.textOf(reference, variables.addressQuery()) else null
 
     companion object {
         /** The names of Grafana that have a value in all texts of the [dashboard]. */

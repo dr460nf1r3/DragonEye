@@ -1,14 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.model
 
 /** The same values as choices from an earlier visit. */
-public fun VariableSelection.asKept(): VariableSelection = copy(kept = keys())
-
-/** The same values as ones that the user did not choose. */
-public fun VariableSelection.asLinked(): VariableSelection = copy(linked = keys())
-
-private fun VariableSelection.keys(): Set<VariableKey> {
+public fun VariableSelection.asKept(): VariableSelection {
     val inSections = sections.flatMap { (section, values) -> values.keys.map { VariableKey(it, section) } }
-    return values.keys.mapTo(mutableSetOf()) { VariableKey(it) } + inSections
+    return copy(kept = values.keys.mapTo(mutableSetOf()) { VariableKey(it) } + inSections)
 }
 
 /**

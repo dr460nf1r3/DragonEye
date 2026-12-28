@@ -11,7 +11,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
-import org.dr460nf1r3.dragoneye.core.dashboard.model.asLinked
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
@@ -58,7 +57,7 @@ class DashboardLinkTest {
             val viewModel = screens.open(start = ONE_JOB)
 
             assertEquals(YESTERDAY, viewModel.content().window)
-            assertEquals(listOf(ONE_JOB.selection.asLinked()), selections)
+            assertEquals(listOf(ONE_JOB.selection), selections)
         }
 
     @Test

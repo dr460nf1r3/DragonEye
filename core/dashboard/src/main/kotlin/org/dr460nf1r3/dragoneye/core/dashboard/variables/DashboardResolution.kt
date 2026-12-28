@@ -110,7 +110,7 @@ internal class DashboardResolution
             scope: Scope,
         ): Outcome<ResolvedDashboard> {
             val request = scope.request
-            val conditions = ConditionCheck(scope.variables.range, threads)
+            val conditions = ConditionCheck(scope.variables.range, threads, scope.variables.steps)
             val sections =
                 SectionExpansion(
                     resolution = variables,

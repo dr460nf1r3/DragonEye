@@ -16,7 +16,9 @@ public data class ResolvedVariable(
     /** True until the options are there. The value can still change. */
     @Transient
     val isLoading: Boolean = false,
-    /** True if a link gave the value, the server does not offer it, and the user did not choose it. */
-    @Transient
-    val isFromLink: Boolean = false,
+    /**
+     * True if the dashboard does not offer the value, because the user typed it or a link gave it. A query, a link and
+     * a text only get it as data, so it cannot change them.
+     */
+    val isFree: Boolean = false,
 )

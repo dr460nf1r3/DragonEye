@@ -51,6 +51,23 @@ class ConditionTest {
             value = chosen("prod"),
         )
 
+    /** Each copy of a repeat has its own conditions, so a limit for each expression would be no limit. */
+    @Test
+    fun `all expressions of a load share the steps`() =
+        runTest {
+            val env = customVariable(ENV, optionsOf("a".repeat(40)))
+            val panels =
+                mapOf("before" to "^x", "slow" to """^(a|aa)+\1b$""", "after" to "^x").map { (key, pattern) ->
+                    val conditions = Conditions(listOf(matches(pattern)), isEachNeeded = true, isShownWhenMet = true)
+                    panel(key).copy(conditions = conditions)
+                }
+
+            val resolved = EngineBench(this).resolve(dashboard(rowOf(*panels.toTypedArray()), variables = listOf(env)))
+
+            val visible = resolved.rows.flatMap { it.panels }.map { it.key.value }
+            assertEquals("Without steps, no expression hides a panel", listOf("slow", "after"), visible)
+        }
+
     @Test
     fun `each value of a list counts`() =
         deciding(

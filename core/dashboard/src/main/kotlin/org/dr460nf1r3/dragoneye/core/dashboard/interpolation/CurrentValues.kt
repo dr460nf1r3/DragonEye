@@ -26,7 +26,7 @@ internal class CurrentValues(
 
     fun within(scope: VariableSelection): CurrentValues = CurrentValues(all, scope)
 
-    fun without(variable: ResolvedVariable): CurrentValues = CurrentValues(all - variable, scope)
+    fun without(name: String): CurrentValues = CurrentValues(all.filter { it.variable.name != name }, scope)
 
     /** Null if there is no such variable. */
     fun valueOf(

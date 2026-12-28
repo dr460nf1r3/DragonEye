@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard.variables
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Sort
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Sort.Order
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.StepBudget
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -65,7 +66,7 @@ class VariableOptionsTest {
         value: String,
     ): List<Pair<String, String>> =
         OptionFilter
-            .parse(regex)
+            .parse(regex, StepBudget())
             ?.optionsIn(listOf(optionOf(value)), isText = false)
             .orEmpty()
             .map { option: VariableOption -> option.text to option.value }

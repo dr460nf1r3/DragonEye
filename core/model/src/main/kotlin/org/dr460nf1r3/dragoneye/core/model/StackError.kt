@@ -41,10 +41,18 @@ public sealed interface StackError {
         val message: String,
     ) : NoResult
 
-    /** The app did not send a query, because the value of a variable came from a link and could change the query. */
-    public data class LinkedValueRefused(
+    /** The app did not send a query, because a value that the dashboard does not offer could change what it asks. */
+    public data class ValueRefused(
         val variables: Set<String>,
     ) : NoResult
+
+    /** The [variables] use each other, so the first one has no value for the last one. */
+    public data class VariableCycle(
+        val variables: List<String>,
+    ) : NoResult
+
+    /** The variables use each other, so their values make a text too long for the memory of the device. */
+    public data object TextTooLong : NoResult
 
     /** The regular expression [expression] takes too long, or the app cannot read it. */
     public data class RegexRefused(

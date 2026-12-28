@@ -30,8 +30,12 @@
     <string name="ui_query">Query failed</string>
     <string name="ui_storage">Not saved</string>
     <string name="ui_storage_hint">The app cannot write to the storage of this phone. Free some space and try again.</string>
-    <string name="ui_linked_value">Value of a link not used</string>
-    <string name="ui_linked_value_hint">The query uses this variable without an escape, and its value came from a link: %1$s. Choose the value yourself if it is correct.</string>
+    <string name="ui_value_refused">Value not used</string>
+    <string name="ui_value_refused_hint">The query has this variable outside of quotes: %1$s. The dashboard does not offer its value, so the value can only be a name, a number or a duration there. Grafana sends any text.</string>
+    <string name="ui_variable_cycle">Variables use each other</string>
+    <string name="ui_variable_cycle_hint">No order gives each of these variables a value: %1$s. The query of the first one has the name of another one in it.</string>
+    <string name="ui_text_too_long">The text is too long</string>
+    <string name="ui_text_too_long_hint">The variables of the dashboard use each other, and their values together are too long.</string>
     <string name="ui_regex">A regular expression cannot be used</string>
     <string name="ui_regex_hint">The app cannot read the regular expression %1$s.</string>
     <string name="ui_slow_regex_hint">The app stopped the regular expression %1$s, because it takes too long.</string>

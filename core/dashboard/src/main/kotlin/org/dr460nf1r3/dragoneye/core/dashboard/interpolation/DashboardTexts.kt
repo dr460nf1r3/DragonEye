@@ -2,59 +2,46 @@ package org.dr460nf1r3.dragoneye.core.dashboard.interpolation
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 
-/**
- * For a PromQL or a LogQL expression. The data source of Grafana puts the values into it in the browser, so the app
- * must do it too.
- */
-internal fun Interpolation.expression(
-    text: String,
-    isLogQl: Boolean = false,
-): String =
-    partsOf(text).joinToString("") { part ->
-        replace(part.text) { value -> if (isLogQl) lokiText(value, part.form) else promqlText(value, part.form) }
-    }
-
 /** For the other texts of a query, which have no default format of the data source. */
 internal fun Interpolation.plain(text: String): String = replace(text, ValueFormat.GLOB)
 
-/**
- * For the address of a link of a panel or a field. The signs between the parts of an address stay, as in `uriencode`.
- * Grafana uses [plain] for the links of a dashboard.
- */
-internal fun Interpolation.address(text: String): String = replace(text, ValueFormat.URIENCODE)
+/** For the address of a link. A value cannot add a part to it. */
+internal fun Interpolation.address(text: String): String = written(text, AddressWriter(this))
 
 /** For a text that the user reads. */
 internal fun Interpolation.label(text: String): String = replace(text, ValueFormat.TEXT)
 
-/**
- * For the text of a text panel. The screen reads Markdown and HTML, where a value must not become markup. Grafana
- * writes the values here and not the texts of the options.
- */
+/** For the text of a text panel. A value must not become markup, or a link could show another page as a part of it. */
 internal fun Interpolation.content(text: PanelContent.Text): String =
-    replace(text.content, if (text.format == PanelContent.Text.Format.CODE) ValueFormat.RAW else ValueFormat.HTML)
-
-/** For a regular expression of the dashboard itself. */
-internal fun Interpolation.regex(text: String): String = replace(text, ValueFormat.REGEX)
+    written(text.content, ContentWriter(text.format, zone))
 
 /** For the UID of a data source. A query has one data source, so the first one of a list counts. */
 internal fun Interpolation.source(text: String): String =
-    replaceReferences(text) { reference -> valuesOf(reference)?.firstOrNull() }
+    replaceReferences(text) { reference -> valueOf(reference)?.run { values.firstOrNull() }?.takeIf(budget::take) }
 
 /** All sources that the [text] stands for. A variable of a dashboard can ask several ones. */
 internal fun Interpolation.sources(text: String): List<String> {
     val isOnlyReference = replaceReferences(text) { "" }.isEmpty()
     val reference = referencesIn(text).singleOrNull()
-    val all = if (isOnlyReference && reference != null) valuesOf(reference) else null
+    val all = if (isOnlyReference && reference != null) valueOf(reference)?.values else null
     return all ?: listOf(source(text))
 }
 
-/** The values in a [text] with commas. A list in it gives each of its values. */
-internal fun Interpolation.list(text: String): List<String> =
+/** The values in a [text] with commas. A list in it gives each of its values. Null if the values make it too long. */
+internal fun Interpolation.list(text: String): List<String>? =
     if (referencesIn(text).any { it.name in variables }) {
-        replace(text, ValueFormat.CSV)
-            .split(',')
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
+        replaceOrNull(text, ValueFormat.CSV)?.run { split(',').map { it.trim() }.filter { it.isNotEmpty() } }
     } else {
         listOf(text)
     }
+
+private fun Interpolation.written(
+    text: String,
+    writer: TextWriter,
+): String = if (write(text, writer)) writer.toString() else text
+
+// The text stays as it is if the values make it too long.
+private fun Interpolation.replace(
+    text: String,
+    default: ValueFormat,
+): String = replaceOrNull(text, default) ?: text

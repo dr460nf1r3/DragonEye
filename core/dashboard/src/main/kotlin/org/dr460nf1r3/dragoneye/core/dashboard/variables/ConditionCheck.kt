@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Condition.OnVariable.Compar
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Conditions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.isMetWith
 import org.dr460nf1r3.dragoneye.core.dashboard.regex.SlowRegexException
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.StepBudget
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryInterval
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import java.time.Duration
@@ -22,6 +23,7 @@ private const val ALL_TEXT = "All"
 internal class ConditionCheck(
     private val range: TimeRange,
     private val threads: CalculationThreads,
+    private val steps: StepBudget,
 ) {
     /** The part of the [conditions] that needs a result is in [Verdict.open]. */
     suspend fun check(
@@ -72,7 +74,7 @@ internal class ConditionCheck(
         texts: List<String>,
     ): Boolean? =
         try {
-            DashboardRegex.parse(slashedPattern(pattern))?.let { threads.stoppable { texts.any(it::finds) } }
+            DashboardRegex.parse(slashedPattern(pattern), steps)?.let { threads.stoppable { texts.any(it::finds) } }
         } catch (_: SlowRegexException) {
             null
         }

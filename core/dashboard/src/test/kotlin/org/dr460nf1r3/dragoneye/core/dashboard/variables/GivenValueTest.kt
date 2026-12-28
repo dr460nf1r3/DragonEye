@@ -45,6 +45,16 @@ class GivenValueTest {
         }
 
     @Test
+    fun `an empty selection of a link stays empty`() =
+        runTest {
+            val given = selecting("job" to chosen())
+            val text = Variable.Textbox(name = "job", label = null, isHidden = false, saved = chosen("a"))
+
+            assertEquals(chosen(), Visit(this, job.copy(choice = MULTI_WITH_ALL)).show(given))
+            assertEquals(chosen(), Visit(this, text).show(given))
+        }
+
+    @Test
     fun `the custom value of All means All`() =
         runTest {
             val variable = job.copy(choice = MULTI_WITH_ALL.copy(allValue = ".+"))

@@ -5,7 +5,9 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.last
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.TextBudget
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.label
+import org.dr460nf1r3.dragoneye.core.dashboard.mapOrFail
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
@@ -13,7 +15,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.names
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution.Scope
 import org.dr460nf1r3.dragoneye.core.model.Outcome
-import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.then
 
 /** Makes the copies of the rows and the tabs, finds their variables, and leaves out what a condition hides. */
 internal class SectionExpansion(
@@ -22,86 +24,84 @@ internal class SectionExpansion(
     private val scope: Scope,
     private val keptIn: (SectionKey) -> KeptVariables,
 ) {
+    private val texts = TextBudget()
+    private val copies = CopyBudget()
     private val childrenOf = scope.dashboard.rows.groupBy { it.parent }
 
     /** The variables of the sections stay provisional while the [variables] of the dashboard load. */
     suspend fun expand(variables: List<ResolvedVariable>): Outcome<Sections> {
-        val isReady = variables.none { it.isLoading }
-        val root =
-            Place(
-                copy = RepeatCopy(),
-                key = null,
-                owner = null,
-                variables = variables,
-                isWaiting = false,
-            )
-        val parts = expand(root, isReady)
-        val error = parts.firstNotNullOfOrNull { it.error }
-        return if (error == null) {
+        val root = Place(copy = RepeatCopy(), variables = variables, isWaiting = false)
+        return placesIn(root, isReady = variables.none { it.isLoading }).then { places ->
+            val parts = places.map { partOf(it) }
+            val owners = places.filter { it.key == it.ownerKey() }
             Outcome.Success(
                 Sections(
-                    rows = parts.mapNotNull { it.row },
-                    variables = parts.mapNotNull { it.variables }.toMap(),
+                    rows = parts.map { it.row },
+                    variables = owners.associate { checkNotNull(it.key) to it.variables },
                     waiting = parts.flatMapTo(mutableSetOf()) { it.waiting },
-                    hasTooManyCopies = parts.any { it.hasTooManyCopies },
+                    hasTooManyCopies = copies.isExceeded,
                 ),
             )
-        } else {
-            Outcome.Failure(error)
         }
     }
 
-    // The order is the one of the document, so a row comes before the rows in it.
-    private suspend fun expand(
-        parent: Place,
+    // Finds the rows of one level at a time. The rows count their copies in the same order each time, but the variables
+    // of a level load together. The order of the result is the one of the document.
+    private suspend fun placesIn(
+        root: Place,
         isReady: Boolean,
-    ): List<Part> =
+    ): Outcome<List<Place>> {
+        val inner = mutableMapOf<Place, List<Place>>()
+        var level = listOf(root)
+        while (level.isNotEmpty()) {
+            when (val found = placesBelow(level, isReady)) {
+                is Outcome.Failure -> return found
+                is Outcome.Success -> inner += found.value
+            }
+            level = level.flatMap { inner[it].orEmpty() }
+        }
+        return Outcome.Success(inner.below(root))
+    }
+
+    private suspend fun placesBelow(
+        parents: List<Place>,
+        isReady: Boolean,
+    ): Outcome<Map<Place, List<Place>>> =
         coroutineScope {
-            val values = parent.values(scope)
-            val children = childrenOf[parent.source].orEmpty()
-            val copies = children.flatMap { row -> values.copiesOf(row.repeat, parent.copy).map { row to it } }
-            val isCut = children.any { values.hasTooManyCopies(it.repeat, parent.copy) }
-            val parts =
-                copies.map { (row, copy) ->
-                    async { expandCopy(row = row, copy = copy, parent = parent, isReady = isReady) }
+            val found =
+                parents.map { parent ->
+                    val values = valuesAt(parent)
+                    childrenOf[parent.row?.key].orEmpty().flatMap { row ->
+                        values.copiesOf(row.repeat, parent.copy, copies).map { copy ->
+                            async { placeOf(row = row, copy = copy, parent = parent, isReady = isReady) }
+                        }
+                    }
                 }
-            parts.awaitAll().flatten() + Part(hasTooManyCopies = isCut)
+            val places = found.map { it.awaitAll() }.mapOrFail { inParent -> inParent.mapOrFail { it } }
+            places.then { all -> Outcome.Success(parents.zip(all.map { it.filterNotNull() }).toMap()) }
         }
 
-    private suspend fun expandCopy(
+    // Null if a condition hides the row.
+    private suspend fun placeOf(
         row: Row,
         copy: RepeatCopy,
         parent: Place,
         isReady: Boolean,
-    ): List<Part> {
-        val key = SectionKey(row.key.value + copy.suffix)
+    ): Outcome<Place?> {
         val outer = parent.variables.within(copy.scope)
         val isWaiting = parent.isWaiting || row.decidingNames().any(parent::isLoading)
-        val own =
-            variablesOf(
-                row = row,
-                key = key,
-                outer = outer,
-                isReady = isReady && !isWaiting,
-            )
-        if (own is Outcome.Failure) return listOf(Part(error = own.error))
-        val variables = (own as Outcome.Success).value
-        val owner = if (row.variables.isEmpty()) parent.owner else key
-        val place =
-            Place(
-                copy = copy,
-                key = key,
-                owner = owner,
-                variables = variables.around(outer),
-                isWaiting = isWaiting,
-                source = row.key,
-            )
-        val isVisible = conditions.check(row.conditions, place.conditionValues()).isVisible
-        return if (isVisible) {
-            listOf(partOf(row = row, key = key, place = place, parent = parent)) +
-                expand(place, isReady)
-        } else {
-            emptyList()
+        val found = variablesOf(row = row, key = copy.keyOf(row), outer = outer, isReady = isReady && !isWaiting)
+        return found.then { variables ->
+            val place =
+                Place(
+                    copy = copy,
+                    variables = variables.around(outer),
+                    isWaiting = isWaiting,
+                    row = row,
+                    parent = parent,
+                )
+            val isVisible = conditions.check(row.conditions, place.conditionValues()).isVisible
+            Outcome.Success(place.takeIf { isVisible })
         }
     }
 
@@ -128,15 +128,12 @@ internal class SectionExpansion(
         }
     }
 
-    private suspend fun partOf(
-        row: Row,
-        key: SectionKey,
-        place: Place,
-        parent: Place,
-    ): Part {
-        val values = place.values(scope)
+    private suspend fun partOf(place: Place): Part {
+        val row = checkNotNull(place.row)
+        val values = valuesAt(place)
+        val copied = RepeatExpansion(values, place.ownerKey(), copies).expand(row.panels, place.copy)
         val panels =
-            RepeatExpansion(values, place.owner).expand(row.panels, place.copy).mapNotNull { panel ->
+            copied.mapNotNull { panel ->
                 val verdict = conditions.check(panel.conditions, place.conditionValues(panel.scope))
                 panel.copy(conditions = verdict.open).takeIf { verdict.isVisible }
             }
@@ -145,14 +142,14 @@ internal class SectionExpansion(
                 row.copy(
                     title = row.title?.let(values.within(place.copy.scope)::label),
                     panels = panels,
-                    key = key,
-                    parent = parent.key,
+                    key = checkNotNull(place.key),
+                    parent = place.parent?.key,
                 ),
-            variables = if (row.variables.isEmpty()) null else key to place.variables,
             waiting = panels.filter { place.isWaiting || place.isWaitedBy(it) }.map { it.key },
-            hasTooManyCopies = row.panels.any { values.hasTooManyCopies(it.repeat, place.copy) },
         )
     }
+
+    private fun valuesAt(place: Place) = Interpolation(place.variables, scope.globals, budget = texts)
 
     data class Sections(
         val rows: List<Row>,
@@ -162,15 +159,13 @@ internal class SectionExpansion(
     )
 
     private data class Part(
-        val row: Row? = null,
-        val variables: Pair<SectionKey, List<ResolvedVariable>>? = null,
-        val waiting: List<PanelKey> = emptyList(),
-        val hasTooManyCopies: Boolean = false,
-        val error: StackError? = null,
+        val row: Row,
+        val waiting: List<PanelKey>,
     )
 }
 
-private fun Place.values(scope: Scope) = Interpolation(variables, scope.globals)
+private fun Map<Place, List<Place>>.below(place: Place): List<Place> =
+    get(place).orEmpty().flatMap { listOf(it) + below(it) }
 
 // The variables that decide how many copies of the row are visible.
 private fun Row.decidingNames() = conditions?.names().orEmpty() + listOfNotNull(repeat)

@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Globals
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.TextBudget
 import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
@@ -17,9 +18,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableProblem
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.StepBudget
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.model.then
 import javax.inject.Inject
@@ -92,8 +95,8 @@ internal class VariableResolution
             val kept = scope.kept.find(step.variable, names.associateWith(byName::get))
             val found =
                 kept?.let { Outcome.Success(it) }
-                    ?: resolve(step.variable, Interpolation(visible, scope.globals), scope)
-            return found.then { Outcome.Success(it.withoutDoubles().markedWith(scope.kept, visible)) }
+                    ?: resolve(step.variable, Interpolation(visible, scope.globals, budget = scope.budget), scope)
+            return found.then { Outcome.Success(it.withoutDoubles().checkedFor(visible).withCycle(step.cycle)) }
         }
 
         private suspend fun resolve(
@@ -187,8 +190,16 @@ internal class VariableResolution
             val outer: List<ResolvedVariable> = emptyList(),
             /** The text in the search field of the user, for a query that searches. */
             val search: String = "",
+            /** What the values of the variables can add to the options of the other ones. */
+            val budget: TextBudget = TextBudget(),
+            /** What the regular expressions of all variables and conditions can take. */
+            val steps: StepBudget = StepBudget(),
         )
     }
+
+// The query of the first variable of a cycle has an open reference, so its options are not the ones of the author.
+private fun ResolvedVariable.withCycle(names: List<String>): ResolvedVariable =
+    if (names.isEmpty()) this else copy(problem = VariableProblem.Failed(StackError.VariableCycle(names)))
 
 /** A variable of a section hides an [outer] one with the same name. */
 internal fun List<ResolvedVariable>.around(outer: List<ResolvedVariable>): List<ResolvedVariable> {
@@ -214,7 +225,7 @@ internal fun provisional(
         options = earlier?.options ?: value.chosenOptions(),
         value = value,
         isLoading = true,
-    ).withoutDoubles().markedWith(kept)
+    ).withoutDoubles().checkedFor()
 }
 
 // A repeat makes one copy for each option, and the key of the copy has the value. A list of the author, a link and a

@@ -25,6 +25,8 @@ internal data class ReferencedValue(
      * query has the text without a format.
      */
     val isExpression: Boolean = false,
+    /** True if the dashboard does not offer the value. See [ResolvedVariable.isFree]. */
+    val isFree: Boolean = false,
     /** The values in an address, if they differ from the ones in a text. */
     val inAddress: List<String>? = null,
 ) {
@@ -59,6 +61,7 @@ internal fun ResolvedVariable.reference(value: VariableValue): ReferencedValue {
         isPattern = choice.isMulti || choice.hasAll,
         fixedText = choice.allValue?.takeIf { isAll && it.isNotEmpty() },
         isExpression = filters != null,
+        isFree = isFree && !(isAll && !choice.allValue.isNullOrEmpty()),
         inAddress = filters,
     )
 }
@@ -105,7 +108,7 @@ private fun VariableValue.Filtered.reference(
     val accessor = path.parts.getOrNull(1)
     return when {
         accessor == OPERATOR -> {
-            whole.withFilterValues(listOf(filter?.run { operator.sign }.orEmpty()), isList = false)
+            whole.withFilterValues(listOf(filter?.run { operator.sign }.orEmpty()), isList = false).copy(isFree = false)
         }
 
         accessor != null || filter == null -> {
@@ -139,6 +142,7 @@ private fun ReferencedValue.withFilterValues(
     options = values.map { VariableOption(text = it, value = it) },
     isList = isList,
     isPattern = isList,
+    isFree = isFree,
 )
 
 // A value that is not an option has no fields, and Grafana then gives the value itself.

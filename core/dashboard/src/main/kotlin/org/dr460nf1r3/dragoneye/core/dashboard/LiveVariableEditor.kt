@@ -3,8 +3,8 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.valuesFor
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Globals
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
-import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.expression
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.globalsOf
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.language
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.source
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter
@@ -191,4 +191,4 @@ private fun expressionsOf(
 ): List<String> =
     panel.targets
         .filter { it.expression.isNotBlank() && values.source(it.sourceUid) == uid }
-        .map { values.expression(it.expression) }
+        .mapNotNull { (values.query(it.expression, it.language) as? Outcome.Success)?.value }

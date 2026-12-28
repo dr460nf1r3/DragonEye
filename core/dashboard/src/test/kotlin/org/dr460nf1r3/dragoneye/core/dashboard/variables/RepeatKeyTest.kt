@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
@@ -54,6 +55,20 @@ class RepeatKeyTest {
             val variables = listOf(all("x", optionsOf("a", "a/y=b")), all("y", optionsOf("c", "b/y=c")))
 
             assertUniqueKeys(EngineBench(this).resolve(dashboard(row, variables = variables)))
+        }
+
+    @Test
+    fun `a title that looks like a repeat keeps its own key`() =
+        runTest {
+            val rows = listOf(rowOf(panel("1"), title = "Env", repeat = "x"), rowOf(panel("1/x=a"), title = "Env/x=a"))
+            val named = rows.map { it.copy(key = SectionKey(it.title.orEmpty())) }
+
+            val resolved =
+                EngineBench(this)
+                    .resolve(dashboard(*named.toTypedArray(), variables = listOf(all("x", optionsOf("a", "b")))))
+
+            assertEquals(3, resolved.rows.distinctBy { it.key }.size)
+            assertEquals(listOf("1/x=a", "1/x=b", "1%2Fx=a"), resolved.panelKeys())
         }
 
     @Test

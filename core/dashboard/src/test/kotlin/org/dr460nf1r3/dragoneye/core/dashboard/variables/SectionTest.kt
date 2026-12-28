@@ -80,19 +80,22 @@ class SectionTest {
 
     /** A row hides the variable of the dashboard with the same name, also for the length of its interval. */
     @Test
-    fun `the automatic interval of a row has a length in its panels and queries`() =
+    fun `the automatic interval of a row or a tab has a length in its panels and queries`() =
         runTest {
             val host = queryVariable("host", query = "\$step \$__auto_interval_step")
             val row =
                 section("row", panel("1", expression = "rate(x[\$step]) \$__auto_interval_step"))
                     .copy(variables = listOf(automatic(steps = 60), host))
-            val bench = EngineBench(this)
 
-            val resolved = bench.resolve(dashboard(row, variables = listOf(automatic(steps = 6))))
-            bench.viewer.panels(viewOf(resolved, "1")).collect {}
+            listOf(row, row.copy(isTab = true)).forEach { section ->
+                val bench = EngineBench(this)
 
-            assertEquals(listOf("1m 1m"), bench.source.queries)
-            assertEquals(listOf("rate(x[1m]) 1m"), bench.panels.requests.map { it.targets.single().expression })
+                val resolved = bench.resolve(dashboard(section, variables = listOf(automatic(steps = 6))))
+                bench.viewer.panels(viewOf(resolved, "1")).collect {}
+
+                assertEquals(listOf("1m 1m"), bench.source.queries)
+                assertEquals(listOf("rate(x[1m]) 1m"), bench.panels.requests.map { it.targets.single().expression })
+            }
         }
 
     @Test

@@ -22,7 +22,7 @@ public val StackError.severity: Severity
         when (this) {
             StackError.SignedOut -> Severity.INFO
 
-            StackError.AnswerLost, StackError.LocalNetworkBlocked, is StackError.LinkedValueRefused -> Severity.WARNING
+            StackError.AnswerLost, StackError.LocalNetworkBlocked, is StackError.ValueRefused -> Severity.WARNING
 
             StackError.Unreachable,
             StackError.UntrustedCertificate,
@@ -60,7 +60,9 @@ private val StackError.NoResult.noResultTitle: Int
     get() =
         when (this) {
             is StackError.QueryFailed -> R.string.ui_query
-            is StackError.LinkedValueRefused -> R.string.ui_linked_value
+            is StackError.ValueRefused -> R.string.ui_value_refused
+            is StackError.VariableCycle -> R.string.ui_variable_cycle
+            StackError.TextTooLong -> R.string.ui_text_too_long
             is StackError.RegexRefused -> R.string.ui_regex
         }
 
@@ -103,8 +105,16 @@ private fun StackError.NoResult.explanation(): String =
             message
         }
 
-        is StackError.LinkedValueRefused -> {
-            stringResource(R.string.ui_linked_value_hint, variables.joinToString())
+        is StackError.ValueRefused -> {
+            stringResource(R.string.ui_value_refused_hint, variables.joinToString())
+        }
+
+        is StackError.VariableCycle -> {
+            stringResource(R.string.ui_variable_cycle_hint, variables.joinToString())
+        }
+
+        StackError.TextTooLong -> {
+            stringResource(R.string.ui_text_too_long_hint)
         }
 
         is StackError.RegexRefused -> {

@@ -9,7 +9,7 @@ private const val ALL_VALUE = "\$__all"
 private const val EMPTY_IN_LUCENE = "__empty__"
 
 /** How a value becomes a part of a text. The names are the ones that Grafana has after the colon of a reference. */
-internal enum class ValueFormat : DefaultFormat {
+internal enum class ValueFormat {
     REGEX {
         override fun format(value: ReferencedValue): String =
             value.fixedText ?: alternatives(value.values.map(::escapePattern))
@@ -25,11 +25,11 @@ internal enum class ValueFormat : DefaultFormat {
     },
     SINGLEQUOTE {
         override fun format(value: ReferencedValue): String =
-            value.fixedText ?: value.joined { "'" + it.replace("'", newValue = """\'""") + "'" }
+            value.fixedText ?: value.joined { quoted(it, quote = '\'') }
     },
     DOUBLEQUOTE {
         override fun format(value: ReferencedValue): String =
-            value.fixedText ?: value.joined { QUOTE + it.replace(QUOTE, newValue = """\$QUOTE""") + QUOTE }
+            value.fixedText ?: value.joined { quoted(it, quote = '"') }
     },
     JSON {
         override fun format(value: ReferencedValue): String =
@@ -45,7 +45,7 @@ internal enum class ValueFormat : DefaultFormat {
     QUERYPARAM {
         override fun format(value: ReferencedValue): String {
             val values = value.inAddress ?: if (value.isAll) listOf(ALL_VALUE) else value.values.ifEmpty { listOf("") }
-            return values.joinToString("&") { "var-${value.name}=${encode(it)}" }
+            return values.joinToString("&") { "var-${encode(value.name)}=${encode(it)}" }
         }
     },
     PERCENTENCODE {
@@ -108,6 +108,8 @@ internal enum class ValueFormat : DefaultFormat {
     },
     ;
 
+    abstract fun format(value: ReferencedValue): String
+
     /** The [arguments] are the parts after the name, as in `${job:join:;}`. Most formats have none. */
     open fun format(
         value: ReferencedValue,
@@ -117,8 +119,12 @@ internal enum class ValueFormat : DefaultFormat {
     companion object {
         private const val ARGUMENT_SIGN = ':'
 
-        /** True if the format with the [name] does not change a value. */
-        fun isRaw(name: String): Boolean = name.substringBefore(ARGUMENT_SIGN).equals(RAW.name, ignoreCase = true)
+        /** The format with the [name]. Null for a name that Grafana does not know, which has the glob format. */
+        fun named(name: String): ValueFormat? =
+            entries.find { it.name.equals(name.substringBefore(ARGUMENT_SIGN), ignoreCase = true) }
+
+        /** True if the format with the [name] makes a string of a query with all its escapes. */
+        fun isQuoted(name: String): Boolean = named(name) in setOf(SINGLEQUOTE, DOUBLEQUOTE)
 
         /** Formats by the [name] in a reference. Grafana also uses the glob format for a name that it does not know. */
         fun format(
@@ -126,7 +132,7 @@ internal enum class ValueFormat : DefaultFormat {
             value: ReferencedValue,
         ): String {
             val parts = name.split(ARGUMENT_SIGN)
-            val format = entries.find { it.name.equals(parts.first(), true) } ?: GLOB
+            val format = named(name) ?: GLOB
             return format.format(value, arguments = parts.drop(1))
         }
     }

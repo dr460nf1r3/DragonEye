@@ -78,18 +78,13 @@ class KeptChoiceTest {
             keep(VariableSelection(mapOf("job" to NODE, "host" to VariableValue.All)))
             val viewModel = screens.open(start = LINK)
             val joined = VariableSelection(mapOf("job" to MYSQL, "host" to VariableValue.All))
-            val marked = joined.copy(kept = setOf(VariableKey("host")), linked = setOf(JOB))
-            assertEquals(marked, selections.last())
+            assertEquals(joined.copy(kept = setOf(VariableKey("host"))), selections.last())
             assertEquals(NODE, kept()?.run { values["job"] })
 
             viewModel.variables.choose(VariableKey("host"), NODE)
             settle()
 
             assertEquals(mapOf("job" to MYSQL, "host" to NODE), kept()?.values)
-            assertEquals("The value is still the one of the link", setOf(JOB), kept()?.linked)
-            viewModel.variables.choose(JOB, MYSQL)
-            settle()
-            assertEquals(emptySet<VariableKey>(), kept()?.linked)
         }
 
     @Test

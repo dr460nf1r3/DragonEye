@@ -53,6 +53,15 @@ class MarkdownTest {
         )
     }
 
+    /** The dashboard engine writes the signs of a value like this, so they are no Markdown. */
+    @Test
+    fun `the number of a sign shows the sign, also in code and in an address`() {
+        assertEquals(
+            """<p>&#42;a&#42; <tt>a&#95;b &amp;lt;</tt> <a href="https://a.example/&#41;&amp;b">x</a></p>""",
+            markdownToHtml("&#42;a&#42; `a&#95;b &lt;` [x](https://a.example/&#41;&b)"),
+        )
+    }
+
     @Test
     fun `an open code block goes to the end`() {
         assertEquals("<p><tt>a</tt></p>", markdownToHtml("```\na"))

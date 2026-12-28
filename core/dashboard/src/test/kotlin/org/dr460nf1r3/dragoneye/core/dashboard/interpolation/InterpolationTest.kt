@@ -67,20 +67,6 @@ class InterpolationTest {
         assertEquals("""'\\\x22\\.'""", using(multi("\".")).expression($$"'$job'"))
     }
 
-    /** The quotes in a reference are not the ones of the query. */
-    @Test
-    fun `finds the raw strings of an expression`() {
-        val text = $$"""a{x="${f["k"]}`\"`", y='"'} `raw "${f['k']}` + b # `not` ' "raw"""" + "\n`end"
-
-        val parts = partsOf(text)
-
-        assertEquals(text, parts.joinToString("") { it.text })
-        assertEquals(
-            listOf($$"""`raw "${f['k']}""", "`end"),
-            parts.filter { it.form == StringForm.RAW }.map { it.text },
-        )
-    }
-
     @Test
     fun `escapes the values of a variable with many choices for a regular expression in a string`() {
         assertEquals("""a\\.b:9""", using(multi("a.b:9")).expression("\$job"))
@@ -130,6 +116,15 @@ class InterpolationTest {
             )
 
         assertEquals(expected, expected.mapValues { (format, _) -> interpolation.expression("\${job:$format}") })
+    }
+
+    /** Grafana leaves the backslash and the line ends, so an option of the server could end its string. */
+    @Test
+    fun `a format with quotes makes a complete string`() {
+        val value = """a\'"""" + "\n\r"
+
+        assertEquals("""'a\\\'"\n\r'""", using(single(value)).expression($$"${job:singlequote}"))
+        assertEquals(""""a\\'\"\n\r"""", using(single(value)).expression($$"${job:doublequote}"))
     }
 
     @Test

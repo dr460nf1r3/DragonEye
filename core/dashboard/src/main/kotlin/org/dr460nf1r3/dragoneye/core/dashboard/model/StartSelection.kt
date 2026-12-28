@@ -17,6 +17,5 @@ public fun Dashboard.startSelection(
         values = values + link.values,
         sections = kept?.sections.orEmpty() + link.sections,
         kept = kept?.kept.orEmpty().filterNotTo(mutableSetOf(), isReplaced) + link.kept,
-        linked = kept?.linked.orEmpty().filterNotTo(mutableSetOf(), isReplaced) + link.linked,
     )
 }

@@ -58,14 +58,12 @@ private fun Collection<Variable>.withNames(
     return all
 }
 
-// While no variable is ready, at least one of the open ones reaches itself. The others can only wait for a cycle.
-private fun Map<Variable, Set<String>>.firstInCycle(): Variable =
-    entries.first { (variable, used) -> variable.name in keys.withNames(used, ::getValue) }.key
-
 /** A variable and the names of the ones that must have a value before it. */
 internal data class LoadStep(
     val variable: Variable,
     val waitsFor: Set<String>,
+    /** The names of the variables that use each other, if this one is the first of them. */
+    val cycle: List<String> = emptyList(),
 )
 
 /**
@@ -79,10 +77,18 @@ internal fun List<Variable>.loadOrder(): List<LoadStep> {
     while (open.isNotEmpty()) {
         val names = open.keys.mapTo(mutableSetOf()) { it.name }
         val ready = open.filterValues { used -> used.none(names::contains) }
-        val next = ready.ifEmpty { open.filterKeys { it == open.firstInCycle() } }
-        next.mapTo(steps) { (variable, used) -> LoadStep(variable, waitsFor = used.intersect(done)) }
+        val cycle = if (ready.isEmpty()) open.firstCycle() else emptyList()
+        val next = ready.ifEmpty { open.filterKeys { it.name == cycle.first() } }
+        next.mapTo(steps) { (variable, used) -> LoadStep(variable, waitsFor = used.intersect(done), cycle = cycle) }
         next.keys.mapTo(done) { it.name }
         open = open - next.keys
     }
     return steps
+}
+
+// While no variable is ready, at least one of the open ones reaches itself. The others can only wait for a cycle.
+private fun Map<Variable, Set<String>>.firstCycle(): List<String> {
+    val reached = entries.associate { (variable, used) -> variable.name to keys.withNames(used, ::getValue) }
+    val first = reached.entries.first { (name, names) -> name in names }
+    return listOf(first.key) + first.value.filter { it != first.key && first.key in reached[it].orEmpty() }
 }

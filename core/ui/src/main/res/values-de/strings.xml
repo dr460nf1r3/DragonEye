@@ -30,8 +30,12 @@
     <string name="ui_query">Abfrage fehlgeschlagen</string>
     <string name="ui_storage">Nicht gespeichert</string>
     <string name="ui_storage_hint">Die App kann nicht in den Speicher dieses Geräts schreiben. Gib Speicherplatz frei und versuche es erneut.</string>
-    <string name="ui_linked_value">Wert eines Links nicht verwendet</string>
-    <string name="ui_linked_value_hint">Die Abfrage verwendet diese Variable ohne Schutz, und ihr Wert kam aus einem Link: %1$s. Wähle den Wert selbst, wenn er richtig ist.</string>
+    <string name="ui_value_refused">Wert nicht verwendet</string>
+    <string name="ui_value_refused_hint">Die Abfrage hat diese Variable außerhalb von Anführungszeichen: %1$s. Das Dashboard bietet ihren Wert nicht an, deshalb kann er dort nur ein Name, eine Zahl oder eine Dauer sein. Grafana sendet jeden Text.</string>
+    <string name="ui_variable_cycle">Variablen verwenden einander</string>
+    <string name="ui_variable_cycle_hint">Keine Reihenfolge gibt jeder dieser Variablen einen Wert: %1$s. In der Abfrage der ersten steht der Name einer anderen.</string>
+    <string name="ui_text_too_long">Der Text ist zu lang</string>
+    <string name="ui_text_too_long_hint">Die Variablen des Dashboards verwenden einander, und ihre Werte sind zusammen zu lang.</string>
     <string name="ui_regex">Ein regulärer Ausdruck ist nicht verwendbar</string>
     <string name="ui_regex_hint">Die App kann den regulären Ausdruck %1$s nicht lesen.</string>
     <string name="ui_slow_regex_hint">Die App hat den regulären Ausdruck %1$s abgebrochen, weil er zu lange dauert.</string>

@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableProblem
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.dashboard.selecting
@@ -64,9 +65,10 @@ class VariableResolutionTest {
             val second = queryVariable("b", query = "label_values(up{a=\"\$a\"}, b)")
             val bench = benchAnswering("label_values(up{b=\"\$b\"}, a)" to listOf("x"))
 
-            bench.resolve(dashboard(variables = listOf(first, second)))
+            val resolved = bench.resolve(dashboard(variables = listOf(first, second)))
 
             assertEquals("label_values(up{a=\"x\"}, b)", bench.source.queries.last())
+            assertEquals(listOf(failedCycle("a", "b"), null), resolved.variables.map { it.problem })
         }
 
     @Test
@@ -77,8 +79,9 @@ class VariableResolutionTest {
             val namespace = queryVariable("ns", query = "label_values(up{job=\"\$job\"}, ns)")
             val bench = benchAnswering("label_values(up{ns=\"\$ns\"}, job)" to listOf("node"))
 
-            bench.resolve(dashboard(variables = listOf(pod, job, namespace)))
+            val resolved = bench.resolve(dashboard(variables = listOf(pod, job, namespace)))
 
+            assertEquals(listOf(null, failedCycle("job", "ns"), null), resolved.variables.map { it.problem })
             assertEquals("label_values(up{ns=\"\$ns\"}, job)", bench.source.queries.first())
             assertEquals(
                 setOf("label_values(up{job=\"node\"}, pod)", "label_values(up{job=\"node\"}, ns)"),
@@ -300,6 +303,8 @@ class VariableResolutionTest {
                     DataSource(uid = "uid-2", name = "Second", type = "prometheus", isDefault = true),
                 )
         }
+
+    private fun failedCycle(vararg names: String) = VariableProblem.Failed(StackError.VariableCycle(names.toList()))
 
     private companion object {
         val BAD_QUERY = StackError.Server(status = 400, message = "parse error")

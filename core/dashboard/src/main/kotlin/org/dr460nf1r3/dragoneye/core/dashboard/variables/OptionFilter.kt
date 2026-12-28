@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
+import org.dr460nf1r3.dragoneye.core.dashboard.regex.StepBudget
 
 /**
  * The regular expression of a variable, which selects options and can cut a part out of them.
@@ -9,8 +10,12 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
  */
 internal class OptionFilter private constructor(
     private val expression: DashboardRegex,
+    private val steps: StepBudget,
 ) {
-    fun accepts(text: String): Boolean = expression.finds(text)
+    fun accepts(text: String): Boolean {
+        steps.allow(text)
+        return expression.finds(text)
+    }
 
     /** Reads the text of each option if [isText] is true, and otherwise its value. */
     fun optionsIn(
@@ -37,6 +42,7 @@ internal class OptionFilter private constructor(
 
     // An empty match is the last one in Grafana, because its search would find the same place again.
     private fun matchesIn(text: String): List<RegexMatch> {
+        steps.allow(text)
         val all = expression.findAll(text)
         val matches = if (expression.isGlobal) all.toList() else all.take(1).toList()
         val firstEmpty = matches.indexOfFirst { it.value.isEmpty() }
@@ -47,6 +53,9 @@ internal class OptionFilter private constructor(
 
     companion object {
         /** Null if [text] is not a regular expression. */
-        fun parse(text: String): OptionFilter? = DashboardRegex.parse(text)?.let(::OptionFilter)
+        fun parse(
+            text: String,
+            steps: StepBudget,
+        ): OptionFilter? = DashboardRegex.parse(text, steps)?.let { OptionFilter(it, steps) }
     }
 }

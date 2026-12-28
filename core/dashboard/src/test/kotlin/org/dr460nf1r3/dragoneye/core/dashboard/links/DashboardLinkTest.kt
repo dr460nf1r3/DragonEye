@@ -17,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.MULTI
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.MULTI_WITH_ALL
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.customVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.optionsOf
@@ -46,7 +47,7 @@ class DashboardLinkTest {
     fun `a page of another server opens in the browser with the values in its address`() {
         val expected =
             mapOf(
-                "https://docs.example/a?x=\${job:csv}#top" to "https://docs.example/a?x=node,a%20b&c#top",
+                "https://docs.example/a?x=\${job:csv}#top" to "https://docs.example/a?x=node%2Ca%20b%26c#top",
                 "http://docs.example/\${site:raw}" to "http://docs.example/home",
                 "https://docs.example/100%25" to "https://docs.example/100%25",
                 "https://docs.example/ü" to "https://docs.example/%C3%BC",
@@ -126,6 +127,36 @@ class DashboardLinkTest {
         assertEquals(setOf("job", "site"), withMacros.start.selection.values.keys)
     }
 
+    /** The name of a variable comes from the server, and it can have each sign. */
+    @Test
+    fun `each selection comes back from its address, also with another sign in the name`() {
+        val selections = listOf(emptyList(), listOf("a"), listOf("a b&c", "100%", "", "ü#?=+"))
+
+        selections.forEach { values ->
+            val value = VariableValue.Chosen(optionsOf(*values.toTypedArray()))
+            val variable =
+                customVariable(
+                    name = "100% &b",
+                    options = optionsOf(*values.toTypedArray()),
+                    choice = MULTI,
+                    saved = value,
+                )
+
+            val link = link(Address("/d/disk?\${__all_variables}"))
+            val target = resolve(link, variables = listOf(variable)).single().target as OneDashboard
+
+            assertEquals(mapOf("100% &b" to value), target.start.selection.values)
+        }
+    }
+
+    @Test
+    fun `a text can have the address of a dashboard whose variable has such a name`() {
+        val variable = customVariable("100%", optionsOf("a"), saved = VariableValue.Chosen(optionsOf("a")))
+        val link = link(Address("https://docs.example/"), title = "\${__url.params:exclude:from,to,timezone}")
+
+        assertEquals("?var-100%25=a", resolve(link, variables = listOf(variable)).single().title)
+    }
+
     @Test
     fun `a link without a path changes this dashboard`() {
         val start =
@@ -170,9 +201,12 @@ class DashboardLinkTest {
 
     private fun target(url: String): ResolvedLink.Target = resolve(link(Address(url))).single().target
 
-    private fun resolve(vararg links: DashboardLink): List<ResolvedLink> {
+    private fun resolve(
+        vararg links: DashboardLink,
+        variables: List<Variable> = listOf(job, site, secret),
+    ): List<ResolvedLink> {
         val resolved = mutableListOf<ResolvedLink>()
-        val source = dashboard(variables = listOf(job, site, secret)).copy(links = links.toList())
+        val source = dashboard(variables = variables).copy(links = links.toList())
         runTest {
             val outcome =
                 EngineBench(this).viewer.resolve(

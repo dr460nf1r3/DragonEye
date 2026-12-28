@@ -9,7 +9,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
-import org.dr460nf1r3.dragoneye.core.dashboard.model.asLinked
 import org.dr460nf1r3.dragoneye.core.dashboard.model.selectionFrom
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.customVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.queryVariable
@@ -103,13 +102,6 @@ class PanelSelectionTest {
             assertEquals(
                 selecting("job" to chosen("mysql")).copy(sections = mapOf(INNER to mapOf("disk" to chosen("sda")))),
                 bench.listed("a").selectionFrom(all),
-            )
-            assertEquals(
-                setOf(VariableKey("job")),
-                bench
-                    .listed("a")
-                    .selectionFrom(selecting("job" to chosen("x"), "other" to chosen("y")).asLinked())
-                    .linked,
             )
         }
 
