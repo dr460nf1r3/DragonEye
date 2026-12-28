@@ -93,7 +93,8 @@ The app does not use an expression in these cases:
   Some browsers know these forms, but the app does not.
 
 If an override or a value mapping has such an expression, the panel shows a notice with the
-expression, and the data without this override or mapping. If a transformation has one, the
+expression, and the data without this override or mapping. If an XY chart selects a field with one,
+the notice is the same and the expression finds no field. If a transformation has one, the
 panel shows an error and no data. A variable keeps the value that it has, and its button
 gets a mark. Tap the button to see the cause. A widget with such a panel shows
 _Cannot show this panel_ and no value.
