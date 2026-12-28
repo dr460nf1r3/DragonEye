@@ -17,6 +17,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.feature.dashboards.data
 import org.dr460nf1r3.dragoneye.feature.dashboards.lastDashboard
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
@@ -98,6 +99,18 @@ class FullScreenPanelViewModelTest {
             assertEquals(LAST_HOUR_WINDOW, viewer.views.last().window)
             assertNull("A fixed time never has new data", viewer.views.last().refresh)
             assertEquals(ready(), viewModel.content().result.answer)
+        }
+
+    @Test
+    fun `without a session the chart is gone, because the next user can be another one`() =
+        runTest {
+            val viewModel = open()
+            assertEquals(ready(), viewModel.content().result.answer)
+
+            viewer.panelStates.value = mapOf(CPU to PanelState.Failed(StackError.SignedOut))
+            settle()
+
+            assertEquals(PanelResult(error = StackError.SignedOut), viewModel.content().result)
         }
 
     @Test

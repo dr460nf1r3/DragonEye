@@ -1,5 +1,6 @@
 plugins {
     id("dragoneye.android.application")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 android {

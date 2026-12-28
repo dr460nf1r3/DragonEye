@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.shell
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -10,24 +11,29 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import org.dr460nf1r3.dragoneye.core.ui.navigation.LIST_SCREEN
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
+import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceListKey
 import org.dr460nf1r3.dragoneye.link.LinkedScreens
 import org.junit.Before
 import org.junit.Rule
@@ -47,6 +53,7 @@ class AppShellTest {
     private val restoration = StateRestorationTester(compose)
     private val links = Channel<LinkedScreens>(Channel.UNLIMITED)
     private var isLocked by mutableStateOf(false)
+    private var userChanges by mutableIntStateOf(0)
     private lateinit var dispatcher: OnBackPressedDispatcher
 
     @Before
@@ -58,6 +65,7 @@ class AppShellTest {
                 AppShell(
                     state = ShellState.Ready(listOf(SettingsKey)),
                     isMotionRemoved = false,
+                    userChanges = userChanges,
                     links = shownLinks,
                     screens = { navigator, _ ->
                         entry<SettingsKey>(
@@ -68,6 +76,7 @@ class AppShellTest {
                         entry<ProfileKey>(
                             metadata = LIST_SCREEN + ListDetailSceneStrategy.detailPane(sceneKey = "test"),
                         ) { Note() }
+                        entry<SilenceListKey> { Note(viewModel<Draft>().text) }
                     },
                 ) { screens -> if (isLocked) Text("locked") else screens() }
             }
@@ -133,6 +142,24 @@ class AppShellTest {
         compose.onNodeWithTag(NOTE).assertIsDisplayed()
     }
 
+    /** The next user came back to the screens of the one before, with the values in their view models. */
+    @Test
+    fun `another user finds the same screens without what they had, but the login stays`() {
+        compose.runOnIdle { links.trySend(LinkedScreens(listOf(SilenceListKey, ProfileKey("home")), isAbove = true)) }
+        compose.onNodeWithTag(NOTE).performTextInput("password")
+        compose.runOnIdle { dispatcher.onBackPressed() }
+        compose.onNodeWithTag(NOTE).performTextInput("note of a user")
+        compose.onNodeWithTag(NOTE).assertTextContains("note of a user")
+        compose.runOnIdle { links.trySend(LinkedScreens(listOf(ProfileKey("home")), isAbove = true)) }
+        compose.onNodeWithTag(NOTE).performTextInput("name")
+
+        compose.runOnIdle { userChanges++ }
+
+        compose.onNodeWithTag(NOTE).assertTextContains("name")
+        compose.runOnIdle { dispatcher.onBackPressed() }
+        compose.onNodeWithTag(NOTE).assert(hasText(""))
+    }
+
     @Test
     @Config(qualifiers = "w900dp-h800dp")
     fun `a wide window shows the list next to the detail`() {
@@ -152,6 +179,6 @@ class AppShellTest {
 }
 
 @Composable
-private fun Note() {
-    TextField(rememberTextFieldState(), Modifier.testTag(NOTE))
+private fun Note(state: TextFieldState = rememberTextFieldState()) {
+    TextField(state, Modifier.testTag(NOTE))
 }

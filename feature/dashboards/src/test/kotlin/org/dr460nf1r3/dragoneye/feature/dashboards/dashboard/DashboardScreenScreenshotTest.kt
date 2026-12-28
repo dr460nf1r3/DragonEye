@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.WORKING
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedChoice
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.option
 import org.dr460nf1r3.dragoneye.feature.dashboards.summary
 import org.dr460nf1r3.dragoneye.feature.dashboards.variable.VariableChoice
@@ -65,7 +66,10 @@ class DashboardScreenScreenshotTest {
     fun error() = screen("Dashboard_error", DashboardState.Failed(StackError.Unreachable))
 
     @Test
-    fun signedOut() = screen("Dashboard_signed_out", CONTENT.copy(problem = StackError.SignedOut))
+    fun signedOut() {
+        val hidden = CONTENT.results.mapValues { PanelResult(error = StackError.SignedOut) }
+        screen("Dashboard_signed_out", CONTENT.copy(results = hidden, time = null, problem = StackError.SignedOut))
+    }
 
     @Test
     fun snapshot() = screen("Dashboard_snapshot", OFFLINE)

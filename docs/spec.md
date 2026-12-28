@@ -525,7 +525,9 @@ To add a store:
 
 `ProfileDataTest` in `architecture-tests` fails when a class implements a contract with the suffix `Store` and takes a profile, when a class has a `Map` with a `ProfileId` as the key, or when a serializable type has such a map, and no `ProfileData` belongs to it. It also fails when a `ProfileData` is not in the set or has no test with the contract. The map `EXCEPTIONS` in the test needs a reason for each class that it leaves out.
 
-A value that is only in memory can use the owner in place of the contract: `ProfileOwners` of `core:model` says whose data the profile has now, and `KeptFeed` drops its memory for another owner. `ProfileMemoryTest` finds each class with a value of a profile in memory, whatever its type is, and needs the rule of each one.
+`AppShell` starts each screen again when a profile gets another user or another address and when another profile becomes active. The view model and the text that the user typed are gone. `ShellViewModel.userChanges` counts these changes, also over the end of the process, and the same user after a new login keeps the screens. Only a screen on which the user signs in stays open. Its key implements `OwnerlessKey`.
+
+Another value that is only in memory can use the owner in place of the contract: `ProfileOwners` of `core:model` says whose data the profile has now, and `KeptFeed` drops its memory for another owner. `ProfileMemoryTest` finds each class with a value of a profile in memory, whatever its type is, and needs the rule of each one. This includes the view models of a module with an `OwnerlessKey`.
 
 ## 5. User interface
 

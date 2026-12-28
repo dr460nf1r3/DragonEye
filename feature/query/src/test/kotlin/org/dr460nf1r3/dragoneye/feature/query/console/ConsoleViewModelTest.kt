@@ -139,6 +139,19 @@ class ConsoleViewModelTest {
         }
 
     @Test
+    fun `without a session the last result is gone, because the next user can be another one`() =
+        runTest {
+            val viewModel = shown(GRAPH)
+            environment.answer(ready(CONSOLE_TABLE))
+            runCurrent()
+            environment.answer(State.Failed(StackError.SignedOut))
+            viewModel.run()
+            runCurrent()
+
+            assertEquals(ConsoleResult(problem = StackError.SignedOut), viewModel.open().result)
+        }
+
+    @Test
     fun `another mode or period runs the same query again`() =
         runTest {
             val viewModel = shown(ConsoleQuery("up"))

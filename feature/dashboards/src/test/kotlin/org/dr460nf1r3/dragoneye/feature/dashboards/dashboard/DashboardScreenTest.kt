@@ -192,13 +192,13 @@ class DashboardScreenTest {
     }
 
     @Test
-    fun `an ended session offers the login and keeps the data`() {
+    fun `an ended session offers the login and hides the data of a user who is not known`() {
         viewer.panelStates.value = mapOf(cpu to ready())
         show()
         viewer.panelStates.value = mapOf(cpu to PanelState.Failed(StackError.SignedOut))
         compose.settle()
 
-        compose.onAllNodesWithText("Saved just now", substring = true).onFirst().assertExists()
+        compose.onAllNodesWithText("Saved just now", substring = true).assertCountEquals(0)
         compose.onNodeWithText("Sign in").performClick()
         assertEquals(1, signIns)
     }

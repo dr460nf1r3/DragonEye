@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
@@ -25,6 +26,7 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.window.core.layout.WindowSizeClass
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import org.dr460nf1r3.dragoneye.core.ui.navigation.OwnerlessKey
 import org.dr460nf1r3.dragoneye.link.LinkedScreens
 import org.dr460nf1r3.dragoneye.navigation.BackStackNavigator
 import org.dr460nf1r3.dragoneye.navigation.DetailNextToList
@@ -38,7 +40,8 @@ internal typealias Screens = EntryProviderScope<NavKey>.(BackStackNavigator, Sha
  *
  * The [gate] is between the back stack and the display. A locked app has thus no screen in the composition, but keeps
  * the back stack, the view models and the text that the user typed. The [links] open screens from outside of the app,
- * also below the lock.
+ * also below the lock. With another number of [userChanges], each screen that is not an [OwnerlessKey] starts again,
+ * without its view model and without what the user before typed.
  */
 @Composable
 internal fun AppShell(
@@ -47,6 +50,7 @@ internal fun AppShell(
     screens: Screens,
     modifier: Modifier = Modifier,
     destinations: Destinations = Destinations.DEFAULT,
+    userChanges: Int = 0,
     links: Flow<LinkedScreens> = emptyFlow(),
     gate: @Composable (@Composable () -> Unit) -> Unit,
 ) {
@@ -63,7 +67,8 @@ internal fun AppShell(
                         rememberSaveableStateHolderNavEntryDecorator(),
                         rememberViewModelStoreNavEntryDecorator(),
                     ),
-                entryProvider = entryProvider { screens(navigator, this@SharedTransitionLayout) },
+                entryProvider =
+                    startingAgainAfter(userChanges, entryProvider { screens(navigator, this@SharedTransitionLayout) }),
             )
         gate {
             NavigationFrame(
@@ -86,6 +91,22 @@ internal fun AppShell(
         }
     }
 }
+
+// The decorators forget an entry when its content key is gone.
+private fun startingAgainAfter(
+    userChanges: Int,
+    screens: (NavKey) -> NavEntry<NavKey>,
+): (NavKey) -> NavEntry<NavKey> =
+    { key ->
+        val entry = screens(key)
+        if (key is OwnerlessKey) {
+            entry
+        } else {
+            NavEntry(key = key, contentKey = "$userChanges ${entry.contentKey}", metadata = entry.metadata) {
+                entry.Content()
+            }
+        }
+    }
 
 @Composable
 private fun rememberBackStack(state: ShellState.Ready): NavBackStack<NavKey> =

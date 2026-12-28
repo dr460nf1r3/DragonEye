@@ -21,6 +21,9 @@ private fun KoClassDeclaration.contents(): List<String> =
         memory().map { it.text }
     }
 
+private fun KoClassDeclaration.isViewModel(): Boolean =
+    parents().any { it.name.endsWith("ViewModel") || it.name == "RefreshableModel" }
+
 /**
  * A value in memory stays when its user leaves. The next user of the profile must not get it, so each class that holds
  * one has a rule for the owner (section 4.7 of the specification).
@@ -38,11 +41,18 @@ class ProfileMemoryTest {
             (known + more.map { it.name }).takeIf { it != known }
         }.last()
 
-    // A view model belongs to its place in the navigation, so this rule is only for what is below it.
+    // AppShell takes the view models of each other screen away from the next user.
+    private val modulesWithOwnerlessScreens =
+        productionFiles
+            .filter { file ->
+                file.classesAndObjects().any { type -> type.parents().any { it.name == "OwnerlessKey" } }
+            }.map { it.gradlePath }
+            .toSet() + ":app"
+
     private val holders =
         classes
             .asSequence()
-            .filterNot { type -> type.parents().any { it.name.endsWith("ViewModel") || it.name == "RefreshableModel" } }
+            .filter { type -> !type.isViewModel() || type.containingFile.gradlePath in modulesWithOwnerlessScreens }
             .filterNot { type -> type.parents().any { it.name == "ProfileData" } }
             .filter { type -> type.memory().any { property -> words(property.text).any(typesWithProfile::contains) } }
             .map { it.name }
@@ -62,10 +72,12 @@ class ProfileMemoryTest {
                 "OpenDashboard" to "noteOwner drops all of it.",
                 "OpenDashboards" to "It only has the OpenDashboard of each open screen.",
                 "WaitingWrites" to "KeptWriter is the ProfileData that drops them.",
-                "AlertControl" to "It is a part of the view model of one screen.",
-                "SilenceFormEditor" to "It is a part of the view model of one screen.",
+                "AlertControl" to "It is a part of a view model, which AppShell takes from the next user.",
+                "SilenceFormEditor" to "It is a part of a view model, which AppShell takes from the next user.",
                 "AllProfileData" to "It has only the IDs of what must go.",
                 "FilePendingEnds" to "It has only the IDs of what must go.",
+                "ProfileFormViewModel" to "It has the settings of a profile, which belong to the phone and to no user.",
+                "LoginViewModel" to "It has only the profile and the step or the end of the last login.",
                 "SessionCredentials" to "It has only a lock for each profile.",
                 "BrowserLogin" to "It has only the error of the last login, by the digest of its redirect.",
                 "FcmPreferences" to "It has only the public values of the Firebase project.",

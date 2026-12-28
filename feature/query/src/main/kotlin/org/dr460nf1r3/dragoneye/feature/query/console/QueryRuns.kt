@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.model.isRefusal
 import org.dr460nf1r3.dragoneye.core.query.console.Console
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import javax.inject.Inject
@@ -72,7 +73,7 @@ internal fun ConsoleResult.after(
 ): ConsoleResult =
     when (state) {
         PanelState.Loading -> copy(isRunning = true, problem = null)
-        is PanelState.Failed -> copy(isRunning = false, problem = state.error)
+        is PanelState.Failed -> ConsoleResult(answer.takeUnless { state.error.isRefusal }, problem = state.error)
         is PanelState.Ready -> ConsoleResult(answer(state, query, panel))
     }
 
