@@ -53,6 +53,36 @@ class AnnotationQueryParserTest {
         assertEquals(expected, sourceOf(""""datasource": "-- Grafana --", $options"""))
     }
 
+    /** Grafana finds its own data source by its UID, by its name and by a type without a UID. */
+    @Test
+    fun `reads each form of the data source of Grafana`() {
+        val forms =
+            listOf(
+                """{"type": "grafana", "uid": "-- Grafana --"}""",
+                """{"type": "datasource", "uid": "-- Grafana --"}""",
+                """{"type": "grafana", "uid": "grafana"}""",
+                """{"type": "datasource", "uid": "grafana"}""",
+                """{"uid": "grafana"}""",
+                """{"type": "grafana"}""",
+                """{"type": "datasource"}""",
+                "\"-- Grafana --\"",
+                "\"grafana\"",
+            )
+
+        val sources = forms.associateWith { sourceOf(""""datasource": $it, "type": "dashboard"""") }
+
+        assertEquals(forms.associateWith { Source.ThisDashboard(limit = 100) }, sources)
+    }
+
+    @Test
+    fun `a UID wins over the type, and the other parts of Grafana have no annotations`() {
+        val prometheus = Source.Prometheus(sourceUid = "prometheus", expression = "up")
+
+        assertEquals(prometheus, sourceOf(""""datasource": {"type": "grafana", "uid": "prometheus"}, "expr": "up""""))
+        assertEquals(Source.Unsupported, sourceOf(""""datasource": {"type": "datasource", "uid": "-- Mixed --"}"""))
+        assertEquals(Source.Unsupported, sourceOf(""""datasource": {"type": "grafana", "uid": "deleted"}"""))
+    }
+
     @Test
     fun `reads the panels and the switch of a query`() {
         val query = parse(""""filter": {"exclude": true, "ids": [2, 5]}, "enable": true, "hide": true, $PROMETHEUS""")

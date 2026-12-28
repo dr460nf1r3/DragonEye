@@ -5,8 +5,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery.PanelChoice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery.Source
 
-private const val GRAFANA_UID = "-- Grafana --"
-private const val GRAFANA_TYPE = "grafana"
 private const val PROMETHEUS_TYPE = "prometheus"
 private const val TARGET = "target"
 private const val DEFAULT_LIMIT = 100
@@ -44,10 +42,11 @@ internal class AnnotationQueryParser(
     }
 
     private fun sourceOf(query: JsonObject): Source {
-        val uid = names.uidOf(query["datasource"]) ?: names.default
-        val type = query.group("datasource").text("type") ?: names.typeOf(uid)
+        val reference = query["datasource"]
+        val uid = names.uidOf(reference) ?: names.default
+        val type = names.typeOf(uid) ?: query.group("datasource").text("type")
         return when {
-            uid == GRAFANA_UID || type == GRAFANA_TYPE -> ownSource(query)
+            reference.isGrafana -> ownSource(query)
             type == PROMETHEUS_TYPE -> prometheusSource(query, uid)
             else -> Source.Unsupported
         }
