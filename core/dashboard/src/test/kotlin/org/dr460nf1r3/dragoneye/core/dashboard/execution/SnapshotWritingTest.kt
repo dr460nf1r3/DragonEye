@@ -116,6 +116,36 @@ class SnapshotWritingTest {
         }
 
     @Test
+    fun `an outage of the events keeps the snapshot as it is`() =
+        runTest {
+            val bench = benchWithResults()
+            val resolved = bench.saveNote()
+            val before = bench.snapshot()
+
+            advanceTimeBy(6.minutes)
+            bench.annotations.answer = { Outcome.Failure(StackError.Unreachable) }
+            bench.viewer.events(requestOf(resolved, query(OWN))).last()
+            assertEquals(before, bench.snapshot())
+
+            bench.viewer.panels(viewOf(resolved, "1")).last()
+            assertEquals(listOf("kept"), bench.savedNotes())
+        }
+
+    @Test
+    fun `an outage of the alert states keeps the snapshot as it is`() =
+        runTest {
+            val bench = benchWithResults()
+            val resolved = bench.saveNote()
+            val before = bench.snapshot()
+
+            bench.annotations.answer = { Outcome.Success(emptyList()) }
+            bench.alerts.states = Outcome.Failure(StackError.Unreachable)
+            bench.viewer.events(requestOf(resolved, query(OWN))).last()
+
+            assertEquals(before, bench.snapshot())
+        }
+
+    @Test
     fun `keeps no event of another time window`() =
         runTest {
             val bench = benchWithResults()
@@ -138,6 +168,15 @@ class SnapshotWritingTest {
         delay(pause)
         viewer.panels(viewOf(resolved, "b")).last()
         return snapshot()
+    }
+
+    // The offline copy has one panel and the annotation "kept".
+    private suspend fun EngineBench.saveNote(): ResolvedDashboard {
+        val resolved = resolve(dashboard(rowOf(chart("1")), isStarred = true))
+        annotations.answer = { Outcome.Success(listOf(annotation("kept"))) }
+        viewer.panels(viewOf(resolved, "1")).last()
+        viewer.events(requestOf(resolved, query(OWN))).last()
+        return resolved
     }
 
     private fun TestScope.benchWithResults() =

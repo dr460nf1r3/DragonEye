@@ -4,6 +4,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
@@ -31,15 +32,16 @@ internal class SnapshotWriter
             lock.withLock { write(view, period) }
         }
 
-        /** The [events] of one panel do not replace those of the others. */
+        /** The [events] of one panel do not replace those of the others, and an outage replaces nothing. */
         suspend fun eventsReady(
             view: DashboardView,
-            events: Map<PanelKey, List<ChartEvent>>,
+            events: DashboardEvents,
             period: QueryPeriod,
         ) {
+            if (events.hasFailure) return
             lock.withLock {
                 val before = eventsOf(view)
-                kept = view.identity() to (before + events).filterValues { it.isNotEmpty() }
+                kept = view.identity() to (before + events.byPanel).filterValues { it.isNotEmpty() }
                 if (eventsOf(view) != before && results.hasResultOf(view)) write(view, period)
             }
         }

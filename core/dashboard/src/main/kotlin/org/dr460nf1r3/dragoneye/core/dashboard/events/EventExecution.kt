@@ -39,7 +39,7 @@ internal class EventExecution
                     val period = periods.periodOf(request.resolved.dashboard)
                     val events = period.rangeOf(request.window)?.let { read(request, period, it) } ?: DashboardEvents()
                     emit(events)
-                    snapshots.eventsReady(request.view(), events.byPanel, period)
+                    snapshots.eventsReady(request.view(), events, period)
                 } while (waitFor(request.refresh))
             }
 

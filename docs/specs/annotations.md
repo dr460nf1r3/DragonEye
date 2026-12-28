@@ -212,7 +212,7 @@ No module and no line of the graph in section 4.3 is new.
 
 The events are a flow of their own next to the panel results. A chart thus draws its data first and the events when they
 arrive. One round of requests gives one result with the annotations and the alert states. A query that fails gives a
-notice and no events.
+notice and no events. A round with a failure does not change the snapshot.
 
 A full-screen chart keeps its own events and does not replace those of the dashboard. A zoom asks one time for its period.
 The width of the pane sets the step, so two charts of one dashboard have the same states.
@@ -225,6 +225,7 @@ The snackbar for a change and its "Undo" is `NoticeEffect` of `core:ui`, which t
   reads the snapshots of earlier versions.
 - It contains the time, the text, the tags and the colour, and for an alert its name, severity and state. It does not
   contain the author.
+- If a query of a round fails, the snapshot keeps its events and its age.
 - An app of an earlier version cannot read a new snapshot. It logs this and shows no offline copy until it saves
   again.
 
