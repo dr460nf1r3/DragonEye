@@ -22,12 +22,15 @@ internal class AlertHistory(
         AlertStates(
             byPanel =
                 charts
-                    .mapValues { (_, rules) -> rules.flatMap(::statesOf).sortedBy { it.start } }
+                    .mapValues { (_, rules) -> rules.flatMap { statesOf(it, rules) }.sortedBy { it.start } }
                     .filterValues { it.isNotEmpty() },
             isIncomplete = active.isFull || seriesOf.values.any { it.isFull },
         )
 
-    private fun statesOf(chartRule: ChartRule): List<ChartEvent.AlertState> {
+    private fun statesOf(
+        chartRule: ChartRule,
+        rules: List<ChartRule>,
+    ): List<ChartEvent.AlertState> {
         val rule = chartRule.rule
         val series = seriesOf.getValue(rule)
         val own = (series.labels + active.times.keys).filter { it.belongTo(rule) }
@@ -37,7 +40,7 @@ internal class AlertHistory(
                 .reduceOrNull { shared, labels -> shared.intersect(labels) }
                 .orEmpty()
                 .map { it.key } + STATE_LABEL
-        return own.filter(chartRule::isAbout).flatMap { labels ->
+        return own.filter { ownerOf(it, rules) == chartRule }.flatMap { labels ->
             val isFiring = labels[STATE_LABEL] == FIRING
             val wait = if (isFiring) rule.pendingPeriod.toJavaDuration() else Duration.ZERO
             series.periodsOf(labels, active).map { period ->
@@ -57,6 +60,20 @@ internal class AlertHistory(
             }
         }
     }
+
+    // Prometheus does not say which of two rules with the same name gave an alert. The one with the most fixed labels is
+    // the most probable one. Of two equal ones it is the one with the longest step, which has no gaps.
+    private fun ownerOf(
+        labels: Map<String, String>,
+        rules: List<ChartRule>,
+    ): ChartRule? =
+        rules
+            .filter { labels.belongTo(it.rule) && it.isAbout(labels) }
+            .maxWithOrNull(
+                compareBy({ it.rule.labels.count { label -> TEMPLATE !in label.value } }, { stepOf(it.rule) }),
+            )
+
+    private fun stepOf(rule: Rule.Alerting) = seriesOf.getValue(rule).steps.step
 }
 
 // A label with a template has another value for each alert, so only the server knows it.
