@@ -79,8 +79,9 @@ class EncryptedKeptStoreTest : KeptStoreContract() {
     fun `a damaged file is not in the list and does not hide the others`() =
         runTest {
             store().write(SAMPLE_PROFILE, keptText("one"))
-            files().single().writeText("damaged")
+            val first = files().single()
             store().write(SAMPLE_PROFILE, keptText("two", id = "b"))
+            first.writeText("damaged")
 
             assertEquals(listOf("b"), store().headers(SAMPLE_PROFILE, KEPT_TEXT).map { it.id })
         }

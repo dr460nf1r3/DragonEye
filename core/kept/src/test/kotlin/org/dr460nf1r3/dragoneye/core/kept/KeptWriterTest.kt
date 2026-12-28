@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.contract.KEPT_AT
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.KEPT_TEXT
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.keptText
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
 
@@ -139,6 +140,21 @@ class KeptWriterTest {
             runCurrent()
 
             assertEquals(listOf("b"), store.headers(SAMPLE_PROFILE, KEPT_TEXT).map { it.id })
+        }
+
+    /** The end of the session before can reach the writer later than the login. */
+    @Test
+    fun `what waits is not for the next user`() =
+        runTest {
+            var user = "dragon"
+            val store = FakeKeptStore { user }
+            val writer = KeptWriter(store, backgroundScope)
+            repeat(2) { writer.save(SAMPLE_PROFILE, keptText("round $it")) }
+
+            user = "other"
+            writer.flush()
+
+            assertNull(store.read(SAMPLE_PROFILE, KEPT_TEXT, "a"))
         }
 
     @Test
