@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.chart.draw
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -55,32 +56,35 @@ private fun DrawScope.drawSeries(
     val color = colors.colorOf(series.color)
     val opacity = series.style.fillOpacity / PERCENT
     if (opacity > 0) drawPath(shape.area, color, alpha = opacity)
-    shape.bars.forEach { bar -> drawBar(bar, color, opacity) }
+    drawBars(shape.bars, color, opacity)
     if (series.style.lineWidth > 0) drawPath(shape.line, color, style = series.lineStroke(this))
     val diameter = POINT_BASE.toPx() + POINT_LINE_FACTOR.dp.toPx() * series.style.lineWidth
     shape.points.forEach { point -> drawCircle(color, radius = diameter / 2, center = point) }
 }
 
-private fun DrawScope.drawBar(
-    bar: Rect,
+// All bars of a series have the same width.
+internal fun DrawScope.drawBars(
+    bars: List<Rect>,
     color: Color,
     opacity: Float,
 ) {
-    val corner = CornerRadius(minOf(a = BAR_CORNER.toPx(), b = bar.width / 2))
-    if (opacity >
-        0
-    ) {
-        drawRoundRect(color = color, topLeft = bar.topLeft, size = bar.size, cornerRadius = corner, alpha = opacity)
+    val width = bars.firstOrNull()?.width ?: return
+    val corner = CornerRadius(minOf(a = BAR_CORNER.toPx(), b = width / 2))
+    val line = minOf(a = MIN_LINE_WIDTH.toPx(), b = width / 2)
+    val outline = Stroke(line)
+    val inside = Offset(x = line / 2, y = line / 2)
+    bars.forEach { bar ->
+        if (opacity > 0) {
+            drawRoundRect(color = color, topLeft = bar.topLeft, size = bar.size, cornerRadius = corner, alpha = opacity)
+        }
+        drawRoundRect(
+            color = color,
+            topLeft = bar.topLeft + inside,
+            size = Size(width = bar.width - line, height = bar.height - line),
+            cornerRadius = corner,
+            style = outline,
+        )
     }
-    val stroke = minOf(a = MIN_LINE_WIDTH.toPx(), b = bar.width / 2)
-    val inner = bar.deflate(stroke / 2)
-    drawRoundRect(
-        color = color,
-        topLeft = inner.topLeft,
-        size = inner.size,
-        cornerRadius = corner,
-        style = Stroke(stroke),
-    )
 }
 
 /** The line of a series, which also is its mark in the legend. */

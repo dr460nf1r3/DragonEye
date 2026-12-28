@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.draw
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -49,6 +50,13 @@ class StrokesTest {
     }
 
     @Test
+    fun `all bars of a series have the same stroke`() {
+        val bars = List(ELEMENTS) { Rect(left = it.toFloat(), top = 10f, right = it + 8f, bottom = 90f) }
+
+        assertEquals(ELEMENTS to 1, usedAndDifferentStrokes { drawBars(bars, Color.Black, opacity = 0.5f) })
+    }
+
+    @Test
     fun `all candles have the same stroke`() {
         val price = Candle.Price(open = 2.0, high = 9.0, low = 1.0, close = 8.0)
         val candle = Candle(time = 50, price = price, volume = 5.0, direction = Direction.UP)
@@ -92,6 +100,19 @@ class StrokesTest {
             center: Offset,
             alpha: Float,
             style: DrawStyle,
+            colorFilter: ColorFilter?,
+            blendMode: BlendMode,
+        ) {
+            (style as? Stroke)?.let(used::add)
+        }
+
+        override fun drawRoundRect(
+            color: Color,
+            topLeft: Offset,
+            size: Size,
+            cornerRadius: CornerRadius,
+            style: DrawStyle,
+            alpha: Float,
             colorFilter: ColorFilter?,
             blendMode: BlendMode,
         ) {
