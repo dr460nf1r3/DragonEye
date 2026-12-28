@@ -76,6 +76,17 @@ class AlertsViewModelTest {
         }
 
     @Test
+    fun `the data is old at once when the user looks again after a long time`() =
+        runTest {
+            stateOf(SAMPLE_WATCH_ALERTS)
+            clock.pass(Duration.ofMinutes(31))
+            viewModel.refreshOld()
+            runCurrent()
+
+            assertFalse(shown.isCurrent)
+        }
+
+    @Test
     fun `finds an alert in old data, but not after the phone removed the content`() =
         runTest {
             val offline = SAMPLE_WATCH_ALERTS.withProblem(ReadProblem.UNREACHABLE)

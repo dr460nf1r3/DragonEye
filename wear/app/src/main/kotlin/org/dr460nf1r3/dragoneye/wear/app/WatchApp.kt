@@ -4,15 +4,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
+import androidx.wear.compose.foundation.AmbientMode
+import androidx.wear.compose.foundation.LocalAmbientModeManager
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
+import org.dr460nf1r3.dragoneye.wear.app.action.ActionHaptics
 import org.dr460nf1r3.dragoneye.wear.app.action.ActionReactions
 import org.dr460nf1r3.dragoneye.wear.app.action.ActionScreen
 import org.dr460nf1r3.dragoneye.wear.app.action.ActionState
@@ -22,6 +27,7 @@ import org.dr460nf1r3.dragoneye.wear.app.alerts.AlertsReactions
 import org.dr460nf1r3.dragoneye.wear.app.alerts.AlertsScreen
 import org.dr460nf1r3.dragoneye.wear.app.alerts.AlertsState
 import org.dr460nf1r3.dragoneye.wear.app.alerts.AlertsViewModel
+import org.dr460nf1r3.dragoneye.wear.app.alerts.AmbientScreen
 import org.dr460nf1r3.dragoneye.wear.app.alerts.ProfilesScreen
 import org.dr460nf1r3.dragoneye.wear.app.alerts.find
 import org.dr460nf1r3.dragoneye.wear.app.look.WatchTheme
@@ -29,6 +35,7 @@ import org.dr460nf1r3.dragoneye.wear.app.place.PlacesViewModel
 import org.dr460nf1r3.dragoneye.wear.app.place.WatchPlace
 import java.time.Instant
 
+/** While Wear OS dims the display, only the counts are on it. The screens come back as they were. */
 @Composable
 internal fun WatchApp(
     places: PlacesViewModel,
@@ -39,14 +46,13 @@ internal fun WatchApp(
     val state by alerts.state.collectAsStateWithLifecycle()
     val result by action.state.collectAsStateWithLifecycle()
     val doubts by action.unsure.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(state is AlertsState.Loading) {
-        alerts.refreshOld()
-        onPauseOrDispose {}
-    }
+    val isDimmed = LocalAmbientModeManager.current?.currentAmbientMode is AmbientMode.Ambient
+    LookEffect(isReady = state !is AlertsState.Loading, isDimmed = isDimmed, onLook = alerts::refreshOld)
+    ActionHaptics(result)
     val target = state::target
     val lastResult = rememberLast(result)
     WatchTheme {
-        AppScaffold {
+        Dimmable(isDimmed, dimmed = { AmbientScreen(alerts::stateNow) }) {
             NavDisplay(
                 backStack = if (result == null) open else open + WatchPlace.Action,
                 onBack = { if (result == null) places.leave(open.last()) else action.close() },
@@ -92,6 +98,31 @@ internal fun WatchApp(
                     },
             )
         }
+    }
+}
+
+@Composable
+private fun LookEffect(
+    isReady: Boolean,
+    isDimmed: Boolean,
+    onLook: () -> Unit,
+) {
+    val look by rememberUpdatedState(onLook)
+    LifecycleResumeEffect(key1 = isReady, key2 = isDimmed) {
+        if (!isDimmed) look()
+        onPauseOrDispose {}
+    }
+}
+
+@Composable
+private fun Dimmable(
+    isDimmed: Boolean,
+    dimmed: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val states = rememberSaveableStateHolder()
+    AppScaffold {
+        if (isDimmed) dimmed() else states.SaveableStateProvider("content", content)
     }
 }
 

@@ -370,6 +370,23 @@ The content of an item must not outlive its user, because the Data Layer has it 
 - A failed refresh has the text "try again", because it changes nothing. A failed action never has it if the phone could
   have done it.
 
+### Ambient mode
+
+- Wear OS 6 keeps each app on the dimmed display if its target is SDK 36 or later. Everybody near the user can read it, so
+  the app does not leave its normal screen there.
+- The dimmed display has the counts by severity and the time of the data, as with the app lock. It has no name of an alert or
+  of a profile and no button. The text is grey, and no area is lit, because the display could burn in.
+- It changes only when Wear OS wakes the app for it, which is about one time in a minute. New data waits for that.
+- The open screen comes back when the user looks at the watch again. If the data is older than a minute then, the app asks for
+  new data, as at a start.
+- The ring of the undo is not on the dimmed display. The time of the undo goes on, and the undo works again after it if some
+  time is left. If the watch slept, its own time can be too long. The phone then answers `TooLate`, so the limit stays the one
+  of the phone.
+- The result of an action has its haptic also on the dimmed display, one time.
+- `rememberAmbientModeManager` of Compose for Wear OS does the work. It needs the library `wear-sdk` of the system. Without the
+  library the app starts without an ambient screen. Robolectric does not have it either, so only a watch can prove the
+  connection to the system.
+
 ### Tile and complication
 
 - Both show the active profile of the phone. The tile has its name as the title if the phone has more than one profile and

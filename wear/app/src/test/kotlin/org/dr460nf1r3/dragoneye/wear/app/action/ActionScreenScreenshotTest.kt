@@ -98,6 +98,7 @@ class ActionScreenScreenshotTest {
         val haptics = FeltHaptics()
         val hasClock = !isAtEnd && state !is ActionState.Done
         appPicture(name = name, haptics = haptics, isAtEnd = isAtEnd, hasClock = hasClock) {
+            ActionHaptics(state)
             ActionScreen(state, ActionReactions())
         }
         assertEquals(listOfNotNull(felt), haptics.felt)

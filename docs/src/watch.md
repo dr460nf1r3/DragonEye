@@ -70,6 +70,11 @@ Tap an alert to see its start, its summary and the labels that say where it is.
 
 ![An alert on the watch with severity, start, summary and instance](images/watch/alert-round.png)
 
+When the watch dims its display, the app only shows the number of alerts by severity and the time of the
+data, because other people can see it. Touch the display to get the list or the alert back.
+
+![The dimmed display with 1 critical alert and 12 warnings](images/watch/ambient-round.png)
+
 ## Actions
 
 ![The end of an alert with the buttons Silence 1h, Open on phone and Acknowledge](images/watch/actions-round.png)

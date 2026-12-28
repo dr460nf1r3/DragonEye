@@ -3,14 +3,16 @@ package org.dr460nf1r3.dragoneye.wear.app.alerts
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.Reading
@@ -42,11 +44,15 @@ internal class AlertsViewModel
         private val choice = MutableStateFlow<ProfileId?>(null)
         private val refresh = MutableStateFlow<Refresh?>(null)
 
-        // The age of the data changes without an event.
+        // How often the user began to look at the watch.
+        private val looks = MutableStateFlow(0)
+
+        // The age of the data changes without an event. The delay stands still while the watch sleeps.
+        @OptIn(ExperimentalCoroutinesApi::class)
         private val minutes =
-            flow {
+            looks.transformLatest { look ->
                 while (true) {
-                    emit(Unit)
+                    emit(look)
                     delay(1.minutes)
                 }
             }
@@ -65,8 +71,15 @@ internal class AlertsViewModel
             choice.value = profile
         }
 
+        /** The [state] with the age that its data has at this moment. */
+        fun stateNow(): AlertsState {
+            val state = state.value
+            return if (state is AlertsState.Shown) state.copy(now = clock.instant()) else state
+        }
+
         /** Asks the phone if the user looks at something that is not from this minute. */
         fun refreshOld() {
+            looks.update { it + 1 }
             val state = state.value
             val isNew = state is AlertsState.Shown && state.alerts.reading.isFromThisMinute()
             if (!isNew) refresh()

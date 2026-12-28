@@ -40,7 +40,6 @@ internal fun ActionScreen(
     reactions: ActionReactions,
 ) {
     val texts = rememberWatchTexts()
-    ActionHaptics(state.feeling)
     when (state) {
         ActionState.Sending -> {
             Working(stringResource(R.string.watch_sending))
@@ -93,9 +92,11 @@ private val ActionState.feeling: HapticFeedbackType?
             ActionState.Opening, ActionState.Sending, ActionState.TakingBack -> null
         }
 
+/** Lets the user feel the result one time, also if no [ActionScreen] shows it. */
 @Composable
-private fun ActionHaptics(feeling: HapticFeedbackType?) {
+internal fun ActionHaptics(state: ActionState?) {
     val haptics = LocalHapticFeedback.current
+    val feeling = state?.feeling
     SideEffect(feeling) {
         feeling?.let(haptics::performHapticFeedback)
     }

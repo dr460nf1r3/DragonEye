@@ -2,14 +2,18 @@ package org.dr460nf1r3.dragoneye.wear.app
 
 import android.os.Looper
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.wear.compose.foundation.LocalAmbientModeManager
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.PhoneReply
 import org.dr460nf1r3.dragoneye.core.wear.WatchAlert
@@ -20,6 +24,7 @@ import org.dr460nf1r3.dragoneye.core.wear.WatchLock
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeClock
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePhoneLink
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERTS
+import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.dr460nf1r3.dragoneye.wear.app.action.ActionViewModel
 import org.dr460nf1r3.dragoneye.wear.app.alerts.AlertsViewModel
 import org.dr460nf1r3.dragoneye.wear.app.place.PlacesViewModel
@@ -37,19 +42,32 @@ open class WatchAppUser {
     protected val phone = FakePhoneLink()
     protected val clock = FakeClock(SAMPLE_WATCH_ALERTS.reading.last!!.readAt)
 
+    internal val ambient = FakeAmbient()
+    protected val haptics = FeltHaptics()
+
     @Before
     fun openApp() {
         phone.data.value = PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS))
         val places = PlacesViewModel()
         val alerts = AlertsViewModel(phone, clock)
         val action = ActionViewModel(phone) { WatchLock.UNLOCKED }
-        compose.setContent { WatchApp(places, alerts, action) }
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalAmbientModeManager provides ambient,
+                LocalHapticFeedback provides haptics,
+            ) { WatchApp(places, alerts, action) }
+        }
     }
 
     protected fun tap(text: String) {
         shows(text)
         compose.onNodeWithText(text).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
+    }
+
+    protected fun hides(text: String) {
+        compose.waitForIdle()
+        compose.onAllNodes(hasText(text, substring = true), useUnmergedTree = true).assertCountEquals(0)
     }
 
     protected fun goBack() {
