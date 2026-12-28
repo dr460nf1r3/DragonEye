@@ -21,11 +21,15 @@ internal class PanelStatSource
         override suspend fun read(
             profile: Profile,
             choice: WidgetChoice.Stat,
-        ): Outcome<StatValues> =
+        ): Outcome<StatValues?> =
             panels.read(profile, choice.dashboard, choice.panel).then { reading ->
-                reading.shownValues().then { shown ->
-                    val values = shown.take(StatValues.MAX_VALUES).map { it.toStored() }
-                    Outcome.Success(StatValues(title = reading.panel.title, values = values))
+                if (reading == null) {
+                    Outcome.Success(null)
+                } else {
+                    reading.shownValues().then { shown ->
+                        val values = shown.take(StatValues.MAX_VALUES).map { it.toStored() }
+                        Outcome.Success(StatValues(title = reading.panel.title, values = values))
+                    }
                 }
             }
     }

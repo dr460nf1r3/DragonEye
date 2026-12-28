@@ -90,8 +90,11 @@ default after 30 days.
 ## Problems
 
 If the app shows _Not permitted_, the relay refused its access token or the profile
-has none. This token is not the login of Grafana. Enter the token of the relay in
-the profile again.
+has none. This token is not the login of Grafana. Enter your token of the relay
+in the profile again. The operator can have removed your user or made a new token.
+
+If the history misses alerts that Grafana shows, the operator of the relay may have
+[limited your alerts](relay.md#filter).
 
 If the app shows _Server not reachable_, check the relay URL in the profile. The
 dashboards may still work, because they come from Grafana.

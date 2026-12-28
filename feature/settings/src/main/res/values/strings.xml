@@ -26,6 +26,40 @@
     <string name="settings_app_lock_failed">Still on. The unlock did not work: %1$s</string>
     <string name="settings_app_lock_unavailable">Set up a screen lock in the Android settings first</string>
 
+    <string name="settings_updates">Updates</string>
+    <string name="settings_updates_check">Look for updates</string>
+    <string name="settings_updates_hint">Ask GitHub once a day for a new version. GitHub sees your IP address and the time.</string>
+    <string name="settings_updates_not_saved">Not saved. The phone has no free storage.</string>
+    <string name="settings_updates_now">Check now</string>
+    <string name="settings_updates_last">Last check: %1$s</string>
+    <string name="settings_updates_never">Not checked yet</string>
+    <string name="settings_updates_running">Asking GitHub</string>
+    <string name="settings_updates_unreachable">GitHub is not reachable. Check your connection.</string>
+    <string name="settings_updates_limit">GitHub permits no more requests from your network. Try again in one hour.</string>
+    <string name="settings_updates_no_release">GitHub has no release of the app</string>
+    <string name="settings_updates_unreadable">The app cannot read the answer of GitHub</string>
+    <string name="settings_updates_own">Changes in this version</string>
+    <string name="settings_updates_installed">DragonEye %1$s</string>
+    <string name="settings_updates_available">DragonEye %1$s is available</string>
+    <string name="settings_updates_file">The file for this phone is %1$s. An F-Droid client offers the update by itself.</string>
+    <string name="settings_updates_page">Open release page</string>
+    <string name="settings_updates_news">What is new</string>
+    <string name="settings_updates_news_in">What is new in %1$s</string>
+    <string name="settings_updates_source">From the release page on GitHub</string>
+    <string name="settings_updates_between">There can be other versions between yours and this one. Each version has its own release page.</string>
+    <string name="settings_updates_no_text">This version has no list of changes</string>
+    <string name="settings_updated">Updated to %1$s</string>
+    <string name="settings_updated_hint">This phone has a new version of DragonEye.</string>
+    <string name="settings_updated_close">Close</string>
+    <string name="settings_updates_question">Look for updates?</string>
+    <string name="settings_updates_explanation">DragonEye can ask GitHub once a day for a new version. GitHub sees your IP address and the time, but nothing about your profiles. You can change this in the settings.</string>
+    <string name="settings_updates_turn_on">Turn on</string>
+
+    <string name="settings_welcome">Welcome to DragonEye</string>
+    <string name="settings_welcome_hint">See your dashboards, get your alerts and silence them from your phone. The app connects to your own Prometheus, Grafana and Alertmanager.</string>
+    <string name="settings_welcome_start">Get started</string>
+    <string name="settings_step">Step %1$d of %2$d</string>
+
     <string name="settings_edit">Edit profile</string>
     <string name="settings_delete">Delete profile</string>
     <string name="settings_delete_title">Delete %1$s?</string>
@@ -103,10 +137,12 @@
     <string name="settings_relay_url">Relay URL</string>
     <string name="settings_relay_url_hint">Optional. The relay keeps the history of the alerts and sends new ones to this phone.</string>
     <string name="settings_relay_token">Relay token</string>
-    <string name="settings_relay_token_hint">The access token from the configuration of the relay. The login of Grafana does not work here.</string>
+    <string name="settings_relay_token_hint">Your token from the operator of the relay. The login of Grafana does not work here.</string>
     <string name="settings_relay_token_saved">A token is saved. Enter another one to replace it.</string>
-    <string name="settings_relay_token_missing">Enter the access token of the relay</string>
-    <string name="settings_relay_token_refused">The relay refused this token. Enter it again.</string>
+    <string name="settings_relay_token_of">The token of the user %1$s is saved. Enter another one to replace it.</string>
+    <string name="settings_relay_token_shared">The shared token is saved. All users of the relay have it. Enter your own token to replace it.</string>
+    <string name="settings_relay_token_missing">Enter your token of the relay</string>
+    <string name="settings_relay_token_refused">The relay refused this token. The operator can have removed your user or made a new token.</string>
     <string name="settings_relay_token_wrong">This text cannot be a token. A token has no spaces.</string>
     <string name="settings_relay_not_ready">Relay not ready</string>
     <string name="settings_relay_not_ready_hint">The profile is saved, but the app cannot read the history of the alerts without a valid token.</string>
@@ -120,7 +156,7 @@
     <string name="settings_local_network">Server in your local network</string>
     <string name="settings_local_network_text">%1$s is in your local network. Android only connects the app to it with your permission, and asks you in the next step.</string>
     <string name="settings_local_network_continue">Continue</string>
-    <string name="settings_local_network_later">Not now</string>
+    <string name="settings_not_now">Not now</string>
     <string name="settings_problem_missing">Enter a value</string>
     <string name="settings_problem_https">The address must start with https://</string>
     <string name="settings_problem_address">This is not the address of a server</string>

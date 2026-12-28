@@ -62,8 +62,10 @@ internal class WidgetSetupViewModel
                 }
 
                 Step.PANEL -> {
-                    load(Step.PANEL) {
-                        finish(WidgetChoice.Stat(checkNotNull(profile).id, checkNotNull(dashboard), PanelKey(id)))
+                    if (state.value.isChoosable(id)) {
+                        load(Step.PANEL) {
+                            finish(WidgetChoice.Stat(checkNotNull(profile).id, checkNotNull(dashboard), PanelKey(id)))
+                        }
                     }
                 }
             }
@@ -162,10 +164,17 @@ internal class WidgetSetupViewModel
                 }
 
                 is Outcome.Success -> {
-                    val stats = answer.value.filter { it.content is PanelContent.Stat }
+                    val stats = answer.value.filter { it.panel.content is PanelContent.Stat }
                     Content
                         .Choices(
-                            stats.map { SetupChoice(id = it.key.value, title = it.title, detail = it.description) },
+                            stats.map { (panel, hasPossibleLogLines) ->
+                                SetupChoice(
+                                    id = panel.key.value,
+                                    title = panel.title,
+                                    detail = panel.description,
+                                    hasPossibleLogLines = hasPossibleLogLines,
+                                )
+                            },
                         )
                 }
             }

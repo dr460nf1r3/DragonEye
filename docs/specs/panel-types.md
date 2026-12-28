@@ -152,7 +152,7 @@ transformations. Before, it had only a notice.
   without use on a phone, a missing library panel, options of an old Grafana version, an unknown calculation, or a type
   that this version of the app does not have. In full screen, a button opens the panel in the browser. A card of the
   dashboard has no button, because a tap on it opens full screen.
-- `PanelContent` has an empty type for each panel type of the later stages, also for `logs`, and it shows the tile. A
+- `PanelContent` has an empty type for each panel type of the later stages, and it shows the tile. A
   stage replaces the empty type and its line in `UndrawnTypes.kt`, so two stages do not change the same lines.
 - `live` needs the WebSocket of Grafana Live, and `debug` shows the render events of the browser. Both are alpha types
   that Grafana hides by default. They keep the tile.

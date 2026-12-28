@@ -6,6 +6,8 @@ import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.feature.settings.DRAGON
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.WORK
+import org.dr460nf1r3.dragoneye.feature.settings.update.NO_ACTIONS
+import org.dr460nf1r3.dragoneye.feature.settings.update.UpdatesState
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -18,8 +20,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 // High enough for the last row above the button.
-private const val TALL = "w400dp-h1000dp-notnight-xhdpi"
-private const val TALL_DARK = "w400dp-h1000dp-night-xhdpi"
+private const val TALL = "w400dp-h1320dp-notnight-xhdpi"
+private const val TALL_DARK = "w400dp-h1320dp-night-xhdpi"
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -72,6 +74,8 @@ class SettingsScreenScreenshotTest {
 private fun Screen(state: SettingsState) {
     SettingsScreen(
         state = state,
+        updates = UpdatesState(installed = "1.2.0"),
+        updateActions = NO_ACTIONS,
         onBack = {},
         onOpenProfile = {},
         onAddProfile = {},

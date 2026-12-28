@@ -43,7 +43,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GeomapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HistogramContent
-import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
@@ -154,6 +153,8 @@ class PanelChartTest {
                 Reason.NO_LIBRARY_PANEL to "a library panel",
                 Reason.OLD_OPTIONS to "an old version of Grafana",
                 Reason.UNKNOWN_CALCULATION to "this calculation",
+                Reason.LOG_SOURCE to "the log lines of a Loki data source",
+                Reason.NO_LOKI to "Choose a Loki data source",
             )
 
         Reason.entries.forEach { next ->
@@ -293,7 +294,6 @@ class PanelChartTest {
                 DashboardListContent,
                 AnnotationListContent,
                 NewsContent,
-                LogsContent,
                 LogsTableContent,
                 NodeGraphContent,
                 GeomapContent,

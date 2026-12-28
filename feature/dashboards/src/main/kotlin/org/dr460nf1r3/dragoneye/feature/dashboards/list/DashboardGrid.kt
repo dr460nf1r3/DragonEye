@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.list
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -19,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
@@ -28,6 +30,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.state.Notice
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 
@@ -41,35 +44,54 @@ internal fun DashboardGrid(
     insets: PaddingValues,
     modifier: Modifier = Modifier,
     sharedElements: SharedElements? = null,
+    notice: Notice? = null,
 ) {
+    val hasCard = state.problem != null || notice != null
     RefreshableGrid(
         onRefresh = actions.onRefresh,
         isRefreshing = state.isRefreshing,
         insets = insets,
         modifier = modifier,
     ) {
-        state.problem?.let { problem ->
-            wideItem(key = "problem") {
-                ErrorCard(error = problem, onRetry = actions.onRefresh, onSignIn = actions.onSignIn)
-            }
-        }
+        notice?.let { notice(it) }
+        state.problem?.let { problem -> problem(problem, actions, isFirst = notice == null) }
         if (state.isEmpty) wideItem(key = "empty") { NoDashboards(state.isFiltered) }
-        starred(state, actions, sharedElements)
+        starred(state = state, actions = actions, isFirst = !hasCard, sharedElements = sharedElements)
         state.folders.forEachIndexed { index, folder ->
-            val isFirst = index == 0 && state.starred.isEmpty() && state.problem == null
+            val isFirst = index == 0 && state.starred.isEmpty() && !hasCard
             folder(folder = folder, actions = actions, isFirst = isFirst, sharedElements = sharedElements)
         }
+    }
+}
+
+private fun LazyGridScope.notice(notice: Notice) {
+    wideItem(key = "notice") { Box(Modifier.itemMotion(this)) { notice.card() } }
+}
+
+private fun LazyGridScope.problem(
+    error: StackError,
+    actions: DashboardListActions,
+    isFirst: Boolean,
+) {
+    wideItem(key = "problem") {
+        ErrorCard(
+            error = error,
+            onRetry = actions.onRefresh,
+            onSignIn = actions.onSignIn,
+            modifier = Modifier.padding(top = if (isFirst) 0.dp else MaterialTheme.spacing.cardGap),
+        )
     }
 }
 
 private fun LazyGridScope.starred(
     state: DashboardListState.Content,
     actions: DashboardListActions,
+    isFirst: Boolean,
     sharedElements: SharedElements?,
 ) {
     if (state.starred.isNotEmpty()) {
         wideItem(key = "starred") {
-            CardsHeading(stringResource(R.string.dashboards_starred), isFirst = state.problem == null)
+            CardsHeading(stringResource(R.string.dashboards_starred), isFirst = isFirst)
         }
         items(state.starred, key = { "starred/${it.uid}" }, contentType = { "card" }) { dashboard ->
             StarredCard(
@@ -119,6 +141,7 @@ internal fun OfflineDashboards(
     sharedElements: SharedElements?,
     insets: PaddingValues,
     modifier: Modifier = Modifier,
+    notice: Notice? = null,
 ) {
     RefreshableGrid(
         onRefresh = actions.onRefresh,
@@ -126,13 +149,8 @@ internal fun OfflineDashboards(
         insets = insets,
         modifier = modifier,
     ) {
-        wideItem(key = "problem") {
-            ErrorCard(
-                error = state.error,
-                onRetry = actions.onRefresh,
-                onSignIn = actions.onSignIn,
-            )
-        }
+        notice?.let { notice(it) }
+        problem(state.error, actions, isFirst = notice == null)
         wideItem(key = "offline") { CardsHeading(stringResource(R.string.dashboards_offline), isFirst = false) }
         items(state.dashboards, key = { it.uid }) { dashboard ->
             KeptCard(dashboard, onOpen = { actions.onOpen(dashboard.uid, false) }, sharedElements = sharedElements)

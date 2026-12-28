@@ -13,9 +13,9 @@ import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.ThemeColors
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
-import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileFormKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
+import org.dr460nf1r3.dragoneye.feature.settings.navigation.WelcomeKey
 import javax.inject.Inject
 
 @HiltViewModel
@@ -44,7 +44,7 @@ class ShellViewModel
         val loginScreen: NavKey get() = active.value?.let { ProfileKey(it.id.value) } ?: SettingsKey
 
         private companion object {
-            /** The user can leave the form, and then comes to the screens that a later start shows. */
-            val FIRST_RUN = listOf(DashboardListKey, SettingsKey, ProfileFormKey(id = null))
+            /** The user can leave the onboarding, and then comes to the screen that a later start shows. */
+            val FIRST_RUN = listOf(DashboardListKey, WelcomeKey)
         }
     }

@@ -10,13 +10,20 @@ There are two widgets. _Firing alerts_ shows the number of firing alerts of one
 profile, by severity. _Stat panel_ shows the values of one panel of the type Stat.
 
 To add a widget, touch and hold the home screen, open the widgets and choose
-DragonEye. The app then asks for the profile. It leaves out this step if only one
+DragonEye, or DragonEye FOSS if you have this flavor. The app then asks for the profile. It leaves out this step if only one
 profile fits. _Firing alerts_ only lists profiles with an Alertmanager data source.
 
 For _Stat panel_, you also choose a dashboard and one of its stat panels. The starred
 dashboards are at the top.
 
 ![The list of dashboards in the setup of a widget. Two starred dashboards are at the top](images/home-screen/setup.png)
+
+The widget stores its values on the phone without encryption, so it cannot show a panel
+whose query can return log lines or parts of them. You cannot choose such a panel, and
+the list says why. See [Logs panel](dashboards.md#logs-panel) for the queries that this
+applies to.
+
+![The list of stat panels in the setup of a widget. The panel Last error is grey, with the reason below its title](images/home-screen/setup-log-lines.png)
 
 If you leave the setup without a choice, Android does not add the widget. To choose
 something else later, touch and hold the widget and tap the button for its settings.
@@ -25,15 +32,28 @@ something else later, touch and hold the widget and tap the button for its setti
 
 Silenced and inhibited alerts are not in the number, as in the alert list. The widget
 has the colour of the worst severity, and it is green if no alert fires. A small
-widget does not have space for each severity, so it shows the worst one and how many
-alerts are left. Make it larger to see all of them.
+widget does not have space for each severity, so it shows the worst ones and how many
+alerts are left. The smallest widget only has the number and the symbol of the worst
+severity. Make it larger to see all of them.
 
 ![The widget Stat panel with the memory of four nodes, each with a symbol for its threshold](images/home-screen/stat.png)
 
 A stat panel uses the time range and the variables that are saved in the dashboard.
 The widget shows up to 4 values and no graph. A small widget only has space for
-the first value. `+3` next to it means that the panel has three more values, so make the
-widget larger to see them.
+the first values. `+3` behind a value means that the panel has three more values, so make
+the widget larger to see them.
+
+_Firing alerts_ is at least two cells wide on most phones, and _Stat panel_ is at least
+three cells wide, because a value with its unit does not fit into two cells if the font of
+the phone is large. Both can be one cell high.
+
+If the space or the font size does not allow all parts, the value gets smaller, and the
+other parts leave in this order: the reason of an old value, the time, then the title. In a
+widget that is one cell high, the time of an old value takes the place of the title. With the
+largest font of Android, a small stat widget has the name above its value and shows fewer
+values. It shows several values only if you can tell their names apart. If not even one name
+has space, it shows the first value of the panel without its name. TalkBack always reads all
+values and names.
 
 A tap on _Firing alerts_ opens the alerts, and a tap on _Stat panel_ opens the
 dashboard. If the widget belongs to another profile than the active one, the app
@@ -45,26 +65,41 @@ The app refreshes the widgets and the tile about each 15 minutes. Android can de
 this, for example if the battery is low or if you did not use the app for some days.
 The widget also changes when you load the alerts in the app.
 
-The time of the value is at the bottom. A value that is older than 30 minutes, or
-whose last refresh failed, is grey and has a clock:
+The time of the value is at the bottom if the widget has space for it. A value that is
+older than 30 minutes, or whose last refresh failed, is grey and always has a clock:
 
 ![The widget Firing alerts in grey, with a clock and the text Old, 1:05 PM: Not refreshed](images/home-screen/old.png)
 
 Do not rely on such a value. The text says why the refresh failed:
 
-| Text                 | What to do                                                               |
-| -------------------- | ------------------------------------------------------------------------ |
-| Not refreshed        | Android did not start the refresh. Open the app                          |
-| Server not reachable | Check the network. The app tries again with the next refresh             |
-| Signed out           | Open the app and sign in again                                           |
-| Not found            | The dashboard or the panel was deleted. Choose another one in the widget |
-| Server error         | Open the alerts or the dashboard in the app to see the error             |
+| Text                  | What to do                                                               |
+| --------------------- | ------------------------------------------------------------------------ |
+| Not refreshed         | Android did not start the refresh. Open the app                          |
+| Server not reachable  | Check the network. The app tries again with the next refresh             |
+| Signed out            | Open the app and sign in again                                           |
+| Not found             | The dashboard or the panel was deleted. Choose another one in the widget |
+| Cannot show log lines | The query of the panel can return log lines. Choose another panel        |
+| Server error          | Open the alerts or the dashboard in the app to see the error             |
 
 If you sign out, or if the session ends, the app deletes the values of the profile. Its
 widgets then show _Signed out_ without an old value.
 
-A widget without any value shows only the reason. It never shows `0` if the app does
-not know the number.
+A widget without any value shows only the reason. It never shows `0` if the app does not
+know the number. If a small widget does not have space for the whole reason, it shows a
+symbol. TalkBack still reads the reason, and a tap does the same as with the text:
+
+| Symbol                     | Reason                         |
+| -------------------------- | ------------------------------ |
+| Plus                       | Tap to set up                  |
+| Crossed-out person         | No profile                     |
+| Crossed-out link           | No Alertmanager in the profile |
+| Lock                       | Hidden by the app lock         |
+| Hourglass                  | No value yet                   |
+| Arrow that leaves a frame  | Signed out                     |
+| Crossed-out cloud          | Server not reachable           |
+| Magnifying glass with an x | Not found                      |
+| Exclamation mark           | Server error                   |
+| Crossed-out circle         | Cannot show log lines          |
 
 ## Quick Settings tile
 

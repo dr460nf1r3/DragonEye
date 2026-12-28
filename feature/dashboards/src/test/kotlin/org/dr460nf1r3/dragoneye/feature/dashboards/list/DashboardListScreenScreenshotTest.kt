@@ -2,6 +2,9 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.list
 
 import androidx.compose.foundation.text.input.TextFieldState
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.state.Notice
+import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
+import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
@@ -71,14 +74,27 @@ class DashboardListScreenScreenshotTest {
     @Test
     fun offline() = screen("List_offline", OFFLINE)
 
+    @Test
+    fun notice() =
+        screen(
+            name = "List_notice",
+            state = LIST_CONTENT.copy(problem = StackError.Unreachable),
+            notice =
+                Notice {
+                    NoticeCard(severity = Severity.INFO, title = "Notice", explanation = "The app says something.")
+                },
+        )
+
     private fun screen(
         name: String,
         state: DashboardListState,
+        notice: Notice? = null,
     ) = picture(name) {
         DashboardListScreen(
-            state,
-            TextFieldState(),
-            listActions(),
+            state = state,
+            search = TextFieldState(),
+            actions = listActions(),
+            notice = notice,
         )
     }
 }

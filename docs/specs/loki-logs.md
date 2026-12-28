@@ -54,11 +54,11 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
 | -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `core:lezer`   | JVM     | The parser runtime, moved out of `core:query`. PromQL and LogQL use it.                                                              |
 | `core:logs`    | JVM     | `LogSource` contract, `LogLine`, `LogStream`, `LogLevel`, the paging, the LogQL parser tables, the selector builder, the level rule. |
-| `core:logview` | Android | The row of a line. The log screen and the logs panel use it.                                                                         |
 | `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp`, the wire types of Loki.                                                                        |
 | `feature:logs` | Android | The log screen, the selector editor, the line detail.                                                                                |
+| `core:logview` | Android | The row and the detail of a line. The log screen and the logs panel use the row.                                                     |
 
-`core:dashboard` gets the panel type `logs`. `testing:fakes` has `FakeLogSource` and `LogSourceContract`.
+`core:dashboard` has the panel type `logs` (section 6.1), and `core:chart` draws it. `testing:fakes` has `FakeLogSource` and `LogSourceContract`.
 
 `feature:logs` is empty. A plugin whose libraries nobody uses fails the dependency analysis, and the test task fails when
 Hilt generates sources for a module without tests. Its build script thus has only `dragoneye.android.library`. The
@@ -192,6 +192,10 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
   list. The detail must show the full line. In the mode with one line, a line break is a space, and each row scrolls
   on its own.
 - The row has no margin at the sides, because a screen and a panel have different ones.
+- A caller can leave out the time and the level, because a logs panel has an option for each of them. Without an action, the
+  row is not a button and has no minimum height.
+- `LogLineSheet` shows the full line, its labels in their three groups and its fields. The user copies a text by selecting
+  it. The log screen needs actions for each label, so it can replace this sheet with its own detail.
 
 ### 4.9 The data source of a profile
 
@@ -232,8 +236,53 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
   When no label of the alert exists in Loki, it opens the builder with a notice.
 - A time series panel with a Prometheus query has the action "Show logs" with the label matchers of its
   first query and the time range of the dashboard.
-- A dashboard shows a panel of type `logs` with its Loki queries. A tap opens the log screen with the
-  query after its variables are resolved, and with the data source of the panel.
+- A dashboard shows a panel of type `logs` with its Loki queries. A tap opens the panel in full screen, as for each other
+  panel. An action there opens the log screen with the query after its variables are resolved, and with the data source of
+  the panel.
+
+### 6.1 The logs panel
+
+- A panel of type `logs` gets its lines like all other panels, with one request to `/api/ds/query`. The variables, the time
+  range of the panel and the refresh thus work without own code. `LogSource` is not a part of it.
+- The lines stay the columns of a `Frame` until the panel draws them. `PanelData.logLines()` of `core:dashboard` makes the
+  `LogLine`s from the lines of all queries, and the newest line is first.
+- `Target.loki` is not null for each query of a Loki data source, in all panel types. Such a query gets the variables in the
+  form of the Loki plugin: a variable with one choice stays as it is, and several values become a pattern without
+  parentheses.
+- The type of the data source comes from the list of Grafana, or else from the variable or the reference in the dashboard. A
+  user who cannot list the data sources thus also sees the lines.
+- `maxLines` comes from the query, then from the data source, and is 1000 without both. The setting of the log screen does not
+  count, because the author of the dashboard chose the number.
+- A query of a logs panel is always a range query, because Loki refuses an instant query for lines.
+- The panel is not supported when one of its queries has another data source, or when the profile has no Loki data source.
+  The app then sends no query, and the placeholder says the reason. A logs panel can use another Loki data source than the
+  profile.
+- In a dashboard, the panel has a fixed height and scrolls inside, as a table does. A touch opens the panel in full screen.
+  There, a touch on a line opens its detail.
+- The list starts at the newest line. This is the top, or the bottom when the oldest line is first. After a refresh it shows
+  the new lines, unless the user scrolled away.
+- The detail stays open when a refresh no longer has its line. Android stores only the key of the line, not its text.
+
+These options of `public/app/plugins/panel/logs` change the panel:
+
+| Option             | Default      | Effect                                              |
+| ------------------ | ------------ | --------------------------------------------------- |
+| `showTime`         | `false`      | Each line has its time, always with milliseconds.   |
+| `showLevel`        | `true`       | Each line has the word and the colour of its level. |
+| `wrapLogMessage`   | `false`      | A long line wraps, or it scrolls to the side.       |
+| `sortOrder`        | `Descending` | The newest or the oldest line is first.             |
+| `enableLogDetails` | `true`       | A touch on a line in full screen opens the detail.  |
+
+The panel ignores the other options:
+
+- `dedupStrategy`: section 7 leaves deduplication out, so the panel shows all lines.
+- `timestampResolution`, `fontSize`, `unwrappedColumns`, `prettifyLogMessage` and `syntaxHighlighting`: the row has one
+  look, which is the same as in the log screen.
+- `showLabels`, `showCommonLabels`, `showLogAttributes`, `displayedFields` and `showFieldSelector`: the labels and the fields
+  are in the detail.
+- `detailsMode`: the detail is always a sheet.
+- `enableInfiniteScrolling`: the panel shows the lines of its queries. The log screen loads older lines.
+- `showControls`, `allowDownload` and `showLogContextToggle`: the app does not have these functions.
 
 ## 7. Not in this follow-up
 
@@ -260,6 +309,38 @@ The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
 
 - A log line is data of the user. The app does not write a line, a query or a label value to the Android log.
 - Log lines are not stored on the device. The query log stores the query text only.
+- The snapshot of a dashboard leaves out each logs panel. It also leaves out a panel of each other type if one of its
+  queries can return a part of a line, because a table, a stat or a state timeline can show a line too. One such query is
+  enough, because a server-side expression gives the answer of another query under its own name. Offline, such a panel
+  shows _Not in the saved data_.
+- A surface has the same rule, because its file is not encrypted. `PanelReader` of `core:dashboard` gives no values for a
+  panel whose answer can have a part of a line, and the surface then has nothing to store. The app deletes a value from
+  before, for example if the query of the panel changed. The stat widget is the only surface that stores a value of a
+  panel. The alerts widget and the tile store counts, and the shortcuts store titles.
+- The widget says that it cannot show log lines. In its setup, such a panel is in the list with the reason, and the user
+  cannot choose it.
+- `Panel.hasLogLines` in `core:dashboard` is the only function for this rule. `PanelAnswers` calls it for each answer of
+  Grafana, before the transformations, because a transformation can take away the column that marks the lines. A panel
+  that shows the result of another panel also has the log lines of that one. The snapshot and `PanelReader` both use
+  this result.
+- The types `logs` and `logstable` count as log lines for each query. A frame with the type `log-lines` or the preferred
+  visualisation `logs` also does, for example from Elasticsearch.
+- `hasLineContent` in `core:logs` decides this from the syntax tree of the query. `Panel.hasLogLines`
+  gives it the query as the server got it, with the values of the variables, so a stage in a variable counts too. These
+  queries can return a part of a line:
+  - A query for lines.
+  - A metric query with a stage that makes labels, which are `json`, `logfmt`, `pattern`, `regexp`, `unpack` and
+    `label_format`. The function has a list of the stages that make no labels from a line (line filter, label filter,
+    `line_format`, `decolorize`, `drop`, `keep`), so a stage that a later version of Loki adds counts too. A
+    `label_replace` only uses labels that the query already has, so the stage before it decides.
+  - A query that the parser cannot read, for example because it has a variable without a value. A macro as the range, for
+    example `[$__auto]`, is not an error, because the Loki plugin replaces it.
+  - A query for a data source whose type neither Grafana nor the dashboard gives.
+- A metric query with only a selector, filters and the other stages of that list keeps its numbers and its labels in the
+  snapshot.
+- If the dashboard has a wrong type for the data source and the user cannot list the data sources, the column `tsNs` marks
+  the lines. Only the answer shows this, so the setup of the widget lists such a panel as usual, and the widget then says
+  that it cannot show log lines.
 - A line is shown as plain text. The app does not open links in a line by itself.
 
 ## 10. Done

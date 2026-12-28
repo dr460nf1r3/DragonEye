@@ -31,8 +31,8 @@ private const val MAX_EARLIER_STATES = 3
 private val SHORT_WINDOW: Duration = Duration.ofMinutes(10)
 
 /**
- * What a screen reader says about the [panel] in the [window]. Tables and texts have no series, because their content
- * is text. A plot has its own sentences.
+ * What a screen reader says about the [panel] in the [window]. Tables, texts and logs have no series, because their
+ * content is text. A plot has its own sentences.
  */
 internal fun chartDescription(
     panel: Panel,

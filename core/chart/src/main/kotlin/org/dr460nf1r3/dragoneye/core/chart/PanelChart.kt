@@ -24,6 +24,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.math.toWindow
 import org.dr460nf1r3.dragoneye.core.chart.panel.BarGaugePanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.GaugePanel
+import org.dr460nf1r3.dragoneye.core.chart.panel.LogsPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelNotice
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelTile
@@ -37,6 +38,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.describedAs
 import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
 import org.dr460nf1r3.dragoneye.core.chart.panel.feltChanges
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightInList
+import org.dr460nf1r3.dragoneye.core.chart.plot.PlotDrawing
 import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
 import org.dr460nf1r3.dragoneye.core.chart.plot.description
 import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
@@ -53,6 +55,7 @@ private val DEFAULT_HEIGHT = 200.dp
 /**
  * Draws the content of the [panel] without its title. In a list it has a height of 200 dp, unless the parent sets
  * another one. The time axis shows the [range], or the time of the data without it. Its labels are in the [zone].
+ * With [hasDetails], a touch on a log line opens all of it. In a card, a touch belongs to the card.
  */
 @Composable
 public fun PanelChart(
@@ -61,6 +64,7 @@ public fun PanelChart(
     modifier: Modifier = Modifier,
     range: TimeRange? = null,
     zone: ZoneId = deviceZone(),
+    hasDetails: Boolean = false,
 ) {
     val content = panel.content
     val hasOwnHeight = content is PanelContent.Text
@@ -73,6 +77,7 @@ public fun PanelChart(
             refused = refused,
             range = range,
             zone = zone,
+            hasDetails = hasDetails,
             modifier = Modifier.fillMaxWidth().then(if (hasOwnHeight) Modifier else Modifier.weight(1f)),
         )
     }
@@ -115,6 +120,7 @@ private fun PanelBody(
     refused: RefusedExpressions,
     range: TimeRange?,
     zone: ZoneId,
+    hasDetails: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val region = rememberRegion(zone)
@@ -123,13 +129,8 @@ private fun PanelBody(
             StableList(panelFields(panel = panel, data = data, region = region, refused = refused))
         }
     val window = range?.toWindow()
-    val text =
-        descriptionText(
-            remember(panel, data, region, window) {
-                chartDescription(panel = panel, data = data, region = region, window = window)
-            },
-        )
-    val described = modifier.describedAs(text)
+    val described =
+        modifier.describedAs(spokenText(panel = panel, data = data, region = region, window = window))
     when (val content = panel.content) {
         is PanelContent.TimeSeries -> {
             TimeSeriesPanel(
@@ -166,19 +167,74 @@ private fun PanelBody(
             TablePanel(fields, content, modifier)
         }
 
-        is PanelContent.Text -> {
-            TextPanel(content.content, content.format, modifier)
-        }
-
         is PanelContent.Plot -> {
-            val input = PlotInput(fields, window, region)
-            val spoken = content.drawing().description(panel.title, input)
-            content.drawing().Small(input, if (spoken == null) modifier else modifier.describedAs(spoken))
+            PlotBody(
+                drawing = content.drawing(),
+                title = panel.title,
+                input = PlotInput(fields, window, region),
+                modifier = modifier,
+            )
         }
 
-        is PanelContent.Diagram, is PanelContent.Listing, is PanelContent.Unsupported -> {
-            if (content is PanelContent.Tile) PanelTile(content, modifier)
+        is PanelContent.Text, is PanelContent.Listing, is PanelContent.Diagram, is PanelContent.Unsupported -> {
+            OtherBody(
+                content = content,
+                data = data,
+                range = range,
+                zone = zone,
+                hasDetails = hasDetails,
+                modifier = modifier,
+            )
         }
+    }
+}
+
+@Composable
+private fun spokenText(
+    panel: Panel,
+    data: PanelData,
+    region: Region,
+    window: LongRange?,
+): String =
+    descriptionText(
+        remember(panel, data, region, window) {
+            chartDescription(panel = panel, data = data, region = region, window = window)
+        },
+    )
+
+@Composable
+private fun PlotBody(
+    drawing: PlotDrawing,
+    title: String,
+    input: PlotInput,
+    modifier: Modifier = Modifier,
+) {
+    val spoken = drawing.description(title, input)
+    drawing.Small(input, if (spoken == null) modifier else modifier.describedAs(spoken))
+}
+
+@Composable
+private fun OtherBody(
+    content: PanelContent,
+    data: PanelData,
+    range: TimeRange?,
+    zone: ZoneId,
+    hasDetails: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    if (content is PanelContent.Text) {
+        TextPanel(content.content, content.format, modifier)
+    } else if (content is PanelContent.Logs) {
+        LogsPanel(
+            data = data,
+            content = content,
+            range = range,
+            zone = zone,
+            hasDetails = hasDetails,
+            modifier = modifier,
+        )
+    } else if (content is PanelContent.Tile) {
+        PanelTile(content, modifier)
     }
 }
 

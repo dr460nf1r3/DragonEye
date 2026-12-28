@@ -34,8 +34,9 @@ added() {
 	cp "$work/copy/$docs" "$work/copy/$1"
 	"$scripts/check-pipeline.sh" "$work/copy"
 }
-# in_release <sed command> changes the job release, which is the last one.
-in_release() { broken "$ci" "/^  release:/,\$ $1"; }
+# in_release <sed command> changes the job release.
+in_release() { broken "$ci" "/^  release:/,/^  website:/ $1"; }
+in_website() { broken "$ci" "/^  website:/,\$ $1"; }
 
 passes "check-pipeline: accepts the workflows" "$scripts/check-pipeline.sh" "$scripts/.."
 prints "check-pipeline: accepts the workflows after the switch" "The triggers are on" switched_on
@@ -83,7 +84,23 @@ refuses "check-pipeline: refuses a write permission in another job" "the permiss
 refuses "check-pipeline: refuses a read permission without a reason" "the permissions of the jobs" \
 	broken "$ci" 's/^    name: Release build/&\n    permissions:\n      issues: read/'
 refuses "check-pipeline: refuses a permission of a job in the docs" "the permissions of the jobs" \
-	broken "$docs" 's/^    name: Build the book/&\n    permissions:\n      contents: write/'
+	broken "$docs" 's/^    name: Build the website/&\n    permissions:\n      contents: write/'
+refuses "check-pipeline: refuses another environment for the website" "it must be github-pages" \
+	broken "$docs" 's/^      name: github-pages/      name: release/'
+refuses "check-pipeline: refuses an environment in the job that builds the website" "it must be github-pages" \
+	broken "$docs" 's/^    name: Build the website/&\n    environment:\n      name: github-pages/'
+refuses "check-pipeline: refuses a second step in the job that deploys" "may only deploy" \
+	broken "$docs" '$ a \      - run: echo more'
+refuses "check-pipeline: refuses to stop a website in the middle" "must wait for the one before" \
+	broken "$docs" 's/^  cancel-in-progress: .*/  cancel-in-progress: true/'
+refuses "check-pipeline: refuses a website that does not wait for the release" "after the job release" \
+	in_website 's/^    needs: .*/    needs: release-build/'
+refuses "check-pipeline: refuses a website of a branch" "after the job release" \
+	in_website 's/^    if: .*/    if: always()/'
+refuses "check-pipeline: refuses to give the secrets to the website" "may read secrets" \
+	in_website 's/^    needs: .*/&\n    secrets: inherit/'
+refuses "check-pipeline: refuses another job that deploys the website" "the permissions of the jobs" \
+	broken "$ci" 's/^    name: Release build/&\n    permissions:\n      pages: write/'
 refuses "check-pipeline: refuses more permissions for the release" "the permissions of the jobs" \
 	in_release 's/^      id-token: write.*/&\n      packages: write/'
 
@@ -126,6 +143,12 @@ refuses "check-pipeline: refuses environment variables for the whole workflow" "
 	broken "$ci" 's/^jobs:/env:\n  NIX_CONFIG: accept-flake-config = true\n&/'
 refuses "check-pipeline: refuses the token in another step of the release" "read the token" \
 	in_release "s/^          DRAGONEYE_KEYSTORE: .*/&\n          GH_TOKEN: \${{ github.token }}/"
+refuses "check-pipeline: refuses the key of the APKs in the F-Droid step" "its own key only" \
+	in_release "s/secrets.DRAGONEYE_FDROID_KEYSTORE }}/secrets.DRAGONEYE_KEYSTORE }}/"
+refuses "check-pipeline: refuses the key of the repository in another step" "may read secrets" \
+	in_release "s/^          SIGNED_CHECKSUMS: .*/          KEY: \${{ secrets.DRAGONEYE_FDROID_KEYSTORE }}/"
+refuses "check-pipeline: refuses a release without the checksums of the signing step" "checksums of the signing step" \
+	in_release 's/^          SIGNED_CHECKSUMS: .*/          SIGNED_CHECKSUMS: ""/'
 refuses "check-pipeline: refuses APKs without the checksums of the build" "checksums of the job release-build" \
 	in_release 's/^          APK_CHECKSUMS: .*/          APK_CHECKSUMS: ""/'
 refuses "check-pipeline: refuses an attestation of other files" "attest each file" \

@@ -7,8 +7,11 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
+import org.dr460nf1r3.dragoneye.core.auth.RelayHttp
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.then
 import java.net.HttpURLConnection
@@ -16,6 +19,12 @@ import java.time.format.DateTimeParseException
 
 private val JSON = Json { ignoreUnknownKeys = true }
 private val NOT_THE_FORMAT = Outcome.Failure(StackError.Malformed("The relay did not give the expected JSON"))
+
+internal suspend fun <T> RelayHttp.read(
+    profile: Profile,
+    path: String,
+    format: KSerializer<T>,
+): Outcome<T> = send(profile, ApiRequest(ApiRequest.Method.GET, path)).then { it.read(format) }
 
 /** Ignores a field that it does not know, because the relay can be newer than the app. */
 internal fun <T> ApiResponse.read(format: KSerializer<T>): Outcome<T> = check().then { decode(body, format) }

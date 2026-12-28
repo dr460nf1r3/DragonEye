@@ -2,11 +2,16 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SharedPanel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.logFrame
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -33,7 +38,7 @@ class PanelReaderTest {
 
             val reading = bench.reader(this).read(SAMPLE_PROFILE, "node", PanelKey("b"))
 
-            val value = (reading as Outcome.Success).value
+            val value = checkNotNull((reading as Outcome.Success).value)
             assertEquals(PanelKey("b") to result(3.0), value.panel.key to value.data)
             assertEquals(
                 listOf("down"),
@@ -53,6 +58,53 @@ class PanelReaderTest {
             assertEquals(
                 Outcome.Failure(StackError.NotFound),
                 bench.reader(this).read(SAMPLE_PROFILE, "node", PanelKey("b")),
+            )
+        }
+
+    /** The queries are the ones of the snapshot, so one test for each reason is enough. */
+    @Test
+    fun `gives no part of a log line to a surface`() =
+        runTest {
+            val lines = target("{job=\"node\"}").copy(loki = LokiOptions(maxLines = 1))
+            val panels =
+                mapOf(
+                    "lines" to lines,
+                    "parser" to lines.copy(expression = "sum by (msg) (rate({job=\"node\"} | json [5m]))"),
+                    "variable" to lines.copy(expression = "sum by (msg) (rate({job=\"node\"} \$stages [5m]))"),
+                    "copy of lines" to
+                        target("").copy(shared = SharedPanel(id = "lines", hasTransformations = false)),
+                    "unknown" to target("up").copy(hasUnknownSource = true),
+                    "wrong type" to target("{job=\"node\"}"),
+                    "numbers" to lines.copy(expression = "sum by (job) (rate({job=\"node\"} [5m]))"),
+                )
+            val bench = bench
+            bench.catalog.dashboards +=
+                dashboard(
+                    rowOf(*panels.map { (key, target) -> panel(key).copy(targets = listOf(target)) }.toTypedArray()),
+                    variables =
+                        listOf(
+                            Variable.Textbox(name = "stages", label = null, isHidden = false, saved = chosen("| json")),
+                        ),
+                )
+            bench.panels.answer = { request ->
+                val isLine =
+                    request.targets
+                        .single()
+                        .expression
+                        .startsWith("{")
+                Outcome.Success(if (isLine) PanelData(listOf(logFrame("secret" to 1)), emptyMap()) else result(1.0))
+            }
+            val reader = bench.reader(this)
+
+            val stored =
+                panels.keys.filter { reader.read(SAMPLE_PROFILE, "node", PanelKey(it)) != Outcome.Success(null) }
+            val listed = (reader.panels(SAMPLE_PROFILE, "node") as Outcome.Success).value
+
+            assertEquals(listOf("numbers"), stored)
+            assertEquals(
+                "Only the answer shows that the type is wrong",
+                listOf("wrong type", "numbers"),
+                listed.filterNot { it.hasPossibleLogLines }.map { it.panel.key.value },
             )
         }
 

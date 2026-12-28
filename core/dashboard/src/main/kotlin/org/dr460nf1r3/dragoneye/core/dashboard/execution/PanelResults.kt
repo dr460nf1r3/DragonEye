@@ -53,7 +53,10 @@ internal class PanelResults
             takenAt: Instant,
             range: TimeRange,
         ): DashboardSnapshot {
-            val results = current.value.results.filterValues { it.takenAt >= takenAt - SNAPSHOT_SPREAD }
+            val results =
+                current.value.results.filterValues { result ->
+                    !result.hasLogLines && result.takenAt >= takenAt - SNAPSHOT_SPREAD
+                }
             return DashboardSnapshot(
                 takenAt = takenAt,
                 resolved = view.resolved,
@@ -66,6 +69,7 @@ internal class PanelResults
             val state: PanelState.Ready,
             val points: Int,
             val takenAt: Instant,
+            val hasLogLines: Boolean,
         )
 
         /** [isRepeated] is true if the screen opened the same view again, which means that the user wants new data. */

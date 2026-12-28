@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
-import kotlinx.coroutines.flow.last
 import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
@@ -8,9 +7,7 @@ import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
@@ -42,8 +39,8 @@ internal class WiredApp private constructor(
     isConnected: Boolean,
 ) {
     private val clock = Clock.systemUTC()
-    private val device = DeviceZone(ZoneId::systemDefault)
-    private val periods = DashboardPeriods(clock, device)
+    private val zone = DeviceZone(ZoneId::systemDefault)
+    private val periods = DashboardPeriods(clock, zone)
     private val logger = FakeLogger()
     private val transport =
         Transport(
@@ -56,6 +53,13 @@ internal class WiredApp private constructor(
     private val threads = ParserThreads()
     val sessions = authentication.sessions
     val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
+    private val answers =
+        PanelAnswers(
+            queries = GrafanaPanelQueries(authentication.http, threads),
+            transformer = panelTransformer(),
+            threads = CalculationThreads(),
+            device = zone,
+        )
     val viewer: DashboardViewer =
         LiveDashboardViewer(
             catalog = catalog,
@@ -63,13 +67,7 @@ internal class WiredApp private constructor(
             variables = VariableResolution(ProxyLabelQueries(authentication.http, threads), catalog, logger),
             execution =
                 PanelExecution(
-                    answers =
-                        PanelAnswers(
-                            queries = GrafanaPanelQueries(authentication.http, threads),
-                            transformer = panelTransformer(),
-                            threads = CalculationThreads(),
-                            device = device,
-                        ),
+                    answers = answers,
                     snapshots = snapshots,
                     results = PanelResults(),
                     periods = periods,
@@ -77,6 +75,9 @@ internal class WiredApp private constructor(
             periods = periods,
             threads = CalculationThreads(),
         )
+
+    val reader: PanelReader =
+        LivePanelReader(catalog = catalog, viewer = viewer, answers = answers, periods = periods, device = zone)
 
     constructor() : this(FakeSealedStorage(), FakeSnapshotStore(), isConnected = true)
 
@@ -98,25 +99,6 @@ internal class WiredApp private constructor(
                 window = window ?: dashboard.window,
             )
         return resolved.expectSuccess()
-    }
-
-    /** The panels of a dashboard after all answers. */
-    suspend fun statesByTitle(
-        profile: Profile,
-        uid: String,
-    ): Map<String, PanelState> {
-        val resolved = openWithToken(profile, uid)
-        val panels = resolved.rows.flatMap { it.panels }
-        val view =
-            DashboardView(
-                profile = profile,
-                resolved = resolved,
-                window = resolved.dashboard.window,
-                refresh = null,
-                widths = panels.associate { it.key to 1_000 },
-            )
-        val states = viewer.panels(view).last()
-        return panels.associate { it.title to states.getValue(it.key) }
     }
 
     /** The next start of the app, on the same phone but without a connection. */
