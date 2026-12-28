@@ -15,7 +15,7 @@ internal class TypedText private constructor(
     val text: String,
 ) {
     companion object {
-        private val name = Regex("""[\w:$]+""")
+        private val name = Regex("[A-Za-z0-9_:$]+")
 
         fun find(
             request: CompletionRequest,

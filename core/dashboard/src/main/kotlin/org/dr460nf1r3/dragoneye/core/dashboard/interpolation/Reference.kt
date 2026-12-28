@@ -8,8 +8,9 @@ internal data class Reference(
     val format: String?,
 )
 
+private const val WORD = "[A-Za-z0-9_]+"
 private val REFERENCE =
-    Regex("""\$(\w+)|\[\[(\w+?)(?::(\w+))?]]|\$\{(\w+)(?:\.([^:}]+))?(?::([^}]+))?\}""")
+    Regex("""\$($WORD)|\[\[($WORD?)(?::($WORD))?\]\]|\$\{($WORD)(?:\.([^:\}]+))?(?::([^\}]+))?\}""")
 private const val BARE_NAME = 1
 private const val BRACKET_NAME = 2
 private const val BRACKET_FORMAT = 3

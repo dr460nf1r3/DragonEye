@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
@@ -20,15 +21,18 @@ class FakeProfileStore(
     override suspend fun save(profile: Profile) {
         state.update { stored ->
             val isKnown = stored.profiles.any { it.id == profile.id }
-            val profiles =
-                if (isKnown) {
-                    stored.profiles.map { if (it.id == profile.id) profile else it }
-                } else {
-                    stored.profiles + profile
-                }
-            Stored(profiles, stored.active ?: profile.id)
+            if (isKnown) {
+                stored.change(profile.id) { profile }
+            } else {
+                Stored(stored.profiles + profile, stored.active ?: profile.id)
+            }
         }
     }
+
+    override suspend fun update(
+        id: ProfileId,
+        change: (Profile) -> Profile,
+    ): Profile? = state.updateAndGet { it.change(id, change) }.profiles.find { it.id == id }
 
     override suspend fun activate(id: ProfileId) {
         state.update { stored ->
@@ -47,4 +51,9 @@ class FakeProfileStore(
         val profiles: List<Profile>,
         val active: ProfileId?,
     )
+
+    private fun Stored.change(
+        id: ProfileId,
+        change: (Profile) -> Profile,
+    ) = copy(profiles = profiles.map { if (it.id == id) change(it) else it })
 }

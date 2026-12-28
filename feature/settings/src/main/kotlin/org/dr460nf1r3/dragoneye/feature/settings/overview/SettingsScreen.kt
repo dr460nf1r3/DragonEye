@@ -24,7 +24,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
-import org.dr460nf1r3.dragoneye.core.model.Appearance
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.layout.AddButton
@@ -79,7 +78,7 @@ internal fun SettingsRoute(
         onAddProfile = onAddProfile,
         onOpenNotifications = onOpenNotifications,
         onAppLockChange = viewModel::setAppLock,
-        onAppearanceChange = viewModel::setAppearance,
+        appearanceActions = AppearanceActions(viewModel::setThemeMode, viewModel::setThemeColors),
         modifier = modifier,
     )
     val changes = if (shown == ShownChanges.NEWEST) updates?.notice?.changes else updateModel.ownChanges
@@ -99,7 +98,7 @@ internal fun SettingsScreen(
     onAddProfile: () -> Unit,
     onOpenNotifications: () -> Unit,
     onAppLockChange: (Boolean) -> Unit,
-    onAppearanceChange: (Appearance) -> Unit,
+    appearanceActions: AppearanceActions,
     modifier: Modifier = Modifier,
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -126,7 +125,7 @@ internal fun SettingsScreen(
                     onOpenProfile = onOpenProfile,
                     onOpenNotifications = onOpenNotifications,
                     onAppLockChange = onAppLockChange,
-                    onAppearanceChange = onAppearanceChange,
+                    appearanceActions = appearanceActions,
                 )
             }
         }
@@ -142,7 +141,7 @@ private fun SettingsList(
     onOpenProfile: (ProfileId) -> Unit,
     onOpenNotifications: () -> Unit,
     onAppLockChange: (Boolean) -> Unit,
-    onAppearanceChange: (Appearance) -> Unit,
+    appearanceActions: AppearanceActions,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -165,7 +164,7 @@ private fun SettingsList(
         item { SectionHeading(stringResource(R.string.settings_notifications), Modifier.headingItem(isFirst = false)) }
         item { NotificationsRow(onOpenNotifications) }
         item { SectionHeading(stringResource(R.string.settings_appearance), Modifier.headingItem(isFirst = false)) }
-        item { AppearanceChoices(state.appearance, onAppearanceChange) }
+        item { AppearanceChoices(state.appearance, appearanceActions) }
         item { LanguageRow(Modifier.padding(top = MaterialTheme.spacing.partGap)) }
         item { SectionHeading(stringResource(R.string.settings_security), Modifier.headingItem(isFirst = false)) }
         item { AppLockRow(option = state.appLock, refusal = state.refusal, onChange = onAppLockChange) }
@@ -202,7 +201,7 @@ private fun SettingsScreenPreview() {
             onAddProfile = {},
             onOpenNotifications = {},
             onAppLockChange = {},
-            onAppearanceChange = {},
+            appearanceActions = AppearanceActions(),
         )
     }
 }

@@ -37,6 +37,28 @@ abstract class ProfileStoreContract {
         }
 
     @Test
+    fun `changes only the profile with the ID`() =
+        runTest {
+            store.save(home)
+            store.save(work)
+
+            val changed = store.update(work.id) { it.copy(name = it.name + " 2") }
+
+            assertEquals(work.copy(name = "work 2"), changed)
+            assertEquals(listOf(home, changed), store.profiles.first())
+            assertEquals(home, store.active.first())
+        }
+
+    @Test
+    fun `a change does not bring a deleted profile back`() =
+        runTest {
+            store.save(home)
+
+            assertNull(store.update(work.id) { it })
+            assertEquals(listOf(home), store.profiles.first())
+        }
+
+    @Test
     fun `ignores a profile that does not exist`() =
         runTest {
             store.save(home)

@@ -25,6 +25,17 @@ internal class FileProfileStore(
         }
     }
 
+    override suspend fun update(
+        id: ProfileId,
+        change: (Profile) -> Profile,
+    ): Profile? {
+        val written =
+            file.updateData { stored ->
+                stored.copy(profiles = stored.profiles.map { if (it.id == id) change(it) else it })
+            }
+        return written.profiles.find { it.id == id }
+    }
+
     override suspend fun activate(id: ProfileId) {
         file.updateData { stored -> if (stored.profiles.any { it.id == id }) stored.copy(active = id) else stored }
     }

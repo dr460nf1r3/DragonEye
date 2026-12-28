@@ -5,8 +5,8 @@ import org.dr460nf1r3.dragoneye.core.model.serverText
 
 public const val CHANGELOG_LIMIT: Int = 4_000
 
-private val HEADING = Regex("""#{1,6}(?:\s+(.*))?""")
-private val ITEM = Regex("""[-*](?:\s+(.*))?""")
+private val HEADING = Regex("""#{1,6}(?:[ \t]+(.*))?""")
+private val ITEM = Regex("""[-*](?:[ \t]+(.*))?""")
 
 /** Reads the headings and the items of Markdown. Each other mark stays in the text as it is, and thus no link works. */
 public fun changelogLines(changes: String): List<ChangelogLine> =
