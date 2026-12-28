@@ -40,6 +40,5 @@
     <string name="state_old_hint">The phone can have newer alerts.</string>
     <string name="state_part">Not all alerts</string>
     <string name="state_part_hint">The watch has only a part of them. The phone has all.</string>
-    <string name="state_empty">No alerts</string>
-    <string name="state_active">Alerts</string>
+    <string name="state_no_alerts">No alerts</string>
 </resources>

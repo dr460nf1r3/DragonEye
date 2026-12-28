@@ -15,10 +15,11 @@ dependencies {
         }
     }
 
+    api(project(":core:look"))
+    api(project(":core:wear"))
+
     implementation(project(":core:alerts"))
-    implementation(project(":core:look"))
     implementation(project(":core:model"))
-    implementation(project(":core:wear"))
     implementation(libs.androidx.annotation)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)

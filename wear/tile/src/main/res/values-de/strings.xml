@@ -37,6 +37,5 @@
     <string name="state_old_hint">Auf dem Smartphone kann es neuere Alerts geben.</string>
     <string name="state_part">Nicht alle Alerts</string>
     <string name="state_part_hint">Die Uhr hat nur einen Teil davon. Auf dem Smartphone sind alle.</string>
-    <string name="state_empty">Keine Alerts</string>
-    <string name="state_active">Alerts</string>
+    <string name="state_no_alerts">Keine Alerts</string>
 </resources>

@@ -69,11 +69,11 @@ val WatchState.words: StateWords
             }
 
             is WatchState.Empty -> {
-                StateWords(title = R.string.state_empty, hint = null, mark = Severity.OK)
+                StateWords(title = R.string.state_no_alerts, hint = null, mark = Severity.OK)
             }
 
             is WatchState.Active -> {
-                StateWords(title = R.string.state_active, hint = null)
+                StateWords(title = R.string.tile_title, hint = null)
             }
         }
 
