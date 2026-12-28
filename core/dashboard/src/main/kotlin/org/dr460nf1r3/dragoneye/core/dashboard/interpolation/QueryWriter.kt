@@ -54,6 +54,7 @@ internal class QueryWriter(
             QueryLanguage.MATH, QueryLanguage.SQL -> form.escape(language.format(value, form))
         }
 
+    // A comment has no strings, so a quote does not keep a sign from ending it. Only a word is safe there.
     private fun wordOf(
         value: ReferencedValue,
         text: String,
@@ -61,7 +62,8 @@ internal class QueryWriter(
     ): String {
         val isWord = value.options.all { WORD.matches(it.value) && WORD.matches(it.text) }
         val isWhole = value.isExpression && text == value.values.single()
-        val isQuoted = !place.isInComment && reference.format?.let(ValueFormat::isQuoted) == true
-        return if (isWord || isWhole || isQuoted) text else "".also { names += value.name }
+        val isQuoted = reference.format?.let(ValueFormat::isQuoted) == true
+        val isAllowed = if (place.isInComment) isWord else isWord || isWhole || isQuoted
+        return if (isAllowed) text else "".also { names += value.name }
     }
 }
