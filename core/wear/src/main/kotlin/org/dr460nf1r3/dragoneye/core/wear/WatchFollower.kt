@@ -13,8 +13,8 @@ public class WatchFollower
         private val source: AlertSource,
     ) {
         /**
-         * Call it one time at the start of the process. It does not return. A new setting stops the requests of the old
-         * one, so the app lock removes the names at once.
+         * Call it at the start of the process, and again for a new watch, but only one at a time. It does not return. A
+         * new setting stops the requests of the old one, so the app lock removes the names at once.
          */
         public suspend fun follow() {
             sources.facts.collectLatest {

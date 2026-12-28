@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.wear.app.look.WatchList
 import org.dr460nf1r3.dragoneye.wear.app.look.WatchListScope
 import org.dr460nf1r3.dragoneye.wear.app.look.WatchTexts
 import org.dr460nf1r3.dragoneye.wear.app.look.WatchTheme
+import org.dr460nf1r3.dragoneye.wear.app.look.hint
 import org.dr460nf1r3.dragoneye.wear.app.look.openOnPhone
 import org.dr460nf1r3.dragoneye.wear.app.look.rememberWatchTexts
 
@@ -49,8 +50,12 @@ private fun WatchListScope.missing(
     state: AlertsState,
     onPhone: () -> Unit,
 ) {
-    val isHidden = (state as? AlertsState.Shown)?.content?.run { details == null } == true
-    if (isHidden) {
+    val shown = state as? AlertsState.Shown
+    val trouble = shown?.takeIf { it.content == null }?.trouble
+    val isHidden = shown?.content?.run { details == null } == true
+    if (trouble != null) {
+        hint(texts, trouble)
+    } else if (isHidden) {
         title(texts.textOf(R.string.watch_hidden), Severity.NEUTRAL)
         text(texts.textOf(R.string.watch_hidden_hint))
     } else {

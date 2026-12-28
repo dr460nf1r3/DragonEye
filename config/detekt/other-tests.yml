@@ -1,4 +1,5 @@
-# The `stackTest` suites are tests, but detekt only knows the names of the default test source sets.
+# The suites `stackTest` and the tests of one flavor, such as `testFull`, are tests, but detekt only knows the names of
+# the default test source sets.
 # Each rule here is one that detekt itself or detekt.yml does not apply to `src/test`.
 complexity:
   StringLiteralDuplication:

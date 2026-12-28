@@ -39,7 +39,7 @@ internal fun WatchApp(
     val state by alerts.state.collectAsStateWithLifecycle()
     val result by action.state.collectAsStateWithLifecycle()
     val doubts by action.unsure.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(state is AlertsState.Shown) {
+    LifecycleResumeEffect(state is AlertsState.Loading) {
         alerts.refreshOld()
         onPauseOrDispose {}
     }

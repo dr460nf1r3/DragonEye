@@ -63,7 +63,7 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 - The start screen is the alert list of the active profile, with the highest severity first. A profile
   chip changes the profile when more than one exists.
 - The detail of an alert shows name, severity, start, summary and at most four labels that say where the alert is.
-- The detail has the actions "Acknowledge", "Silence 1 h" and "Open on phone". With the app lock on, the list has
+- The detail has the actions "Acknowledge", "Silence 1h" and "Open on phone". With the app lock on, the list has
   no names, and the watch shows the counts and "Open on phone" only.
 - The phone writes an action at once. After the answer "Silenced", the watch shows "Undo" for 10 seconds. The undo ends the
   silence of the action.
@@ -162,7 +162,6 @@ moves the clock of the test by 5 seconds before it takes the image, and the scro
 These parts only test the sync, and the real data replaces them:
 
 - `SyncProof` and its paths in `core:wear`, with `PhoneLink.proof`.
-- `ProofWriter` and `ProofAtOpening` in `wear:phone`. The phone writes one urgent item each time the user opens the app.
 
 ## 13. Shared parts
 
@@ -231,7 +230,70 @@ Work packages 1 and 2 made the parts that the phone and the watch share. These a
 `ProofLink`, `SyncProof` and `PhoneAnswer` of `core:wear` and `FakeProofLink` belong to the proof build. The work package that
 removes their last user also deletes them. The watch side does not use them any more.
 
-## 14. Watch side
+## 14. The phone side
+
+Work package 3 made `wear:phone`, the setting and the link into the app. These are its decisions.
+
+### Link to the watch
+
+- `DataLayerOutlet` only reads and deletes the items of the own node. A watch can have two phones, and the Data Layer shows
+  the items of both.
+- The phone answers a request only if its sender has the capability `dragoneye_watch`, connected or not. Another node, or a
+  phone that cannot ask Google Play services for its watches, gives an answer without content. The watch shows this as no
+  answer. `wear:watch` thus must declare the capability, or nothing works.
+- The answer goes to the watch as soon as the end is known, and the refresh of the alerts comes after it. Google Play services
+  do not keep the process alive for this part. If Android ends the process, the next refresh corrects the item.
+- A defect during a request ends the request with an answer without content, and not the process of the app.
+- `WatchInitializer` follows the settings from the start of the process, as `SurfaceInitializer` does. `app` thus has no code
+  that only `full` needs.
+- `WatchPresence` sets `SurfaceState.hasWatch` and gives a new watch all profiles at once. If Google Play services do not
+  answer, the last known state stays, and the app lock still removes the names.
+- The manifest has no filter for `CAPABILITY_CHANGED`. It would start the process each time that a watch connects. A process
+  that runs sees a new watch by its listener. A process that does not run starts with each request of the watch, also with one
+  for an unknown profile, and then writes the items of all profiles.
+
+### End of the content
+
+The content of an item must not outlive its user, because the Data Layer has it also while the watch is away.
+
+| Event                      | Item after it                                  | How                                               |
+| -------------------------- | ---------------------------------------------- | ------------------------------------------------- |
+| Sign-out                   | No content, problem `SIGNED_OUT`               | `KeptData`, before and after the login ends       |
+| The session ends by itself | No content, problem `SIGNED_OUT`               | The next answer of Alertmanager, `WatchPublisher` |
+| Another Grafana URL        | No content and no problem, then the new alerts | `CascadingProfileStore`, before and after         |
+| The profile is deleted     | No content, and then no item                   | `CascadingProfileStore`, then `WatchFollower`     |
+| The app lock is turned on  | Only the counts                                | `WatchFollower`                                   |
+
+- The item stays without content instead of a deletion. The watch and the tile can thus show "login needed" and do not take it
+  for a missing phone, which is the state without any item. A deletion is only for a profile that does not exist.
+- The contract is `KeptContent` in `core:model`. The two places that already delete the snapshots and the values of the widgets
+  call it, so there is no second mechanism. `WatchItems` implements it, and `foss` has no implementation.
+- An answer that arrives late does not bring the content back. `WatchPublisher` asks for the login and compares the Grafana URL
+  at the time of the write, as the widgets do. For this, `SurfaceLogins` is now `ProfileLogins` in `core:model`.
+- A session that ends by itself is seen at the next read of the alerts. With a watch, this is at most one period of the
+  background refresh.
+- A sign-out waits at most 2 seconds for Google Play services. If they do not answer in this time, the next read of the alerts
+  removes the content.
+- A failure of the network keeps the last content with its age.
+
+### Link into the app
+
+- The address of `PhoneTarget` is one more `Link` of `app`, so it waits for the app lock as each other link does.
+- Its screens open above the open ones, as the ones of a notification. Each app and each web page can open the address, and it
+  must not discard a form that the user fills in.
+- An alert opens above the alert list, so the way back leads to the list.
+- The filter for the address is in the manifest of `full` only. `Link` is in both flavors, because `core:wear` has no code of
+  Google and one navigation is less work than two.
+- The redirect of a login and the address of the watch arrive with the same action. `loginRedirect` ignores the address of the
+  watch, because an unknown redirect ends a login that waits for its browser.
+
+### Setting
+
+- "Actions from the watch" is a section of its own next to the lock screen and applies to all profiles. It is on by default.
+- The section is visible only while `hasWatch` is true. `foss` never sets this, so it needs no check of the flavor.
+- With the app lock on, the switch is off and disabled. The choice of the user stays, as for the lock screen.
+
+## 15. Watch side
 
 ### Link to the phone
 
@@ -258,6 +320,12 @@ removes their last user also deletes them. The watch side does not use them any 
 - The colours come from the watch face (`dynamicColorScheme`). The palette of the severities is the one of `core:look`.
 - `PhoneData.Missing` does not say whether the phone is away, has no app or has no profile. The watch has one text for all
   three. A failed refresh knows more and says "No phone".
+- Without any item, the app and the tile send a refresh for an unknown profile when they open. This starts the app of the
+  phone, which writes the items of all profiles. The tile waits at most 2 seconds for them, because the system waits for
+  the tile.
+- An answer without content is `NoAnswer`. The phone gives it to a node that it does not know, but also after a defect
+  during a request, and the change can be saved then.
+- An item without content shows its reason, for example "Signed out". An open alert disappears with it.
 - The app asks for new data when the user opens it, if the data is older than a minute or the last attempt failed. A
   failed request keeps the old alerts on the screen, with their age and the reason.
 - The chosen profile is not saved. After a new start the watch shows the active profile of the phone. With the app lock,

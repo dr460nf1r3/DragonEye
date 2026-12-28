@@ -5,6 +5,7 @@
     <string name="tile_empty">Keine Alerts</string>
     <string name="tile_no_data">Noch keine Alerts</string>
     <string name="tile_missing">Nichts vom Smartphone</string>
+    <string name="tile_signed_out">Melde dich am Smartphone an</string>
     <string name="tile_update_phone">Aktualisiere das Smartphone</string>
     <string name="tile_update_watch">Aktualisiere die Uhr</string>
     <string name="tile_read_at">Stand %1$s</string>

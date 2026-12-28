@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.auth.loginName
 import org.dr460nf1r3.dragoneye.core.device.network.AndroidLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.core.device.network.AndroidTransportTrust
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeystoreMasterKey
+import org.dr460nf1r3.dragoneye.core.model.KeptContent
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import java.time.Clock
 import javax.inject.Provider
@@ -43,11 +44,13 @@ internal object DeviceModule {
         @ApplicationContext context: Context,
         logger: Logger,
         authentication: Provider<Authentication>,
+        contents: Set<@JvmSuppressWildcards KeptContent>,
     ): DeviceFiles =
         DeviceFiles(
             context = context,
             masterKey = KeystoreMasterKey,
             logger = logger,
             userOf = { authentication.get().sessions.loginName(it) },
+            contents = contents,
         )
 }

@@ -20,11 +20,13 @@ class GlanceTest {
     @Test
     fun `without data, the reason is what the user can do`() {
         val never = SAMPLE_WATCH_ALERTS.copy(reading = Reading())
+        val signedOut = never.copy(reading = Reading(problem = ReadProblem.SIGNED_OUT))
 
         assertEquals(Glance.Message(R.string.tile_missing), PhoneData.Missing.toGlance(now))
         assertEquals(Glance.Message(R.string.tile_update_phone), PhoneData.UpdatePhone.toGlance(now))
         assertEquals(Glance.Message(R.string.tile_update_watch), PhoneData.UpdateWatch.toGlance(now))
         assertEquals(Glance.Message(R.string.tile_no_data), PhoneData.Alerts(listOf(never)).toGlance(now))
+        assertEquals(Glance.Message(R.string.tile_signed_out), PhoneData.Alerts(listOf(signedOut)).toGlance(now))
     }
 
     @Test

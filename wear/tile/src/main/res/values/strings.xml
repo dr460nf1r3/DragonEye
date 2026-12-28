@@ -5,6 +5,7 @@
     <string name="tile_empty">No alerts</string>
     <string name="tile_no_data">No alerts yet</string>
     <string name="tile_missing">Nothing from the phone</string>
+    <string name="tile_signed_out">Sign in on the phone</string>
     <string name="tile_update_phone">Update the phone</string>
     <string name="tile_update_watch">Update the watch</string>
     <string name="tile_read_at">As of %1$s</string>

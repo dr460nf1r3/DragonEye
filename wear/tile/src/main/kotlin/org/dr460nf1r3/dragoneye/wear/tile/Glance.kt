@@ -2,6 +2,8 @@ package org.dr460nf1r3.dragoneye.wear.tile
 
 import androidx.annotation.StringRes
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.WatchAlert
 import org.dr460nf1r3.dragoneye.core.wear.shown
@@ -37,9 +39,12 @@ internal fun PhoneData.toGlance(now: Instant): Glance =
         is PhoneData.Alerts -> toGlance(now)
     }
 
+private val Reading<*>.whyEmpty: Int
+    get() = if (problem == ReadProblem.SIGNED_OUT) R.string.tile_signed_out else R.string.tile_no_data
+
 private fun PhoneData.Alerts.toGlance(now: Instant): Glance {
     val alerts = shown(choice = null)
-    val last = alerts.reading.last ?: return Glance.Message(R.string.tile_no_data)
+    val last = alerts.reading.last ?: return Glance.Message(alerts.reading.whyEmpty)
     return Glance.Counts(
         profile = alerts.name.takeIf { profiles.size > 1 },
         active = last.value.counts,

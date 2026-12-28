@@ -50,6 +50,14 @@ class WatchPhoneLinkTest : PhoneLinkContract() {
         }
 
     @Test
+    fun `an answer without content can hide an action that the phone did`() =
+        runTest {
+            dataLayer.answer.complete(byteArrayOf())
+
+            assertEquals(PhoneReply.NoAnswer, link.send(REFRESH))
+        }
+
+    @Test
     fun `a phone that does not answer leaves the user waiting for 20 seconds`() =
         runTest {
             assertEquals(PhoneReply.NoAnswer, link.send(REFRESH))

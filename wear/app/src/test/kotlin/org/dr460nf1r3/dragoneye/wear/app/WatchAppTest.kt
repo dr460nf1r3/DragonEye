@@ -18,6 +18,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.notify.NotificationAction
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.PhoneReply
@@ -90,7 +92,7 @@ class WatchAppTest {
     @Test
     fun `silences an alert for one hour and comes back to it when the undo is over`() {
         tap(DISK)
-        tap("Silence for 1 hour")
+        tap("Silence 1h")
         assertEquals(
             NotificationAction.SILENCE_ONE_HOUR,
             (phone.requests.single() as WatchRequest.Act).action,
@@ -114,7 +116,7 @@ class WatchAppTest {
         pass(Duration.ofSeconds(6))
         shows("The last action has no result yet")
         compose.onNodeWithText("Acknowledge").assertDoesNotExist()
-        compose.onNodeWithText("Silence for 1 hour").assertDoesNotExist()
+        compose.onNodeWithText("Silence 1h").assertDoesNotExist()
 
         show(SAMPLE_WATCH_ALERTS.readLater())
         shows("Acknowledge")
@@ -159,7 +161,7 @@ class WatchAppTest {
 
         shows("Silenced")
         compose.onNodeWithText("Acknowledge").assertDoesNotExist()
-        compose.onNodeWithText("Silence for 1 hour").assertDoesNotExist()
+        compose.onNodeWithText("Silence 1h").assertDoesNotExist()
     }
 
     @Test
@@ -182,6 +184,14 @@ class WatchAppTest {
 
         shows("No phone")
         shows(DISK)
+    }
+
+    @Test
+    fun `a sign-out on the phone removes an open alert`() {
+        tap(DISK)
+        show(SAMPLE_WATCH_ALERTS.copy(reading = Reading(problem = ReadProblem.SIGNED_OUT)))
+        compose.onNodeWithText(DISK).assertDoesNotExist()
+        shows("Sign in on the phone.")
     }
 
     @Test

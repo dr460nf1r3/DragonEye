@@ -35,7 +35,7 @@ class SilenceSectionTest {
         compose.setContent {
             DragonEyeTheme(isMotionRemoved = true) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    RuleSections(rules = rules, isAppLockEnabled = false, onChange = { rules = it(rules) })
+                    RuleSections(state = RuleState(rules), onChange = { rules = it(rules) })
                 }
             }
         }

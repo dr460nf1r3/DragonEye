@@ -19,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotSummary
 import org.dr460nf1r3.dragoneye.core.model.Dated
+import org.dr460nf1r3.dragoneye.core.model.KeptContent
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
@@ -34,11 +35,11 @@ import org.dr460nf1r3.dragoneye.login.KeptData
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileLogins
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceDisplay
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceLogins
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceWork
 import org.dr460nf1r3.dragoneye.testing.fakes.snapshot
@@ -61,6 +62,7 @@ class SignOutTest {
                 snapshots.deleteAll(profile)
             }
         }
+    private val forgotten = mutableListOf<Pair<ProfileId, ReadProblem?>>()
     private val widgets = mapOf(1 to WidgetChoice.Alerts(HOME.id))
     private val surfaces = FakeSurfaceStore(SurfaceState(widgets, alerts = mapOf(HOME.id to COUNTS)))
 
@@ -113,13 +115,25 @@ class SignOutTest {
             assertEquals(SurfaceState(widgets, alerts = mapOf(HOME.id to end)), surfaces.state.first())
         }
 
+    /** The watch keeps the names of the alerts, and it also has them while it is not connected. */
+    @Test
+    fun `a sign-out removes the content on the watch, before the login ends and after it`() =
+        runTest {
+            var before = 0
+            signOut(backgroundScope) { before = forgotten.size }
+
+            val end = HOME.id to ReadProblem.SIGNED_OUT
+            assertEquals(1, before)
+            assertEquals(listOf(end, end), forgotten)
+        }
+
     private fun keptData(): KeptData {
         val sources =
             SurfaceSources(
                 store = surfaces,
                 profiles = FakeProfileStore(HOME),
                 lock = FakeAppLockSettings(),
-                logins = FakeSurfaceLogins(),
+                logins = FakeProfileLogins(),
             )
         val readings =
             SurfaceReadings(
@@ -132,6 +146,7 @@ class SignOutTest {
             snapshots = storeThatObeysCancellation,
             readings = readings,
             dashboards = KnownDashboards(),
+            contents = setOf(KeptContent { profile, problem -> forgotten += profile to problem }),
         )
     }
 

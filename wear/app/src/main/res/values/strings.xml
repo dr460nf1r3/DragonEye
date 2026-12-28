@@ -23,7 +23,7 @@
     <string name="watch_gone">Alert is over</string>
     <string name="watch_gone_hint">The phone does not have it any more.</string>
     <string name="watch_acknowledge">Acknowledge</string>
-    <string name="watch_silence">Silence for 1 hour</string>
+    <string name="watch_silence">Silence 1h</string>
     <string name="watch_open">Open on phone</string>
     <string name="watch_wait">The last action has no result yet</string>
     <string name="watch_sending">Phone is working</string>

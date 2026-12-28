@@ -40,6 +40,7 @@ dependencies {
     testImplementation(libs.androidx.wear.tiles.renderer)
     testImplementation(libs.guava)
     testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
 
     testRuntimeOnly(libs.roborazzi.core)

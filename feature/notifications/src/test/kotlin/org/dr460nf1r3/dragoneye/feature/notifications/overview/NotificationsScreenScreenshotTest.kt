@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.feature.notifications.profile.Distributors
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.ProfileSettings
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.PushStatus
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.Receivers
+import org.dr460nf1r3.dragoneye.feature.notifications.rules.RuleState
 import org.dr460nf1r3.dragoneye.feature.notifications.settings
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -122,7 +123,7 @@ class NotificationsScreenScreenshotTest {
         permission: NotificationPermission = NotificationPermission.GRANTED,
     ) = picture(name) {
         NotificationsScreen(
-            state = NotificationSettingsState.Content(profile, rules, isAppLockEnabled),
+            state = NotificationSettingsState.Content(profile, RuleState(rules, isAppLockEnabled)),
             permission = permission,
             zone = ZoneOffset.UTC,
             actions = NotificationSettingsActions(),

@@ -22,7 +22,7 @@
     <string name="watch_gone">Alert ist vorbei</string>
     <string name="watch_gone_hint">Das Smartphone hat ihn nicht mehr.</string>
     <string name="watch_acknowledge">Quittieren</string>
-    <string name="watch_silence">1 Stunde stummschalten</string>
+    <string name="watch_silence">1\u00a0Std. stumm</string>
     <string name="watch_open">Am Smartphone öffnen</string>
     <string name="watch_wait">Die letzte Aktion hat noch kein Ergebnis</string>
     <string name="watch_sending">Smartphone arbeitet</string>

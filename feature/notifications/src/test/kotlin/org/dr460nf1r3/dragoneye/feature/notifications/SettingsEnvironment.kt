@@ -7,12 +7,14 @@ import org.dr460nf1r3.dragoneye.feature.notifications.overview.NotificationSetti
 import org.dr460nf1r3.dragoneye.feature.notifications.overview.SettingsChanges
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.ProfileSettingsReader
 import org.dr460nf1r3.dragoneye.feature.notifications.profile.PushServices
+import org.dr460nf1r3.dragoneye.feature.notifications.rules.RuleReader
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePushDistributors
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePushTransport
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
 
 /** The view model on top of the fakes. */
 internal class SettingsEnvironment(
@@ -23,6 +25,7 @@ internal class SettingsEnvironment(
     val store = FakeNotificationStore()
     val alerts = FakeAlertSource()
     val appLock = FakeAppLockSettings()
+    val surfaces = FakeSurfaceStore()
     val distributors = FakePushDistributors(*installed.toTypedArray())
 
     /** What a sync would do at each call, which proves that the change was saved before it. */
@@ -40,9 +43,8 @@ internal class SettingsEnvironment(
         NotificationSettingsViewModel(
             profiles = profiles,
             changes = SettingsChanges(profiles, store),
-            store = store,
+            rules = RuleReader(store = store, appLock = appLock, surfaces = surfaces),
             reader = ProfileSettingsReader(store, alerts, push),
-            appLock = appLock,
             push = push,
         )
 }

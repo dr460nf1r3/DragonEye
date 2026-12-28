@@ -41,6 +41,7 @@ dependencies {
     implementation(project(":core:query"))
     implementation(project(":core:surface"))
     implementation(project(":core:ui"))
+    implementation(project(":core:wear"))
     implementation(project(":data:alertmanager"))
     implementation(project(":data:grafana"))
     implementation(project(":data:health"))

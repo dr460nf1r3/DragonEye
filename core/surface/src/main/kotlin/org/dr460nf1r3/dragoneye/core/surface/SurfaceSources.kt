@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.surface
 import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileLogins
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import javax.inject.Inject
 
@@ -13,7 +14,7 @@ public class SurfaceSources
         internal val store: SurfaceStore,
         internal val profiles: ProfileStore,
         internal val lock: AppLockSettings,
-        internal val logins: SurfaceLogins,
+        internal val logins: ProfileLogins,
     ) {
         internal suspend fun state(): SurfaceState = store.state.first()
 

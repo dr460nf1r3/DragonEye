@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.PhoneLink
 import org.dr460nf1r3.dragoneye.core.wear.WatchRequest
@@ -26,6 +27,9 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 private val NEW_FOR = Duration.ofMinutes(1)
+
+// A request starts the app of the phone, which then writes the items of all profiles, also for an unknown one.
+private val ANY_PROFILE = ProfileId("any")
 
 // A turn of the wrist closes and opens the screen, and the flow of the Data Layer starts with a read.
 private val KEEP_FOR = 5.seconds
@@ -66,19 +70,27 @@ internal class AlertsViewModel
 
         /** Asks the phone if the user looks at something that is not from this minute. */
         fun refreshOld() {
-            val reading = (state.value as? AlertsState.Shown)?.run { alerts.reading } ?: return
-            val isNew = reading.last?.run { Duration.between(readAt, clock.instant()) <= NEW_FOR } == true
-            if (!isNew || reading.problem != null) refresh()
+            val state = state.value
+            if (state == AlertsState.Missing) ask(ANY_PROFILE)
+            if (state is AlertsState.Shown && !state.alerts.reading.isFromThisMinute()) refresh()
         }
 
         fun refresh() {
-            val shown = state.value as? AlertsState.Shown
-            if (shown == null || refresh.value is Refresh.Running) return
+            (state.value as? AlertsState.Shown)?.run { ask(alerts.profile) }
+        }
+
+        private fun ask(profile: ProfileId) {
+            if (refresh.value is Refresh.Running) return
             refresh.value = Refresh.Running
             viewModelScope.launch {
-                val end = phone.send(WatchRequest.Refresh(shown.alerts.profile)).toEnd()
+                val end = phone.send(WatchRequest.Refresh(profile)).toEnd()
                 refresh.value = end?.toFailure(phone.data.first())
             }
+        }
+
+        private fun Reading<*>.isFromThisMinute(): Boolean {
+            val readAt = last?.readAt
+            return problem == null && readAt != null && Duration.between(readAt, clock.instant()) <= NEW_FOR
         }
 
         private fun PhoneData.Alerts.toState(

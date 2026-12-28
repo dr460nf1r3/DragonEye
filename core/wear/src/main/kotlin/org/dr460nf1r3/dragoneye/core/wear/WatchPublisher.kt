@@ -1,14 +1,14 @@
 package org.dr460nf1r3.dragoneye.core.wear
 
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertObserver
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.isRepetitionOf
 import org.dr460nf1r3.dragoneye.core.model.next
 import java.time.Clock
@@ -16,9 +16,6 @@ import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.time.Duration.Companion.seconds
-
-private val LIMIT = 2.seconds
 
 // Each item costs battery on the watch. The time still stays far from the age that makes the content stale.
 private val SAME_CONTENT_FOR = Duration.ofMinutes(10)
@@ -28,12 +25,10 @@ private val SAME_CONTENT_FOR = Duration.ofMinutes(10)
 public class WatchPublisher
     @Inject
     constructor(
-        private val outlet: WatchOutlet,
+        private val items: WatchItems,
         private val sources: WatchSources,
         private val clock: Clock,
     ) : AlertObserver {
-        // The answer and the app lock can change at the same time, and the last item must follow both.
-        private val mutex = Mutex()
         private val wanted = ConcurrentHashMap.newKeySet<ProfileId>()
 
         /** The reader of the alerts waits for each observer, so this gives up if Google Play services are slow. */
@@ -41,8 +36,12 @@ public class WatchPublisher
             profile: Profile,
             answer: Outcome<List<Alert>>,
         ) {
-            withTimeoutOrNull(LIMIT) {
-                if (outlet.hasWatch()) mutex.withLock { publish(profile.id, answer) }
+            withTimeoutOrNull(OUTLET_LIMIT) {
+                if (items.outlet.hasWatch()) {
+                    items.change { it.publish(profile, answer) }
+                } else if (answer == Outcome.Failure(StackError.SignedOut)) {
+                    items.forget(profile.id, ReadProblem.SIGNED_OUT)
+                }
             }
         }
 
@@ -53,7 +52,7 @@ public class WatchPublisher
 
         /** Makes the items equal to the settings, and gives the profiles whose alerts the watch still needs. */
         internal suspend fun correct(): List<Profile> =
-            mutex.withLock {
+            items.change { outlet ->
                 val facts = sources.facts.first()
                 val items = outlet.items()
                 val known = facts.profiles.associateBy { it.id }
@@ -71,16 +70,18 @@ public class WatchPublisher
                     .orEmpty()
             }
 
-        // The user can delete the profile while the answer is on its way.
-        private suspend fun publish(
-            id: ProfileId,
+        // The user can sign out, choose another Grafana or delete the profile while the answer is on its way.
+        private suspend fun WatchOutlet.publish(
+            reader: Profile,
             answer: Outcome<List<Alert>>,
         ) {
             val facts = sources.facts.first()
-            val profile = facts.profiles.find { it.id == id } ?: return
-            val old = outlet.items()[id]
-            val new = facts.describe(profile, old?.reading.next(answer, clock.instant()) { it.forWatch() })
-            if (wanted.remove(id) || old == null || !new.isRepetitionOf(old)) outlet.write(new)
+            val id = reader.id
+            val profile = facts.profiles.find { it.id == id && it.grafanaUrl == reader.grafanaUrl } ?: return
+            val valid = if (sources.logins.isSignedIn(id)) answer else Outcome.Failure(StackError.SignedOut)
+            val old = items()[id]
+            val new = facts.describe(profile, old?.reading.next(valid, clock.instant()) { it.forWatch() })
+            if (wanted.remove(id) || old == null || !new.isRepetitionOf(old)) write(new)
         }
 
         private fun WatchAlerts.isRepetitionOf(old: WatchAlerts): Boolean =

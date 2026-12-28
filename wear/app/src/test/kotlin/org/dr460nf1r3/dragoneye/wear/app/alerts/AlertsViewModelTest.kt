@@ -151,6 +151,27 @@ class AlertsViewModelTest {
             assertEquals(listOf(WatchRequest.Refresh(HOME)), phone.requests)
         }
 
+    @Test
+    fun `opening the app without any item wakes the phone, which then writes them all`() =
+        runTest {
+            stateOf(PhoneData.Missing)
+            viewModel.refreshOld()
+            runCurrent()
+
+            assertEquals(1, phone.requests.filterIsInstance<WatchRequest.Refresh>().size)
+        }
+
+    @Test
+    fun `an emptied item says why it is empty`() =
+        runTest {
+            val signedOut = SAMPLE_WATCH_ALERTS.copy(reading = Reading(problem = ReadProblem.SIGNED_OUT))
+            val moved = SAMPLE_WATCH_ALERTS.copy(reading = Reading())
+
+            assertEquals(PhoneEnd.SIGNED_OUT, stateOf(signedOut).trouble)
+            assertNull(stateOf(moved).trouble)
+            assertNull(shown.content)
+        }
+
     private fun TestScope.stateOf(data: PhoneData): AlertsState {
         viewModel.state.launchIn(backgroundScope)
         phone.data.value = data
