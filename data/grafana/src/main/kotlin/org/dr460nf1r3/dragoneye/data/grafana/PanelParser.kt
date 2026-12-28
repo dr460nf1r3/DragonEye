@@ -48,6 +48,7 @@ internal class PanelParser(
                     .firstOrNull()
                     ?.takeIf { it.isNotEmpty() }
                     ?.let(::zoneOf),
+            id = panel.text("id")?.toLongOrNull(),
         )
 
     private fun fieldsOf(panel: JsonObject): FieldRules {

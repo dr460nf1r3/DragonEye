@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationRights
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -22,12 +23,13 @@ internal class DashboardAnswers(
     suspend fun read(
         profile: Profile,
         uid: String,
-    ): Outcome<String> =
+    ): Outcome<Answer> =
         http.read(profile, ApiRequest(Method.GET, "/api/dashboards/uid/${pathSegment(uid)}")).then { classic ->
             parserThreads.parse { decode<Classic>(classic, subject = "The dashboard") }.then { answer ->
                 val version = answer.dashboard?.text("schemaVersion")?.toIntOrNull()
                 val isOld = version != null && version < CONVERTED_VERSION
-                if (isOld) converted(profile, uid, classic) else Outcome.Success(classic)
+                val text = if (isOld) converted(profile, uid, classic) else Outcome.Success(classic)
+                text.then { Outcome.Success(Answer(it, answer.meta.annotationsPermissions.dashboard)) }
             }
         }
 
@@ -50,6 +52,23 @@ internal class DashboardAnswers(
     @Serializable
     private data class Classic(
         val dashboard: JsonObject? = null,
+        val meta: Meta = Meta(),
+    )
+
+    @Serializable
+    private data class Meta(
+        val annotationsPermissions: Permissions = Permissions(),
+    )
+
+    @Serializable
+    private data class Permissions(
+        val dashboard: AnnotationRights = AnnotationRights(),
+    )
+
+    /** Only the classic API tells what the user can do with the annotations. */
+    data class Answer(
+        val text: String,
+        val annotationRights: AnnotationRights,
     )
 
     private companion object {

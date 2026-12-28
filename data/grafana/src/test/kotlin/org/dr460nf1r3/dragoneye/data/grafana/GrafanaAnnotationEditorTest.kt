@@ -1,0 +1,82 @@
+package org.dr460nf1r3.dragoneye.data.grafana
+
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.auth.RequestContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAuthenticatedHttp
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.time.Instant
+
+class GrafanaAnnotationEditorTest {
+    private val http = FakeAuthenticatedHttp { answer("""{"id": 12, "message": "Annotation added"}""") }
+    private val editor = GrafanaAnnotationEditor(http, ParserThreads())
+    private val draft =
+        AnnotationDraft(
+            text = "Restart",
+            tags = listOf("node"),
+            start = Instant.ofEpochMilli(1_000),
+            end = Instant.ofEpochMilli(5_000),
+        )
+
+    @Test
+    fun `creates an annotation of the panel and gives its ID`() =
+        runTest {
+            assertEquals(
+                12L,
+                editor.create(profile = SAMPLE_PROFILE, dashboardUid = "node", panelId = 2, draft = draft).value(),
+            )
+
+            val sent =
+                """
+                {"time": 1000, "timeEnd": 5000, "text": "Restart", "tags": ["node"],
+                                "dashboardUID": "node", "panelId": 2}
+                """.trimIndent()
+            assertEquals(Triple(Method.POST, "/api/annotations", json(sent)), sent())
+        }
+
+    @Test
+    fun `an update without an end sends the start, because Grafana keeps the old end otherwise`() =
+        runTest {
+            editor.update(SAMPLE_PROFILE, 12, draft.copy(end = null)).value()
+
+            val sent = """{"time": 1000, "timeEnd": 1000, "text": "Restart", "tags": ["node"]}"""
+            assertEquals(Triple(Method.PUT, "/api/annotations/12", json(sent)), sent())
+        }
+
+    @Test
+    fun `deletes an annotation`() =
+        runTest {
+            editor.delete(SAMPLE_PROFILE, 12).value()
+
+            assertEquals(Method.DELETE to "/api/annotations/12", http.requests.single().run { method to path })
+        }
+
+    @Test
+    fun `gives the tags without their numbers`() =
+        runTest {
+            http.answer =
+                { answer("""{"result": {"tags": [{"tag": "node", "count": 2}, {"tag": "deploy", "count": 1}]}}""") }
+
+            assertEquals(listOf("node", "deploy"), editor.tags(SAMPLE_PROFILE).value())
+        }
+
+    @Test
+    fun `gives the reason why Grafana refuses an annotation`() =
+        runTest {
+            http.answer = { answer("""{"message": "timeEnd before time"}""", status = 400) }
+
+            assertEquals(
+                Outcome.Failure(StackError.Server(400, "timeEnd before time")),
+                editor.create(profile = SAMPLE_PROFILE, dashboardUid = "node", panelId = 2, draft = draft),
+            )
+        }
+
+    private fun sent() =
+        http.requests.single().run { Triple(method, path, json(body.cast<RequestContent.Json>().text)) }
+}

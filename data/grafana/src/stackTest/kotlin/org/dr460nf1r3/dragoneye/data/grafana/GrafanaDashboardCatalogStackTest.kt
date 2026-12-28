@@ -35,6 +35,7 @@ class GrafanaDashboardCatalogStackTest {
                     "dragoneye-v2",
                     "dragoneye-expressions",
                     "dragoneye-browser",
+                    "dragoneye-annotations",
                 ),
                 all.keys,
             )

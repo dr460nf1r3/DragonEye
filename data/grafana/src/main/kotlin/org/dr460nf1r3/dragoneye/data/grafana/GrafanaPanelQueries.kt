@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
+import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.RequestContent
@@ -29,11 +30,17 @@ public class GrafanaPanelQueries
             request: PanelRequest,
         ): Outcome<PanelData> {
             if (request.targets.isEmpty()) return Outcome.Success(PanelData(emptyList(), emptyMap()))
-            val content = RequestContent.Json(bodyOf(request).toString())
-            val call = ApiRequest(ApiRequest.Method.POST, "/api/ds/query", body = content)
-            return http.send(profile, call).then { response ->
+            return answer(profile, request).then { response ->
                 parserThreads.parse { QueryAnswerParser(request.targets).parse(response) }
             }
+        }
+
+        internal suspend fun answer(
+            profile: Profile,
+            request: PanelRequest,
+        ): Outcome<ApiResponse> {
+            val content = RequestContent.Json(bodyOf(request).toString())
+            return http.send(profile, ApiRequest(ApiRequest.Method.POST, "/api/ds/query", body = content))
         }
 
         private fun bodyOf(request: PanelRequest): JsonObject =

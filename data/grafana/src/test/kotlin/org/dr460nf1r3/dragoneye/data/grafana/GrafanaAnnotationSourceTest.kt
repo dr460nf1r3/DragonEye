@@ -1,0 +1,175 @@
+package org.dr460nf1r3.dragoneye.data.grafana
+
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.auth.RequestContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery.Source
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationRequest
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAuthenticatedHttp
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import java.time.Instant
+import java.time.ZoneOffset
+
+class GrafanaAnnotationSourceTest {
+    private val http = FakeAuthenticatedHttp { answer("[]") }
+    private val source =
+        GrafanaAnnotationSource(http, ParserThreads(), GrafanaPanelQueries(http, ParserThreads()))
+
+    @Test
+    fun `reads a range of a panel, and a point that belongs to no panel`() =
+        runTest {
+            http.answer = {
+                answer(
+                    """
+                    [{"id": 4, "dashboardUID": "node", "panelId": 2, "time": 1000, "timeEnd": 5000, "text": "Maintenance",
+                      "tags": ["node"], "login": "dragon", "email": "dragon@dragoneye.test", "avatarUrl": "/avatar/1"},
+                     {"id": 5, "dashboardUID": null, "time": 2000, "timeEnd": 2000, "text": "Release", "tags": null}]
+                    """.trimIndent(),
+                )
+            }
+
+            val range =
+                ChartEvent.Annotation(
+                    start = Instant.ofEpochMilli(1_000),
+                    end = Instant.ofEpochMilli(5_000),
+                    text = "Maintenance",
+                    tags = listOf("node"),
+                    color = "red",
+                    id = 4,
+                    dashboardUid = "node",
+                    panelId = 2,
+                    author = "dragon",
+                )
+            val point =
+                ChartEvent.Annotation(
+                    start = Instant.ofEpochMilli(2_000),
+                    end = null,
+                    text = "Release",
+                    tags = emptyList(),
+                    color = "red",
+                    id = 5,
+                )
+            assertEquals(listOf(range, point), read(Source.ThisDashboard(limit = 100)))
+        }
+
+    @Test
+    fun `an annotation of an alert has the color of its state`() =
+        runTest {
+            val states = listOf("Alerting", "Normal", "Pending", "NoData", "other")
+            http.answer =
+                { answer(states.joinToString(prefix = "[", postfix = "]") { state -> """{"newState": "$state"}""" }) }
+
+            val colors = read(Source.ThisDashboard(limit = 100)).map { it.color }
+
+            assertEquals(listOf("red", "green", "yellow", "gray", "red"), colors)
+        }
+
+    @Test
+    fun `asks for the annotations of the dashboard without tags`() =
+        runTest {
+            read(Source.ThisDashboard(limit = 100))
+
+            val expected = listOf("from" to "0", "to" to "600000", "limit" to "100", "dashboardUID" to "node")
+            assertEquals("/api/annotations" to expected, http.requests.single().run { path to query })
+        }
+
+    @Test
+    fun `asks for each tag and not for the dashboard`() =
+        runTest {
+            read(Source.Tagged(listOf("deploy", "node"), isAnyEnough = true, limit = 7))
+
+            val expected =
+                listOf(
+                    "from" to "0",
+                    "to" to "600000",
+                    "limit" to "7",
+                    "matchAny" to "true",
+                    "tags" to "deploy",
+                    "tags" to "node",
+                )
+            assertEquals(expected, http.requests.single().query)
+        }
+
+    @Test
+    fun `joins the samples of a Prometheus query with the step of the data source`() =
+        runTest {
+            http.answer = {
+                answer(
+                    """
+                    {"results": {"Anno": {"status": 200, "frames": [{
+                      "schema": {"meta": {"type": "timeseries-multi", "executedQueryString": "Expr: up\nStep: 15s"},
+                        "fields": [{"name": "Time", "type": "time"},
+                          {"name": "Value", "type": "number", "labels": {"job": "node"}}]},
+                      "data": {"values": [[15000, 30000, 60000], [1, 1, 1]]}}]}}}
+                    """.trimIndent(),
+                )
+            }
+
+            val query =
+                Source
+                    .Prometheus(
+                        sourceUid = "prometheus",
+                        expression = "up == bool 0",
+                        step = "15s",
+                        titleFormat = "{{job}}",
+                    )
+            val annotations = read(query)
+
+            assertEquals(listOf(30_000L, null), annotations.map { it.end?.toEpochMilli() })
+            assertEquals(listOf("node", "node"), annotations.map { it.title })
+            val sent =
+                json(
+                    http.requests
+                        .single()
+                        .body
+                        .cast<RequestContent.Json>()
+                        .text,
+                ).groups("queries").single()
+            assertEquals(
+                listOf("Anno", "up == bool 0", "15s", "true"),
+                listOf("refId", "expr", "interval", "range").map(sent::text),
+            )
+        }
+
+    @Test
+    fun `gives the reason of a failure`() =
+        runTest {
+            http.answer = { Outcome.Failure(StackError.Forbidden("no")) }
+
+            val outcome = source.read(SAMPLE_PROFILE, requestOf(Source.ThisDashboard(limit = 100)))
+
+            assertEquals(Outcome.Failure(StackError.Forbidden("no")), outcome)
+        }
+
+    private suspend fun read(query: Source) = source.read(SAMPLE_PROFILE, requestOf(query)).value()
+
+    private fun requestOf(query: Source) =
+        AnnotationRequest(
+            query =
+                AnnotationQuery(
+                    name = "Notes",
+                    color = "red",
+                    isOn = true,
+                    isHidden = false,
+                    isBuiltIn = false,
+                    source = query,
+                ),
+            dashboardUid = "node",
+            panel =
+                PanelRequest(
+                    targets = emptyList(),
+                    range = TimeRange(start = Instant.EPOCH, end = Instant.ofEpochMilli(600_000)),
+                    intervalMilliseconds = 1_000,
+                    maxDataPoints = 600,
+                    zone = ZoneOffset.UTC,
+                ),
+        )
+}

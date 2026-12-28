@@ -49,9 +49,12 @@ public class GrafanaDashboardCatalog
                 val stars = async { readList<String, _>(profile, ApiRequest(Method.GET, "/api/user/stars")) { it } }
                 val sources = async { readableSources(profile) }
                 val answer = DashboardAnswers(http, parserThreads).read(profile, uid)
-                answer.then { text ->
+                answer.then { (text, rights) ->
                     stars.await().then { starred ->
-                        sources.await().then { parse(text, it, isStarred = uid in starred) }
+                        sources
+                            .await()
+                            .then { parse(text, it, isStarred = uid in starred) }
+                            .then { Outcome.Success(it.copy(annotationRights = rights)) }
                     }
                 }
             }
