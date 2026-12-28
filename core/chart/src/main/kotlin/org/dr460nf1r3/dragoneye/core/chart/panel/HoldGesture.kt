@@ -7,25 +7,26 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 
 /**
  * A finger that stays before it moves takes the cursor with it and marks the time of its movement. A finger that lifts
- * at the same place adds an annotation, if the user can do this.
+ * at the same place adds an annotation, if the user can do this. A refresh can move the [frame] during the hold, so
+ * each place becomes a time at once.
  */
 internal suspend fun PointerInputScope.detectHold(
     frame: () -> PlotFrame,
     control: ChartControl,
 ) {
     var start = Offset.Zero
-    var last = Offset.Zero
+    var from = 0L
+    var until = 0L
     var isMoving = false
     detectDragGesturesAfterLongPress(
         onDragStart = { place ->
             start = place
-            last = place
+            from = frame().time(place.x)
+            until = from
             isMoving = !control.events.isAddingAllowed
-            if (isMoving) control.cursor.touch(frame().time(place.x)) else control.cursor.hold(frame().time(place.x))
+            if (isMoving) control.cursor.touch(from) else control.cursor.hold(from)
         },
         onDragEnd = {
-            val from = frame().time(start.x)
-            val until = frame().time(last.x)
             if (isMoving) {
                 control.events.mark(minOf(a = from, b = until)..maxOf(a = from, b = until))
             } else {
@@ -34,9 +35,9 @@ internal suspend fun PointerInputScope.detectHold(
         },
         onDrag = { change, _ ->
             change.consume()
-            last = change.position
-            if ((last - start).getDistance() > viewConfiguration.touchSlop) isMoving = true
-            if (isMoving) control.cursor.touch(frame().time(last.x))
+            until = frame().time(change.position.x)
+            if ((change.position - start).getDistance() > viewConfiguration.touchSlop) isMoving = true
+            if (isMoving) control.cursor.touch(until)
         },
     )
 }

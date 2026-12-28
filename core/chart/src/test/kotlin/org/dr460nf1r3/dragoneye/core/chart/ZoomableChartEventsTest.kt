@@ -62,9 +62,7 @@ internal class ZoomableChartEventsTest(
 
         assertEquals("The movement must not open the form", emptyList<Any>(), shown.added)
         compose.onNodeWithText("Add annotation").assertIsDisplayed().performClick()
-        val (start, end) = shown.added.single()
-        assertTrue("${shown.added}", start in time(minutes = 60)..time(minutes = 95))
-        assertTrue("${shown.added}", checkNotNull(end) in time(minutes = 130)..time(minutes = 155))
+        shown.assertRange()
         assertEquals(SAMPLE_RANGE, shown.viewport)
     }
 
@@ -149,6 +147,33 @@ internal class ZoomableChartEventsTest(
     }
 
     @Test
+    fun `a refresh during a hold does not move its time`() {
+        val shown = ShownChart(compose, type.scene, canAdd = true)
+        shown.node.performTouchInput { press(x = 0.6f) }
+        shown.viewport = minutes(from = 60, to = 240)
+        compose.waitForIdle()
+        shown.node.performTouchInput { up() }
+
+        val (start) = shown.added.single()
+        assertTrue("$start", start in time(minutes = 85)..time(minutes = 115))
+    }
+
+    @Test
+    fun `a refresh after a movement does not move its range`() {
+        val shown = ShownChart(compose, type.scene, canAdd = true)
+        shown.node.performTouchInput {
+            press(x = 0.8f)
+            moveTo(from = 0.7f, to = 0.5f)
+        }
+        shown.viewport = minutes(from = 60, to = 240)
+        compose.waitForIdle()
+        shown.node.performTouchInput { up() }
+
+        compose.onNodeWithText("Add annotation").performClick()
+        shown.assertRange()
+    }
+
+    @Test
     fun `the legend names what happened at the cursor`() {
         val shown = ShownChart(compose, type.scene, events = SAMPLE_EVENTS)
 
@@ -158,6 +183,13 @@ internal class ZoomableChartEventsTest(
 
         shown.perform("Next value")
         compose.onNodeWithText("Maintenance of the node").assertIsDisplayed()
+    }
+
+    // The finger went from 80 % to 50 % of the width.
+    private fun ShownChart.assertRange() {
+        val (start, end) = added.single()
+        assertTrue("$added", start in time(minutes = 60)..time(minutes = 95))
+        assertTrue("$added", checkNotNull(end) in time(minutes = 130)..time(minutes = 155))
     }
 
     private fun chartWithRange(): ShownChart =
@@ -176,10 +208,15 @@ internal class ZoomableChartEventsTest(
         x: Float,
         movement: TouchInjectionScope.() -> Unit = {},
     ) {
-        down(Offset(x = width * x, y = height * 0.3f))
-        advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+        press(x)
         movement()
         up()
+    }
+
+    private fun TouchInjectionScope.press(x: Float) {
+        down(Offset(x = width * x, y = height * 0.3f))
+        advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+        move()
     }
 
     // The labels of the axis take a part of the width, and it is small enough for a target of 48 dp.
