@@ -175,13 +175,15 @@ the filter.
   matcher that is not valid. The regular expressions are RE2/J, so a pattern of a user cannot block the relay.
 - The regular expressions of one list have at most 5,000 compiled steps. A value of 994 characters with repetitions such
   as `x{1000}` has 142,002 steps, which need 9.5 MB, and 50 of them would fill the memory of the relay (128 MiB).
+- The relay does not compile a regular expression of more than 1,000 characters, also not in a query for the history.
+  RE2/J needs up to 969 MB before it refuses one of 48,000 characters.
 
 ### 6.3 Where it applies
 
 - Push: The fan-out builds the message of each device from the alerts in its scope. A device without such an alert gets
   no message, so it also does not see that something happened. The end of an alert has the same rule.
 - History: The relay applies `operator` to each query, also to a query with a fingerprint. The device matchers do not
-  apply.
+  apply. A page after an entry outside the scope is empty, because it would tell when that alert started.
 - Phone: The app applies the device matchers to each notification, so they also work without a relay and with an older
   relay. It applies the scope of the operator only to a refresh that can show each alert, for example after a message
   that stands for more than 100 alerts, because the app then reads all alerts from Alertmanager. The relay already

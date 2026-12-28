@@ -19,14 +19,15 @@ public fun List<LabelMatcher>.isPermitted(): Boolean =
 
 /**
  * False if the regular expressions need too much memory. A compiled one has steps of about 70 bytes, and a repetition
- * such as `x{1000}` makes many of them from a short text. This stops at the first one above the limit, so it never
- * compiles all of a list that is too large.
+ * such as `x{1000}` makes many of them from a short text. This stops at the first one above the limit and compiles no
+ * long text, so it never compiles all of a list that is too large.
  */
 public fun List<LabelMatcher>.hasSmallPatterns(): Boolean {
     var steps = 0
-    return all { matcher ->
-        if (matcher.isRegularExpression) steps += matcher.pattern?.programSize() ?: 0
-        steps <= MAX_STEPS
+    return filter { it.isRegularExpression }.all { matcher ->
+        val isShort = matcher.value.length <= MAX_LENGTH
+        if (isShort) steps += matcher.pattern?.programSize() ?: 0
+        isShort && steps <= MAX_STEPS
     }
 }
 

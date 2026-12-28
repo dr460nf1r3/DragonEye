@@ -1,11 +1,13 @@
 package org.dr460nf1r3.dragoneye.core.alerts
 
+import com.sun.management.ThreadMXBean
 import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher.Operation
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.lang.management.ManagementFactory
 import kotlin.random.Random
 
 /** The result of a scope must always be a part of what the operator permits. */
@@ -108,6 +110,19 @@ class AlertScopeTest {
         }
         assertTrue(List(4) { medium }.isPermitted())
         assertTrue("Only a regular expression has a pattern", listOf("team" equalTo large.value).isPermitted())
+    }
+
+    /** The library refuses this one after it used 969 MB. It fits into the body of one query. */
+    @Test
+    fun `does not compile a long regular expression to measure it`() {
+        val threads = ManagementFactory.getThreadMXBean() as ThreadMXBean
+        val long = listOf("team" like "[a-z0-9_x]{1000}".repeat(3_000))
+        val before = threads.currentThreadAllocatedBytes
+
+        assertFalse(long.hasSmallPatterns())
+
+        val used = threads.currentThreadAllocatedBytes - before
+        assertTrue("$used bytes", used < 1_000_000)
     }
 
     private fun Random.matchers(): List<LabelMatcher> =
