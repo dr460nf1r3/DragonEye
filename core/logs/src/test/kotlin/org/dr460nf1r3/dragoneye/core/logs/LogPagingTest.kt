@@ -122,6 +122,30 @@ class LogPagingTest {
         assertFullness(isFull = true, lines, limit = LogPaging.MAX_LINES + 2)
     }
 
+    @Test
+    fun `a list of long lines is full at the total size, and it has at least one line`() {
+        val third = "x".repeat(LogPaging.MAX_CHARACTERS / 3)
+        val lines = List(5) { line(third, at = 9 - it) }
+        val first = LogPaging(query(limit = 2)).with(LogPage(lines.take(2), limit = 2))
+        assertEquals(false, first.isFull)
+
+        val second = first.with(LogPage(lines.drop(1), limit = 3))
+        assertEquals(listOf(3, true, null), listOf(second.lines.size, second.isFull, second.next))
+
+        val single = LogPaging(query(limit = 2)).with(LogPage(listOf(line(third.repeat(4), at = 9)), limit = 2))
+        assertEquals(listOf(1, false), listOf(single.lines.size, single.isFull))
+    }
+
+    @Test
+    fun `the labels of a line count for the size`() {
+        val large = mapOf("trace" to "x".repeat(LogPaging.MAX_CHARACTERS / 2))
+        val lines = listOf(line("a", at = 9).copy(metadata = large), line("b", at = 8).copy(parsed = large))
+
+        val paging = LogPaging(query(limit = 2)).with(LogPage(lines, limit = 2))
+
+        assertEquals(listOf(1, true), listOf(paging.lines.size, paging.isFull))
+    }
+
     private fun assertFullness(
         isFull: Boolean,
         lines: List<LogLine>,

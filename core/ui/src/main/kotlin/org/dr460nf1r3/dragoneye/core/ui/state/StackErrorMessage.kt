@@ -32,6 +32,7 @@ public val StackError.severity: Severity
             is StackError.Server,
             is StackError.QueryFailed,
             StackError.StorageFailed,
+            StackError.AnswerTooLarge,
             is StackError.Malformed,
             -> Severity.CRITICAL
         }
@@ -52,6 +53,7 @@ public val StackError.title: Int
             is StackError.Server -> R.string.ui_server
             is StackError.QueryFailed -> R.string.ui_query
             StackError.StorageFailed -> R.string.ui_storage
+            StackError.AnswerTooLarge -> R.string.ui_too_large
             is StackError.Malformed -> R.string.ui_malformed
         }
 
@@ -65,7 +67,6 @@ public fun StackError.message(): StackErrorMessage =
 private fun StackError.explanation(): String =
     when (this) {
         StackError.Unreachable, StackError.AnswerLost -> noAnswer(isWrite = this == StackError.AnswerLost)
-        StackError.LocalNetworkBlocked -> stringResource(R.string.ui_local_network_hint)
         StackError.UntrustedCertificate -> stringResource(R.string.ui_certificate_hint)
         StackError.SignedOut -> stringResource(R.string.ui_signed_out_hint)
         is StackError.RedirectedToLogin -> stringResource(R.string.ui_redirected_hint, host)
@@ -73,7 +74,8 @@ private fun StackError.explanation(): String =
         StackError.NotFound -> stringResource(R.string.ui_not_found_hint)
         is StackError.Server -> stringResource(R.string.ui_server_hint, status, message.orEmpty()).trim()
         is StackError.QueryFailed -> message
-        StackError.StorageFailed -> stringResource(R.string.ui_storage_hint)
+        StackError.StorageFailed, StackError.AnswerTooLarge -> noPlace(isAnswer = this == StackError.AnswerTooLarge)
+        StackError.LocalNetworkBlocked -> stringResource(R.string.ui_local_network_hint)
         is StackError.Malformed -> stringResource(R.string.ui_malformed_hint, detail)
     }
 
@@ -81,6 +83,11 @@ private fun StackError.explanation(): String =
 @ReadOnlyComposable
 private fun noAnswer(isWrite: Boolean): String =
     stringResource(if (isWrite) R.string.ui_answer_lost_hint else R.string.ui_unreachable_hint)
+
+@Composable
+@ReadOnlyComposable
+private fun noPlace(isAnswer: Boolean): String =
+    stringResource(if (isAnswer) R.string.ui_too_large_hint else R.string.ui_storage_hint)
 
 @Composable
 @ReadOnlyComposable

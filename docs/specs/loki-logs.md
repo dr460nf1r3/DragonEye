@@ -41,7 +41,7 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
 - Loki answers a LogQL error with status 400 and plain text. The app shows this text.
 - A request has a limit of 500 lines and the direction `backward`. The limit is a setting from 100 to 2000.
   The server can allow fewer lines. Its error text names the maximum, and the app then uses that maximum.
-- The list keeps at most 10,000 lines in memory. At this limit it shows a notice and loads no older page.
+- The list keeps at most 10,000 lines and 16 million characters in memory. At this limit it shows a notice and loads no older page.
 - `end` of a request is exclusive. The next older page thus starts at the oldest timestamp plus one nanosecond and
   drops the lines that the list already has. The paging of Grafana loses lines with an equal timestamp, so this
   rule is not ported. When one timestamp has as many lines as the largest page of the server or more, the list shows a
@@ -166,7 +166,9 @@ because the log screen uses it and a feature module does not depend on a data mo
   list continues before this timestamp, and `gaps` has the number of lines above this place, so the notice is there. A request with the direction `forward` could give as many
   lines again, but it only moves the problem to a higher number, so the app does not send one. If the
   timestamp has exactly as many lines as the server permits, no line is missing, but the app cannot know this.
-- `isFull` is true when the list has 10,000 lines and the range has older ones.
+- `isFull` is true when the list has 10,000 lines or 16 million characters and the range has older ones. The size counts
+  the text and the labels that belong to one line only. It is a limit of its own, because Loki accepts lines of 256 KB,
+  and 10,000 of them need gigabytes. The list then ends before the line that does not fit, but it always has one line.
 - `LogQuery.LIMITS` has the values that the setting permits, and `LogQuery.DEFAULT_LIMIT` is 500. `LogQuery` accepts other
   limits, because the next page needs a higher one.
 

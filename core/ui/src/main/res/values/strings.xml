@@ -30,6 +30,8 @@
     <string name="ui_query">Query failed</string>
     <string name="ui_storage">Not saved</string>
     <string name="ui_storage_hint">The app cannot write to the storage of this phone. Free some space and try again.</string>
+    <string name="ui_too_large">Answer too large</string>
+    <string name="ui_too_large_hint">The answer of the server has more than 16 MB, and the app does not read it. Choose a shorter period or add a filter.</string>
     <string name="ui_malformed">Unexpected answer</string>
     <string name="ui_malformed_hint">The server sent something that the app cannot read: %1$s</string>
     <string name="ui_critical">Critical</string>

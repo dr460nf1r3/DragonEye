@@ -69,6 +69,13 @@ class ErrorStateTest {
     }
 
     @Test
+    fun `an answer that is too large says what the user can change`() {
+        show(StackError.AnswerTooLarge)
+
+        compose.onNodeWithText("Choose a shorter period", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun `the permission for the local network leads to another attempt`() {
         permission.isGranted = true
         show(StackError.LocalNetworkBlocked)
