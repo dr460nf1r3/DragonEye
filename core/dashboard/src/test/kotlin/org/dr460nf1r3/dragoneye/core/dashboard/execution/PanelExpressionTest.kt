@@ -22,7 +22,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.selecting
 import org.dr460nf1r3.dragoneye.core.dashboard.target
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.MULTI
-import org.dr460nf1r3.dragoneye.core.dashboard.variables.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.customVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.optionsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.viewOf
@@ -108,7 +107,13 @@ class PanelExpressionTest {
     fun `a panel with log lines gives each of its queries, with its own data source`() =
         runTest {
             val source = customVariable("logs", optionsOf("other-loki"))
-            val jobs = customVariable("job", optionsOf("app", "node"), MULTI, saved = chosen("app", "node"))
+            val jobs =
+                customVariable(
+                    name = "job",
+                    options = optionsOf("app", "node"),
+                    choice = MULTI,
+                    saved = chosen("app", "node"),
+                )
             val targets =
                 listOf(
                     logTarget($$"""{job=~"$job"} |= "error"""").copy(sourceUid = "\$logs"),
