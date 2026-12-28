@@ -22,6 +22,9 @@ private val WORDS = listOf("""[A-Za-z0-9_:]+(\.[0-9]+)?""", """[ \n\r\t]+""", ""
 class QueryStructureTest {
     private val raw = listOf("`[^`]*`")
     private val lineComment = listOf("#[^\n]*")
+
+    // `isEndOfLine` in `promql/parser/lex.go` of Prometheus 3.16.0 also has the carriage return.
+    private val promqlComment = listOf("#[^\r\n]*")
     private val sqlStrings =
         listOf("""'(\\[\s\S]|''|[^'\\])*'""", """"(\\[\s\S]|""|[^"\\])*"""", "`(``|[^`])*`")
     private val sqlComments = listOf("""--[ \t\r][^\n]*""", """--(?=\n)""", "(#|//)[^\n]*", """/\*[\s\S]*?\*/""")
@@ -30,10 +33,11 @@ class QueryStructureTest {
     fun `no value changes the structure of a PromQL query`() =
         assertStructure(
             language = QueryLanguage.PROMQL,
-            tokens = STRING_WITH_ESCAPES + raw + lineComment,
+            tokens = STRING_WITH_ESCAPES + raw + promqlComment,
             queries =
                 listOf(
                     "rate(@[5m]) + topk(@, up) # @ `\" '\n + @",
+                    "up # @ '\r + @ + up{a=\"@\"} # @",
                     """up{a="@", b='@', c=~`x@`, d="\\@", e='"@'} offset @""",
                     """a["@"]@{x="\"@"}""",
                 ),

@@ -11,6 +11,10 @@ private const val DASH = '-'
 internal class QueryPlace(
     private val language: QueryLanguage,
 ) {
+    // PromQL also ends a comment at a carriage return, and LogQL does not.
+    // Ported from `isEndOfLine` in `promql/parser/lex.go` of Prometheus 3.16.0 (Apache-2.0).
+    private val lineEnds = if (language == QueryLanguage.PROMQL) "\r\n" else "\n"
+
     private var part = Part.CODE
     private var quote = '"'
     private var isEscaped = false
@@ -36,7 +40,7 @@ internal class QueryPlace(
         when (part) {
             Part.CODE -> start(sign)
             Part.STRING -> continueString(sign)
-            Part.LINE_COMMENT -> if (sign == '\n') enter(Part.CODE)
+            Part.LINE_COMMENT -> if (sign in lineEnds) enter(Part.CODE)
             Part.BLOCK_COMMENT -> if (last == STAR && sign == SLASH) enter(Part.CODE)
         }
         beforeLast = last

@@ -222,6 +222,16 @@ parser are constants. The text of the licence is at
 | `core/query/src/main/kotlin/org/dr460nf1r3/dragoneye/core/query/promql/PromqlGrammar.kt` | `src/tokens.js` | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
 | `core/query/src/main/kotlin/org/dr460nf1r3/dragoneye/core/query/promql/PromqlTables.kt`  | `src/parser.js` | `PromqlTreeTest`, not a port, the expected trees come from the original parser |
 
+## Prometheus, Apache-2.0
+
+Copyright The Prometheus Authors. The rule for the end of a comment is from the lexer of
+[Prometheus 3.16.0](https://github.com/prometheus/prometheus/tree/v3.16.0), in Kotlin
+instead of Go. The licence is the same as the one of the PromQL grammar above.
+
+| File                                                                                                 | Upstream file          | Test                                                                     |
+| ---------------------------------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------ |
+| `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/interpolation/QueryPlace.kt` | `promql/parser/lex.go` | `QueryStructureTest`, not a port, because the upstream test reads tokens |
+
 ## Loki, AGPL-3.0-only
 
 Copyright Grafana Labs. The queries of the tests come from
