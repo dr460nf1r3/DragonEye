@@ -171,9 +171,7 @@ class WidgetSetupViewModelTest {
         runTest {
             addVariables()
             choices.write(HOME.id, "nodes", hostIs("web-2"))
-            val setup = open(STAT, HOME)
-            setup.tap("nodes")
-            setup.tap("7")
+            val setup = openPanel()
 
             assertEquals("web-2", setup.host())
             assertEquals("Nothing is stored before the user saves", null, store.state.value.widgets[1])
@@ -189,9 +187,7 @@ class WidgetSetupViewModelTest {
         runTest {
             addVariables()
             choices.write(HOME.id, "nodes", hostIs("gone"))
-            val setup = open(STAT, HOME)
-            setup.tap("nodes")
-            setup.tap("7")
+            val setup = openPanel()
 
             assertEquals("web-1", setup.host())
             assertFalse(setup.variables().source.isChanged)
@@ -205,9 +201,7 @@ class WidgetSetupViewModelTest {
     fun `the app asks again with the value of the user, and the user can go back to the ones of the dashboard`() =
         runTest {
             addVariables()
-            val setup = open(STAT, HOME)
-            setup.tap("nodes")
-            setup.tap("7")
+            val setup = openPanel()
             assertFalse(setup.variables().source.isChanged)
             panels.whileReading = { delay(1.seconds) }
 
@@ -228,13 +222,26 @@ class WidgetSetupViewModelTest {
         }
 
     @Test
+    fun `the last value of the user wins, also if the answer for the one before comes later`() =
+        runTest {
+            addVariables()
+            val setup = openPanel()
+            panels.whileReading = { if (panels.selections.last() == hostIs("web-2")) delay(1.seconds) }
+
+            setup.change(VariableEvent.Choose(VariableKey("host"), chosen("web-2")))
+            runCurrent()
+            setup.change(VariableEvent.Choose(VariableKey("host"), chosen("web-1")))
+            advanceUntilIdle()
+
+            assertEquals("web-1", setup.host())
+        }
+
+    @Test
     fun `values without the panel say so, and the user can choose other ones`() =
         runTest {
             addVariables()
             val all = panels.dashboards.getValue("nodes")
-            val setup = open(STAT, HOME)
-            setup.tap("nodes")
-            setup.tap("7")
+            val setup = openPanel()
 
             panels.dashboards["nodes"] = emptyList()
             setup.change(VariableEvent.Choose(VariableKey("host"), chosen("web-2")))
@@ -251,9 +258,7 @@ class WidgetSetupViewModelTest {
     fun `an outage after a new value keeps the value for the next attempt`() =
         runTest {
             addVariables()
-            val setup = open(STAT, HOME)
-            setup.tap("nodes")
-            setup.tap("7")
+            val setup = openPanel()
 
             panels.error = StackError.Unreachable
             setup.change(VariableEvent.Choose(VariableKey("host"), chosen("web-2")))
@@ -270,9 +275,7 @@ class WidgetSetupViewModelTest {
     fun `back leads from the values to the panels`() =
         runTest {
             addVariables()
-            val setup = open(STAT, HOME)
-            setup.tap("nodes")
-            setup.tap("7")
+            val setup = openPanel()
             assertEquals(Step.VARIABLES, setup.state.value.step)
 
             setup.goBack()
@@ -287,9 +290,7 @@ class WidgetSetupViewModelTest {
             addVariables()
             val fixed = panelOf("7", title = "CPU").copy(scope = hostIs("web-1"))
             panels.dashboards["nodes"] = listOf(readingOf(fixed))
-            val setup = open(STAT, HOME)
-            setup.tap("nodes")
-            setup.tap("7")
+            openPanel()
 
             assertEquals(HOME_CPU.copy(selection = hostIs("web-1")), store.state.value.widgets[1])
         }
@@ -378,6 +379,12 @@ class WidgetSetupViewModelTest {
         advanceUntilIdle()
         return setup
     }
+
+    private fun TestScope.openPanel(): WidgetSetupViewModel =
+        open(STAT, HOME).apply {
+            tap("nodes")
+            tap("7")
+        }
 
     private fun WidgetSetupViewModel.titles() = (state.value.content as Content.Choices).all.map { it.title }
 
