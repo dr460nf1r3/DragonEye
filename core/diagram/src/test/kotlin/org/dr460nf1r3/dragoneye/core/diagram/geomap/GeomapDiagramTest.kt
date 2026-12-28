@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.MapLayer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.MapStyle
 import org.dr460nf1r3.dragoneye.core.diagram.Diagram
 import org.dr460nf1r3.dragoneye.core.diagram.SampleFiles
+import org.dr460nf1r3.dragoneye.core.diagram.ThreadCost
 import org.dr460nf1r3.dragoneye.core.diagram.dataOf
 import org.dr460nf1r3.dragoneye.core.diagram.diagram
 import org.dr460nf1r3.dragoneye.core.diagram.drawingOf
@@ -24,8 +25,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.measureTimedValue
 
 private const val NEAR = 0.01f
 
@@ -212,26 +211,31 @@ class GeomapDiagramTest {
         assertEquals("Map: Countries, 2 places", drawing.description)
     }
 
+    /** A calculation that compares each place with each other one needs 16 times the time for 4 times the places. */
     @Test
-    fun `the largest result is ready in a short time`() {
-        val rows = 20_000
-        val frame =
-            Frame(
-                refId = "A",
-                name = null,
-                fields =
-                    listOf(
-                        fieldOf("lat", *Array(rows) { it % 160 - 80 }),
-                        fieldOf("lon", *Array(rows) { it % 359 - 179 }),
-                        fieldOf("load", *Array(rows) { it }),
-                    ),
-            )
+    fun `the time for the largest result grows with the number of places only`() {
+        val largest = 20_000
+        val few = resultOf(largest / 4)
+        val many = resultOf(largest)
 
-        val (drawing, time) = measureTimedValue { drawing(markers(), frames = arrayOf(frame)) }
+        val short = ThreadCost.timeOf { drawing(markers(), few) }
+        val long = ThreadCost.timeOf { drawing(markers(), many) }
 
-        assertEquals(rows, drawing.scene.items.size)
-        assertTrue("$time", time < 4.seconds)
+        assertEquals(largest, drawing(markers(), many).scene.items.size)
+        assertTrue("$short for few and $long for many", long < short * 10)
     }
+
+    private fun resultOf(rows: Int) =
+        Frame(
+            refId = "A",
+            name = null,
+            fields =
+                listOf(
+                    fieldOf("lat", *Array(rows) { it % 160 - 80 }),
+                    fieldOf("lon", *Array(rows) { it % 359 - 179 }),
+                    fieldOf("load", *Array(rows) { it }),
+                ),
+        )
 
     private fun name(city: String) = fieldOf("city", listOf(city, city, city))
 

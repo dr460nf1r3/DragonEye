@@ -55,7 +55,7 @@ internal class PanelResults
         ): DashboardSnapshot {
             val results =
                 current.value.results.filterValues { result ->
-                    !result.hasLogLines && result.takenAt >= takenAt - SNAPSHOT_SPREAD
+                    !result.isConfidential && result.takenAt >= takenAt - SNAPSHOT_SPREAD
                 }
             return DashboardSnapshot(
                 takenAt = takenAt,
@@ -69,7 +69,7 @@ internal class PanelResults
             val state: PanelState.Ready,
             val points: Int,
             val takenAt: Instant,
-            val hasLogLines: Boolean,
+            val isConfidential: Boolean,
         )
 
         /** [isRepeated] is true if the screen opened the same view again, which means that the user wants new data. */

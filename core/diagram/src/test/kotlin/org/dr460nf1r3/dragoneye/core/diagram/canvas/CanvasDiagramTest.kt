@@ -18,6 +18,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Dimension
 import org.dr460nf1r3.dragoneye.core.diagram.Diagram
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.diagram.SampleFiles
+import org.dr460nf1r3.dragoneye.core.diagram.ThreadCost
 import org.dr460nf1r3.dragoneye.core.diagram.dataOf
 import org.dr460nf1r3.dragoneye.core.diagram.diagram
 import org.dr460nf1r3.dragoneye.core.diagram.panelOf
@@ -30,7 +31,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.measureTime
 
 private const val BOLT = """<svg viewBox="0 0 1 1"><path d="M0 0H1V1Z"/></svg>"""
 
@@ -251,7 +251,7 @@ class CanvasDiagramTest {
                     .copy(connections = listOf(line.copy(target = "${index * 7 % 1_000}")))
             }
 
-        val time = measureTime { drawing(*elements) }
+        val time = ThreadCost.timeOf { drawing(*elements) }
 
         assertTrue("$time", time < 2.seconds)
     }

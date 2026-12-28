@@ -18,7 +18,8 @@ import javax.inject.Singleton
 // Folders and a file with an extension. A dot at the start of a name would lead out of the folder.
 private val PATH = Regex("""([\w-][\w.-]*/)*[\w-][\w.-]*\.\w+""")
 
-private const val IMAGE_BYTES = 5_000_000L
+// The largest file of a map in Grafana has 270 kB.
+private const val MOST_BYTES = 5_000_000L
 
 /** Keeps the files as long as the memory permits it, because they only change with an update of Grafana. */
 @Singleton
@@ -32,37 +33,37 @@ public class PublicFiles
         override suspend fun text(
             profile: Profile,
             path: String,
-        ): Outcome<String> = load(profile, path, byteLimit = null)
+        ): Outcome<String> = load(profile, path).then { Outcome.Success(it.decodeToString()) }
 
         override suspend fun image(
             profile: Profile,
             path: String,
-        ): Outcome<ByteArray> =
-            load(profile, path, IMAGE_BYTES).then { Outcome.Success(it.toByteArray(Charsets.ISO_8859_1)) }
+        ): Outcome<ByteArray> = load(profile, path)
 
         private suspend fun load(
             profile: Profile,
             path: String,
-            byteLimit: Long?,
-        ): Outcome<String> {
+        ): Outcome<ByteArray> {
             if (!PATH.matches(path)) return Outcome.Failure(StackError.NotFound)
             return files.computeIfAbsent(profile.id to path) { File() }.load {
-                http.read(profile, ApiRequest(ApiRequest.Method.GET, "/public/$path", byteLimit = byteLimit))
+                http
+                    .read(profile, ApiRequest(ApiRequest.Method.GET, "/public/$path", byteLimit = MOST_BYTES))
+                    .then { Outcome.Success(it.toByteArray(Charsets.ISO_8859_1)) }
             }
         }
 
         /** Several panels can ask for the same file at the same moment, so the others wait for the first one. */
         private class File {
             private val lock = Mutex()
-            private var kept = SoftReference<String>(null)
+            private var kept = SoftReference<ByteArray>(null)
 
-            suspend fun load(read: suspend () -> Outcome<String>): Outcome<String> =
+            suspend fun load(read: suspend () -> Outcome<ByteArray>): Outcome<ByteArray> =
                 lock.withLock {
-                    val text = kept.get()
-                    if (text == null) {
+                    val bytes = kept.get()
+                    if (bytes == null) {
                         read().also { if (it is Outcome.Success) kept = SoftReference(it.value) }
                     } else {
-                        Outcome.Success(text)
+                        Outcome.Success(bytes)
                     }
                 }
         }

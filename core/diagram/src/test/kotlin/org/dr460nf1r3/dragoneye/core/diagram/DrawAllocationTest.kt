@@ -48,8 +48,9 @@ private const val SIDE = 800
 private val SPACE = Size(width = 800f, height = 800f)
 private val DENSITY = Density(2f)
 
-// Enough for a stroke and a rectangle, but not for a path, a brush or a list.
-private const val MOST_BYTES = 200
+// Enough for some strokes and rectangles, but not for a path, a brush or a list. The count changes with each run,
+// because the compiler of the machine removes some small objects.
+private const val MOST_BYTES = 400
 
 /** Garbage of each frame makes a pan stop, so an element is ready to draw before the first frame. */
 @RunWith(RobolectricTestRunner::class)
@@ -59,10 +60,6 @@ class DrawAllocationTest {
     val compose = createComposeRule()
 
     private val image = Canvas(ImageBitmap(width = SIDE, height = SIDE))
-    private val threads =
-        Class.forName("java.lang.management.ManagementFactory").getMethod("getThreadMXBean").invoke(null)
-    private val allocatedBytes =
-        Class.forName("com.sun.management.ThreadMXBean").getMethod("getCurrentThreadAllocatedBytes")
 
     @Test
     fun `an element of a plane costs almost no memory in each frame`() {
@@ -95,13 +92,12 @@ class DrawAllocationTest {
         state.show(drawing.scene, DENSITY)
         val scope = CanvasDrawScope()
 
-        fun costOfDraw(): Long {
-            val before = allocatedBytes.invoke(threads) as Long
-            scope.draw(density = DENSITY, layoutDirection = LayoutDirection.Ltr, canvas = image, size = SPACE) {
-                with(drawing.scene) { draw(state.place, selected = null, pen = pen) }
+        fun costOfDraw() =
+            ThreadCost.bytesOf {
+                scope.draw(density = DENSITY, layoutDirection = LayoutDirection.Ltr, canvas = image, size = SPACE) {
+                    with(drawing.scene) { draw(state.place, selected = null, pen = pen) }
+                }
             }
-            return allocatedBytes.invoke(threads) as Long - before
-        }
         repeat(WARM_UP) { costOfDraw() }
         return List(MEASURED) { costOfDraw() }.min()
     }

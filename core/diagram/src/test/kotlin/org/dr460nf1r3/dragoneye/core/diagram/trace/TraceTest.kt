@@ -1,10 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.diagram.trace
 
+import org.dr460nf1r3.dragoneye.core.diagram.ThreadCost
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.time.measureTime
 
 /**
  * Some cases are ported
@@ -113,9 +113,8 @@ class TraceTest {
                 val parent = if (row % 3 == 0) row - 1 else row / 2
                 spanOf("$row", parent = "$parent".takeIf { row > 0 }, start = row + 1)
             }
-        checkNotNull(traceOf(spans)).shown(emptySet(), search = "none")
-
-        val time = measureTime { checkNotNull(traceOf(spans)).shown(emptySet(), search = "none") }
+        val time =
+            ThreadCost.timeOf { checkNotNull(traceOf(spans)).shown(emptySet(), search = "none") }
 
         assertTrue("$time", time.inWholeMilliseconds < 400)
     }

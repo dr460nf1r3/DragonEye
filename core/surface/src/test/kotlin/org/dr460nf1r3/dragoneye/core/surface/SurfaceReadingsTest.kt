@@ -64,7 +64,7 @@ class SurfaceReadingsTest {
 
             assertTrue("Another attempt has the same result", bench.refresh.refresh())
 
-            assertEquals(mapOf(1 to Reading<StatValues>(problem = ReadProblem.LOG_LINES)), bench.state.stats)
+            assertEquals(mapOf(1 to Reading<StatValues>(problem = ReadProblem.CONFIDENTIAL)), bench.state.stats)
             assertFalse("disk almost full" in Json.encodeToString(bench.state))
         }
 

@@ -26,6 +26,8 @@ private val FRAME_TYPES =
         "log-lines" to Frame.Type.LOG_LINES,
     )
 
+private val SHOWN_TYPES = mapOf("logs" to Frame.Type.LOG_LINES, "trace" to Frame.Type.SPANS)
+
 /** A query without data gives a frame without fields. */
 internal fun FrameJson.hasFields(): Boolean = schema.fields.isNotEmpty()
 
@@ -64,10 +66,9 @@ internal fun frameOf(
     return read.then { Outcome.Success(Frame(refId = refId, name = frame.schema.name, fields = it, type = type)) }
 }
 
-// Only Loki uses the type. The other data sources for logs say how to show the frame.
+// Only Loki uses the type. The other data sources for logs and those for traces say how to show the frame.
 private fun typeOf(meta: JsonObject?): Frame.Type? =
-    FRAME_TYPES[meta?.text("type")]
-        ?: Frame.Type.LOG_LINES.takeIf { meta?.text("preferredVisualisationType") == "logs" }
+    FRAME_TYPES[meta?.text("type")] ?: SHOWN_TYPES[meta?.text("preferredVisualisationType")]
 
 private fun fieldOf(
     field: FrameJson.FieldJson,

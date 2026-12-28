@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
@@ -19,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SHARED_PANEL_SOURCE
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SharedPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
@@ -38,17 +40,26 @@ import org.junit.runners.Parameterized
 
 private const val SECRET = "a line of the user"
 private val LINES = logFrame(SECRET to 1)
+private val SPANS =
+    Frame(
+        refId = "A",
+        name = null,
+        fields = listOf(texts(name = "spanID", text = "a1"), texts(name = "tags", text = """[{"value": "$SECRET"}]""")),
+    )
 private val NUMBERS = result(1.0).frames.single()
 private val LOKI = target("{job=\"node\"}").copy(loki = LokiOptions(maxLines = 40))
 private val BY_MESSAGE = LOKI.copy(expression = "sum by (msg) (rate({job=\"node\"} | json [5m]))")
 
-/** A log line is data of the user, and the specification forbids to store one, no matter which panel shows it. */
+/**
+ * A log line and a span are data of the user, and the specification forbids to store one, no matter which panel shows
+ * it.
+ */
 @RunWith(Parameterized::class)
-class SnapshotLogLinesTest(
+class SnapshotConfidentialTest(
     type: String,
 ) {
     private val content = CONTENTS.getValue(type)
-    private val isForLines = content is PanelContent.Logs || content is LogsTableContent
+    private val isConfidential = content is PanelContent.Logs || content is LogsTableContent || content is TracesContent
 
     @Test
     fun `never keeps a line of a Loki query`() = assertNotKept(listOf(LOKI, target("up").copy(refId = "B")), LINES)
@@ -80,6 +91,15 @@ class SnapshotLogLinesTest(
     fun `never keeps a line of another data source that names its frames`() =
         assertNotKept(listOf(target("")), withoutColumns(LINES).copy(type = Frame.Type.LOG_LINES))
 
+    /** A span has the parameters and the headers of a request. */
+    @Test
+    fun `never keeps a tag of a span`() = assertNotKept(listOf(target("0af7651916cd43dd")), SPANS)
+
+    /** The columns have other names after a server expression, but the data source gives the type. */
+    @Test
+    fun `never keeps a span of a data source that names its frames`() =
+        assertNotKept(listOf(target("0af7651916cd43dd")), withoutColumns(LINES).copy(type = Frame.Type.SPANS))
+
     @Test
     fun `never keeps what a transformation makes out of a line`() =
         assertNotKept(listOf(target("{job=\"x\"}")), LINES, transformations = listOf(HIDES_COLUMNS))
@@ -105,12 +125,12 @@ class SnapshotLogLinesTest(
         }
 
     @Test
-    fun `keeps the numbers of a metric query, but no panel for lines`() =
+    fun `keeps the numbers of a metric query, but no panel for lines or spans`() =
         runTest {
             val metric = LOKI.copy(expression = $$"""sum(rate({job="node"} |= "error" [$__auto]))""")
             val kept = savedWith(EngineBench(this), listOf(metric), result(1.0)).panels[PanelKey("lines")]
 
-            assertEquals(result(1.0).takeIf { content.hasResult && !isForLines }, kept)
+            assertEquals(result(1.0).takeIf { content.hasResult && !isConfidential }, kept)
         }
 
     private fun assertNotKept(
@@ -174,3 +194,8 @@ class SnapshotLogLinesTest(
         fun types(): Set<String> = CONTENTS.keys
     }
 }
+
+private fun texts(
+    name: String,
+    text: String,
+) = Field(name = name, labels = emptyMap(), displayName = null, column = Column.Texts(listOf(text)))

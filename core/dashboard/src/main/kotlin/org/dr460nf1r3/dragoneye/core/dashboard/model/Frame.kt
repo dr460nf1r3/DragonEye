@@ -33,5 +33,8 @@ public data class Frame(
 
         /** Each row is one line of a log. */
         LOG_LINES,
+
+        /** Each row is one span of a trace. */
+        SPANS,
     }
 }

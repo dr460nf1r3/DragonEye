@@ -86,6 +86,13 @@ class FramesTest {
             types.mapValues { (type, _) -> read("""{"schema": {"meta": {"type": "$type"}, "fields": []}}""").type },
         )
         assertNull(read("""{"schema": {"fields": []}}""").type)
+        val shown = mapOf("logs" to Frame.Type.LOG_LINES, "trace" to Frame.Type.SPANS, "graph" to null)
+        assertEquals(
+            shown,
+            shown.mapValues { (view, _) ->
+                read("""{"schema": {"meta": {"preferredVisualisationType": "$view"}, "fields": []}}""").type
+            },
+        )
     }
 
     @Test

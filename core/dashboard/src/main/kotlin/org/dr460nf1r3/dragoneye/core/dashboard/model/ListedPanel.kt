@@ -6,8 +6,8 @@ public data class ListedPanel(
     val refusal: Refusal? = null,
 ) {
     public enum class Refusal {
-        /** Its result can have a part of a log line. */
-        LOG_LINES,
+        /** Its result can have a part of a log line or a span. */
+        CONFIDENTIAL,
 
         /** The app does not have one of its transformations, so its values would be wrong. */
         TRANSFORMATION,

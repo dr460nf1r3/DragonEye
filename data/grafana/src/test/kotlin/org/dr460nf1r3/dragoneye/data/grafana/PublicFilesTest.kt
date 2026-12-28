@@ -26,7 +26,10 @@ class PublicFilesTest {
             val text = files.text(profile, "maps/countries.geojson")
 
             assertEquals(Outcome.Success("content of /public/maps/countries.geojson"), text)
-            assertEquals(listOf(ApiRequest(ApiRequest.Method.GET, "/public/maps/countries.geojson")), http.requests)
+            assertEquals(
+                listOf(ApiRequest(ApiRequest.Method.GET, "/public/maps/countries.geojson", byteLimit = 5_000_000L)),
+                http.requests,
+            )
         }
 
     @Test
@@ -42,6 +45,15 @@ class PublicFilesTest {
 
             files.text(profile.copy(id = ProfileId("other")), "maps/countries.geojson")
             assertEquals(2, http.requests.size)
+        }
+
+    /** The connection gives each byte of a file with a limit as one letter. */
+    @Test
+    fun `a text keeps its letters`() =
+        runTest {
+            http.answer = { Outcome.Success(ApiResponse(200, "Zürich".toByteArray().toString(Charsets.ISO_8859_1))) }
+
+            assertEquals(Outcome.Success("Zürich"), files.text(profile, "gazetteer/cities.json"))
         }
 
     @Test

@@ -1,11 +1,11 @@
 package org.dr460nf1r3.dragoneye.core.diagram.flamegraph
 
+import org.dr460nf1r3.dragoneye.core.diagram.ThreadCost
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
-import kotlin.time.measureTime
 
 /**
  * The first cases are ported from packages/grafana-flamegraph/src/FlameGraph/rendering.test.ts of Grafana 13.4.0
@@ -88,9 +88,8 @@ class FlameLayoutTest {
             }
         val values = levels.map { 1_000.0 / (1 + it) }
         val profile = read(profileFrame(levels = levels, values = values))
-        profile.bars(focus = null, width = 1_000f, least = 1f)
 
-        val time = measureTime { profile.bars(focus = null, width = 1_000f, least = 1f) }
+        val time = ThreadCost.timeOf { profile.bars(focus = null, width = 1_000f, least = 1f) }
 
         assertTrue("$time", time.inWholeMilliseconds < 100)
     }

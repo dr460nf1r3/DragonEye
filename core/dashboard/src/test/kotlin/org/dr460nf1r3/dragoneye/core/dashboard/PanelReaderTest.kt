@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SharedPanel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
@@ -67,7 +68,7 @@ class PanelReaderTest {
 
     /** The queries are the ones of the snapshot, so one test for each reason is enough. */
     @Test
-    fun `gives no part of a log line to a surface`() =
+    fun `gives no part of a log line or a span to a surface`() =
         runTest {
             val lines = target("{job=\"node\"}").copy(loki = LokiOptions(maxLines = 1))
             val panels =
@@ -84,7 +85,10 @@ class PanelReaderTest {
             val bench = bench
             bench.catalog.dashboards +=
                 dashboard(
-                    rowOf(*panels.map { (key, target) -> panel(key).copy(targets = listOf(target)) }.toTypedArray()),
+                    rowOf(
+                        *panels.map { (key, target) -> panel(key).copy(targets = listOf(target)) }.toTypedArray(),
+                        panel("spans").copy(content = TracesContent),
+                    ),
                     variables =
                         listOf(
                             Variable.Textbox(name = "stages", label = null, isHidden = false, saved = chosen("| json")),
@@ -101,14 +105,16 @@ class PanelReaderTest {
             val reader = bench.reader(this)
 
             val stored =
-                panels.keys.filter { reader.read(SAMPLE_PROFILE, "node", PanelKey(it)) != Outcome.Success(null) }
+                (panels.keys + "spans").filter {
+                    reader.read(SAMPLE_PROFILE, "node", PanelKey(it)) != Outcome.Success(null)
+                }
             val listed = (reader.panels(SAMPLE_PROFILE, "node") as Outcome.Success).value
 
             assertEquals(listOf("numbers"), stored)
             assertEquals(
                 "Only the answer shows that the type is wrong",
                 listOf("wrong type", "numbers"),
-                listed.filterNot { it.refusal == ListedPanel.Refusal.LOG_LINES }.map { it.panel.key.value },
+                listed.filterNot { it.refusal == ListedPanel.Refusal.CONFIDENTIAL }.map { it.panel.key.value },
             )
         }
 

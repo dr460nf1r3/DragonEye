@@ -64,7 +64,7 @@ internal class PanelAnswers
                                     data = checked,
                                     range = request.range,
                                     points = request.maxDataPoints,
-                                    hasLogLines = raw.hasLogLines,
+                                    isConfidential = raw.isConfidential,
                                 ),
                             )
                         }
@@ -79,7 +79,7 @@ internal class PanelAnswers
             period: QueryPeriod,
         ): Refusal? =
             when {
-                view.canHaveLogLines(panel, period) -> Refusal.LOG_LINES
+                view.canBeConfidential(panel, period) -> Refusal.CONFIDENTIAL
                 transformer.missingIn(view.resolved.transformationsFor(panel)).isNotEmpty() -> Refusal.TRANSFORMATION
                 else -> null
             }
@@ -101,7 +101,7 @@ internal class PanelAnswers
                     }
 
                     request.targets.isEmpty() -> {
-                        Outcome.Success(RawResult(NO_DATA, panel.canHaveLogLines(emptyList())))
+                        Outcome.Success(RawResult(NO_DATA, panel.canBeConfidential(emptyList())))
                     }
 
                     else -> {
@@ -196,16 +196,17 @@ internal class PanelAnswers
             val data: PanelData,
             val range: TimeRange,
             val points: Int,
-            val hasLogLines: Boolean,
+            val isConfidential: Boolean,
         )
     }
 
-private operator fun RawResult.plus(other: RawResult) = RawResult(data + other.data, hasLogLines || other.hasLogLines)
+private operator fun RawResult.plus(other: RawResult) =
+    RawResult(data + other.data, isConfidential || other.isConfidential)
 
 private fun Panel.raw(
     data: PanelData,
     request: PanelRequest,
-) = RawResult(data, hasLogLines(request.targets, data))
+) = RawResult(data, isConfidential(request.targets, data))
 
 private val NO_DATA = PanelData(frames = emptyList(), errors = emptyMap())
 

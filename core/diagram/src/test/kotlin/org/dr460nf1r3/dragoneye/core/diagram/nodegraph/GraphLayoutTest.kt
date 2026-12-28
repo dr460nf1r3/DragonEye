@@ -1,13 +1,13 @@
 package org.dr460nf1r3.dragoneye.core.diagram.nodegraph
 
 import androidx.compose.ui.geometry.Offset
+import org.dr460nf1r3.dragoneye.core.diagram.ThreadCost
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.measureTime
 
 private val GAPS = NodeGaps(along = 200f, across = 100f)
 private const val MOST_NODES = 200
@@ -128,9 +128,9 @@ class GraphLayoutTest {
     fun `the largest graph is ready before a user waits`() {
         val random = Random(seed = 1)
         val links = List(MANY_EDGES) { Link(random.nextInt(MOST_NODES), random.nextInt(MOST_NODES)) }
-        val places: List<Offset>
+        var places = emptyList<Offset>()
 
-        val time = measureTime { places = layout(MOST_NODES, links).places }
+        val time = ThreadCost.timeOf { places = layout(MOST_NODES, links).places }
 
         assertNoOverlap(places)
         assertTrue("$time", time < 2.seconds)
