@@ -121,10 +121,13 @@ button, the period button, the dialog that saves a query, and the notes about an
   also without a Loki data source. A tap on a LogQL entry opens the log screen.
 - The bin of the query log deletes the entries of both languages, because the question names the complete history.
 - `QueryLogStore` has `forgetHistory` for the end of a session and `delete` for the end of a profile, so one contract can
-  own all deletions of a profile later. A sign-out and a session that ends by itself both use `KeptData` of `app`. The
+  own all deletions of a profile later. A `delete` needs the Keystore and can fail. `CascadingProfileStore` still asks
+  each other store. The profile then stays as it is, also its Grafana URL, and the screen says why and offers the same
+  action again. A sign-out and a session that ends by itself both use `KeptData` of `app`. The
   start of the process does the same for each profile without a session, because the last process could end too early.
 - The file has the queries of each user below the digest of the login name, like the snapshots. The store asks for the
   user inside of the write, so a query that ran before a sign-out is not written after it.
+- If the phone cannot read the file, the log is empty, and the store tries again every 5 seconds while a screen reads it.
 - The queries of a version without users belong to the user of the session that continues. If there is no session at the
   first start, they go completely, because nobody knows who made them.
 - `AppShell` closes all screens when another owner follows (section 5.2 of the specification). It owns the back stack,
@@ -167,7 +170,8 @@ because the log screen uses it and a feature module does not depend on a data mo
   lines again, but it only moves the problem to a higher number, so the app does not send one. If the
   timestamp has exactly as many lines as the server permits, no line is missing, but the app cannot know this.
 - `isFull` is true when the list has 10,000 lines or 16 million characters and the range has older ones. The size counts
-  the text and the labels that belong to one line only. It is a limit of its own, because Loki accepts lines of 256 KB,
+  the text and the labels of each line, and the labels of each stream once for each page, because each page has its own
+  objects for them. It is a limit of its own, because Loki accepts lines of 256 KB,
   and 10,000 of them need gigabytes. The list then ends before the line that does not fit, but it always has one line.
 - `LogQuery.LIMITS` has the values that the setting permits, and `LogQuery.DEFAULT_LIMIT` is 500. `LogQuery` accepts other
   limits, because the next page needs a higher one.
@@ -318,9 +322,8 @@ Detail:
 - A selector needs at least one matcher that does not accept an empty value, which is a rule of Loki. The builder
   disables the run button until one exists.
 - A line filter field adds `|=` with the text. A switch changes it to a regular expression (`|~`).
-  The pattern engine of the phone checks it. If the engine refuses it, the field shows an error and the filter cannot be
-  added. Loki has another engine, which accepts a brace without a backslash. The one of Android does not, so the user
-  writes `\{` and `\}`, or the text of the query.
+  RE2/J checks it, as for each matcher (`isRegex` of `core:alerts`). It has the syntax of Loki, so both accept a brace
+  without a backslash. If RE2/J refuses the text, the field shows an error and the filter cannot be added.
 - The time range uses the time range picker of the dashboards.
 - The list shows the time, the level as a colour bar and the line. Lines wrap, and a setting changes this
   to one line with horizontal scroll.

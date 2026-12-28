@@ -179,6 +179,11 @@ alerts it showed. It does the same if the session ends by itself, if you change 
 URL or if you delete the profile. After the next login, alerts that still fire can thus
 appear again.
 
+If the phone cannot delete all data of a profile, for example because its storage is full,
+the profile stays and the screen says _Profile not deleted_. You are signed out then. Tap
+_Try again_ after you freed some space. If a new Grafana URL cannot be saved, the form
+shows _Not saved_ and the profile keeps the old one.
+
 Your settings for the notifications of the profile stay when you sign out, for example the
 receivers, the matchers and the sound of its channels. They are only deleted with the
 profile. The quiet hours apply to all profiles and always stay.
