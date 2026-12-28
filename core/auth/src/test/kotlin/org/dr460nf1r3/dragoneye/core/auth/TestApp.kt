@@ -18,6 +18,7 @@ internal class TestApp(
     private val stack: SimulatedStack,
     val trust: TransportTrust = FakeTransportTrust(stack.trustManager),
     val storage: SealedStorage = FakeSealedStorage(),
+    private val client: OkHttpClient = OkHttpClient(),
 ) {
     val clock = MovableClock().also { stack.clock = it }
     val logger = FakeLogger()
@@ -50,7 +51,7 @@ internal class TestApp(
     ): Outcome<ApiResponse> = http.send(profile, ApiRequest(ApiRequest.Method.GET, path))
 
     private fun authenticate(): Authentication {
-        val transport = Transport(OkHttpClient(), trust, localNetwork)
+        val transport = Transport(client, trust, localNetwork)
         return Authentication(transport = transport, storage = storage, clock = clock, logger = logger)
     }
 

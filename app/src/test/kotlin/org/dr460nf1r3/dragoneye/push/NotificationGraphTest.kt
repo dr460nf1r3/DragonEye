@@ -54,10 +54,11 @@ class NotificationGraphTest {
     }
 
     @Test
-    fun `the workers and the push services share one notifier and one registrar`() {
+    fun `the workers and the push services share one notifier of each kind and one registrar`() {
         val other = EntryPointAccessors.fromApplication<NotificationWork>(compose.activity.application)
 
         assertEquals(work.notifier(), other.notifier())
+        assertEquals(work.silences(), other.silences())
         assertEquals(work.registrar(), other.registrar())
     }
 }

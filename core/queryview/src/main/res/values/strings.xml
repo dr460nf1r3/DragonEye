@@ -4,8 +4,6 @@
     <string name="queryview_stop">Stop</string>
     <string name="queryview_running">The query runs</string>
     <string name="queryview_old_result">The result below is from: %1$s</string>
-    <string name="queryview_no_profile">No profile</string>
-    <string name="queryview_open_settings">Open settings</string>
     <string name="queryview_save">Save the query</string>
     <string name="queryview_save_name">Name</string>
     <string name="queryview_save_confirm">Save</string>

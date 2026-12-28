@@ -26,6 +26,10 @@ internal fun RuleSections(
             hours = rules.quietHours,
             onChange = { change -> onChange { it.copy(quietHours = change(it.quietHours)) } },
         )
+        SilenceSection(
+            rule = rules.silences,
+            onChange = { change -> onChange { it.copy(silences = change(it.silences)) } },
+        )
         Section(stringResource(R.string.notifications_lock_screen)) {
             SwitchRow(
                 name = stringResource(R.string.notifications_lock_screen_actions),

@@ -8,8 +8,8 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalContext
+import org.dr460nf1r3.dragoneye.core.model.ThemeColors
 import org.dr460nf1r3.dragoneye.core.ui.time.LocalDeviceClock
 import org.dr460nf1r3.dragoneye.core.ui.time.rememberDeviceClock
 
@@ -18,7 +18,8 @@ import org.dr460nf1r3.dragoneye.core.ui.time.rememberDeviceClock
  *
  * The times below it follow the time zone and the clock format of the phone.
  *
- * Android already adapts the [ThemeColors.WALLPAPER] colours to the contrast that the user selected.
+ * Android adapts the [ThemeColors.WALLPAPER] colours to the contrast that the user selected, and the app does the same
+ * with the [ThemeColors.BRAND] colours.
  */
 @Composable
 public fun DragonEyeTheme(
@@ -35,11 +36,20 @@ public fun DragonEyeTheme(
 }
 
 @Composable
-@ReadOnlyComposable
 private fun ThemeColors.scheme(isDark: Boolean): ColorScheme {
     val context = LocalContext.current
     return when (this) {
         ThemeColors.WALLPAPER -> if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        ThemeColors.BRAND -> if (isDark) BrandDark else BrandLight
+        ThemeColors.BRAND -> brandScheme(isDark, rememberSystemContrast())
     }
 }
+
+internal fun brandScheme(
+    isDark: Boolean,
+    contrast: ThemeContrast,
+): ColorScheme =
+    when (contrast) {
+        ThemeContrast.STANDARD -> if (isDark) BrandDark else BrandLight
+        ThemeContrast.MEDIUM -> if (isDark) BrandDarkMedium else BrandLightMedium
+        ThemeContrast.HIGH -> if (isDark) BrandDarkHigh else BrandLightHigh
+    }

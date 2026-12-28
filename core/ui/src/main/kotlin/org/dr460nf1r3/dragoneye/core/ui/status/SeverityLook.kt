@@ -37,36 +37,11 @@ internal val Severity.icon: Int
             Severity.NEUTRAL -> R.drawable.ui_minus
         }
 
-/**
- * The colour of a mark for the [severity]. OK, INFO and WARNING are green, blue and amber with each wallpaper, and only
- * their hue moves a little towards it. The error colour of Material is already fixed.
- */
-public fun ColorScheme.colorOf(severity: Severity): Color =
-    when (severity) {
-        Severity.OK -> okColors.mark
-        Severity.INFO -> infoColors.mark
-        Severity.WARNING -> warningColors.mark
-        Severity.CRITICAL -> error
-        Severity.NEUTRAL -> outline
-    }
+/** The colour of a mark for the [severity]. It means the same in each theme and follows the contrast of the scheme. */
+public fun ColorScheme.colorOf(severity: Severity): Color = colorsFor(severity).mark
 
-internal fun ColorScheme.iconColorOn(severity: Severity): Color =
-    when (severity) {
-        Severity.OK -> okColors.onMark
-        Severity.INFO -> infoColors.onMark
-        Severity.WARNING -> warningColors.onMark
-        Severity.CRITICAL -> onError
-        Severity.NEUTRAL -> surface
-    }
+internal fun ColorScheme.iconColorOn(severity: Severity): Color = colorsFor(severity).onMark
 
 /** An area with a meaning, which can have a text on it. */
 public fun ColorScheme.containerOf(severity: Severity): SeverityContainer =
-    when (severity) {
-        Severity.OK -> okColors.toContainer()
-        Severity.INFO -> infoColors.toContainer()
-        Severity.WARNING -> warningColors.toContainer()
-        Severity.CRITICAL -> SeverityContainer(color = errorContainer, onColor = onErrorContainer)
-        Severity.NEUTRAL -> SeverityContainer(color = surfaceContainerHighest, onColor = onSurface)
-    }
-
-private fun FixedColors.toContainer(): SeverityContainer = SeverityContainer(color = container, onColor = onContainer)
+    colorsFor(severity).let { SeverityContainer(color = it.container, onColor = it.onContainer) }

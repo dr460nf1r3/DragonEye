@@ -27,6 +27,8 @@ public data class ApiRequest(
         val HEADER_VALUE = Regex("[ -~]*")
 
         /** A reverse proxy can send the token to another service if a caller chooses the host. */
-        val RESERVED_HEADERS = setOf("authorization", "proxy-authorization", "cookie", "host", "content-type")
+        val RESERVED_HEADERS =
+            setOf("authorization", "proxy-authorization", "cookie", "host", "content-type") +
+                setOf("content-length", "transfer-encoding", "connection", "accept-encoding")
     }
 }

@@ -9,13 +9,15 @@ android {
 dependencies {
     api(project(":core:logs"))
     api(project(":core:ui"))
+    api(libs.androidx.compose.foundation)
     api(libs.androidx.compose.runtime)
     api(libs.androidx.compose.ui)
 
+    implementation(project(":core:model"))
     implementation(libs.androidx.annotation)
-    implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.kotlinx.coroutines.core)
 
     debugRuntimeOnly(libs.androidx.compose.ui.test.manifest)
 

@@ -15,15 +15,18 @@ dependencyAnalysis {
 }
 
 dependencies {
+    api(project(":core:alerts"))
     api(project(":core:model"))
     api(project(":core:notify"))
     api(libs.androidx.work.runtime)
     api(libs.kotlinx.coroutines.core)
 
-    testImplementation(project(":core:alerts"))
     testImplementation(project(":testing:fakes"))
     testImplementation(libs.androidx.work.testing)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
 }
+
+// WorkManager has one instance for each process, and the one of a test class would stay for the next class.
+tasks.withType<Test>().configureEach { forkEvery = 1 }

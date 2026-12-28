@@ -86,7 +86,9 @@ Grafana. The direction is only visible on a screen that shows the grid. If the
 variable has no value, there is one copy with the value _None_.
 
 If another variable depends on the one that you change, its values are loaded
-again. Variables of a type that the app does not support have a button without a
+again. Another time range only loads the values of the variables that have
+_Refresh_ set to _On time range change_ in Grafana, and of the variables that depend
+on them if their value changes. Variables of a type that the app does not support have a button without a
 function.
 
 ### Links
@@ -102,7 +104,9 @@ goes:
 
 If the link is set up to include the time range or the values of the variables,
 the other dashboard starts with them. An address that sets them itself has the
-same effect, for example `?from=now-1h&to=now&var-job=node`.
+same effect, for example `?from=now-1h&to=now&var-job=node`. A value from a link is
+used even if the variable does not offer it, for example a host that is down. It
+stays until the values of the variable are loaded again.
 
 A link is not shown if its address is not a web page, for example one that starts
 with `javascript:` or `intent:`.
@@ -110,7 +114,7 @@ with `javascript:` or `intent:`.
 ### Errors
 
 If a panel cannot be loaded, it shows the error, and the other panels are not
-affected. _Query failed_ means that Prometheus or Grafana refused the query, and the
+affected. _Query failed_ means that the data source or Grafana refused the query, and the
 message below it says why. If a refresh fails, the panel keeps its last data and shows the error
 with the time of the data above the chart.
 
@@ -189,7 +193,7 @@ server is not reachable, or if the reverse proxy answers with status 502, 503 or
 
 ## Supported panels
 
-The app queries Prometheus only. It does not apply transformations. A panel that
+The app queries Prometheus and Loki. It does not apply transformations. A panel that
 has transformations shows the data without them, with a notice above the chart.
 
 The server-side expressions of Grafana are supported: math, reduce, resample,
@@ -198,6 +202,11 @@ an expression uses does not appear in the panel. If an expression refers to a qu
 that does not exist, the panel shows the error of Grafana, for example _could not
 find dependent node_. An expression can also use a query of another data source, but
 the app does not replace the variables in such a query.
+
+Prometheus counts a sample in each bucket of a histogram that has a higher limit. If
+the format of a query is _Heatmap_, the app subtracts these numbers, as Grafana does,
+so each column, bar or line has only the samples of its own bucket. The panel type
+_Heatmap_ itself is not supported.
 
 The following options work in all panels: unit, decimals, minimum and maximum,
 absolute and percentage thresholds, value mappings, display name, the text for no
@@ -224,7 +233,38 @@ interface of Grafana uses.
 | Bar gauge      | Basic, gradient and LCD mode, orientation, text mode, value mode, place of the name, unfilled area                                                                                                                                                                                                                                                                                                       | The size limits of the bars, the text sizes and the legend are ignored.                                                                                                                                                                                                                                                   |
 | Table          | Header, sort order, choice of the result, cell height, column width and minimum width, alignment, wrapped text, hidden columns and headers, footer. The cell types are coloured text, coloured background (also for the whole row), gauge and pill.                                                                                                                                                      | No filter, no pages, and a tap on a column does not sort. The other cell types, such as sparkline, image and JSON, show the value as text. Frozen columns, row numbers, stripes and the maximum row height are ignored.                                                                                                   |
 | State timeline | Merging of equal values, visibility and alignment of values, row height, thresholds, value mappings, legend                                                                                                                                                                                                                                                                                              | The legend has at most 8 items. Pages, line width and fill opacity are ignored.                                                                                                                                                                                                                                           |
+| Logs           | Time, level, wrapped lines, order of the lines, details of a line in full screen, several queries, variables in the query                                                                                                                                                                                                                                                                                | No deduplication. The time always has milliseconds. The size and the colours of the text, the displayed fields, the common labels, the log context, the download and the controls are ignored.                                                                                                                            |
 | Text           | Markdown, HTML, code                                                                                                                                                                                                                                                                                                                                                                                     | Markdown tables and images stay source text. Scripts, styles and iframes are removed. Only `http` and `https` links open.                                                                                                                                                                                                 |
 
 A panel of another type shows _The app cannot show panels of the type_ and the
 name of the type.
+
+### Logs panel
+
+A logs panel shows the log lines of a Loki data source. The profile must have a Loki
+data source, as described in [Profiles and login](profiles.md). Without one, the panel
+shows _Choose a Loki data source in the profile to see these log lines_, and the app
+does not query it. A panel with the lines of another data source, for example
+Elasticsearch, is not supported.
+
+![A dashboard with a logs panel above a chart. Each line has its time, its level and a bar in the colour of the level](images/dashboards/logs.png)
+
+The lines scroll inside the panel. It starts at the newest line and stays there when
+the dashboard refreshes, unless you scroll away. If the oldest line is first, the
+newest line is at the bottom.
+
+Tap the panel to open it in full screen. There, tap a line to see its full text, its
+labels, the structured metadata and the fields of a line that is JSON or logfmt. A
+button copies the line, and the menu of a label or a field copies its value.
+
+![A logs panel in full screen, with one row for each line](images/dashboards/full-screen-logs.png)
+
+![The details of a line, with its text, its labels in three groups and its fields](images/dashboards/log-line.png)
+
+The panel shows as many lines as the query asks for, or as many as are set in the
+data source. Without both, there are at most 1000 lines. The panel does not load older
+lines at the end of the list.
+
+The app never stores log lines. Without a connection, a logs panel in a starred
+dashboard shows _Not in the saved data_, and so does each other panel with log lines, for
+example a table.

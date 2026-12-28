@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.feature.logs.answerOf
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LabelChoices
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LogDraft
 import org.dr460nf1r3.dragoneye.feature.logs.openState
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
@@ -67,6 +68,10 @@ class LogsScreenScreenshotTest {
     @Test
     @Config(qualifiers = WIDE)
     fun linesWide() = screen("lines_wide", lines)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun linesGerman() = screen("lines_german", lines)
 
     @Test
     fun code() = screen("code", code)
@@ -193,6 +198,10 @@ class LogsScreenScreenshotTest {
     fun noSourceLargeFont() = screen("no_source_large_font", LogsState.NoSource)
 
     @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun noSourceGerman() = screen("no_source_german", LogsState.NoSource)
+
+    @Test
     fun noProfile() = screen("no_profile", LogsState.NoProfile)
 
     @Test
@@ -220,12 +229,11 @@ class LogsScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = PHONE_DARK)
-    fun displayDark() {
-        compose.setContent {
-            Themed { SettingsSheet(settings = LogSettings(isWrapped = false), onChange = {}, onDismiss = {}) }
-        }
-        compose.windowPicture("Logs_display_dark")
-    }
+    fun displayDark() = settings("display_dark")
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun displayGerman() = settings("display_german")
 
     @Test
     fun labelNames() = labels("names", LabelChoices(entries = listOf("host", "job", "level", "service_name")))
@@ -248,6 +256,13 @@ class LogsScreenScreenshotTest {
     @Test
     fun switchOff() =
         screen("not_in_builder", openState(draft = LogDraft("rate({", mode = LogDraft.Mode.CODE), result = LogResult()))
+
+    private fun settings(name: String) {
+        compose.setContent {
+            Themed { SettingsSheet(settings = LogSettings(isWrapped = false), onChange = {}, onDismiss = {}) }
+        }
+        compose.windowPicture("Logs_$name")
+    }
 
     private fun values(name: String) {
         val choices = LabelChoices(label = "host", entries = listOf("db-1", "web-1", "web-2", "web-3"))

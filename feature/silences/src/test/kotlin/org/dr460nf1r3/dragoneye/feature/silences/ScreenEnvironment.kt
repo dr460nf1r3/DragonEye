@@ -20,16 +20,18 @@ import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import java.time.Clock
 import java.time.ZoneOffset
 
+internal val PROFILE = SAMPLE_PROFILE.copy(alertmanagerUid = "alertmanager")
+
 /** The view models of one run of the app, on top of the fakes. The [server] can differ from [silences] in one call. */
 internal class ScreenEnvironment(
-    val profiles: FakeProfileStore = FakeProfileStore(SAMPLE_PROFILE),
+    val profiles: FakeProfileStore = FakeProfileStore(PROFILE),
     val silences: FakeSilenceControl = FakeSilenceControl(),
     private val server: SilenceControl = silences,
 ) {
     val source = FakeAlertSource()
     val appLock = FakeAppLockSettings()
     val unlock = FakeDeviceUnlock()
-    val sessions = FakeSessions().apply { setState(SAMPLE_PROFILE.id, SIGNED_IN) }
+    val sessions = FakeSessions().apply { setState(PROFILE.id, SIGNED_IN) }
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
     private val drafts = SilenceDrafts(clock)
     val actions = SilenceActions(RemoteControl(source, server, ConfirmationGuard(appLock, unlock)), server, clock)

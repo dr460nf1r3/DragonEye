@@ -18,14 +18,14 @@ class WorkRule : ExternalResource() {
     val graph get() = application.graph
     val manager: WorkManager get() = WorkManager.getInstance(application)
     private val driver: TestDriver get() = checkNotNull(WorkManagerTestInitHelper.getTestDriver(application))
-    private val now: Instant = Instant.parse("2026-12-27T06:00:00Z")
+    private val now: Instant get() = graph.clock.instant()
 
     override fun before() {
         val configuration =
             Configuration
                 .Builder()
                 .setExecutor(SynchronousExecutor())
-                .setClock(now::toEpochMilli)
+                .setClock { now.toEpochMilli() }
                 .build()
         WorkManagerTestInitHelper.initializeTestWorkManager(application, configuration)
     }
@@ -43,6 +43,10 @@ class WorkRule : ExternalResource() {
 
     fun passPeriod(work: WorkInfo) {
         driver.setPeriodDelayMet(work.id)
+    }
+
+    fun passDelay(work: WorkInfo) {
+        driver.setInitialDelayMet(work.id)
     }
 
     fun waitOf(work: WorkInfo): Duration = Duration.between(now, Instant.ofEpochMilli(work.nextScheduleTimeMillis))

@@ -36,8 +36,7 @@ private fun hexAt(
     text: String,
     index: Int,
 ): Int? =
-    if (index + HEX_DIGITS <= text.length) {
-        text.substring(startIndex = index, endIndex = index + HEX_DIGITS).toIntOrNull(HEX)
-    } else {
-        null
-    }
+    text
+        .substring(startIndex = index, endIndex = (index + HEX_DIGITS).coerceAtMost(text.length))
+        .takeIf { digits -> digits.length == HEX_DIGITS && digits.all { it.digitToIntOrNull(HEX) != null } }
+        ?.toInt(HEX)

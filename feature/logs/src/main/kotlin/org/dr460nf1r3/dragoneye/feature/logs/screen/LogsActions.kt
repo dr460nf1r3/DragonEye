@@ -3,7 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.logs.screen
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.logs.LogSettings
 import org.dr460nf1r3.dragoneye.core.logs.logql.BuilderQuery
-import org.dr460nf1r3.dragoneye.feature.logs.detail.LineFilterRequest
+import org.dr460nf1r3.dragoneye.core.logs.logql.LineFilterRequest
 import org.dr460nf1r3.dragoneye.feature.logs.editor.AskLabels
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LogDraft
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsLinks

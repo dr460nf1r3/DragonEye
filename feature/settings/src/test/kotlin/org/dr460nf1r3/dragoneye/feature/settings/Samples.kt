@@ -6,8 +6,12 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.feature.settings.form.SaveChecks
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelaySetup
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceUnlock
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayTokens
 
 internal val HOME =
@@ -35,3 +39,10 @@ internal val OLD_PROMETHEUS = DataSource(uid = "old", name = "Old Prometheus", t
 internal val ALERTS = DataSource(uid = "alerts", name = "Alertmanager", type = "alertmanager", isDefault = false)
 internal val LOGS = DataSource(uid = "logs", name = "Loki", type = "loki", isDefault = false)
 internal val OLD_LOGS = DataSource(uid = "old-logs", name = "Old Loki", type = "loki", isDefault = false)
+
+/** The checks of a phone that blocks nothing and has no app lock. */
+internal fun saveChecks(
+    localNetwork: FakeLocalNetworkAccess = FakeLocalNetworkAccess(),
+    appLock: FakeAppLockSettings = FakeAppLockSettings(),
+    unlock: FakeDeviceUnlock = FakeDeviceUnlock(),
+) = SaveChecks(localNetwork, appLock, unlock)

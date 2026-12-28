@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="console_title">Abfrage</string>
+    <string name="console_settings">Einstellungen</string>
+    <string name="console_stack_health">Zustand des Stacks</string>
+    <string name="console_no_profile_hint">Lege in den Einstellungen ein Profil an, um sein Prometheus abzufragen.</string>
+    <string name="console_editor">PromQL-Abfrage</string>
+    <string name="console_empty">Noch kein Ergebnis</string>
+    <string name="console_empty_hint">Schreibe eine Abfrage und führe sie aus. Eine Tabelle hat die Werte dieses Moments, ein Graph die eines Zeitraums.</string>
+    <string name="console_no_result">Keine Daten</string>
+    <string name="console_no_result_hint">Die Abfrage ist gültig, aber keine Zeitreihe passt dazu. Prüfe die Namen, die Labels und den Zeitraum.</string>
+    <string name="console_suggestions">Vorschläge</string>
+    <string name="console_show_suggestions">Vorschläge einblenden</string>
+    <string name="console_hide_suggestions">Vorschläge ausblenden</string>
+    <string name="console_no_suggestions">Hier gibt es keine Vorschläge</string>
+    <string name="console_names_missing">Keine Namen: %1$s</string>
+    <string name="console_kind_history">Letzte Abfrage</string>
+    <string name="console_kind_function">Funktion</string>
+    <string name="console_kind_metric">Metrik</string>
+    <string name="console_kind_label">Label</string>
+    <string name="console_kind_value">Label-Wert</string>
+    <string name="console_kind_keyword">Schlüsselwort</string>
+</resources>

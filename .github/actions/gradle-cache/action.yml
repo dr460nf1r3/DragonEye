@@ -1,5 +1,5 @@
 name: Gradle cache
-description: Restore and save the downloads and the build cache of Gradle.
+description: Restore and save the downloads and the build cache of Gradle, and download from a mirror of Maven Central.
 
 runs:
   using: composite
@@ -14,3 +14,8 @@ runs:
         restore-keys: |
           gradle-${{ runner.os }}-${{ github.job }}-
           gradle-${{ runner.os }}-
+    - name: Use the mirror of Maven Central
+      shell: bash
+      run: |
+        mkdir -p ~/.gradle/init.d
+        cp "$GITHUB_ACTION_PATH/maven-central-mirror.init.gradle.kts" ~/.gradle/init.d/

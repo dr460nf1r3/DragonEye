@@ -26,7 +26,7 @@ class NavigationFrameTest {
 
     @Test
     fun `a single destination has no navigation`() {
-        show(Destinations(Destinations.forProfile(hasLogs = true).all.take(1)), DashboardListKey)
+        show(Destinations(Destinations.DEFAULT.all.take(1)), DashboardListKey)
 
         compose.onNodeWithText("content").assertIsDisplayed()
         compose.onNodeWithText("Dashboards").assertDoesNotExist()
@@ -34,7 +34,7 @@ class NavigationFrameTest {
 
     @Test
     fun `the bar marks the current destination and opens the other one`() {
-        show(Destinations.forProfile(hasLogs = true), DashboardListKey)
+        show(Destinations.DEFAULT, DashboardListKey)
 
         compose.onNodeWithText("Dashboards").assertIsSelected()
         compose.onNodeWithText("Alerts").performClick()
@@ -43,23 +43,15 @@ class NavigationFrameTest {
     }
 
     @Test
-    fun `without a data source there is no destination for the logs`() {
-        show(Destinations.forProfile(hasLogs = false), DashboardListKey)
-
-        compose.onNodeWithText("Query").assertIsDisplayed()
-        compose.onNodeWithText("Logs").assertDoesNotExist()
-    }
-
-    @Test
     fun `a screen below a destination has no bar`() {
-        show(Destinations.forProfile(hasLogs = true), AlertListKey(), AlertKey("1"))
+        show(Destinations.DEFAULT, AlertListKey(), AlertKey("1"))
 
         compose.onNodeWithText("Dashboards").assertDoesNotExist()
     }
 
     @Test
     fun `the rail marks the destination of the open screen`() {
-        show(Destinations.forProfile(hasLogs = true), DashboardListKey, AlertListKey(), AlertKey("1"), isWide = true)
+        show(Destinations.DEFAULT, DashboardListKey, AlertListKey(), AlertKey("1"), isWide = true)
 
         compose.onNodeWithText("Alerts").assertIsSelected()
         compose.onNodeWithText("Dashboards").assertIsNotSelected()

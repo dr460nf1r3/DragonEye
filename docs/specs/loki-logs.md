@@ -29,14 +29,15 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
 - A profile has an optional Loki data source. The profile editor lists the data sources of type `loki`
   and selects the default one, as it does for Prometheus.
 - A profile that exists before this follow-up gets the proposal when it loads its data sources the next time.
-- The feature is hidden when the profile has no Loki data source. The navigation thus reads its destinations
-  from the profile and is not a fixed list.
+- The way to the feature is always there, as section 4.2 of the base specification says. When the profile has no Loki
+  data source, the screen says so and has the button that leads to the profile.
 - The app uses these calls below `/api/datasources/proxy/uid/<uid>`:
   `loki/api/v1/query_range`, `loki/api/v1/labels` and `loki/api/v1/label/<name>/values`.
 - All calls are GET. The proxy of Grafana refuses POST for Loki with status 403.
 - Each call has the header `X-Loki-Response-Encoding-Flags: categorize-labels`, which separates the structured
   metadata from the stream labels. `ApiRequest` has a header field for this. It refuses `Authorization`,
-  `Proxy-Authorization`, `Cookie`, `Host` and `Content-Type`, because the login or OkHttp sets them.
+  `Proxy-Authorization`, `Cookie`, `Host`, `Content-Type`, `Content-Length`, `Transfer-Encoding`, `Connection` and
+  `Accept-Encoding`, because the login or OkHttp sets them.
 - Loki answers a LogQL error with status 400 and plain text. The app shows this text.
 - A request has a limit of 500 lines and the direction `backward`. The limit is a setting from 100 to 2000.
   The server can allow fewer lines. Its error text names the maximum, and the app then uses that maximum.
@@ -54,10 +55,10 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
 | `core:lezer`   | JVM     | The parser runtime, moved out of `core:query`. PromQL and LogQL use it.                                                                                                        |
 | `core:logs`    | JVM     | `LogSource` contract, `LogLine`, `LogStream`, `LogLevel`, the paging, the LogQL parser tables, the selector builder, the level rule, the fields of a line, the run of a query. |
 | `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp`, the wire types of Loki.                                                                                                                  |
-| `core:logview` | Android | The row of a line. The log screen and the logs panel use it.                                                                                                                   |
-| `feature:logs` | Android | The log screen, the selector editor, the line detail.                                                                                                                          |
+| `feature:logs` | Android | The log screen, the selector editor.                                                                                                                                           |
+| `core:logview` | Android | The row and the detail of a line. The log screen and the logs panel use both.                                                                                                  |
 
-`core:dashboard` gets the panel type `logs`. `testing:fakes` has `FakeLogSource` and `LogSourceContract`.
+`core:dashboard` has the panel type `logs` (section 6.1), and `core:chart` draws it. `testing:fakes` has `FakeLogSource` and `LogSourceContract`.
 
 `core:queryview` (Android) has the parts that the query console and the log screen share: the query field, the run
 button, the period button, the dialog that saves a query, and the notes about an error and an old result. They were in
@@ -182,8 +183,8 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
 - `fieldsOf(line)` gives the fields of a JSON object, or else the pairs of logfmt. The name of a nested value is its
   path, for example `http.request.id`. An array is one field with its JSON text.
 - Words between the pairs of logfmt are not fields. A line with text and pairs thus shows the pairs.
-- A line above 256 Ki characters has no fields, because Loki refuses such a line by default. `kotlinx.serialization`
-  refuses JSON whose nesting is too deep for the stack, so such a line has no fields either. An object below a path of
+- A line above 256 Ki characters has no fields, because Loki refuses such a line by default. JSON with more than 100
+  levels has none either, because the parser would need more stack than a thread has. An object below a path of
   more than 100 characters stays one field. The time and the memory for a line are thus limited.
 - `withKeys()` gives each line a key for a lazy list. The key has the time, a hash of the content and a number, because
   two lines can be equal. It is a text, because Android can store only such a key. An older page does not change it.
@@ -194,6 +195,11 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
   list. The detail must show the full line. In the mode with one line, a line break is a space, and each row scrolls
   on its own.
 - The row has no margin at the sides, because a screen and a panel have different ones.
+- A caller can leave out the time and the level, because a logs panel has an option for each of them. Without an action, the
+  row is not a button and has no minimum height.
+- `LogLineDetail` shows the full line, its labels in their three groups and its fields. `LogLineSheet` shows it in a sheet.
+  The log screen and the logs panel use the same component. Without the parameter `onFilter`, as in a panel, a label has
+  only the action to copy.
 
 ### 4.9 The data source of a profile
 
@@ -214,8 +220,8 @@ Navigation:
   is a screen above the others with a back button. `LogsKey()` is the destination of the navigation.
 - `source` is for a panel with another data source than the profile. It counts only for the profile that is active when
   the screen opens, because a UID of one Grafana has no meaning in another one.
-- `ShellState.Ready.hasLogs` follows the active profile. When the data source goes away, the app also removes `LogsKey()`
-  from the back stack. A screen of a link stays, and says that the profile has no data source.
+- `LogsKey()` is always in the navigation. Without a data source, the screen says so and has the button that leads to the
+  profile. The query history shows LogQL entries for the same reason, also without a data source.
 
 Query:
 
@@ -290,8 +296,53 @@ Detail:
   When no label of the alert exists in Loki, it opens the builder with a notice.
 - A time series panel with a Prometheus query has the action "Show logs" with the label matchers of its
   first query and the time range of the dashboard.
-- A dashboard shows a panel of type `logs` with its Loki queries. A tap opens the log screen with the
-  query after its variables are resolved, and with the data source of the panel.
+- A dashboard shows a panel of type `logs` with its Loki queries. A tap opens the panel in full screen, as for each other
+  panel. An action there opens the log screen with the query after its variables are resolved, and with the data source of
+  the panel.
+
+### 6.1 The logs panel
+
+- A panel of type `logs` gets its lines like all other panels, with one request to `/api/ds/query`. The variables, the time
+  range of the panel and the refresh thus work without own code. `LogSource` is not a part of it.
+- The lines stay the columns of a `Frame` until the panel draws them. `PanelData.logLines()` of `core:dashboard` makes the
+  `LogLine`s from the lines of all queries, and the newest line is first.
+- `Target.loki` is not null for each query of a Loki data source, in all panel types. Such a query gets the variables in the
+  form of the Loki plugin: a variable with one choice stays as it is, and several values become a pattern without
+  parentheses.
+- The type of the data source comes from the list of Grafana, or else from the variable or the reference in the dashboard. A
+  user who cannot list the data sources thus also sees the lines.
+- `maxLines` comes from the query, then from the data source, and is 1000 without both. The setting of the log screen does not
+  count, because the author of the dashboard chose the number.
+- A query of a logs panel is always a range query, because Loki refuses an instant query for lines.
+- The panel is not supported when one of its queries has another data source, or when the profile has no Loki data source.
+  The app then sends no query, and the placeholder says the reason. A logs panel can use another Loki data source than the
+  profile.
+- In a dashboard, the panel has a fixed height and scrolls inside, as a table does. A touch opens the panel in full screen.
+  There, a touch on a line opens its detail.
+- The list starts at the newest line. This is the top, or the bottom when the oldest line is first. After a refresh it shows
+  the new lines, unless the user scrolled away.
+- The detail stays open when a refresh no longer has its line. Android stores only the key of the line, not its text.
+
+These options of `public/app/plugins/panel/logs` change the panel:
+
+| Option             | Default      | Effect                                              |
+| ------------------ | ------------ | --------------------------------------------------- |
+| `showTime`         | `false`      | Each line has its time, always with milliseconds.   |
+| `showLevel`        | `true`       | Each line has the word and the colour of its level. |
+| `wrapLogMessage`   | `false`      | A long line wraps, or it scrolls to the side.       |
+| `sortOrder`        | `Descending` | The newest or the oldest line is first.             |
+| `enableLogDetails` | `true`       | A touch on a line in full screen opens the detail.  |
+
+The panel ignores the other options:
+
+- `dedupStrategy`: section 7 leaves deduplication out, so the panel shows all lines.
+- `timestampResolution`, `fontSize`, `unwrappedColumns`, `prettifyLogMessage` and `syntaxHighlighting`: the row has one
+  look, which is the same as in the log screen.
+- `showLabels`, `showCommonLabels`, `showLogAttributes`, `displayedFields` and `showFieldSelector`: the labels and the fields
+  are in the detail.
+- `detailsMode`: the detail is always a sheet.
+- `enableInfiniteScrolling`: the panel shows the lines of its queries. The log screen loads older lines.
+- `showControls`, `allowDownload` and `showLogContextToggle`: the app does not have these functions.
 
 ## 7. Not in this follow-up
 
@@ -318,6 +369,12 @@ The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
 
 - A log line is data of the user. The app does not write a line, a query or a label value to the Android log.
 - Log lines are not stored on the device. The query log stores the query text only.
+- The snapshot of a dashboard leaves out each logs panel. It also leaves out a panel of each other type that has a query of
+  Loki and a column with text, because a table, a stat or a state timeline can show a line too. The text can also come from
+  a server-side expression. The column `tsNs` marks the lines of a data source whose type is not known. Offline, such a
+  panel shows _Not in the saved data_.
+- The snapshot keeps the numbers of a metric query of Loki with their labels. If the author of a dashboard makes a label
+  from a part of a line, for example with `sum by (msg)`, this part is a label and stays in the snapshot.
 - A line is shown as plain text. The app does not open links in a line by itself.
 
 ## 10. Done
@@ -325,4 +382,5 @@ The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
 The rules "Done means" of `AGENTS.md` apply. Also:
 
 - The log screen with 10,000 lines is tested for scroll on a device. No benchmark module exists, so this is a manual test.
-- A profile without a Loki data source shows no trace of the feature, also when the user changes the profile while the log screen is open.
+- With a profile without a Loki data source, the log screen says what the profile needs, also when the user changes the
+  profile while the log screen is open.

@@ -5,7 +5,7 @@
     <string name="console_stack_health">Stack health</string>
     <string name="console_no_profile_hint">Add a profile in the settings to query its Prometheus.</string>
     <string name="console_editor">PromQL query</string>
-    <string name="console_editor_sample">rate(http_requests_total[5m])</string>
+    <string name="console_editor_sample" translatable="false">rate(http_requests_total[5m])</string>
     <string name="console_empty">No result yet</string>
     <string name="console_empty_hint">Write a query and run it. A table has the values of this moment, and a graph has those of a period.</string>
     <string name="console_no_result">No data</string>

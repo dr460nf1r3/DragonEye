@@ -13,14 +13,17 @@ import org.dr460nf1r3.dragoneye.core.device.sealed.KeySetFile
 import org.dr460nf1r3.dragoneye.core.device.sealed.MasterKey
 import org.dr460nf1r3.dragoneye.core.device.settings.CascadingProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppLockSettings
+import org.dr460nf1r3.dragoneye.core.device.settings.FileAppearanceSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileLogSettingsStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileNotificationStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileSurfaceStore
 import org.dr460nf1r3.dragoneye.core.device.settings.SettingsFiles
+import org.dr460nf1r3.dragoneye.core.device.settings.applyNightMode
 import org.dr460nf1r3.dragoneye.core.logs.LogSettingsStore
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
+import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
@@ -63,4 +66,6 @@ internal class DeviceFiles(
         )
     val appLock: AppLockSettings = FileAppLockSettings(settings.appLock())
     val logSettings: LogSettingsStore = FileLogSettingsStore(settings.logs(), logger)
+    val appearance: AppearanceSettings =
+        FileAppearanceSettings(settings.appearance(), logger, context::applyNightMode)
 }

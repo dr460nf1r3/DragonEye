@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="query_log_title">Abfragen</string>
+    <string name="query_log_past">Verlauf</string>
+    <string name="query_log_saved">Gespeichert</string>
+    <string name="query_log_no_past">Noch keine Abfragen</string>
+    <string name="query_log_no_past_hint">Jede Abfrage, die du in der Konsole oder in den Logs ausführst, steht in dieser Liste.</string>
+    <string name="query_log_no_saved">Keine gespeicherten Abfragen</string>
+    <string name="query_log_no_saved_hint">Speichere eine Abfrage in der Konsole oder in den Logs, um sie hier unter ihrem Namen zu finden.</string>
+    <string name="query_log_no_profile_hint">Jedes Profil hat eigene Abfragen. Lege in den Einstellungen ein Profil an.</string>
+    <string name="query_log_delete">Löschen</string>
+    <string name="query_log_deleted">Abfrage gelöscht</string>
+    <string name="query_log_not_deleted">Nicht gelöscht. %1$s</string>
+    <string name="query_log_not_undone">Nicht rückgängig gemacht. %1$s</string>
+    <string name="query_log_undo">Rückgängig</string>
+    <string name="query_log_delete_past">Verlauf löschen</string>
+    <string name="query_log_delete_past_question">Verlauf löschen?</string>
+    <string name="query_log_delete_past_hint">Das löscht alle Abfragen dieses Profils, PromQL und LogQL, aus dem Verlauf. Du kannst es nicht rückgängig machen. Die gespeicherten Abfragen bleiben.</string>
+</resources>

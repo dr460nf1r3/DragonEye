@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.picture
@@ -49,6 +50,10 @@ class DashboardListScreenScreenshotTest {
     @Test
     @Config(fontScale = 2f)
     fun largeFont() = screen("List_large_font", LIST_CONTENT)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun german() = screen("List_german", LIST_CONTENT)
 
     @Test
     fun empty() = screen("List_empty", NOTHING)

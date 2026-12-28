@@ -1,12 +1,18 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
 import org.dr460nf1r3.dragoneye.core.auth.Authentication
+import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
+import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaDashboardCatalog
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
 import org.dr460nf1r3.dragoneye.data.prometheus.ProxyLabelQueries
@@ -15,7 +21,9 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSnapshotStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeTransportTrust
+import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
+import org.junit.Assert.assertEquals
 import java.time.Clock
 import java.time.ZoneId
 
@@ -59,6 +67,26 @@ internal class WiredApp private constructor(
         )
 
     constructor() : this(FakeSealedStorage(), FakeSnapshotStore(), isConnected = true)
+
+    /** Signs in and loads the dashboard as the app shows it at the first look. */
+    suspend fun openWithToken(
+        profile: Profile,
+        uid: String,
+        window: TimeWindow? = null,
+        selection: VariableSelection = VariableSelection(),
+    ): ResolvedDashboard {
+        assertEquals(LoginResult.SignedIn, sessions.signInWithToken(profile, TestStack.serviceToken))
+        val live = viewer.open(profile, uid).expectSuccess() as OpenDashboard.Live
+        val dashboard = live.dashboard
+        val resolved =
+            viewer.resolve(
+                profile = profile,
+                dashboard = dashboard,
+                selection = selection,
+                window = window ?: dashboard.window,
+            )
+        return resolved.expectSuccess()
+    }
 
     /** The next start of the app, on the same phone but without a connection. */
     fun restartedWithoutConnection(): WiredApp = WiredApp(storage, snapshots, isConnected = false)

@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.logs.LogSettings
 import org.dr460nf1r3.dragoneye.core.logs.logql.BuilderQuery
 import org.dr460nf1r3.dragoneye.core.logs.logql.FilterPlace
+import org.dr460nf1r3.dragoneye.core.logs.logql.LineFilterRequest
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
@@ -20,7 +21,6 @@ import org.dr460nf1r3.dragoneye.feature.logs.LOGS_NOW
 import org.dr460nf1r3.dragoneye.feature.logs.LOGS_PROFILE
 import org.dr460nf1r3.dragoneye.feature.logs.LogsEnvironment
 import org.dr460nf1r3.dragoneye.feature.logs.NODE
-import org.dr460nf1r3.dragoneye.feature.logs.detail.LineFilterRequest
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LogDraft
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogSearch
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher

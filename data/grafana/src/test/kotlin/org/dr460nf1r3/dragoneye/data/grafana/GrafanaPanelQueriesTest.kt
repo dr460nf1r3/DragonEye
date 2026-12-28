@@ -4,6 +4,7 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.RequestContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
@@ -43,6 +44,31 @@ class GrafanaPanelQueriesTest {
             val sent = http.requests.single()
             assertEquals(ApiRequest.Method.POST to "/api/ds/query", sent.method to sent.path)
             assertEquals(json(expected), json(sent.body.cast<RequestContent.Json>().text))
+        }
+
+    /** `queryType` decides in the Loki plugin, and an old query has only `instant`. */
+    @Test
+    fun `sends the options of Loki and none of Prometheus`() =
+        runTest {
+            val model =
+                $$"""
+                {"refId": "A", "expr": "{job=\"$job\"}", "queryType": "stream", "maxLines": null, "direction": "forward",
+                                "datasource": {"type": "loki", "uid": "${source}"}, "step": "$step"}
+                """.trimIndent()
+            val target = target("A", model = model).copy(sourceUid = "loki", loki = LokiOptions(maxLines = 40))
+
+            queries.run(SAMPLE_PROFILE, request(target))
+
+            val expected =
+                """
+                {"refId": "A", "expr": "up", "queryType": "range", "maxLines": 40, "direction": "forward",
+                                "datasource": {"uid": "loki"}, "step": "1m", "legendFormat": "", "intervalMs": 15000,
+                                "maxDataPoints": 300}
+                """.trimIndent()
+            assertEquals(json(expected), sentQuery())
+            http.requests.clear()
+            queries.run(SAMPLE_PROFILE, request(target.copy(isInstant = true, isRange = false, minStep = null)))
+            assertEquals(listOf("instant", null), sentQuery().run { listOf(text("queryType"), text("step")) })
         }
 
     @Test

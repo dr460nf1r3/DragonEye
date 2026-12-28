@@ -51,16 +51,4 @@
     <string name="logs_limit_hint">The next run uses the new number.</string>
     <string name="logs_choose">Choose a line</string>
     <string name="logs_choose_hint">Its full text and its labels open here.</string>
-    <string name="logs_log_line">Log line</string>
-    <string name="logs_copy_line">Copy the line</string>
-    <string name="logs_too_long">The line is too long to copy.</string>
-    <string name="logs_line">Line</string>
-    <string name="logs_labels">Labels</string>
-    <string name="logs_metadata">Structured metadata</string>
-    <string name="logs_parsed">Labels of the parser</string>
-    <string name="logs_fields">Fields</string>
-    <string name="logs_actions">Actions for %1$s</string>
-    <string name="logs_filter_for">Filter for this value</string>
-    <string name="logs_filter_out">Filter out this value</string>
-    <string name="logs_copy_value">Copy the value</string>
 </resources>

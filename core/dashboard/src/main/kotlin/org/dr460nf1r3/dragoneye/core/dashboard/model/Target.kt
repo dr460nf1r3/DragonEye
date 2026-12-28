@@ -25,6 +25,8 @@ public data class Target(
     val model: JsonObject,
     /** The distance between two points after the server expression "resample", for example `10s`. */
     val resampleWindow: String? = null,
+    /** Null if the data source is not Loki. */
+    val loki: LokiOptions? = null,
 ) {
     /** The other options of an expression are only in the [model], because Grafana also sends them as they are. */
     val isServerExpression: Boolean

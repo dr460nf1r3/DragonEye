@@ -54,9 +54,14 @@ fi
 # A new file has rules of its own, so somebody has to add it here on purpose.
 workflows=(.github/workflows/ci.yml .github/workflows/docs.yml)
 actions=(.github/actions/gradle-cache/action.yml .github/actions/setup-nix/action.yml)
+mirror=.github/actions/gradle-cache/maven-central-mirror.init.gradle.kts
 unknown=$(find .github/workflows .github/actions ! -type d | grep --invert-match --line-regexp --fixed-strings \
-	--file <(printf '%s\n' "${workflows[@]}" "${actions[@]}") || true)
+	--file <(printf '%s\n' "${workflows[@]}" "${actions[@]}" "$mirror") || true)
 [ -z "$unknown" ] || fail "$unknown is not a known file. Add it to scripts/check-pipeline.sh and check its rules"
+# The init script decides where each job downloads its libraries from.
+hosts=$(grep --only-matching --extended-regexp 'https?://[^"/]+' "$mirror" | sort --unique)
+[ "$hosts" = https://maven-central.storage-download.googleapis.com ] ||
+	fail "$mirror may only name the mirror of Maven Central that Google hosts"
 
 for file in "${workflows[@]}" "${actions[@]}"; do
 	read_yaml "$file"

@@ -52,6 +52,15 @@ public class ProxyLabelQueries
                 range = range,
             )
 
+        override suspend fun series(
+            profile: Profile,
+            source: String,
+            match: String,
+            range: TimeRange,
+        ): Outcome<List<String>> =
+            api(profile, source)
+                .get("api/v1/series", PrometheusApi.filterOf(match, range), PrometheusAnswerParser::series)
+
         override suspend fun result(
             profile: Profile,
             source: String,

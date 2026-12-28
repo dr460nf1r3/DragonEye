@@ -24,11 +24,6 @@ internal class BackStackNavigator(
         open(key)
     }
 
-    /** Removes destinations that the user cannot come to any more. */
-    fun close(keys: Set<NavKey>) {
-        backStack.removeAll(keys)
-    }
-
     /** Shows the last screen of the [link]. Back then leads through the others. */
     fun follow(link: LinkedScreens) {
         if (!link.isAbove) switchTo(link.screens.first())

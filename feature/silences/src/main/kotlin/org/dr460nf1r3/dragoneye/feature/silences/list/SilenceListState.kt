@@ -9,6 +9,8 @@ internal sealed interface SilenceListState {
 
     data object NoProfile : SilenceListState
 
+    data object NoAlertmanager : SilenceListState
+
     data class Failed(
         val error: StackError,
     ) : SilenceListState

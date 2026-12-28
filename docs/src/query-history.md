@@ -10,8 +10,7 @@ window is wide enough, the lists are next to each other.
 ![The history with six queries and the time of their last run](images/query-history/history.png)
 ![Five saved queries in the order of their names](images/query-history/saved.png)
 
-If the profile has a Loki data source, the lists also have the queries of the
-[log screen](logs.md). They have the word _Logs_ below the text, and open there.
+The lists also have the queries of the [log screen](logs.md). They have the word _Logs_ below the text, and open there.
 
 Tap another query to open it in the console. It opens as the same kind of result, a table
 or a graph. The lists do not store the period, so a query always opens with the
@@ -44,8 +43,9 @@ meantime, the new one stays and the deleted one does not come back. After the
 message is gone, or after you delete another query, you cannot take the deletion
 back.
 
-The bin in the top bar deletes the complete history of the profile. The app asks
-first, because this has no undo. The saved queries stay.
+The bin in the top bar deletes the complete history of the profile, with the
+queries of the console and of the log screen. The app asks first, because this has no
+undo. The saved queries stay.
 
 If you delete a profile, its history and its saved queries are deleted too.
 

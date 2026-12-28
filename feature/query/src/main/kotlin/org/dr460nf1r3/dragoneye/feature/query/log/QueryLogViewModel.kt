@@ -14,10 +14,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.model.Outcome
-import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
-import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import org.dr460nf1r3.dragoneye.core.query.log.withoutHistory
@@ -37,9 +35,9 @@ internal class QueryLogViewModel
 
         val state: StateFlow<QueryLogState> =
             profiles.active
-                .map { profile -> profile?.let { it.id to it.languages } }
+                .map { it?.id }
                 .distinctUntilChanged()
-                .flatMapLatest { shown -> shown?.let { (id, all) -> log(id, all) } ?: flowOf(QueryLogState.NoProfile) }
+                .flatMapLatest { it?.let(::log) ?: flowOf(QueryLogState.NoProfile) }
                 .stateIn(
                     scope = viewModelScope,
                     started = KEEP_FOR_ROTATION,
@@ -91,21 +89,14 @@ internal class QueryLogViewModel
             }
         }
 
-        private fun log(
-            profile: ProfileId,
-            languages: Set<QueryLanguage>,
-        ): Flow<QueryLogState> =
+        private fun log(profile: ProfileId): Flow<QueryLogState> =
             combine(store.log(profile), deletion, refusal) { log, deletion, refusal ->
                 QueryLogState.Content(
                     profile = profile,
-                    past = log.past.filter { it.language in languages }.map(LoggedQuery::Past),
-                    saved = log.saved.filter { it.language in languages }.map(LoggedQuery::Saved),
+                    past = log.past.map(LoggedQuery::Past),
+                    saved = log.saved.map(LoggedQuery::Saved),
                     deletion = deletion?.takeIf { it.profile == profile },
                     refusal = refusal,
                 )
             }
     }
-
-/** Without a Loki data source, the app has no screen for a LogQL query. */
-internal val Profile.languages: Set<QueryLanguage>
-    get() = if (lokiUid == null) setOf(QueryLanguage.PROMQL) else QueryLanguage.entries.toSet()

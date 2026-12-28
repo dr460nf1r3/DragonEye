@@ -41,29 +41,24 @@ class QueryLogViewModelTest {
         }
 
     @Test
-    fun `the log queries are in the lists if the profile has a data source for them`() =
+    fun `the log queries are in the lists, also without a data source for them`() =
         runTest {
             environment.run("up")
             environment.runLogs("{}")
-            val viewModel = shown()
-            assertEquals(listOf("up"), viewModel.past())
 
-            environment.profiles.save(HOME.copy(lokiUid = "loki"))
-            runCurrent()
-
-            assertEquals(listOf("{}", "up"), viewModel.past())
+            assertEquals(listOf("{}", "up"), shown().past())
         }
 
     @Test
-    fun `an undo keeps a log query that is not in the lists`() =
+    fun `an undo keeps the language of a query`() =
         runTest {
             val logs = """{app="a"}"""
             environment.run("up")
             environment.runLogs(logs)
             val viewModel = shown()
-            assertEquals(listOf("up"), viewModel.past())
 
-            viewModel.deletePast("up")
+            viewModel.deletePast(logs)
+            assertEquals(listOf("up"), viewModel.past())
             viewModel.undoLast()
 
             val languages = environment.log().past.map { it.expression to it.language }

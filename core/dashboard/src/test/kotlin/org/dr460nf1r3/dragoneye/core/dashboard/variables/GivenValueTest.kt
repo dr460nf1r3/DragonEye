@@ -1,0 +1,120 @@
+package org.dr460nf1r3.dragoneye.core.dashboard.variables
+
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
+import org.dr460nf1r3.dragoneye.core.dashboard.LAST_HOUR
+import org.dr460nf1r3.dragoneye.core.dashboard.chosen
+import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.dashboard.selecting
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** A link can have a value that the variable does not offer, for example a host that is down. */
+class GivenValueTest {
+    private val job = queryVariable("job", query = "label_values(job)")
+
+    @Test
+    fun `keeps a value that is not an option and uses it in the other queries`() =
+        runTest {
+            val host = queryVariable("host", query = "label_values(up{job=\"\$job\"}, host)")
+            val visit = Visit(this, job, host)
+
+            assertEquals(chosen("gone"), visit.show(selecting("job" to chosen("gone"))))
+            assertEquals(
+                "label_values(up{job=\"gone\"}, host)",
+                visit.bench.labels.queries
+                    .last(),
+            )
+        }
+
+    @Test
+    fun `keeps each value of a list, and one value for a variable without a list`() =
+        runTest {
+            val given = selecting("job" to chosen("node", "gone"))
+
+            assertEquals(chosen("node", "gone"), Visit(this, job.copy(choice = MULTI_WITH_ALL)).show(given))
+            assertEquals(chosen("node"), Visit(this, job).show(given))
+        }
+
+    @Test
+    fun `the custom value of All means All`() =
+        runTest {
+            val variable = job.copy(choice = MULTI_WITH_ALL.copy(allValue = ".+"))
+
+            assertEquals(VariableValue.All, Visit(this, variable).show(selecting("job" to chosen(".+"))))
+        }
+
+    @Test
+    fun `a saved value that is not an option is not kept`() =
+        runTest {
+            val saved = job.copy(saved = chosen("gone"))
+
+            assertEquals(chosen("app"), Visit(this, saved).show(VariableSelection()))
+        }
+
+    @Test
+    fun `another time keeps the value until the options load again`() =
+        runTest {
+            val given = selecting("job" to chosen("gone"))
+            val fixed = Visit(this, job)
+            val refreshed = Visit(this, job.copy(hasTimeRefresh = true))
+
+            listOf(fixed, refreshed).forEach { assertEquals(chosen("gone"), it.show(given)) }
+            assertEquals(chosen("gone"), fixed.show(given, YESTERDAY))
+            assertEquals(chosen("app"), refreshed.show(given, YESTERDAY))
+        }
+
+    @Test
+    fun `a value that was replaced does not come back`() =
+        runTest {
+            val host = queryVariable("host", query = "label_values(up{job=\"\$job\"}, job)")
+            val visit = Visit(this, host, job)
+            val given = selecting("host" to chosen("gone"))
+            visit.show(given)
+            val other = VariableSelection(given.values + ("job" to chosen("node")))
+
+            assertEquals(chosen("app"), visit.show(other))
+            assertEquals(chosen("app"), visit.show(other, YESTERDAY))
+        }
+
+    @Test
+    fun `a link to the open dashboard gives such a value too`() =
+        runTest {
+            val visit = Visit(this, job)
+            visit.show(VariableSelection())
+
+            assertEquals(chosen("gone"), visit.show(selecting("job" to chosen("gone"))))
+        }
+
+    /** One dashboard on the screen. Each query offers the same two jobs. */
+    private class Visit(
+        test: TestScope,
+        vararg variables: Variable,
+    ) {
+        val bench = EngineBench(test).apply { labels.answer = { Outcome.Success(listOf("app", "node")) } }
+        private val dashboard = dashboard(variables = variables.toList())
+        private var earlier: EarlierResolution? = null
+
+        /** The value of the first variable. */
+        suspend fun show(
+            selection: VariableSelection,
+            window: TimeWindow = LAST_HOUR,
+        ): VariableValue {
+            val resolved =
+                bench.resolve(dashboard = dashboard, selection = selection, window = window, earlier = earlier)
+            earlier = EarlierResolution(resolved, selection, window)
+            return resolved.variables.first().value
+        }
+    }
+
+    private companion object {
+        val YESTERDAY = TimeWindow(from = "now-1d/d", to = "now-1d/d")
+    }
+}

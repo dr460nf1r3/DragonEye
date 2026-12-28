@@ -17,18 +17,19 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.logs.logql.BuilderQuery
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.queryview.KeptButtons
-import org.dr460nf1r3.dragoneye.core.queryview.NoProfile
 import org.dr460nf1r3.dragoneye.core.queryview.QueryScaffold
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
+import org.dr460nf1r3.dragoneye.core.ui.state.MissingSetup
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.logs.R
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LogDraft
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
+import org.dr460nf1r3.dragoneye.core.ui.R as Common
 
 @Composable
 internal fun LogsScreen(
@@ -52,8 +53,9 @@ internal fun LogsScreen(
             }
 
             LogsState.NoProfile -> {
-                NoProfile(
-                    hint = stringResource(R.string.logs_no_profile_hint),
+                MissingSetup(
+                    title = Common.string.ui_no_profile,
+                    explanation = R.string.logs_no_profile_hint,
                     onOpenSettings = actions.links.common.onOpenSettings,
                     modifier = Modifier.padding(insets),
                 )

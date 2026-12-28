@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,12 +14,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.lifecycle.SavedStateHandle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
+import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.TIMELINE
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
@@ -28,6 +31,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
+import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogs
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -91,6 +95,17 @@ class FullScreenPanelScreenTest {
                 .last()
                 .window,
         )
+    }
+
+    @Test
+    fun `a touch on a log line opens its labels`() {
+        screens.serve(dashboard(row(panel(key = "cpu", title = "Log", content = PanelContent.Logs()))))
+        screens.viewer.panelStates.value = mapOf(key to PanelState.Ready(sampleLogs(RANGE.end), RANGE))
+        show()
+        compose.onNodeWithText("disk almost full", substring = true).performClick()
+        compose.settle()
+
+        compose.onNode(hasText("job") and hasText("grafana")).assertIsDisplayed()
     }
 
     @Test

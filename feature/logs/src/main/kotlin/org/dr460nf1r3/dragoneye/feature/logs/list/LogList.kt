@@ -55,7 +55,7 @@ internal fun LogList(
         onRefresh = actions.onRefresh,
         insets = insets,
         modifier = modifier,
-        list = list,
+        state = list,
     ) {
         item(key = "editor") { Box(Modifier.padding(bottom = MaterialTheme.spacing.sectionGap)) { content() } }
         if (answer == null) {

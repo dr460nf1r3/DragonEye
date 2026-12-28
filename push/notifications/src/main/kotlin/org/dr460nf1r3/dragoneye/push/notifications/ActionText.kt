@@ -23,4 +23,24 @@ internal enum class ActionText(
         running = R.string.notifications_undoing,
         failed = R.string.notifications_not_undone,
     ),
+    EXTEND_ONE_HOUR(
+        title = R.string.notifications_extend_one_hour,
+        running = R.string.notifications_extending,
+        failed = R.string.notifications_not_extended,
+    ),
+    EXTEND_FOUR_HOURS(
+        title = R.string.notifications_extend_four_hours,
+        running = R.string.notifications_extending,
+        failed = R.string.notifications_not_extended,
+    ),
+    EXPIRE(
+        title = R.string.notifications_end_now,
+        running = R.string.notifications_undoing,
+        failed = R.string.notifications_not_ended,
+    ),
+    RESTORE(
+        title = R.string.notifications_undo,
+        running = R.string.notifications_restoring,
+        failed = R.string.notifications_not_undone,
+    ),
 }

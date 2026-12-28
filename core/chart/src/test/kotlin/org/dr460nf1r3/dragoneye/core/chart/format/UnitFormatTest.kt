@@ -5,6 +5,7 @@ import org.junit.Test
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.Locale
 
 private const val JULY_2010 = 1.2780288e12
 
@@ -38,6 +39,13 @@ class UnitFormatTest {
             Triple("locale", null, 1_500_000.0) to "1,500,000",
             Triple("farenheit", null, 5.0) to "5 °F",
         )
+    }
+
+    @Test
+    fun `an amount without a short form is grouped as in the language of the app`() {
+        val german = Region(Locale.GERMANY, ZoneOffset.UTC)
+
+        assertEquals("1.500.000", unitFormatOf("locale", german).format(1_500_000.0, null).asText())
     }
 
     @Test

@@ -17,13 +17,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.logview.LogLineDetail
+import org.dr460nf1r3.dragoneye.core.logview.LogLineSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.ListWithDetail
 import org.dr460nf1r3.dragoneye.core.ui.layout.closeOnBack
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
 import org.dr460nf1r3.dragoneye.feature.logs.R
-import org.dr460nf1r3.dragoneye.feature.logs.detail.LineDetail
-import org.dr460nf1r3.dragoneye.feature.logs.detail.LineSheet
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LogEditor
 import org.dr460nf1r3.dragoneye.feature.logs.list.LogList
 import java.time.ZoneId
@@ -49,7 +49,7 @@ internal fun LogPanes(
         val closing by closeOnBack(isOpen = isWide && line != null, onClose = close)
         val pane: @Composable () -> Unit = {
             Box(Modifier.graphicsLayer { alpha = 1f - closing }) {
-                if (line == null) ChooseLine() else LineDetail(line, zone, actions.onFilter)
+                if (line == null) ChooseLine() else LogLineDetail(line = line, zone = zone, onFilter = actions.onFilter)
             }
         }
         ListWithDetail(
@@ -66,7 +66,9 @@ internal fun LogPanes(
                 insets = listInsets,
             ) { LogEditor(state = state, text = text, zone = zone, actions = actions) }
         }
-        if (!isWide && line != null) LineSheet(line = line, zone = zone, onFilter = actions.onFilter, onDismiss = close)
+        if (!isWide && line != null) {
+            LogLineSheet(line = line, zone = zone, onDismiss = close, onFilter = actions.onFilter)
+        }
     }
 }
 

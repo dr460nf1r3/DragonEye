@@ -40,7 +40,7 @@ internal fun SilenceSections(
     ) {
         state.problem?.let { problem ->
             item(key = "problem") {
-                ErrorCard(error = problem, onRetry = actions.onRefresh, onSignIn = actions.onSignIn)
+                ErrorCard(error = problem, onRetry = actions.onRefresh, onSignIn = actions.common.onSignIn)
             }
         }
         if (state.sections.isEmpty()) {

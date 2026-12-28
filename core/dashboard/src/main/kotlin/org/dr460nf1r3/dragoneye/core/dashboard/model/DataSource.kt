@@ -8,4 +8,6 @@ public data class DataSource(
     val isDefault: Boolean,
     /** The time between two samples, for example `30s`. Null if Grafana does not know it. */
     val scrapeInterval: String? = null,
+    /** The most log lines in an answer of Loki. Null if its settings do not have it. */
+    val maxLines: Int? = null,
 )

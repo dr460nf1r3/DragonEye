@@ -19,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.ListWithDetail
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
+import org.dr460nf1r3.dragoneye.core.ui.state.MissingSetup
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
 import org.dr460nf1r3.dragoneye.feature.history.R
@@ -54,17 +55,19 @@ internal fun HistoryScreen(
             }
 
             HistoryState.NoProfile -> {
-                EmptyState(
-                    title = stringResource(R.string.history_no_profile),
-                    explanation = stringResource(R.string.history_no_profile_hint),
+                MissingSetup(
+                    title = R.string.history_no_profile,
+                    explanation = R.string.history_no_profile_hint,
+                    onOpenSettings = actions.common.onOpenSettings,
                     modifier = Modifier.padding(insets),
                 )
             }
 
             HistoryState.NoRelay -> {
-                EmptyState(
-                    title = stringResource(R.string.history_no_relay),
-                    explanation = stringResource(R.string.history_no_relay_hint),
+                MissingSetup(
+                    title = R.string.history_no_relay,
+                    explanation = R.string.history_no_relay_hint,
+                    onOpenSettings = actions.common.onOpenSettings,
                     modifier = Modifier.padding(insets),
                 )
             }

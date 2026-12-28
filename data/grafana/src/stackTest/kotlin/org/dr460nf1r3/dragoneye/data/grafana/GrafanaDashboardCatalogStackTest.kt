@@ -28,7 +28,8 @@ class GrafanaDashboardCatalogStackTest {
             val all = viewer.search(profile, "").value().associateBy { it.uid }
             val found = viewer.search(profile, "OVERVIEW").value()
 
-            assertEquals(setOf("dragoneye-node", "dragoneye-panels", "dragoneye-v2", "dragoneye-expressions"), all.keys)
+            val known = listOf("node", "panels", "v2", "expressions", "logs", "browser").map { "dragoneye-$it" }
+            assertEquals(known.toSet(), all.keys)
             assertEquals(listOf("dragoneye-node"), found.map { it.uid })
             assertEquals("DragonEye", found.single().folder)
         }

@@ -20,8 +20,8 @@ After the first login, the app reads the data sources of Grafana. It chooses the
 default Prometheus, Alertmanager and Loki data source, or the first one of a type
 if none is the default. To use another one, open the profile and select it. The
 list only contains data sources that your Grafana account can read. The
-Alertmanager and the Loki data source can also be _None_. With a Loki data source, the
-navigation has the entry [_Logs_](logs.md).
+Alertmanager and the Loki data source can also be _None_. Without a Loki data
+source, the screen [_Logs_](logs.md) has no lines.
 
 If you update the app from a version without a Loki data source, open the profile
 while you are signed in. The app then chooses the Loki data source and does not
@@ -128,6 +128,20 @@ the token and asks for the token of the new relay. If you empty the relay URL, t
 app only deletes the token. The token is also deleted when you sign out or when a
 change of the profile ends your session, so you must enter it again afterwards.
 
+## Rules for silences
+
+Each profile has two numbers for the [silences](silences.md) of its Alertmanager:
+
+- _Acknowledgement_ is the time in minutes for which _Acknowledge_ silences an
+  alert. The default is 30, and the longest time is 1440, which is one day.
+- _Alerts without a question_ is the number of alerts that a silence can match before
+  the app asks for a confirmation. The default is 10. With 0 the app asks for each
+  silence that matches an alert.
+
+If the [app lock](#app-lock) is on, you must unlock with your fingerprint, your face or
+the screen lock of the phone to save a higher number of alerts. Otherwise somebody else
+could turn off the question while the app is open.
+
 ## Sign out
 
 _Sign out_ in the profile deletes the stored tokens or the password from the
@@ -183,8 +197,17 @@ not affect the browser.
 ## Server in the local network
 
 Android 17 asks for a permission before an app can connect to an address in the
-local network. If a server has such an address, the app shows _Local network
-blocked_. Tap _Allow access_ and confirm the dialog of Android.
+local network. These are the private IPv4 and IPv6 addresses, such as `192.168.1.10`
+or `fd00::10`, the link-local ones, and names that end with `.local` or lead to such an
+address. If you save a
+profile with such an address, the app says which server needs the permission. Tap
+_Continue_ and confirm the dialog of Android.
+
+![The question of the app before Android asks for the access to the local network](images/profiles/local-network.png)
+
+_Not now_ saves the profile without the permission, for example if you reach the server
+through a VPN. If the app cannot connect later, it shows _Local network blocked_. Tap
+_Allow access_ to get the dialog of Android again.
 
 Android does not show the dialog again after you refused it two times. In this
 case, tap _Open app settings_ and allow the local network there.
@@ -206,8 +229,8 @@ for what the home screen shows.
 To turn the app lock off, you must unlock with your fingerprint, your face or the screen
 lock. If you close the prompt, the app lock stays on.
 
-While the app lock is on, a silence or an acknowledgement of more than 10 alerts needs
-another unlock, because somebody else could hold the phone while the app is open. See
+While the app lock is on, a silence or an acknowledgement of more than 10 alerts (or the
+number in the [profile](#rules-for-silences)) needs another unlock, because somebody else could hold the phone while the app is open. See
 [Silences](silences.md#save).
 
 If you remove the screen lock of the phone, the app cannot be unlocked until you

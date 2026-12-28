@@ -7,12 +7,10 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,14 +28,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
-import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
+import org.dr460nf1r3.dragoneye.core.ui.state.MissingSetup
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SearchField
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedElements
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.withoutTop
 
 @Composable
@@ -99,7 +97,12 @@ internal fun DashboardListScreen(
             }
 
             DashboardListState.NoProfile -> {
-                NoProfile(actions.onOpenSettings, Modifier.padding(insets))
+                MissingSetup(
+                    title = R.string.dashboards_no_profile,
+                    explanation = R.string.dashboards_no_profile_hint,
+                    onOpenSettings = actions.onOpenSettings,
+                    modifier = Modifier.padding(insets),
+                )
             }
 
             is DashboardListState.Failed -> {
@@ -162,20 +165,6 @@ private fun SettingsButton(onClick: () -> Unit) {
             painter = painterResource(R.drawable.dashboards_settings),
             contentDescription = stringResource(R.string.dashboards_settings),
         )
-    }
-}
-
-@Composable
-private fun NoProfile(
-    onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    EmptyState(
-        title = stringResource(R.string.dashboards_no_profile),
-        explanation = stringResource(R.string.dashboards_no_profile_hint),
-        modifier = modifier,
-    ) {
-        Button(onClick = onOpenSettings) { Text(stringResource(R.string.dashboards_open_settings)) }
     }
 }
 

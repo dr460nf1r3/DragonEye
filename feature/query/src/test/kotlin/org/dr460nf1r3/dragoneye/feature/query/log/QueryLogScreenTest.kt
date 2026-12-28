@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.query.log
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -22,6 +23,7 @@ import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery.Mode
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
+import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -40,6 +42,7 @@ class QueryLogScreenTest {
 
     private val restoration = StateRestorationTester(compose)
     private val environment = QueryLogEnvironment()
+    private val haptics = FeltHaptics()
     private val opened = mutableListOf<NavKey>()
     private val logs = mutableListOf<String>()
     private val navigator =
@@ -64,10 +67,7 @@ class QueryLogScreenTest {
 
     @Test
     fun `a log query opens in the screen of the logs`() {
-        runBlocking {
-            environment.profiles.save(HOME.copy(lokiUid = "loki"))
-            environment.runLogs("{}")
-        }
+        runBlocking { environment.runLogs("{}") }
         show()
         compose.onNodeWithText("{}").performClick()
 
@@ -78,6 +78,7 @@ class QueryLogScreenTest {
     fun `a swipe deletes a query, and after undo it is there again and can be swiped again`() {
         show()
         repeat(2) { swipeAndUndo("up") }
+        assertEquals(List(2) { HapticFeedbackType.Confirm }, haptics.felt)
         compose.onNodeWithText("up").performClick()
 
         assertEquals(1, opened.size)
@@ -118,6 +119,7 @@ class QueryLogScreenTest {
     fun `asks before it deletes the history`() {
         show()
         compose.onNodeWithContentDescription(CLEAR).performClick()
+        compose.onNodeWithText("all queries of this profile, PromQL and LogQL", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithText("up").assertIsDisplayed()
 
@@ -185,7 +187,7 @@ class QueryLogScreenTest {
         }
         val viewModel = environment.open()
         restoration.setContent {
-            Themed { QueryLogRoute(navigator, onOpenLogs = { logs += it }, viewModel = viewModel) }
+            Themed(haptics = haptics) { QueryLogRoute(navigator, onOpenLogs = { logs += it }, viewModel = viewModel) }
         }
         compose.waitForIdle()
     }

@@ -10,6 +10,15 @@
     <string name="settings_notifications">Notifications</string>
     <string name="settings_alerts">Alerts on this phone</string>
     <string name="settings_alerts_hint">How new alerts reach you, which ones make a sound, and the quiet hours</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme_system">Like Android</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_colors_wallpaper">Wallpaper colours</string>
+    <string name="settings_colors_brand">DragonEye colours</string>
+    <string name="settings_language">Language</string>
+    <!-- The name of the language that this file has. -->
+    <string name="settings_this_language">English</string>
     <string name="settings_security">Security</string>
     <string name="settings_app_lock">App lock</string>
     <string name="settings_app_lock_hint">Ask for your fingerprint, your face or the screen lock when the app opens</string>
@@ -103,6 +112,15 @@
     <string name="settings_relay_not_ready_hint">The profile is saved, but the app cannot read the history of the alerts without a valid token.</string>
     <string name="settings_relay_failed_hint">The profile is saved, but the check of the relay failed. %1$s</string>
     <string name="settings_relay_skip">Continue anyway</string>
+    <string name="settings_silences">Silences</string>
+    <string name="settings_acknowledgement">Acknowledgement</string>
+    <string name="settings_acknowledgement_hint">In minutes, from 1 to 1440, which is one day</string>
+    <string name="settings_limit">Alerts without a question</string>
+    <string name="settings_limit_hint">The app asks before a silence hides more alerts. From 0 to 1000</string>
+    <string name="settings_local_network">Server in your local network</string>
+    <string name="settings_local_network_text">%1$s is in your local network. Android only connects the app to it with your permission, and asks you in the next step.</string>
+    <string name="settings_local_network_continue">Continue</string>
+    <string name="settings_local_network_later">Not now</string>
     <string name="settings_problem_missing">Enter a value</string>
     <string name="settings_problem_https">The address must start with https://</string>
     <string name="settings_problem_address">This is not the address of a server</string>
@@ -110,6 +128,9 @@
     <string name="settings_problem_no_name">Each parameter needs a name</string>
     <string name="settings_problem_same_name">Two parameters have the same name</string>
     <string name="settings_problem_same_server">Grafana has the same address. The relay needs another host or another port.</string>
+    <string name="settings_problem_minutes">Enter a whole number from 1 to 1440</string>
+    <string name="settings_problem_limit">Enter a whole number from 0 to 1000</string>
+    <string name="settings_problem_locked">Not saved. With the app lock on, a higher number needs your fingerprint, your face or the screen lock.</string>
     <string name="settings_certificates">Trust user certificates</string>
     <string name="settings_certificates_hint">For a server with your own certificate authority</string>
     <string name="settings_certificates_warning">Less protection</string>

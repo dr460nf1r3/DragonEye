@@ -50,25 +50,22 @@ internal fun ProfileFormRoute(
     }
     ProfileFormScreen(
         state = state,
-        onChange = viewModel::change,
-        onSave = viewModel::save,
-        onSkipRelay = viewModel::skipRelay,
-        onBack = onBack.takeIf { LocalListDetailSceneScope.current == null },
+        actions =
+            ProfileFormActions(
+                onChange = viewModel::change,
+                onSave = viewModel::save,
+                onSkipRelay = viewModel::skipRelay,
+                onContinue = viewModel::continueSave,
+                onBack = onBack.takeIf { LocalListDetailSceneScope.current == null },
+            ),
         modifier = modifier,
     )
 }
 
-/**
- * [onSave] gets the token of the relay that the user typed. The [onBack] is null when the list of the profiles is next
- * to this screen.
- */
 @Composable
 internal fun ProfileFormScreen(
     state: ProfileFormState,
-    onChange: (ProfileForm) -> Unit,
-    onSave: (String) -> Unit,
-    onSkipRelay: () -> Unit,
-    onBack: (() -> Unit)?,
+    actions: ProfileFormActions,
     modifier: Modifier = Modifier,
 ) {
     val isNew = (state as? ProfileFormState.Editing)?.isNew ?: true
@@ -77,7 +74,7 @@ internal fun ProfileFormScreen(
             ScreenTopBar(
                 title = stringResource(if (isNew) R.string.settings_add_profile else R.string.settings_edit),
                 scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(),
-                onBack = onBack,
+                onBack = actions.onBack,
             )
         },
         modifier = modifier.imePadding(),
@@ -87,14 +84,13 @@ internal fun ProfileFormScreen(
                 LoadingState(Modifier.padding(insets))
             }
 
+            is ProfileFormState.AskLocalNetwork -> {
+                LoadingState(Modifier.padding(insets))
+                LocalNetworkDialog(host = state.host, onAnswer = actions.onContinue)
+            }
+
             is ProfileFormState.Editing -> {
-                FormContent(
-                    state = state,
-                    insets = insets,
-                    onChange = onChange,
-                    onSave = onSave,
-                    onSkipRelay = onSkipRelay,
-                )
+                FormContent(state = state, insets = insets, actions = actions)
             }
         }
     }
@@ -106,25 +102,24 @@ internal fun ProfileFormScreen(
 private fun FormContent(
     state: ProfileFormState.Editing,
     insets: PaddingValues,
-    onChange: (ProfileForm) -> Unit,
-    onSave: (String) -> Unit,
-    onSkipRelay: () -> Unit,
+    actions: ProfileFormActions,
     modifier: Modifier = Modifier,
 ) {
     val relayToken = remember { TextFieldState() }
-    val save = { onSave(if (state.form.problems().isEmpty()) relayToken.takeSecret() else "") }
+    val save = { actions.onSave(if (state.form.problems().isEmpty()) relayToken.takeSecret() else "") }
     ScreenColumn(insets, modifier, gap = MaterialTheme.spacing.sectionGap) {
-        AddressFields(state, onChange)
+        AddressFields(state, actions.onChange)
         RelayFields(
             state = state,
             token = relayToken,
-            onChangeUrl = { onChange(state.form.copy(relayUrl = it)) },
+            onChangeUrl = { actions.onChange(state.form.copy(relayUrl = it)) },
             onSave = save,
-            onSkip = onSkipRelay,
+            onSkip = actions.onSkipRelay,
         )
+        SilenceRulesFields(state, onChange = { actions.onChange(state.form.copy(silences = it)) })
         CertificateSwitch(
             isTrusted = state.form.areUserCertificatesTrusted,
-            onChange = { onChange(state.form.copy(areUserCertificatesTrusted = it)) },
+            onChange = { actions.onChange(state.form.copy(areUserCertificatesTrusted = it)) },
         )
         Button(
             onClick = save,
@@ -144,10 +139,7 @@ private fun ProfileFormScreenPreview() {
     DragonEyeTheme(isMotionRemoved = false) {
         ProfileFormScreen(
             state = ProfileFormState.Editing(ProfileForm(name = "Home"), isNew = true),
-            onChange = {},
-            onSave = {},
-            onSkipRelay = {},
-            onBack = {},
+            actions = ProfileFormActions(onBack = {}),
         )
     }
 }

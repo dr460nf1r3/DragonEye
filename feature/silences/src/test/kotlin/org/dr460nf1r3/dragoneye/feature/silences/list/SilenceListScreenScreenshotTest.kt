@@ -6,9 +6,9 @@ import org.dr460nf1r3.dragoneye.feature.silences.EXPIRED
 import org.dr460nf1r3.dragoneye.feature.silences.HOUR
 import org.dr460nf1r3.dragoneye.feature.silences.NODES
 import org.dr460nf1r3.dragoneye.feature.silences.NOW
+import org.dr460nf1r3.dragoneye.feature.silences.PROFILE
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceChange
 import org.dr460nf1r3.dragoneye.feature.silences.silence
-import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -69,7 +69,7 @@ class SilenceListScreenScreenshotTest {
 
     @Test
     fun undo() {
-        val change = SilenceChange(SAMPLE_PROFILE, saved = null, before = ACKNOWLEDGED)
+        val change = SilenceChange(PROFILE, saved = null, before = ACKNOWLEDGED)
         screen("List_undo", CONTENT.copy(notice = SilenceNotice.Ended(change)))
     }
 

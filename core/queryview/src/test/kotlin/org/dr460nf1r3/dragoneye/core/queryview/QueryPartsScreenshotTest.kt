@@ -39,9 +39,6 @@ class QueryPartsScreenshotTest {
     @Test
     @Config(fontScale = 2f)
     fun partsLargeFont() = picture("Query_parts_large_font") { Parts() }
-
-    @Test
-    fun noProfile() = picture("Query_no_profile") { NoProfile(hint = "Add a profile.", onOpenSettings = {}) }
 }
 
 @Composable

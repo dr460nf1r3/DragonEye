@@ -16,14 +16,14 @@ import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.logs.LogSettings
+import org.dr460nf1r3.dragoneye.core.logs.logql.LineFilterRequest
+import org.dr460nf1r3.dragoneye.core.logs.logql.appliedTo
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.query.log.withLogRun
 import org.dr460nf1r3.dragoneye.core.query.log.withSavedLogs
 import org.dr460nf1r3.dragoneye.core.queryview.KeptQueries
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
-import org.dr460nf1r3.dragoneye.feature.logs.detail.LineFilterRequest
-import org.dr460nf1r3.dragoneye.feature.logs.detail.appliedTo
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LabelSearch
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LogDraft
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LogDrafts

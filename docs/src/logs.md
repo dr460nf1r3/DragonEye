@@ -1,9 +1,9 @@
 # Logs
 
 _Logs_ shows the lines of a Loki data source of Grafana. The app reads them with the
-login of the profile, and Loki needs no address of its own. The entry is in the
-navigation only if the profile has a Loki data source. See
-[Profiles and login](profiles.md) to choose one.
+login of the profile, and Loki needs no address of its own. If the
+profile has no Loki data source, the screen says so and _Open the profile_ leads to the
+page where you can choose one. See also [Profiles and login](profiles.md).
 
 ![The log screen with two labels, two filters and lines of each level](images/logs/lines.png)
 ![The detail of a line with its time, its text and its labels](images/logs/line.png)

@@ -11,11 +11,11 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.queryview.KeptButtons
-import org.dr460nf1r3.dragoneye.core.queryview.NoProfile
 import org.dr460nf1r3.dragoneye.core.queryview.QueryScaffold
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
+import org.dr460nf1r3.dragoneye.core.ui.state.MissingSetup
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.query.R
 import java.time.Instant
@@ -45,8 +45,9 @@ internal fun ConsoleScreen(
             }
 
             ConsoleState.NoProfile -> {
-                NoProfile(
-                    hint = stringResource(R.string.console_no_profile_hint),
+                MissingSetup(
+                    title = R.string.query_no_profile,
+                    explanation = R.string.console_no_profile_hint,
                     onOpenSettings = actions.links.common.onOpenSettings,
                     modifier = inset,
                 )

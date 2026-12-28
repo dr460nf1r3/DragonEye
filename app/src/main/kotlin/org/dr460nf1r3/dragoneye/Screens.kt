@@ -41,9 +41,9 @@ internal fun screensOf(
             onSignIn = signIn,
             onOpenQuery = navigator::openQuery,
         )
-        alertEntries(navigator, navigator.alertLinks(common))
-        silenceEntries(navigator, onSignIn = signIn, onOpenAlert = navigator::openAlert)
-        historyEntries(navigator, onSignIn = signIn, onOpenAlert = navigator::openAlert)
+        alertEntries(navigator, transition, navigator.alertLinks(common))
+        silenceEntries(navigator, common, onOpenAlert = navigator::openAlert)
+        historyEntries(navigator, common, onOpenAlert = navigator::openAlert)
         consoleEntries(navigator, common)
         logsEntries(navigator, navigator.logsLinks(common))
         queryLogEntries(navigator, onOpenLogs = navigator::openLogs)

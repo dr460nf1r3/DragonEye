@@ -6,11 +6,12 @@ import androidx.navigation3.runtime.NavKey
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
+import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.ThemeColors
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileFormKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
@@ -22,14 +23,20 @@ class ShellViewModel
     @Inject
     constructor(
         profiles: ProfileStore,
+        appearance: AppearanceSettings,
     ) : ViewModel() {
-        /** Only the first start counts, because the user then moves on alone. */
+        /** Only the first value counts, because the user then moves on alone. */
         val state: StateFlow<ShellState> =
             profiles.profiles
                 .take(1)
-                .map { if (it.isEmpty()) FIRST_RUN else listOf(DashboardListKey) }
-                .combine(profiles.active) { start, active -> ShellState.Ready(start, active?.lokiUid != null) }
+                .map { ShellState.Ready(start = if (it.isEmpty()) FIRST_RUN else listOf(DashboardListKey)) }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, ShellState.Loading)
+
+        /** Null until the file is read, because the first screen must not change its colours. */
+        val colors: StateFlow<ThemeColors?> =
+            appearance.appearance
+                .map { it.colors }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         private val active = profiles.active.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

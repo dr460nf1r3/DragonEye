@@ -3,6 +3,16 @@
     <string name="logview_error">Error</string>
     <string name="logview_debug">Debug</string>
     <string name="logview_trace">Trace</string>
-    <!-- The time and the level of a line, for example "2:30:05.123 PM · Error" -->
-    <string name="logview_time_and_level">%1$s · %2$s</string>
+    <string name="logview_stream">Labels of the stream</string>
+    <string name="logview_metadata">Structured metadata</string>
+    <string name="logview_parsed">Labels from the query</string>
+    <string name="logview_fields">Fields of the line</string>
+    <string name="logview_log_line">Log line</string>
+    <string name="logview_copy_line">Copy the line</string>
+    <string name="logview_too_long">The line is too long to copy.</string>
+    <string name="logview_line">Line</string>
+    <string name="logview_actions">Actions for %1$s</string>
+    <string name="logview_filter_for">Filter for this value</string>
+    <string name="logview_filter_out">Filter out this value</string>
+    <string name="logview_copy_value">Copy the value</string>
 </resources>

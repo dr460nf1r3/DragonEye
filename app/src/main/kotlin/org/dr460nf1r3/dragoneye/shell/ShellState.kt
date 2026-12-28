@@ -10,7 +10,5 @@ sealed interface ShellState {
     /** The screens that a new start of the app opens, the visible one last. */
     data class Ready(
         val start: List<NavKey>,
-        /** The active profile has a Loki data source. */
-        val hasLogs: Boolean = false,
     ) : ShellState
 }

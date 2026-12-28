@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.query.log
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery.Mode
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -142,6 +143,10 @@ class QueryLogScreenScreenshotTest {
 
     @Test
     fun question() = picture("Query_log_question") { DeleteHistoryDialog(onConfirm = {}, onCancel = {}) }
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun questionGerman() = picture("Query_log_question_german") { DeleteHistoryDialog(onConfirm = {}, onCancel = {}) }
 
     private fun screen(
         name: String,

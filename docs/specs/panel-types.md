@@ -1,0 +1,398 @@
+# Panel types
+
+Follow-up 4. The app shows the panel types of Grafana 13.4, in seven stages. Two types keep a tile.
+
+## 1. Decisions
+
+- Scope: All 28 types in `public/app/plugins/panel/` of Grafana 13.4.0. The app draws 7 of them before this follow-up.
+- External plugins: Not supported. The panel shows a tile with the name of the plugin.
+- Order: The data comes before the drawing. Stage 1 adds transformations, and most of the new types need them.
+- Drawing: Compose `Canvas`, as in section 4.4 of the base specification. No chart, map or graph library.
+- Meaning: Grafana decides what a value means and where it goes. The theme decides how it looks (section 9.5).
+- Read only: No panel sends a request that writes. The buttons and the actions of a canvas panel do nothing.
+- Reduced types: Canvas, geomap, node graph, traces, live and debug. Sections 4, 9 and 10 say what is missing and why.
+- Network: The app talks to Grafana and the relay only. The one exception is the feed of a news panel (section 8).
+- Honesty: If the app leaves out a part that changes the meaning of a panel, the panel has a notice that names it.
+
+## 2. Reference sources
+
+- `grafana/grafana` 13.4.0, `packages/grafana-data` (Apache-2.0): The standard transformations, the matchers, the
+  reducers and the colour modes.
+- `grafana/grafana` 13.4.0, `public/app` and `packages/grafana-flamegraph` (AGPL-3.0, because `LICENSING.md` has no
+  exception for that package): The options of each panel in `panelcfg.gen.ts`, the preparation of its data, the
+  timeline, the other transformations, the location and dimension code.
+- `grafana/grafana-prometheus-datasource` 13.2.5 (AGPL-3.0): The heatmap format of classic histograms in
+  `result_transformer.ts`, and the frames of native histograms in `pkg/promlib/converter`.
+- `leeoniya/uPlot` 1.6.32 (MIT): Bars and scales, as before.
+
+Not ported: `d3-force`, `@msagl/core`, `d3-scale-chromatic`, `ml-regression`, OpenLayers and MapLibre. Section 9.5
+permits a port from Grafana and uPlot only, and own code replaces the small part of these libraries that the app needs.
+
+## 3. Panel types and stages
+
+The cost includes the options, the tests and the documentation, but not the data of stage 1. Small is up to about 300
+lines of Kotlin in the main source, medium up to about 900, and large is more than that.
+
+| Panel type (id)                     | In the app before            | Stage | Cost   | Result  |
+| ----------------------------------- | ---------------------------- | ----- | ------ | ------- |
+| Time series, stat, gauge, bar gauge | drawn                        | 1     | small  | data    |
+| Table (`table`)                     | drawn, 4 cell types          | 1, 3  | medium | data    |
+| Text (`text`)                       | drawn                        | none  | none   | same    |
+| Heatmap (`heatmap`)                 | tile                         | 2     | large  | full    |
+| Histogram (`histogram`)             | tile                         | 2     | medium | full    |
+| State timeline (`state-timeline`)   | drawn, without pages         | 2     | small  | full    |
+| Status history (`status-history`)   | tile, timeline code exists   | 2     | small  | full    |
+| Pie chart (`piechart`)              | tile, reductions exist       | 3     | medium | full    |
+| Bar chart (`barchart`)              | tile, bars and stacks exist  | 3     | large  | full    |
+| Trend (`trend`)                     | tile, time series exists     | 4     | medium | full    |
+| XY chart (`xychart`)                | tile                         | 4     | large  | full    |
+| Candlestick (`candlestick`)         | tile, time axis exists       | 4     | medium | full    |
+| Alert list (`alertlist`)            | tile, rules exist            | 5     | medium | reduced |
+| Dashboard list (`dashlist`)         | tile, search and stars exist | 5     | small  | full    |
+| Annotations list (`annolist`)       | tile                         | 5     | small  | full    |
+| News (`news`)                       | tile                         | 5     | medium | full    |
+| Logs table (`logstable`)            | tile                         | 5     | medium | full    |
+| Logs (`logs`)                       | follow-up 1                  | none  | none   | full    |
+| Node graph (`nodeGraph`)            | tile                         | 6     | large  | reduced |
+| Geomap (`geomap`)                   | tile                         | 6     | large  | reduced |
+| Canvas (`canvas`)                   | tile                         | 6     | large  | reduced |
+| Flame graph (`flamegraph`)          | tile                         | 7     | large  | full    |
+| Traces (`traces`)                   | tile                         | 7     | medium | reduced |
+| Live (`live`), debug (`debug`)      | tile                         | 1     | small  | tile    |
+
+- "Full" means that each option which changes a value or its place works. The mouse options of the tooltip, the
+  gradients and the exemplars are left out in all types, and the documentation lists them.
+- Stage 1 comes first. The stages 2 to 6 each need only stage 1, so the owner can change their order.
+- The annotations list also needs follow-up 3, and the logs table needs follow-up 1. Without them, the type keeps the
+  tile. Stage 7 needs the plane of stage 6.
+
+## 4. Stage 1: Data and axes
+
+After this stage, the tables, stats and charts that exist show the same values as Grafana for a dashboard with
+transformations. Before, it had only a notice.
+
+### Frames
+
+- `Frame` gets the type of its `meta` (`heatmap-cells`, `heatmap-rows` or none). `Field` gets `options`, which are the
+  settings that the data source or a transformation gives.
+- The order of the settings is that of Grafana: the field, then the defaults of the panel, then the overrides.
+- `Column` gets `Nested` for frames in a cell. A text, a number, a time and a boolean stay as they are.
+- A Prometheus query with the format `heatmap` gives cumulative buckets. The app sorts them by `le`, subtracts each
+  bucket from the next one and joins them, as Grafana does. This also corrects the values of a bar gauge.
+- A native histogram arrives as a frame of the type `heatmap-cells` and needs no conversion.
+
+### Transformations
+
+- They run in the app after the answer of a panel and before the colours and the names. Section 11 has the module.
+- Each has its options, its frame filter and its variables. A disabled one does not run.
+- Fields and frames: `organize`, `order`, `rename`, `renameByRegex`, `filterFieldsByName`, `filterFields`,
+  `filterFrames`, `filterByRefId`, `ensureColumns`, `convertFrameType`, `noop`, `append`.
+- Rows: `filterByValue`, `sortBy`, `limit`, `merge`, `concatenate`, `joinByField`, `joinByLabels`, `seriesToColumns`,
+  `seriesToRows`, `transpose`, `rowsToFields`, `partitionByValues`, `prepareTimeSeries`, `labelsToFields`.
+- Values: `reduce`, `groupBy`, `groupingToMatrix`, `calculateField`, `convertFieldType`, `formatTime`, `formatString`,
+  `extractFields`, `configFromData`, `histogram`, `heatmap`, `regression`.
+- `timeSeriesTable` and `groupToNestedTable` come in stage 3, with the cells that show their result. `fieldLookup` comes
+  in stage 6, with the location code.
+- `spatial` is not supported, because it needs the geometry code of OpenLayers. `smoothing` is not supported, because
+  Grafana 13.4 has it behind a feature toggle.
+- If a panel has a transformation that the app does not support, the panel shows the data without any of its
+  transformations and a notice that names the transformation. The result of a half pipeline could look correct.
+- A transformation that fails gives an error. So does one that gives more than 200,000 rows, because of the memory.
+
+### Queries
+
+- A panel with the data source `-- Dashboard --` gets the queries of the panel that it names, and also its
+  transformations if `withTransforms` is set. A panel that names itself through another one shows an error.
+- A query of another data source is sent to `/api/ds/query` as the dashboard has it.
+- The app replaces a variable in such a query only if it has one value and the query names no format for it. It cannot
+  know how another data source escapes several values, so the panel then shows a tile that says this.
+- Some queries run only in the frontend of a plugin, for example _Raw Frames_ of TestData. Such a panel shows an error
+  or no data.
+
+### Field settings
+
+- The matchers of an override get all types of Grafana: `byTypes`, `byValue`, `numeric`, `time`, `first`,
+  `firstTimeField`, `anyMatch`, `allMatch` and `invertMatch`.
+- The reducers get `allIsZero`, `allIsNull`, `allValues` and `uniqueValues`.
+- The continuous colour modes give each value a place between the minimum and the maximum of its field. A colour ramp of
+  the theme draws it.
+- `ColorRamp` has three forms: one hue, two hues with a rising lightness, and two hues that meet in a neutral middle.
+  The name of the scheme chooses the form and the hues. The lightness changes in one direction, or away from the middle,
+  so the order is visible without colour. A ramp ends with a contrast of at least 3:1.
+
+### Horizontal axis and tile
+
+- The time axis becomes one form of a horizontal axis. The others are a number axis (linear, logarithmic) and an axis of
+  categories. The cursor, the gestures and the layout then work for each form.
+- The tile of a panel that the app cannot draw has the name of the type and one reason: an external plugin, a type
+  without use on a phone, or a missing library panel. An action opens the panel in the browser.
+- `live` needs the WebSocket of Grafana Live, and `debug` shows the render events of the browser. Both are alpha types
+  that Grafana hides by default. They keep the tile.
+
+## 5. Stage 2: Distributions and states
+
+### Heatmap
+
+- Sources: buckets that Grafana calculates from series (`calculate`), classic buckets (`heatmap-rows`), and native
+  histograms (`heatmap-cells` with `yMin` and `yMax`).
+- Options: size or number of the buckets on both axes, linear, logarithmic and symmetric logarithmic y scale, tick
+  position (`le`, `ge`, middle), unit, decimals, minimum, maximum and reversed y axis, colour mode (scheme, opacity)
+  with steps, exponent, limits and reverse, hidden values (`filterValues`), cell gap, values in cells, legend.
+- Of several native histograms, the app draws the first one, as Grafana does, and a notice names the rest.
+- The query asks for at most one column per 4 dp. A phone thus gets wider buckets of time and not thinner columns.
+- Dense cells are drawn into a bitmap with one pixel per cell, which is then scaled without a filter. Native cells have
+  different heights and are drawn as rectangles into a cached bitmap.
+- The cursor of the time series gets a second axis. A touch selects a cell. The row above the chart shows the time, the
+  limits of the bucket and the count. Zoom stays on the time axis.
+- The colour legend is a bar with its lowest and highest value, and a mark at the selected cell.
+- Description: "Heatmap, 24 buckets from 1 ms to 10 s, most values from 5 ms to 10 ms at 14:20." The cursor actions read
+  one column at a time.
+
+### Histogram
+
+- Sources: raw values, a frame with `xMin`, `xMax` and counts, `heatmap-rows` and `heatmap-cells`.
+- Options: number, size and offset of the buckets, combined series, stacking (normal, percent), fill, line width,
+  thresholds of the x field, legend with calculations. The calculations of the legend use the raw values.
+- A touch selects a bucket and shows its limits and counts. Description: the total, the range, and the fullest bucket of
+  each series.
+
+### State timeline and status history
+
+- Both use `StateTimelinePanel`. Status history draws one block for each sample, with the options `colWidth`,
+  `rowHeight`, `showValue` and legend. The colours come from the thresholds, the mappings or a continuous mode.
+- Status history asks for at most one column per 8 dp. If it still gets more than one sample per 2 dp, it shows the
+  message of Grafana that the query returns too many points.
+- The state timeline also gets the line width, the fill opacity and the axis label. `perPage` works for both. A
+  dashboard shows the first page and its number of pages. Full screen has no pages and scrolls the rows.
+
+## 6. Stage 3: Categories
+
+### Pie chart
+
+- Options: pie or donut, calculation or all values with a limit, labels (name, value, percent), sort order, legend with
+  value and percent, hidden fields, unit and decimals. A percent uses the sum of the visible slices.
+- A phone has no space for a legend at the side, so it is below the chart as a list with a mark, the name and the
+  values. A window that is wide enough has it at the side.
+- A label is drawn only inside its slice and only if it fits. The legend has every value, so nothing is lost.
+- A touch on a slice or on its row in the legend highlights both. The centre of a donut shows the selected value.
+- A negative value has no slice. A notice names it, because a negative share has no meaning.
+- Description: each slice with its name, value and percent, the largest first. After 10 slices it says how many remain.
+
+### Bar chart
+
+- Options: x field (text or time), orientation, stacking, group width, bar width, radius, values on bars, colour by
+  another field, thresholds, line and fill, length and spacing of the labels, axis options, legend with calculations.
+- `distribute.ts` is ported, so the bars have the places of Grafana. A touch selects a group. The description reads each
+  category with its values.
+- The automatic orientation of Grafana compares the width with the height. The app also uses horizontal bars if the
+  labels do not fit below vertical ones.
+- A bar has a thickness of at least 16 dp, and a group a touch height of 48 dp. If not all groups fit, a dashboard shows
+  the first ones and "12 more". Full screen scrolls all of them. The angle of the labels is ignored.
+
+### Table cells
+
+- A sparkline cell shows the result of `timeSeriesTable`. A row with nested frames opens a sheet with its own table.
+
+## 7. Stage 4: One value against another
+
+Zoom on a number axis changes only the view. It asks for no new data, and _Use for dashboard_ is not available.
+
+### Trend
+
+- The time series panel with a number field as x axis. For other than one frame with rising x values, it shows an error.
+
+### XY chart
+
+- Options: automatic and manual series, points and lines, fixed point size and size by a field with limits, circle and
+  square, line style, colour by a field, axis options, legend. The old format `xychart2` is read too.
+- A touch selects the nearest point within 24 dp of the finger. A list below the chart in full screen shows the fields
+  of this point.
+- More than 20,000 points are drawn with a notice that names the limit and the total. The app draws every n-th point.
+- Description: the number of points, and the range of x and y for each series.
+
+### Candlestick
+
+- Options: the five fields with the automatic names of Grafana, candles or OHLC bars, colour strategy, volume,
+  additional fields, legend. A missing open value comes from the close value before it.
+- A rising candle is an outline and a falling one is filled, so the direction does not depend on the colour. Up, down
+  and flat use the hues of the panel.
+- Below 4 dp for each candle, the app draws OHLC bars without a body. The cursor shows all five values.
+- Description: the last period with its values and direction, and the lowest and highest value of the chart.
+
+## 8. Stage 5: Lists
+
+A list panel has no query. Its rows are native list items and not a drawing, so they need no separate description. Each
+row is at least 48 dp high. A dashboard shows as many rows as the panel has space for and the number of the others, and
+full screen shows all. A snapshot keeps the rows.
+
+- **Alert list:** The rules of the Prometheus data source of the profile, with their alerts. Options: number, sort
+  order, only the alerts of this dashboard, name, label filter, states, groups by label, view as a list or as a number.
+  A tap opens the alert in the app.
+- The alert list does not show rules that Grafana manages, because section 2 of the base specification excludes them. A
+  panel that names Grafana, a folder or another data source for its rules shows a notice, and no wrong "no alerts".
+- **Dashboard list:** Starred dashboards and a search with text, tags and folder, headings, folder names, and the time
+  range and variables in the link. A tap opens the dashboard in the app. "Recently viewed" is the history of the
+  browser, which the app cannot read, so that section has a notice.
+- **Annotations list:** The annotations of follow-up 3 with the filters for tags, dashboard and time range. A tap opens
+  the dashboard at the time of the annotation, with the time before and after it from the options.
+- **Logs table:** The log lines of follow-up 1 as a table with the chosen fields. A tap opens the detail of the line.
+  The offline snapshot does not have the lines.
+
+### News
+
+- The panel first shows the host of the feed and the button "Load feed". The app loads the feed only after a tap. It
+  keeps the consent for this host and this profile. The profile page can remove it.
+- Grafana has no proxy for feeds, so the app asks the host directly. Section 14 has the rules.
+- RSS and Atom are supported. A row has the title, the date and the first lines as plain text. A tap opens the browser.
+- Images are not loaded, because each could be at another host. `showImage` is thus ignored.
+
+## 9. Stage 6: Diagrams
+
+The three types share one plane with two-finger zoom, drag, "fit" and a touch on an element. In a dashboard, the plane
+has no gestures, because the page scrolls. A tap opens full screen. Full screen has the button "List", which shows all
+elements as text. TalkBack reads this list, because a plane has no natural order.
+
+### Node graph
+
+- Data: the frames with nodes and edges and their field names in Grafana. Nodes alone and edges alone also work.
+- Shown: title, subtitle, two values, arcs, colour, icon, radius, and edges with values, thickness, dashes and arrows.
+- The layered layout is own code: layers by the longest path, order by the mean of the neighbours, from top to bottom on
+  a narrow screen. The force layout uses it too. Grid and fixed positions are as in Grafana. The place of a node has no
+  meaning in the data.
+- At most 200 nodes are drawn, as in Grafana. A touch on a node marks its neighbours and shows its details.
+
+### Geomap
+
+- The base map is the outline of the countries. Grafana itself serves it as `public/maps/countries.geojson`, so the app
+  asks no other server. The outlines and the places of the gazetteer load once per session.
+- The app loads no map tiles. The default base map of Grafana is CARTO, whose terms count the requests of each user of
+  the app and ask for a key. OpenStreetMap forbids offline use of its tiles and can block an app without notice. A tile
+  server also learns which place the user looks at. A panel with another base map has a notice that the app shows
+  outlines.
+- Layers: markers with size, colour and text, last point, route, heatmap, network, and GeoJSON files that Grafana
+  serves. The layers _photos_, _day and night_ and files of other hosts are not shown, and the notice names them.
+- Locations: automatic, coordinates, geohash, and lookup in the gazetteer files of Grafana.
+- A touch selects a marker and shows its fields. The start view of the panel works.
+
+### Canvas
+
+- A canvas panel has fixed sizes in pixels for a desktop. The app lays it out for the size that the panel has in Grafana
+  on a window of 1600 pixels, and scales the whole picture to the width of the phone. It does not move elements.
+- Elements: metric value, text, rectangle, ellipse, triangle, cloud, parallelogram, server, icon, and connections with
+  colour, width, direction and corners. Colours, texts and sizes from a field use the last value, as in Grafana.
+- Text below 8 sp after the scaling is not drawn in the dashboard. Full screen starts with the whole picture, and the
+  list shows all texts and values.
+- An icon is a file of Grafana with one path in a square, which the app reads itself. An image of another host is a
+  frame with the host name.
+- A button shows its label and a lock, and it does nothing, because its action can send any request to any server.
+  Drones and wind turbines are a frame with the value.
+
+## 10. Stage 7: Profiles and traces
+
+### Flame graph
+
+- Data: `level`, `value`, `self`, `label`, and the fields of a comparison.
+- Full screen has two views: "Functions", a list with own and total value that can be sorted and searched, and "Graph".
+  A narrow screen starts with "Functions", because most names do not fit into a bar on a phone.
+- A bar is 24 dp high. A touch selects the nearest bar and shows its name, value and share. "Focus" makes it the full
+  width. "Reset" goes back. Bars below 1 dp become one grey bar, as in Grafana.
+- Colours by value or by package. A comparison uses a ramp with a neutral middle, and the list has a sign for each
+  change. The call tree and the sandwich view are left out, because the list and "Focus" answer the same questions.
+- Description: the total, and the five functions with the highest own value.
+
+### Traces
+
+- The panel shows one trace as a list of spans. A row has the service, the operation, the duration and a thin bar for
+  its place in the trace. An indent shows the depth, up to 5 steps. Deeper spans show the number of their level.
+- A tap opens the attributes, the events and the status. A child list can be closed. An error has a mark.
+- A search field finds text in names and attributes. Filters, span graph and links are left out.
+- The data comes from the data source of the panel. The app has no search for traces.
+
+## 11. Modules
+
+| Module               | Type    | Change                                                                        |
+| -------------------- | ------- | ----------------------------------------------------------------------------- |
+| `core:dashboard`     | JVM     | Frame types, panel contents, port `PanelListings`, reducers and field names   |
+| `core:transform`     | JVM     | New. The transformations, histogram buckets, heatmap cells. Implements a port |
+| `core:chart`         | Android | The types of the stages 2 to 4, the horizontal axis, `ColorRamp`              |
+| `core:diagram`       | Android | New. Plane, node graph, geomap, canvas, flame graph, traces                   |
+| `data:grafana`       | JVM     | The options of each type, dashboard list, annotations list, static files      |
+| `data:prometheus`    | JVM     | The alert list from `RuleSource`                                              |
+| `data:news`          | JVM     | New in stage 5. The feed with an HTTP client of its own                       |
+| `feature:dashboards` | Android | The list panels, the choice between chart, diagram and list, the consent      |
+
+The graph of section 4.3 gets these edges, each in the stage that first uses it:
+
+```
+core:transform     ──▶ core:dashboard, core:model
+core:chart         ──▶ core:transform
+core:diagram       ──▶ core:chart, core:dashboard, core:transform, core:ui, core:model
+data:news          ──▶ core:dashboard, core:model
+feature:dashboards ──▶ core:diagram
+app                ──▶ core:transform, data:news
+```
+
+- `PanelContent` gets three sealed groups: `Chart`, `Diagram` and `Listing`. Each `when` stays exhaustive.
+- `PanelData` gets a list of items for the list panels.
+
+## 12. Not in this follow-up
+
+- External plugins, editing of any panel, and the actions of all panels.
+- Map tiles, exemplars, links on data points, and the multi-row tooltip of the browser.
+- The render mode per row of the text panel in Grafana 13.4, and the image, JSON and Markdown cells of a table.
+- The design must not prevent these parts later.
+
+## 13. Tests and test stack
+
+- The tests of Grafana for each ported file are ported with it. The heatmap panel and the standard transformations each
+  have about 300 of them. Tests of React components are not ported.
+- Recorded answers of the test stack are the fixtures of the parsers. The converter tests of the Prometheus data source
+  have frames of native histograms. Flame graph, node graph and trace frames come from the test data of Grafana.
+- Prometheus of the test stack gets `scrape_native_histograms` and `always_scrape_classic_histograms` for its own job.
+- Grafana of the test stack gets a TestData data source, which is a part of its package. `csv_content` and `csv_file`
+  give fixed frames for each type. `raw_frame`, `flame_graph`, `node_graph` and `trace` run only in the browser.
+- Each stage adds one dashboard: `panel-data`, `panel-distributions`, `panel-categories`, `panel-xy`, `panel-lists`,
+  `panel-diagrams`, `panel-profiles`. Caddy serves a fixed feed for the news panel.
+- The panel _Unsupported panel_ of the test dashboard is a geomap. It gets the type of an invented external plugin.
+- `stackTest`: the values of each source after its transformations, native and classic buckets of one metric, a shared
+  query, a TestData query, the static files, and the lists with a Viewer login.
+- Screen images: each type in light and dark, on a phone and a wide window, without data, with one value, with too many
+  values, with large text. An image test of each ramp checks its contrast and its direction.
+- The TalkBack text of each type has a test. Each type with gestures has a test for a tap, and for a scroll of the
+  dashboard that starts on the panel.
+- User documentation: each stage adds a page for its types with images.
+
+## 14. Security
+
+- The app never sends a request because of an action, a button or a link in the options of a panel.
+- The feed uses a separate HTTP client without credentials, cookies and user certificates. Only HTTPS is permitted. A
+  redirect to another host needs a new consent. An answer is at most 1 MB, and XML with a document type is refused.
+- A feed text, a label and a name from a frame are plain text. HTML is removed and not drawn.
+- An image has at most 4096 x 4096 pixels and 5 MB, and the app decodes it in the size that it draws.
+- A regular expression of a transformation has a time limit, because it can come from any editor of the dashboard.
+
+## 15. Done
+
+The rules "Done means" of `AGENTS.md` apply to each stage. Also:
+
+- A stage is released with its documentation page.
+- A heatmap with 250 columns and 160 buckets, and a dashboard with ten new panels, scroll on a device without a visible
+  stop. This and TalkBack for the heatmap, the pie chart and one diagram are manual tests.
+
+## 16. Open
+
+- Which types the dashboards of the owner have. The node graph and stage 7 cost much for a rare use.
+- Whether the size of 1600 pixels fits real canvas panels. The dashboard does not store the size of the window.
+
+## 17. Decisions that the owner can change
+
+1. Transformations come first, and no new type ships before them. Alternative: heatmap first.
+2. Geomap without tiles. Alternative: tiles from one server of the owner, with the consent of the news panel.
+3. News with a consent for each host. Alternative: only a link to the feed, without `data:news`.
+4. Own layered layout for the node graph. Alternative: a port of `d3-force`, which needs a new licence in section 9.5.
+5. Canvas is scaled and not laid out again. Alternative: only the list of its values.
+6. `live` and `debug` keep the tile, although the scope is all types. Grafana hides them.
+7. Theme ramps in place of the colour schemes of D3. Similar schemes can look alike.
+8. Queries of other data sources are sent. Without them, the stages 6 and 7 have almost no data.
+9. The limits: 200,000 rows, 20,000 points, 200 nodes.
+10. Traces as a reduced list. Alternative: the tile, until the base specification includes Tempo.

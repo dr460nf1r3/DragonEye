@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.allPages
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import kotlin.random.Random
@@ -35,12 +36,32 @@ class LogPagingTest {
                 val random = Random(seed)
                 val lines = List(random.nextInt(40)) { line("$it", at = random.nextInt(12)) }
                 val limit = random.nextInt(from = 1, until = 12)
-                val paging = reversingSource(lines, maximum = 40).allPages(SAMPLE_PROFILE, query(limit))
+                val paging = shufflingSource(lines, maximum = 40, random).allPages(SAMPLE_PROFILE, query(limit))
 
                 val case = "Seed $seed with ${lines.size} lines and the limit $limit"
                 assertEquals(case, lines.sortedBy { it.text }, paging.lines.sortedBy { it.text })
                 assertEquals(case, paging.lines.map { it.time }.sortedDescending(), paging.lines.map { it.time })
                 assertEquals(case, listOf(false, false), listOf(paging.hasGap, paging.isFull))
+            }
+        }
+
+    /** The list may only lose lines of a time that fills a whole page of the server, and it then says so. */
+    @Test
+    fun `no line is doubled, and only a time that fills a page loses lines`() =
+        runTest {
+            repeat(1_000) { seed ->
+                val random = Random(seed)
+                val lines = List(random.nextInt(40)) { line("${random.nextInt(3)}", at = random.nextInt(8)) }
+                val maximum = random.nextInt(from = 1, until = 8)
+                val limit = random.nextInt(from = 1, until = 12)
+                val paging = shufflingSource(lines, maximum, random).allPages(SAMPLE_PROFILE, query(limit))
+
+                val case = "Seed $seed with ${lines.size} lines, the limit $limit and the maximum $maximum"
+                val lost = lines.toMutableList().apply { paging.lines.forEach { assertTrue(case, remove(it)) } }
+                val full = lines.groupBy { it.time }.filterValues { it.size >= maximum }.keys
+                assertEquals(case, emptySet<Instant>(), lost.map { it.time }.toSet() - full)
+                assertTrue(case, lost.isEmpty() || paging.hasGap)
+                assertTrue(case, full.isNotEmpty() || !paging.hasGap)
             }
         }
 
@@ -117,16 +138,17 @@ class LogPagingTest {
         maximum: Int = 5_000,
     ) = FakeLogSource(maximum).apply { stored += lines }
 
-    private fun reversingSource(
+    private fun shufflingSource(
         lines: List<LogLine>,
         maximum: Int,
+        random: Random,
     ): LogSource {
         val source = sourceOf(lines, maximum)
         return object : LogSource by source {
             override fun lines(
                 profile: Profile,
                 query: LogQuery,
-            ) = source.also { it.stored.reverse() }.lines(profile, query)
+            ) = source.also { it.stored.shuffle(random) }.lines(profile, query)
         }
     }
 

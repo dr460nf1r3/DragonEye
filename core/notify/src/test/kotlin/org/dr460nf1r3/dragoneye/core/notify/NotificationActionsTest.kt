@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.SilenceRules
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
@@ -37,6 +38,21 @@ class NotificationActionsTest {
 
             assertEquals(ActionResult.TakenBack, actions.undo(SAMPLE_PROFILE, result.silence))
             assertEquals(SilenceState.EXPIRED, silences.silences.single().state)
+        }
+
+    @Test
+    fun `follows the silence rules of the profile`() =
+        runTest {
+            source.alerts += disk
+            val rules = SilenceRules(acknowledgementMinutes = 5, confirmationLimit = 0)
+            val short = SAMPLE_PROFILE.copy(silenceRules = rules.copy(confirmationLimit = 1))
+            val disks = setOf(disk.fingerprint)
+
+            val careful = SAMPLE_PROFILE.copy(silenceRules = rules)
+            assertEquals(ActionResult.OpenApp, actions.run(careful, NotificationAction.ACKNOWLEDGE, disks))
+            actions.run(short, NotificationAction.ACKNOWLEDGE, disks)
+
+            assertEquals(NOW + Duration.ofMinutes(5), silences.saved.single().end)
         }
 
     @Test
