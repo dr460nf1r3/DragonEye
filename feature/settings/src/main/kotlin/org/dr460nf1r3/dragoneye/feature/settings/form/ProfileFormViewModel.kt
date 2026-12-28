@@ -201,10 +201,10 @@ internal fun Profile.keepsSession(changed: Profile): Boolean =
     login == changed.login && (login is LoginMethod.Oidc || grafanaUrl == changed.grafanaUrl)
 
 // Android can end the app while the user copies an address from another one.
-private fun SavedStateHandle.draft(): ProfileForm? = get<SavedState>(DRAFT)?.let { decodeFromSavedState(it) }
+internal fun SavedStateHandle.draft(): ProfileForm? = get<SavedState>(DRAFT)?.let { decodeFromSavedState(it) }
 
 // The data sources are not in the form, and they can change while it is open.
-private suspend fun ProfileStore.write(
+internal suspend fun ProfileStore.write(
     form: ProfileForm,
     typed: Profile,
 ): Outcome<Profile> =
