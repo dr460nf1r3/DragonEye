@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.logs
 
 import java.time.Instant
+import java.util.Collections
+import java.util.IdentityHashMap
 
 /**
  * The lines of a query that a list shows, and the way to the older ones. Send [next] to a [LogSource], and give its
@@ -51,7 +53,7 @@ public class LogPaging private constructor(
     /** Adds the answer to [next]. */
     public fun with(page: LogPage): LogPaging {
         val new = page.lines.without(repeated)
-        val sizes = new.runningFold(state.characters) { sum, line -> sum + line.size }.drop(1)
+        val sizes = new.sizes().runningFold(state.characters, Long::plus).drop(1)
         val fitting = sizes.count { it <= MAX_CHARACTERS }.coerceAtLeast(if (lines.isEmpty()) 1 else 0)
         val kept = new.take(fitting).take(MAX_LINES - lines.size)
         val isCut = kept.size < new.size
@@ -95,9 +97,14 @@ public class LogPaging private constructor(
     }
 }
 
-// The lines of a stream share its labels, so they do not count.
-private val LogLine.size: Long
-    get() = text.length + metadata.size() + parsed.size()
+// The lines of a page share the labels of their stream, so these count with the first line. Another page has its own.
+private fun List<LogLine>.sizes(): List<Long> {
+    val counted = Collections.newSetFromMap<LogStream>(IdentityHashMap())
+    return map { line ->
+        val labels = if (counted.add(line.stream)) line.stream.labels.size() else 0
+        line.text.length + line.metadata.size() + line.parsed.size() + labels
+    }
+}
 
 private fun Map<String, String>.size(): Long = entries.sumOf { (name, value) -> name.length.toLong() + value.length }
 
