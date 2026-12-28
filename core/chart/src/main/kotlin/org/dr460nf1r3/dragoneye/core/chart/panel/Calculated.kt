@@ -32,13 +32,12 @@ internal fun <T : Any> rememberCalculated(
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
     calculate: () -> T,
 ): T? {
+    if (values <= QUICK_VALUES) return remember(*inputs) { calculate() }
     val currentCalculate by rememberUpdatedState(calculate)
-    val isQuick = values <= QUICK_VALUES
-    val quick = remember(isQuick, *inputs) { if (isQuick) calculate() else null }
-    val slow by produceState<T?>(null, isQuick, *inputs) {
-        if (!isQuick) value = withContext(dispatcher) { currentCalculate() }
+    val result by produceState<T?>(null, *inputs) {
+        value = withContext(dispatcher) { currentCalculate() }
     }
-    return quick ?: slow
+    return result
 }
 
 /** The place of a chart until its calculation has a result. */
