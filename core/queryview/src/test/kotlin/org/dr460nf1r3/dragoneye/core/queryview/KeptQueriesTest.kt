@@ -64,5 +64,17 @@ class KeptQueriesTest {
             assertEquals(notKept, notice())
         }
 
+    /** The answer of the run says it already. */
+    @Test
+    fun `without a session only a query that the user saves has a message`() =
+        runTest {
+            store.error = StackError.SignedOut
+
+            kept.addRun(profile) { withLogRun("{}", it) }
+            assertNull(notice())
+            kept.save(profile, "Errors") { withSavedLogs(name = it, expression = "{}") }
+            assertEquals(KeptNotice.NotKept(StackError.SignedOut), notice())
+        }
+
     private suspend fun notice(): KeptNotice? = kept.state(profile).first().notice
 }

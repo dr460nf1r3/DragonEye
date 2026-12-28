@@ -4,6 +4,9 @@ import android.content.ClipboardManager
 import androidx.activity.BackEventCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.ComponentDialog
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -61,6 +64,7 @@ class LogsScreenTest {
 
     private val environment = LogsEnvironment()
     private val sent get() = environment.source.queries.map { it.expression }
+    private var isSignedOut by mutableStateOf(false)
     private val opened = mutableListOf<String>()
 
     @Test
@@ -345,6 +349,16 @@ class LogsScreenTest {
         assertEquals(listOf(NODE), sent)
     }
 
+    @Test
+    fun `without a session an empty result offers the login until the user signs in`() {
+        isSignedOut = true
+        show()
+        compose.onNodeWithText("Sign in").assertIsDisplayed()
+
+        compose.runOnIdle { isSignedOut = false }
+        compose.onNodeWithText("Sign in").assertDoesNotExist()
+    }
+
     private fun copied(): String? {
         val clipboard = compose.activity.getSystemService(ClipboardManager::class.java)
         return clipboard.primaryClip
@@ -364,6 +378,7 @@ class LogsScreenTest {
                     key = LogsKey(link),
                     onBack = { opened += "back" },
                     links = LogsLinks(onOpenLog = { opened += "log" }, onOpenProfile = { opened += "profile" }),
+                    isSignedOut = isSignedOut,
                     viewModel = model,
                 )
             }

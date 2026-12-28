@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import org.dr460nf1r3.dragoneye.core.surface.ReadProblem
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
 import org.dr460nf1r3.dragoneye.push.work.NotificationWork
+import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -19,6 +20,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import java.io.File
 
 /** The start of the process with the real manifest. Robolectric does not create the providers by itself. */
 @RunWith(RobolectricTestRunner::class)
@@ -70,6 +72,19 @@ class ProcessStartTest {
             }
 
         assertEquals("a profile without a login", ReadProblem.SIGNED_OUT, answer?.problem)
+    }
+
+    /** The file has a query from an older version, which did not store its user. */
+    @Test
+    fun `the process deletes the history of a profile without a session`() {
+        val file = File(application.filesDir, "settings/queries.json")
+        val entry = """{"expression":"up","mode":"TABLE","ranAt":"2026-12-27T14:30:00Z"}"""
+        file.parentFile?.mkdirs()
+        file.writeText("""{"logs":{"${SAMPLE_PROFILE.id.value}":{"past":[$entry]}}}""")
+
+        runBlocking { graph.profiles().save(SAMPLE_PROFILE) }
+
+        compose.waitUntil("the history stays", 10_000) { "up" !in file.readText() }
     }
 
     private fun waitForWork(name: String) =

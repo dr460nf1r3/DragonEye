@@ -87,7 +87,9 @@ with the query console, so a name can only be there one time.
 
 ## What the app stores
 
-The app stores the text of a query. It never stores a log line on the phone.
+The app stores the text of a query until
+[the session ends](query-history.md#without-a-session), and a saved query longer than
+that. It never stores a log line on the phone.
 
 For this reason, the [saved data](dashboards.md#without-a-connection) of a starred
 dashboard leaves out each logs panel. It also leaves out each other panel that has a

@@ -1,32 +1,44 @@
 package org.dr460nf1r3.dragoneye.core.device.settings
 
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
+import org.dr460nf1r3.dragoneye.core.query.log.withSaved
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.QueryLogStoreContract
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class FileQueryLogStoreTest : QueryLogStoreContract() {
     @get:Rule
     val folder = TemporaryFolder()
     private var process = Job()
     private val blocked get() = File(folder.root, "queries.json.tmp")
-    private lateinit var files: FileQueryLogStore
-    override val store: QueryLogStore get() = files
+    private val user = MutableStateFlow<String?>("dragon")
+    override lateinit var store: QueryLogStore
 
     @Before
     fun openStore() {
         val logger = FakeLogger()
-        files = FileQueryLogStore(SettingsFiles(folder.root, CoroutineScope(process), logger).queries(), logger)
+        val file = SettingsFiles(folder.root, CoroutineScope(process), logger).queries()
+        store = FileQueryLogStore(file, logger, userOf = { user })
     }
 
     /** A directory in the place of the file that is written first has the same effect as a full disk. */
@@ -52,16 +64,87 @@ class FileQueryLogStoreTest : QueryLogStoreContract() {
         }
 
     @Test
-    fun `deletes the queries of one profile only`() =
+    fun `another user of the profile sees no query, and the first one has the saved ones again`() =
         runTest {
             run(home, "up")
-            run(work, "down")
+            store.update(home) { it.withSaved("Up", ConsoleQuery("up")) }
 
-            files.delete(home)
+            user.value = "kim"
+            assertEquals(QueryLog(), log(home))
+            run(home, "down")
+            assertEquals(listOf("down"), expressions(home))
+
+            user.value = "dragon"
+            assertEquals(emptyList<String>(), expressions(home))
+            assertEquals(listOf("Up"), log(home).saved.map { it.name })
+        }
+
+    @Test
+    fun `nobody can read or keep a query without a session`() =
+        runTest {
+            run(home, "up")
+
+            user.value = null
 
             assertEquals(QueryLog(), log(home))
-            assertEquals(listOf("down"), expressions(work))
+            assertEquals(Outcome.Failure(StackError.SignedOut), run(home, "down"))
+            user.value = "dragon"
+            assertEquals(listOf("up"), expressions(home))
         }
+
+    @Test
+    fun `an open screen follows the user`() =
+        runTest {
+            run(home, "up")
+            val seen = mutableListOf<Int>()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                store.log(home).collect { seen += it.past.size }
+            }
+            store.log(home).first { it.past.isNotEmpty() }
+
+            user.value = null
+
+            assertEquals(QueryLog(), store.log(home).first())
+            assertEquals(listOf(1, 0), seen)
+        }
+
+    /** The old version wrote the log of a profile without its user. */
+    @Test
+    fun `the queries of an older version belong to the user of the session`() =
+        runTest {
+            writeOldFile()
+            assertEquals(listOf("up"), log(home).saved.map { it.expression })
+
+            store.forgetHistory(home)
+            assertEquals(listOf("up"), log(home).saved.map { it.expression })
+            user.value = "kim"
+            assertEquals(QueryLog(), log(home))
+        }
+
+    @Test
+    fun `the queries of an older version go if their user is not known`() =
+        runTest {
+            user.value = null
+            writeOldFile()
+
+            store.forgetHistory(home)
+
+            user.value = "kim"
+            assertEquals(QueryLog(), log(home))
+        }
+
+    @Test
+    fun `the file does not have the login name`() =
+        runTest {
+            run(home, "up")
+
+            assertFalse("dragon" in File(folder.root, "queries.json").readText())
+        }
+
+    private fun writeOldFile() {
+        val saved = """{"name":"Up","expression":"up","mode":"TABLE"}"""
+        File(folder.root, "queries.json").writeText("""{"logs":{"home":{"saved":[$saved]}}}""")
+    }
 
     @Test
     fun `a damaged file gives an empty log`() =

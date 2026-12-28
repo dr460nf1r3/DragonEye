@@ -17,18 +17,21 @@ import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 internal fun QueryLogRoute(
     navigator: Navigator,
     onOpenLogs: (expression: String) -> Unit,
+    onSignIn: () -> Unit,
+    isSignedOut: Boolean,
     modifier: Modifier = Modifier,
     viewModel: QueryLogViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var shown by rememberSaveable { mutableStateOf(ShownList.PAST) }
     QueryLogScreen(
-        state = state,
+        state = if (isSignedOut) QueryLogState.SignedOut else state,
         shown = shown,
         zone = deviceZone(),
         actions =
             QueryLogActions(
                 onBack = navigator::back,
+                onSignIn = onSignIn,
                 onShow = { shown = it },
                 onOpen = { query ->
                     when (query.language) {

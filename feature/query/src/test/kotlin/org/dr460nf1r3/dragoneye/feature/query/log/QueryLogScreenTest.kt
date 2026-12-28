@@ -43,6 +43,8 @@ class QueryLogScreenTest {
     private val restoration = StateRestorationTester(compose)
     private val environment = QueryLogEnvironment()
     private val haptics = FeltHaptics()
+    private var isSignedOut = false
+    private var signIns = 0
     private val opened = mutableListOf<NavKey>()
     private val logs = mutableListOf<String>()
     private val navigator =
@@ -179,6 +181,16 @@ class QueryLogScreenTest {
         compose.onAllNodesWithText("Undo").assertCountEquals(0)
     }
 
+    @Test
+    fun `without a session there is only the way to the login`() {
+        isSignedOut = true
+        show()
+        compose.onNodeWithText("Saved").assertDoesNotExist()
+        compose.onNodeWithText("Sign in").performClick()
+
+        assertEquals(1, signIns)
+    }
+
     private fun show() {
         runBlocking {
             environment.run("up")
@@ -187,7 +199,15 @@ class QueryLogScreenTest {
         }
         val viewModel = environment.open()
         restoration.setContent {
-            Themed(haptics = haptics) { QueryLogRoute(navigator, onOpenLogs = { logs += it }, viewModel = viewModel) }
+            Themed(haptics = haptics) {
+                QueryLogRoute(
+                    navigator = navigator,
+                    onOpenLogs = { logs += it },
+                    onSignIn = { signIns++ },
+                    isSignedOut = isSignedOut,
+                    viewModel = viewModel,
+                )
+            }
         }
         compose.waitForIdle()
     }

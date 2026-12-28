@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.query.console
 
 import androidx.compose.runtime.Immutable
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.queryview.KeptState
@@ -21,3 +22,11 @@ internal sealed interface ConsoleState {
         val kept: KeptState = KeptState(),
     ) : ConsoleState
 }
+
+/** Another user or the end of a session empties the screen, so it says without a run why Grafana has no answer. */
+internal fun ConsoleState.signedOut(): ConsoleState =
+    if (this is ConsoleState.Open && result == ConsoleResult()) {
+        copy(result = ConsoleResult(problem = StackError.SignedOut))
+    } else {
+        this
+    }

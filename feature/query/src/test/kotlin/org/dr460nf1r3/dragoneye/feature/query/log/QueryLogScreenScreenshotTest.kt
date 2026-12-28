@@ -133,6 +133,9 @@ class QueryLogScreenScreenshotTest {
     fun noProfile() = screen("no_profile", QueryLogState.NoProfile)
 
     @Test
+    fun signedOut() = screen("signed_out", QueryLogState.SignedOut)
+
+    @Test
     fun deleted() {
         val deletion = Deletion(HOME.id, FULL.past.first())
         val state = FULL.copy(past = FULL.past.drop(1), deletion = deletion)

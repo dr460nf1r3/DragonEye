@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.device
 
 import android.app.Application
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
@@ -37,7 +38,7 @@ class DeviceFilesTest {
             context = application,
             masterKey = MemoryMasterKey(),
             logger = FakeLogger(),
-            userOf = { "dragon" },
+            userOf = { flowOf("dragon") },
         )
 
     @Test
@@ -134,6 +135,19 @@ class DeviceFilesTest {
         }
 
     @Test
+    fun `another Grafana takes the history and the saved queries of the old one`() =
+        runTest {
+            files.profiles.save(SAMPLE_PROFILE)
+            files.queryLogs.update(SAMPLE_PROFILE.id) { it.withSaved("Up", ConsoleQuery("up")) }
+
+            files.profiles.save(SAMPLE_PROFILE.copy(name = "Renamed"))
+            assertEquals(1, savedQueries())
+            files.profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org"))
+
+            assertEquals(0, savedQueries())
+        }
+
+    @Test
     fun `another Grafana leaves no value of the old one for the widgets`() =
         runTest {
             files.profiles.save(SAMPLE_PROFILE)
@@ -145,6 +159,11 @@ class DeviceFilesTest {
 
             assertEquals("{}", stored("surfaces.json"))
         }
+
+    private suspend fun savedQueries(): Int {
+        val log = files.queryLogs.log(SAMPLE_PROFILE.id).first()
+        return log.saved.size
+    }
 
     private fun stored(name: String) = File(application.filesDir, "settings/$name").readText()
 

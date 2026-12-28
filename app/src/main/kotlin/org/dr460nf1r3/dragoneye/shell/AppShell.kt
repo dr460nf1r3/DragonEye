@@ -38,7 +38,7 @@ internal typealias Screens = EntryProviderScope<NavKey>.(BackStackNavigator, Sha
  *
  * The [gate] is between the back stack and the display. A locked app has thus no screen in the composition, but keeps
  * the back stack, the view models and the text that the user typed. The [links] open screens from outside of the app,
- * also below the lock.
+ * also below the lock. The screens with queries belong to the [owner].
  */
 @Composable
 internal fun AppShell(
@@ -48,40 +48,46 @@ internal fun AppShell(
     modifier: Modifier = Modifier,
     destinations: Destinations = Destinations.DEFAULT,
     links: Flow<LinkedScreens> = emptyFlow(),
+    owner: QueryOwner? = null,
     gate: @Composable (@Composable () -> Unit) -> Unit,
 ) {
     val backStack = rememberBackStack(state)
     val navigator = remember(backStack) { BackStackNavigator(backStack) }
     LaunchedEffect(navigator, links) { links.collect(navigator::follow) }
+    val owned = rememberOwnedScreens(owner, navigator)
     val window = currentWindowAdaptiveInfoV2()
     SharedTransitionLayout(modifier) {
         val entries =
             rememberDecoratedNavEntries(
-                backStack = backStack,
+                backStack = owned.keysOf(backStack),
                 entryDecorators =
                     listOf(
                         rememberSaveableStateHolderNavEntryDecorator(),
                         rememberViewModelStoreNavEntryDecorator(),
                     ),
-                entryProvider = entryProvider { screens(navigator, this@SharedTransitionLayout) },
+                entryProvider = owned.entriesOf(entryProvider { screens(navigator, this@SharedTransitionLayout) }),
             )
         gate {
-            NavigationFrame(
-                destinations = destinations,
-                place = destinations.placeIn(backStack),
-                isWide = window.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND),
-                onSelect = navigator::switchTo,
-            ) {
-                val transitions = screenTransitions(isMotionRemoved)
-                NavDisplay(
-                    entries = entries,
-                    sceneStrategies = listOf(DetailNextToList(rememberListDetail(window))),
-                    sharedTransitionScope = this,
-                    transitionSpec = { transitions.forward() },
-                    popTransitionSpec = { transitions.back() },
-                    predictivePopTransitionSpec = { transitions.predictiveBack() },
-                    onBack = navigator::back,
-                )
+            if (owned.isReady) {
+                NavigationFrame(
+                    destinations = destinations,
+                    place = destinations.placeIn(backStack),
+                    isWide =
+                        window.windowSizeClass
+                            .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND),
+                    onSelect = navigator::switchTo,
+                ) {
+                    val transitions = screenTransitions(isMotionRemoved)
+                    NavDisplay(
+                        entries = entries,
+                        sceneStrategies = listOf(DetailNextToList(rememberListDetail(window))),
+                        sharedTransitionScope = this,
+                        transitionSpec = { transitions.forward() },
+                        popTransitionSpec = { transitions.back() },
+                        predictivePopTransitionSpec = { transitions.predictiveBack() },
+                        onBack = navigator::back,
+                    )
+                }
             }
         }
     }

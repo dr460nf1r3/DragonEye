@@ -26,14 +26,18 @@ public class KeptQueries
                 KeptState(savedNames = log.saved.map { it.name }.toSet(), notice = notice)
             }
 
-        /** The [entry] adds the query to the log with the time of this run. */
+        /**
+         * The [entry] adds the query to the log with the time of this run. Without a session the run has no answer, and
+         * the screen says why, so there is no second message.
+         */
         public suspend fun addRun(
             profile: ProfileId,
             entry: QueryLog.(ranAt: Instant) -> QueryLog,
         ) {
             val now = clock.instant()
             val written = logs.update(profile) { it.entry(now) }
-            if (written is Outcome.Failure) current.value = KeptNotice.NotKept(written.error)
+            val error = (written as? Outcome.Failure)?.error
+            if (error != null && error != StackError.SignedOut) current.value = KeptNotice.NotKept(error)
         }
 
         /**

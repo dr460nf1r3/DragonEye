@@ -1,7 +1,11 @@
 package org.dr460nf1r3.dragoneye.navigation
 
 import androidx.navigation3.runtime.NavKey
+import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogSearch
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
+import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.link.LinkedScreens
@@ -38,6 +42,18 @@ class BackStackNavigatorTest {
 
         navigator.switchTo(DashboardListKey)
         assertEquals(listOf<NavKey>(DashboardListKey), backStack)
+    }
+
+    @Test
+    fun `without the queries, a screen from a link becomes an empty one that is there once`() {
+        navigator.open(LogsKey())
+        navigator.open(ConsoleKey(ConsoleQuery("up")))
+        navigator.open(SettingsKey)
+        navigator.open(LogsKey(LogSearch("{}")))
+
+        navigator.emptyQueries()
+
+        assertEquals(listOf(DashboardListKey, ConsoleKey(), SettingsKey, LogsKey()), backStack)
     }
 
     @Test

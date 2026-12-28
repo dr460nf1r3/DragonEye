@@ -26,6 +26,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+private val RUN = hasText("Run")
 private val SETTINGS = hasText("Alerts on this phone")
 
 /** The screens of the queries and of the stack health, with the real object graph. */
@@ -42,15 +43,16 @@ class QueryScreenGraphTest {
         app.addProfile()
         repeat(2) { app.goBack() }
         compose.onNodeWithText("Query").performClick()
-        app.waitFor(hasText("No result yet"), "the bar does not open the console")
+        app.waitFor(RUN, "the bar does not open the console")
+        app.waitFor(SIGNED_OUT, "the console does not know that the session is missing")
 
         listOf("Targets", "Rules", "Stack health", "Settings").forEach { entry ->
             compose.onNodeWithContentDescription("More").performClick()
             compose.onNodeWithText(entry).performClick()
             app.waitFor(hasText(entry), "the menu does not open $entry")
-            compose.onNodeWithText("No result yet").assertDoesNotExist()
+            compose.onNode(RUN).assertDoesNotExist()
             app.goBack()
-            app.waitFor(hasText("No result yet"), "$entry has no way back")
+            app.waitFor(RUN, "$entry has no way back")
         }
     }
 
@@ -60,7 +62,7 @@ class QueryScreenGraphTest {
         app.show(ConsoleKey(ConsoleQuery("up")))
         app.signInFrom("the console")
         app.show(QueryLogKey)
-        app.waitFor(hasText("up"), "the history does not have the query")
+        app.signInFrom("the history")
         app.show(LogsKey(LogSearch("""{job="node"}""", source = "loki")))
         app.signInFrom("the logs")
         app.show(LogsKey(RelatedSearch(listOf(LabelMatcher(name = "job", value = "node")), LogSearch.LAST_HOUR)))

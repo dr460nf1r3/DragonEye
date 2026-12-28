@@ -231,7 +231,7 @@ class ConsoleViewModelTest {
         }
 
     @Test
-    fun `another profile keeps the text, but not the result`() =
+    fun `another profile removes the result and runs nothing`() =
         runTest {
             val viewModel = shown(GRAPH)
             environment.answer(ready(CONSOLE_TABLE))
@@ -243,7 +243,6 @@ class ConsoleViewModelTest {
             runCurrent()
 
             assertEquals(ConsoleResult(), viewModel.open().result)
-            assertEquals("up", viewModel.open().query.expression)
             assertEquals(1, environment.viewer.views.size)
         }
 

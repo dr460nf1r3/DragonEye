@@ -6,6 +6,7 @@ import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.dr460nf1r3.dragoneye.login.SessionEnds
 import org.dr460nf1r3.dragoneye.push.AppScope
 import org.dr460nf1r3.dragoneye.push.PushStart
 import javax.inject.Inject
@@ -18,6 +19,9 @@ class DragonEyeApplication :
     internal lateinit var push: Lazy<PushStart>
 
     @Inject
+    internal lateinit var sessionEnds: Lazy<SessionEnds>
+
+    @Inject
     @AppScope
     internal lateinit var scope: CoroutineScope
 
@@ -28,5 +32,6 @@ class DragonEyeApplication :
     override fun onCreate() {
         super.onCreate()
         scope.launch { push.get().start() }
+        scope.launch { sessionEnds.get().start() }
     }
 }

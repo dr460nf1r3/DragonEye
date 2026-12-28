@@ -45,3 +45,11 @@ internal sealed interface LogsState {
         val kept: KeptState = KeptState(),
     ) : LogsState
 }
+
+/** Another user or the end of a session empties the screen, so it says without a run why Grafana has no answer. */
+internal fun LogsState.signedOut(): LogsState =
+    if (this is LogsState.Open && result == LogResult()) {
+        copy(result = LogResult(problem = StackError.SignedOut))
+    } else {
+        this
+    }

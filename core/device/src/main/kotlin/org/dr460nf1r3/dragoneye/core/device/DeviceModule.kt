@@ -9,7 +9,7 @@ import dagger.hilt.components.SingletonComponent
 import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.LocalNetworkAccess
 import org.dr460nf1r3.dragoneye.core.auth.TransportTrust
-import org.dr460nf1r3.dragoneye.core.auth.loginName
+import org.dr460nf1r3.dragoneye.core.auth.loginNames
 import org.dr460nf1r3.dragoneye.core.device.network.AndroidLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.core.device.network.AndroidTransportTrust
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeystoreMasterKey
@@ -48,6 +48,6 @@ internal object DeviceModule {
             context = context,
             masterKey = KeystoreMasterKey,
             logger = logger,
-            userOf = { authentication.get().sessions.loginName(it) },
+            userOf = { authentication.get().sessions.loginNames(it) },
         )
 }

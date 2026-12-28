@@ -1,6 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.auth
 
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -10,11 +13,10 @@ public val UserIdentity.shownName: String
     get() = displayName?.ifBlank { null } ?: login
 
 /** Tells two users of one server apart, because they can have the same [shownName]. Null without a login. */
-public suspend fun Sessions.loginName(profile: ProfileId): String? =
-    when (val state = state(profile).first()) {
-        is SessionState.SignedIn -> state.user.login
-        SessionState.SignedOut -> null
-    }
+public fun Sessions.loginNames(profile: ProfileId): Flow<String?> =
+    state(profile).map { (it as? SessionState.SignedIn)?.run { user.login } }.distinctUntilChanged()
+
+public suspend fun Sessions.loginName(profile: ProfileId): String? = loginNames(profile).first()
 
 /** The [shownName] of the user, for example as the creator of a silence. A profile without a login is `SignedOut`. */
 public suspend fun Sessions.userName(profile: ProfileId): Outcome<String> =

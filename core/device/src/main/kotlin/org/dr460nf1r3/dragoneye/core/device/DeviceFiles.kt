@@ -5,6 +5,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
 import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedSnapshotStore
@@ -36,13 +38,13 @@ import java.io.File
 /**
  * All files of the app. The encrypted ones are in the directory that Android leaves out of a backup, because their
  * master key never leaves the phone. Create one for each app, because a file must not have two stores. The snapshots
- * belong to the user that [userOf] gives for a profile, or null without a session.
+ * and the queries belong to the user that [userOf] gives for a profile, or null without a session.
  */
 internal class DeviceFiles(
     context: Context,
     masterKey: MasterKey,
     logger: Logger,
-    userOf: suspend (ProfileId) -> String?,
+    userOf: (ProfileId) -> Flow<String?>,
     disk: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + disk)
@@ -54,13 +56,12 @@ internal class DeviceFiles(
         EncryptedStorage(directory = File(sealed, "sealed"), key = key, scope = scope, logger = logger)
     val snapshots: SnapshotStore =
         EncryptedSnapshotStore(
-            folders = SnapshotFolders(File(sealed, "snapshots"), logger, userOf),
+            folders = SnapshotFolders(File(sealed, "snapshots"), logger, userOf = { userOf(it).first() }),
             key = key,
             logger = logger,
             disk = disk,
         )
-    private val queries = FileQueryLogStore(settings.queries(), logger)
-    val queryLogs: QueryLogStore = queries
+    val queryLogs: QueryLogStore = FileQueryLogStore(settings.queries(), logger, userOf)
     private val states = FileNotificationStore(settings.notifications(), logger)
     val notifications: NotificationStore = states
     private val shown = FileSurfaceStore(settings.surfaces())
@@ -71,8 +72,8 @@ internal class DeviceFiles(
             forgetGrafana = { profile ->
                 snapshots.deleteAll(profile)
                 shown.delete(profile)
+                queryLogs.delete(profile)
             },
-            queries::delete,
             states::delete,
         )
     val appLock: AppLockSettings = FileAppLockSettings(settings.appLock())

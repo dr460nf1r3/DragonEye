@@ -117,10 +117,25 @@ button, the period button, the dialog that saves a query, and the notes about an
   still read a file without log queries.
 - A log query has no mode (`TABLE` or `GRAPH`), because the lines have only one view.
 - Both languages share the 100 places of the history. A saved name is unique in both languages.
-- The completion of the console reads only PromQL entries. The screen of the query log shows both languages if the
-  profile has a Loki data source, and only PromQL without one. A tap on a LogQL entry opens the log screen.
-- The bin of the query log deletes the entries of both languages, also when the LogQL ones are not visible, because the
-  question names the complete history.
+- The completion of the console reads only PromQL entries. The screen of the query log shows both languages,
+  also without a Loki data source. A tap on a LogQL entry opens the log screen.
+- The bin of the query log deletes the entries of both languages, because the question names the complete history.
+- `QueryLogStore` has `forgetHistory` for the end of a session and `delete` for the end of a profile, so one contract can
+  own all deletions of a profile later. A sign-out and a session that ends by itself both use `KeptData` of `app`. The
+  start of the process does the same for each profile without a session, because the last process could end too early.
+- The file has the queries of each user below the digest of the login name, like the snapshots. The store asks for the
+  user inside of the write, so a query that ran before a sign-out is not written after it.
+- The queries of a version without users belong to the user of the session that continues. If there is no session at the
+  first start, they go completely, because nobody knows who made them.
+- `AppShell` drops the queries of the open screens, not the view models. It owns the back stack with the queries of the
+  links, the saved state and the view model of each screen. A key that implements `QueryScreenKey` gets another content
+  key when another owner follows, and Navigation 3 then deletes all state of the old one. The owner is the profile, its
+  Grafana URL and the login name. It is in the saved state too, so after the end of the process no screen opens before
+  the app knows that the user is the same.
+- While Android has stopped the app, the saved state is with the system. If the session ends in this time, the old text
+  stays there until the app opens again. No screen shows it.
+- Without a session, an empty result of the console and of the log screen offers the login, because the text and the
+  error of the last run went with the session.
 
 ### 4.5 The matchers of a PromQL query
 

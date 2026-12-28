@@ -250,7 +250,7 @@ class LogsViewModelTest {
         }
 
     @Test
-    fun `another profile keeps the query and never the lines`() =
+    fun `another profile removes the lines and has its own data source`() =
         runTest {
             val model = shown(LogSearch(NODE, source = "panel"))
             assertEquals(
@@ -264,7 +264,6 @@ class LogsViewModelTest {
             runCurrent()
 
             assertNull(model.open().result.answer)
-            assertEquals(NODE, model.open().draft.expression)
             model.run()
             runCurrent()
             assertEquals(

@@ -19,6 +19,7 @@ internal fun LogsRoute(
     key: LogsKey,
     onBack: () -> Unit,
     links: LogsLinks,
+    isSignedOut: Boolean,
     modifier: Modifier = Modifier,
     viewModel: LogsViewModel = hiltViewModel<LogsViewModel, LogsViewModel.Factory> { it.create(key) },
 ) {
@@ -31,7 +32,7 @@ internal fun LogsRoute(
         snapshotFlow { text.text.toString() }.collect(drafts::type)
     }
     LogsScreen(
-        state = state,
+        state = if (isSignedOut) state.signedOut() else state,
         text = text,
         zone = deviceZone(),
         actions =

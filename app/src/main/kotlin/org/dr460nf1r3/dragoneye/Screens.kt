@@ -1,5 +1,8 @@
 package org.dr460nf1r3.dragoneye
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.alertEntries
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.dashboardEntries
 import org.dr460nf1r3.dragoneye.feature.health.navigation.stackHealthEntries
@@ -34,6 +37,10 @@ internal fun screensOf(
     { navigator, transition ->
         val common = navigator.commonLinks(login = shell::loginScreen)
         val signIn = common.onSignIn
+        val isSignedOut = @Composable {
+            val owner by shell.owner.collectAsStateWithLifecycle()
+            owner?.user == null && owner?.profile != null
+        }
         dashboardEntries(
             navigator = navigator,
             transition = transition,
@@ -45,9 +52,14 @@ internal fun screensOf(
         alertEntries(navigator, transition, navigator.alertLinks(common))
         silenceEntries(navigator, common, onOpenAlert = navigator::openAlert)
         historyEntries(navigator, common, onOpenAlert = navigator::openAlert)
-        consoleEntries(navigator, common)
-        logsEntries(navigator, navigator.logsLinks(common))
-        queryLogEntries(navigator, onOpenLogs = navigator::openLogs)
+        consoleEntries(navigator, common, isSignedOut)
+        logsEntries(navigator, navigator.logsLinks(common), isSignedOut)
+        queryLogEntries(
+            navigator = navigator,
+            onOpenLogs = navigator::openLogs,
+            onSignIn = signIn,
+            isSignedOut = isSignedOut,
+        )
         targetEntries(navigator, onSignIn = signIn)
         ruleEntries(navigator, onSignIn = signIn, onOpenAlerts = navigator::openAlertsOf)
         stackHealthEntries(
