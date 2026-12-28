@@ -41,6 +41,26 @@ class NestedCellsTest {
     }
 
     @Test
+    fun `a series without a value is zero in a sort`() {
+        val negative = trend(values = listOf(-1.0), value = -1.0)
+        val table = trendTable(rising, null, negative, trend(values = listOf(1.0), value = null))
+
+        val sorted = columns(table, sort = listOf(Sort("Trend #A", isDescending = false))).last()
+
+        assertEquals(listOf("-1", "", "", "9"), sorted.cells.map { it.display.text })
+    }
+
+    @Test
+    fun `a course goes in the order of its times`() {
+        val times = Column.Times(listOf(20L, 0L, 10L))
+        val course = tableOf("Time" to times, "Value" to Column.Numbers(listOf(3.0, 1.0, 2.0)))
+
+        val trend = trends(FieldOptions(), course).cells.single().trend
+
+        assertEquals(listOf(1.0, 2.0, 3.0), trend?.map { it.value })
+    }
+
+    @Test
     fun `a course is only read when it is drawn`() {
         var reads = 0
         val times = Column.Times(WatchedList(size = 1000, onRead = { reads++ }) { it.toLong() })

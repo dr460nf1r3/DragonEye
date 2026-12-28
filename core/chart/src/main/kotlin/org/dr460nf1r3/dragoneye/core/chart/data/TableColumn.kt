@@ -23,6 +23,9 @@ internal class TableColumn(
     val look: Look = style.look ?: Look.Plain
     val alignment: Alignment = style.alignment ?: Alignment.AUTO
 
+    /** The numbers of a gauge are always after its bar. */
+    val footerAlignment: Alignment = if (look is Look.Gauge) Alignment.RIGHT else alignment
+
     /** The text of the header, which the dashboard can hide. */
     val name: String = if (style.isHeaderHidden == true || hasTables) "" else title
     val width: Int? = style.width?.takeIf { it > 0 }

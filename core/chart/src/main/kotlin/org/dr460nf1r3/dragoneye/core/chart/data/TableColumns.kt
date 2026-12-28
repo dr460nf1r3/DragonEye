@@ -24,7 +24,7 @@ internal fun tableColumns(
     val all = fields.filter { it.frame === frame }
     val order = rowOrder(all, sort)
     val visible = all.filter { !it.isHidden }.sortedByDescending { it.hasTables }
-    val colored = visible.find { (it.options.cell?.look as? Look.ColoredBackground)?.isWholeRow == true }
+    val colored = all.find { (it.options.cell?.look as? Look.ColoredBackground)?.isWholeRow == true }
     return visible.zip(footersOf(visible)) { field, footer ->
         val look = field.look()
         TableColumn(
@@ -63,11 +63,13 @@ private fun PanelField.look(): Look {
 
 private fun PanelField.alignment(look: Look): Alignment {
     val chosen = options.cell?.alignment ?: Alignment.AUTO
-    val isRight = field.column is Column.Numbers && look != Look.Pill && look != Look.Links
+    val isRight = field.column is Column.Numbers && look.hasText()
     return if (chosen == Alignment.AUTO) (if (isRight) Alignment.RIGHT else Alignment.LEFT) else chosen
 }
 
 private fun PanelField.colorAt(row: Int): ChartColor? = display.show(field.column.cellAt(row)).color
+
+private fun Look.hasText() = this == Look.Plain || this == Look.ColoredText || this is Look.ColoredBackground
 
 private fun Look.hasRowColor() = this == Look.Plain || this == Look.ColoredText || this == Look.Links
 
@@ -107,6 +109,9 @@ internal fun Frame.trend(): List<TimedValue<Double>>? {
     val times = times().orEmpty()
     val numbers = fields.firstNotNullOfOrNull { it.column as? Column.Numbers }?.values.orEmpty()
     val samples =
-        times.zip(numbers) { time, value -> time?.let { TimedValue(it, value?.takeIf(Double::isFinite)) } }
-    return samples.filterNotNull().ifEmpty { null }
+        times.asSequence().zip(numbers.asSequence()) { time, value ->
+            time?.let { TimedValue(it, value?.takeIf(Double::isFinite)) }
+        }
+    val course = samples.filterNotNull().sortedBy { it.time }.toList()
+    return course.ifEmpty { null }
 }

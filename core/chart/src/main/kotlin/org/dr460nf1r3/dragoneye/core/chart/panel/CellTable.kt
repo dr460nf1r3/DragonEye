@@ -150,7 +150,7 @@ private fun Footer(
                 text = value.shownText(),
                 color = if (value.text == null) colors.onSurfaceVariant else colors.onSurface,
                 style = MaterialTheme.typography.labelLargeEmphasized,
-                textAlign = column.alignment.toTextAlign(),
+                textAlign = column.footerAlignment.toTextAlign(),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),

@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.chart.data
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.NATURAL_ORDER
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.cells
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table.Sort
 
 /**
@@ -22,16 +23,18 @@ internal fun rowOrder(
 }
 
 private fun PanelField.rowComparator(isDescending: Boolean): Comparator<Int> {
-    val cells = field.column.cells()
-    val comparator = compareBy(CELL_ORDER) { row: Int -> cells[row] }
+    val column = field.column
+    val cells = column.cells()
+    val comparator: Comparator<Int> =
+        when (column) {
+            is Column.Texts -> compareBy(NATURAL_ORDER) { row -> column.values[row].orEmpty() }
+            is Column.Nested -> compareBy { row -> cells[row].number() ?: 0.0 }
+            is Column.Numbers, is Column.Times, is Column.Booleans -> compareBy { row -> cells[row].number() }
+        }
     return if (isDescending) comparator.reversed() else comparator
 }
 
-// All cells of a column have the same type. A missing one is the lowest.
-private val CELL_ORDER: Comparator<CellValue> =
-    compareBy<CellValue>({ it != CellValue.Missing }, { it.number() })
-        .thenBy(NATURAL_ORDER) { (it as? CellValue.Text)?.value.orEmpty() }
-
+// A missing number is the lowest one.
 private fun CellValue.number(): Double? =
     when (this) {
         is CellValue.Number -> value
