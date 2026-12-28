@@ -63,8 +63,10 @@ start_emulator() {
 	image=$(cd "${ANDROID_HOME:?}" && echo system-images/*/*/*)
 	[ -d "$ANDROID_HOME/$image" ] || fail "the Android SDK must have exactly one system image. Use the default shell"
 	avdmanager create avd --name e2e --package "${image//\//;}" --device pixel_7 <<<no >/dev/null
+	# With 4 GiB, Android 37 stopped the launcher and the keyboard for lack of memory while the test ran, and the
+	# launcher has the gesture bar. A runner has 16 GiB, and the test stack needs about 2 GiB of them.
 	emulator -avd e2e -port 5580 -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect \
-		-memory 4096 -accel "${DRAGONEYE_E2E_ACCELERATION:-on}" >"$evidence/emulator.log" 2>&1 &
+		-memory 6144 -accel "${DRAGONEYE_E2E_ACCELERATION:-on}" >"$evidence/emulator.log" 2>&1 &
 	emulator_pid=$!
 	wait_for_boot
 }
@@ -101,12 +103,13 @@ prepare_android() {
 
 open_app() {
 	adb shell am force-stop "$app"
-	adb shell am start -W -n "$app/org.dr460nf1r3.dragoneye.MainActivity" >/dev/null
+	adb shell am start -W -n "$app/org.dr460nf1r3.dragoneye.MainActivity" >/dev/null && wait_for_input
 }
 
 # The tags are in SetupTags.kt. ScriptedSetupTest does these steps without an emulator.
 sign_in() {
-	tap_tag welcome_start &&
+	open_app &&
+		tap_tag welcome_start &&
 		tap_tag updates_decline &&
 		write_tag profile_name "Stack" &&
 		tap_tag profile_password_login &&
@@ -121,16 +124,16 @@ sign_in() {
 
 # The second start shows that the stored profile and login can be read again.
 open_dashboard() {
-	open_app
-	tap "Node overview" swipe &&
+	open_app &&
+		tap "Node overview" swipe &&
 		see "Uptime" &&
 		find_on_screen '//node[contains(@text, "%")]' swipe >/dev/null
 }
 
 # The list of suggestions covers the button until it is closed.
 run_query() {
-	open_app
-	tap "Query" &&
+	open_app &&
+		tap "Query" &&
 		write "PromQL query" "up" &&
 		tap "Hide suggestions" &&
 		tap "Run" &&
@@ -139,8 +142,8 @@ run_query() {
 
 # The step ends the silence again, because the test of the next flavor needs the alert.
 acknowledge_alert() {
-	open_app
-	tap "Alerts" &&
+	open_app &&
+		tap "Alerts" &&
 		tap "AlwaysFiring" swipe &&
 		tap "Acknowledge" swipe &&
 		tap "Undo" &&
@@ -149,8 +152,8 @@ acknowledge_alert() {
 
 # No alert has this label, so the silence hides nothing from another step.
 create_silence() {
-	open_app
-	tap "Alerts" && tap "Silences" && tap "New silence" &&
+	open_app &&
+		tap "Alerts" && tap "Silences" && tap "New silence" &&
 		write "Label" "e2e" &&
 		write "Value" "silence" swipe &&
 		write "Comment" "e2e" swipe &&
@@ -160,8 +163,8 @@ create_silence() {
 
 # The profile has no relay, so the settings show that the app asks Alertmanager.
 allow_notifications() {
-	open_app
-	tap "Settings" &&
+	open_app &&
+		tap "Settings" &&
 		tap "Alerts on this phone" swipe &&
 		tap "Allow notifications" &&
 		tap "Allow" &&
@@ -181,8 +184,8 @@ start_offline() {
 }
 
 see_offline() {
-	open_app
-	tap "Alerts" &&
+	open_app &&
+		tap "Alerts" &&
 		see "No network" &&
 		find_on_screen '//node[starts-with(@text, "Saved ")]' stay >/dev/null &&
 		find_on_screen '//node[@text="AlwaysFiring"]' swipe >/dev/null
@@ -218,9 +221,9 @@ install_apks() {
 test_flavor() {
 	local flavor=$1 step
 	app=$(application_id "$flavor")
-	open_app
 	for step in sign_in open_dashboard run_query acknowledge_alert create_silence allow_notifications start_offline; do
 		record "$flavor" "$step" || {
+			on_screen >&2
 			save_evidence "$flavor"
 			fail "$flavor: $step failed. The evidence is in $evidence"
 		}
