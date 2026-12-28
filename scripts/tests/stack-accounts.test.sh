@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/test-lib.sh"
 
-# A Grafana that keeps its user, its service accounts and the valid token in files. A new token is new each time.
+# A Grafana that keeps its user, its service accounts, its annotations and the valid token in files. A new token is new each time.
 mkdir -p "$work/bin" "$work/state" "$work/grafana"
 echo "#!$BASH" >"$work/bin/curl"
 cat >>"$work/bin/curl" <<'SH2'
@@ -27,11 +27,16 @@ case "$method $path" in
 "DELETE /api/serviceaccounts/"*) sed --in-place "/^${path##*/}$/d" accounts ;;
 "POST /api/serviceaccounts") wc -l <calls >>accounts && echo "{\"id\": $(tail -n 1 accounts)}" ;;
 "POST /api/serviceaccounts/"*) echo "token of $(tail -n 1 accounts)" >token && jq --raw-input '{key: .}' token ;;
+"GET /api/dashboards/uid/dragoneye-annotations") [ ! -e no-dashboard ] || exit 22 ;;
+"GET /api/annotations?dashboardUID=dragoneye-annotations") jq --slurp . annotations ;;
+"POST /api/annotations") echo 1 >>annotations ;;
 *) exit 22 ;;
 esac
 SH2
 chmod +x "$work/bin/curl"
-touch "$work/grafana/accounts"
+printf '#!%s\n' "$BASH" >"$work/bin/sleep"
+chmod +x "$work/bin/sleep"
+touch "$work/grafana/accounts" "$work/grafana/annotations"
 export PATH=$work/bin:$PATH GRAFANA_FILES=$work/grafana DRAGONEYE_STATE=$work/state
 token=$DRAGONEYE_STATE/grafana-viewer-token
 
@@ -42,6 +47,7 @@ accounts() {
 called() { grep --quiet --line-regexp --fixed-strings -- "$1" "$GRAFANA_FILES/calls"; }
 not_called() { ! called "$1"; }
 has_valid_token() { diff "$token" "$GRAFANA_FILES/token"; }
+has_annotations() { [ "$(wc -l <"$GRAFANA_FILES/annotations")" = 4 ]; }
 has_one_account() { [ "$(wc -l <"$GRAFANA_FILES/accounts")" = 1 ]; }
 
 passes "stack-accounts: makes the accounts at the first start" accounts
@@ -49,8 +55,10 @@ passes "stack-accounts: makes the local user" called "POST /api/admin/users"
 passes "stack-accounts: gives the role to the local user and not to a similar one" called "PATCH /api/org/users/7"
 passes "stack-accounts: keeps the token" has_valid_token
 passes "stack-accounts: only the owner can read the token" test "$(stat --format %a "$token")" = 600
+passes "stack-accounts: makes the annotations" has_annotations
 
 passes "stack-accounts: runs again on a restart" accounts
+passes "stack-accounts: makes no second set of annotations" has_annotations
 passes "stack-accounts: makes no second user" not_called "POST /api/admin/users"
 passes "stack-accounts: makes no second service account" not_called "POST /api/serviceaccounts"
 passes "stack-accounts: has the same token" has_valid_token
@@ -63,6 +71,10 @@ rm "$token"
 passes "stack-accounts: replaces a lost token" accounts
 passes "stack-accounts: has a token again" has_valid_token
 passes "stack-accounts: still has one service account" has_one_account
+
+touch "$GRAFANA_FILES/no-dashboard"
+refuses "stack-accounts: does not wait for a missing dashboard without an end" "has no dashboard dragoneye-annotations" accounts
+rm "$GRAFANA_FILES/no-dashboard"
 
 touch "$GRAFANA_FILES/down"
 if accounts >"$work/output" 2>&1; then failed "stack-accounts: fails without Grafana" "it passed"; fi

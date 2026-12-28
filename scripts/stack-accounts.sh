@@ -46,7 +46,11 @@ annotate() {
 }
 
 # Grafana cannot provision annotations. It is ready before it has read the files of the dashboards.
-until grafana GET "/api/dashboards/uid/$DASHBOARD" >/dev/null 2>&1; do sleep 1; done
+tries=60
+until grafana GET "/api/dashboards/uid/$DASHBOARD" >/dev/null 2>&1; do
+	((tries -= 1)) || { echo "Grafana has no dashboard $DASHBOARD after a minute" >&2 && exit 1; }
+	sleep 1
+done
 if [[ $(grafana GET "/api/annotations?dashboardUID=$DASHBOARD" | jq length) == 0 ]]; then
 	annotate 5 0 '{"dashboardUID": "'$DASHBOARD'", "text": "Restarted Prometheus", "tags": ["restart"]}'
 	annotate 10 3 '{"dashboardUID": "'$DASHBOARD'", "tags": ["maintenance", "node"],

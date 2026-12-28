@@ -9,14 +9,17 @@ trap 'rm -rf -- "${logs:?}"' EXIT
 
 declare -A pids
 for test in "$@"; do
-	bash "$test" >"$logs/$test" 2>&1 &
+	timeout 600 bash "$test" >"$logs/$test" 2>&1 &
 	pids[$test]=$!
 done
 
 status=0
 for test in "$@"; do
-	wait "${pids[$test]}" || status=1
+	code=0
+	wait "${pids[$test]}" || code=$?
 	echo "== $test"
 	cat "$logs/$test"
+	((code != 124)) || echo "FAIL  $test: it did not end within 10 minutes"
+	((code == 0)) || status=1
 done
 exit "$status"
