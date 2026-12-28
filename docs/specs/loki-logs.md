@@ -340,7 +340,7 @@ The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
   snapshot.
 - If the dashboard has a wrong type for the data source and the user cannot list the data sources, the column `tsNs` marks
   the lines. Only the answer shows this, so the setup of the widget lists such a panel as usual, and the widget then says
-  that it cannot show log lines.
+  that it cannot show logs or traces.
 - A line is shown as plain text. The app does not open links in a line by itself.
 
 ## 10. Done
