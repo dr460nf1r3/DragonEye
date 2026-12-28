@@ -194,6 +194,22 @@ class ProfileFormViewModelTest {
             )
         }
 
+    /** The answer of Grafana can come after the user opened the form. */
+    @Test
+    fun `a data source that is stored while the form is open stays`() =
+        runTest {
+            profiles.save(HOME.copy(prometheusUid = "", alertmanagerUid = null, lokiUid = null))
+            val viewModel = viewModel(HOME.id)
+
+            profiles.save(HOME)
+            viewModel.change(HOME.toForm().copy(name = "House"))
+            viewModel.save(relayToken = "")
+
+            val expected = HOME.copy(name = "House")
+            assertEquals(listOf(expected), profiles.profiles.first())
+            assertEquals(ProfileFormState.Saved(expected, isNew = false), viewModel.state.value)
+        }
+
     @Test
     fun `the text survives the end of the app`() {
         val typed = ProfileForm(name = "Lab", oidc = OidcForm(issuer = "auth.lab"), areUserCertificatesTrusted = true)

@@ -1,9 +1,14 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.open
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
@@ -16,6 +21,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
 
 private const val HOST = "feed.example.org"
 
@@ -60,6 +66,23 @@ class FeedPermissionsTest {
 
             assertEquals(setOf("example.org", HOST), hosts().first())
             assertEquals(before + 1, viewer.views.size)
+        }
+
+    @Test
+    fun `a second fast permission keeps the first one`() =
+        runTest {
+            val slow =
+                object : ProfileStore by profiles {
+                    override suspend fun save(profile: Profile) {
+                        delay(1.seconds)
+                        this@FeedPermissionsTest.profiles.save(profile)
+                    }
+                }
+            val permissions = FeedPermissions(slow)
+
+            listOf("a.example.org", "b.example.org").map { launch { permissions.add(other.id, it) } }.joinAll()
+
+            assertEquals(setOf("a.example.org", "b.example.org"), hosts().last())
         }
 
     private suspend fun hosts() = profiles.profiles.first().map { it.feedHosts }
