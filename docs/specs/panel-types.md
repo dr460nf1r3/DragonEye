@@ -481,6 +481,8 @@ elements as text. TalkBack reads this list, because a plane has no natural order
   rule for both. It applies to each traces panel, to a frame that the data source shows as a trace, and to a frame with
   the field `spanID`, also in a panel of another type or in one that shows the result of such a panel. The snapshot, the
   read in the background and the widgets use it. A flame graph is kept, because it only has the names of functions.
+- Limit: a frame that does not say that it is a trace, and whose field `spanID` has another name, for example after a
+  query with an alias, is not recognized as a trace. If it is not in a traces panel, the app stores it as other data.
 - Decision: a card shows the first rows that fit as a whole. The search and the details are only in full screen.
 - Decision: the details are a sheet. An address in them is text, so the panel opens nothing.
 - Decision: each service has the next colour of the list that Grafana uses for packages, in the order of the spans.
