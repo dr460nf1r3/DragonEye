@@ -37,14 +37,13 @@ class LogTextTest {
     private fun String.isSafe(): Boolean {
         val call = substringAfter(": ")
         val start = SAFE.find { call.startsWith(it) } ?: return false
-        return call.argumentsAt(start.length).second == call.lastIndex
+        return call.argumentsAndEndFrom(start.length).second == call.lastIndex
     }
 
     private fun String.callsOf(function: Regex): List<List<String>> =
-        function.findAll(this).map { argumentsAt(it.range.last + 1).first }.toList()
+        function.findAll(this).map { argumentsAndEndFrom(it.range.last + 1).first }.toList()
 
-    /** The arguments of the call and the place of its last bracket. */
-    private fun String.argumentsAt(start: Int): Pair<List<String>, Int> {
+    private fun String.argumentsAndEndFrom(start: Int): Pair<List<String>, Int> {
         val arguments = mutableListOf(StringBuilder())
         var depth = 0
         var end = start

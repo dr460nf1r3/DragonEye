@@ -88,7 +88,8 @@ class LogLineSheetTest {
         val value = "\u001B[31mred\u001B[0m \u202Edlo"
         show(LogLine(time = NOON, text = value, stream = LogStream(mapOf("job" to value))))
 
-        compose.onAllNodesWithText("red \\u202Edlo", substring = true).assertCountEquals(2)
+        compose.onNodeWithText("red \\u202Edlo").assertExists()
+        compose.onNodeWithText("""\u001B[31mred\u001B[0m \u202Edlo""", substring = true).assertExists()
         compose.onNodeWithText("Copy the line").performClick()
         assertEquals(value, copied())
         choose("job", action = "Copy the value")

@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.shell
 
+import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -34,12 +35,14 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 private const val HOME = "home"
 private const val WORK = "work"
 
 /** What the user sees when the phone cannot delete a profile. The sign-out comes first and closes the screens. */
 @RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class ProfileEndInShellTest {
     @get:Rule
     val compose = createComposeRule()
@@ -86,7 +89,7 @@ class ProfileEndInShellTest {
         delete(HOME)
 
         compose.onNodeWithText("open $HOME").assertIsDisplayed().performClick()
-        compose.onNodeWithText("$HOME: null").assertIsDisplayed()
+        compose.onNodeWithText("$HOME: no problem").assertIsDisplayed()
         assertIsSignedOutButThere(HOME)
     }
 
@@ -119,7 +122,7 @@ private fun Start(navigator: Navigator) {
 private fun ProfileEnd(model: ProfileViewModel) {
     val state by model.state.collectAsStateWithLifecycle()
     Column {
-        (state as? ProfileState.Content)?.let { Text("${it.profile.name}: ${it.problem}") }
+        (state as? ProfileState.Content)?.let { Text("${it.profile.name}: ${it.problem ?: "no problem"}") }
         Button(onClick = model::delete) { Text("delete") }
     }
 }

@@ -7,8 +7,8 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryPage
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.Outcome
-import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.feature.settings.ClosingSessions
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.RELAY_URL
 import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileForm
@@ -137,7 +137,7 @@ class ProfileFormRelayTest {
     fun `a save that fails after the sign-out asks for the token again`() =
         runTest {
             connect()
-            sessions = TokenDeletingSessions(tokens)
+            sessions = ClosingSessions(sessions) { tokens.delete(HOME.id) }
             val viewModel = open()
             viewModel.edit { it.copy(oidc = it.oidc.copy(clientId = "other")) }
             profiles.error = StackError.StorageFailed
@@ -310,13 +310,4 @@ class ProfileFormRelayTest {
         )
 
     private fun ProfileFormViewModel.edit(edit: (ProfileForm) -> ProfileForm) = change(edit(editing.form))
-}
-
-/** As in the app, a sign-out also deletes the token of the relay. */
-private class TokenDeletingSessions(
-    private val tokens: FakeRelayTokens,
-) : Sessions by FakeSessions() {
-    override suspend fun signOut(profile: ProfileId) {
-        tokens.delete(profile)
-    }
 }
