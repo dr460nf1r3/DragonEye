@@ -439,7 +439,7 @@ THE SOFTWARE.
 ## XmlUtil, Apache-2.0
 
 The parser of the news feeds is the library
-[XmlUtil 1.0.2](https://github.com/pdvrieze/xmlutil) by its author Paul de Vrieze. It is used without a change. The
+[XmlUtil 1.0.2.1](https://github.com/pdvrieze/xmlutil) by its author Paul de Vrieze. It is used without a change. The
 text of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 
 ## Material Symbols, Apache-2.0

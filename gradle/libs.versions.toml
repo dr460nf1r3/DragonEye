@@ -50,7 +50,7 @@ uiautomator = "2.4.1"
 unifiedpush = "3.3.6"
 window = "1.5.1"
 work = "2.12.0"
-xmlutil = "1.0.2"
+xmlutil = "1.0.2.1"
 
 [libraries]
 androidx-activity = { module = "androidx.activity:activity", version.ref = "activity" }
