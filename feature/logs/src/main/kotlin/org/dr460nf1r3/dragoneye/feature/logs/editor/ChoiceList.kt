@@ -19,7 +19,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -27,7 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.model.visibleName
-import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
+import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.state.message
@@ -75,10 +74,9 @@ private fun LazyListScope.rows(
     onChoose: (String) -> Unit,
 ) {
     itemsIndexed(rows, key = { _, value -> value }) { index, value ->
-        SegmentedListItem(
+        ListRow(
             onClick = { onChoose(value) },
             shapes = ListItemDefaults.segmentedShapes(index = index, count = rows.size),
-            colors = rowColors(),
             modifier = Modifier.gapAbove(index, ListItemDefaults.SegmentedGap),
         ) {
             val shown = remember(value) { visibleName(value) }

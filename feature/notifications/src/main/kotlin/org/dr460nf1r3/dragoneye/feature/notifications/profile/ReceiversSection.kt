@@ -1,17 +1,14 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.profile
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
+import org.dr460nf1r3.dragoneye.core.ui.choice.CheckRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.feature.notifications.R
@@ -85,12 +82,11 @@ private fun ReceiverRow(
     index: Int,
     count: Int,
 ) {
-    SegmentedListItem(
-        checked = isChosen,
-        onCheckedChange = { onClick() },
+    CheckRow(
+        name = name,
+        isChosen = isChosen,
+        onToggle = onClick,
         shapes = ListItemDefaults.segmentedShapes(index, count),
-        colors = rowColors(),
-        leadingContent = { Checkbox(isChosen, onCheckedChange = null) },
-        supportingContent = hint?.let { { Text(it) } },
-    ) { Text(name) }
+        hint = hint,
+    )
 }

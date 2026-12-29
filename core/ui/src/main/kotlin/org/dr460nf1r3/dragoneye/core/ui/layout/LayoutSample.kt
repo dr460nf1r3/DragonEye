@@ -12,13 +12,13 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -56,7 +56,7 @@ internal fun LayoutSample(
 
 private fun LazyListScope.rows(below: Modifier) {
     items(2) { index ->
-        SegmentedListItem(
+        ListRow(
             onClick = {},
             shapes = ListItemDefaults.segmentedShapes(index = index, count = 2),
             supportingContent = { Text("node.rules") },

@@ -4,9 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -23,17 +20,14 @@ public fun <T> Choices(
         modifier = modifier.selectableGroup(),
     ) {
         options.choices.forEachIndexed { index, choice ->
-            SegmentedListItem(
-                selected = choice.value == options.chosen,
-                onClick = { onChoose(choice.value) },
-                modifier = choice.tag?.let(Modifier::testTag) ?: Modifier,
+            RadioRow(
+                name = choice.name,
+                isChosen = choice.value == options.chosen,
+                onChoose = { onChoose(choice.value) },
                 shapes = ListItemDefaults.segmentedShapes(index = index, count = options.choices.size),
-                colors = rowColors(),
-                leadingContent = { RadioButton(selected = choice.value == options.chosen, onClick = null) },
-                supportingContent = choice.explanation?.let { { Text(it) } },
-            ) {
-                Text(choice.name)
-            }
+                modifier = choice.tag?.let(Modifier::testTag) ?: Modifier,
+                hint = choice.explanation,
+            )
         }
     }
 }

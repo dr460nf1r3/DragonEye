@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.feature.settings.overview
 
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -10,8 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
+import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
-import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.profile.description
@@ -26,11 +25,10 @@ internal fun ProfileRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SegmentedListItem(
-        selected = profile.isActive,
-        onClick = onClick,
+    ListRow(
+        isChosen = profile.isActive,
+        onChoose = onClick,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-        colors = rowColors(),
         leadingContent = { StatusMark(profile.session.severity, contentDescription = null) },
         overlineContent =
             if (profile.isActive) {
@@ -50,10 +48,8 @@ internal fun NotificationsRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SegmentedListItem(
+    ListRow(
         onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-        colors = rowColors(),
         leadingContent = { Icon(painterResource(Icons.drawable.ui_alert), contentDescription = null) },
         supportingContent = { Text(stringResource(R.string.settings_alerts_hint)) },
         modifier = modifier,

@@ -1,11 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.ui.choice
 
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
@@ -14,23 +11,23 @@ import androidx.compose.ui.graphics.painter.Painter
 @Composable
 public fun SwitchRow(
     name: String,
-    hint: String,
+    hint: String?,
     isOn: Boolean,
     onChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     isEnabled: Boolean = true,
-    shapes: ListItemShapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
+    shapes: ListItemShapes = singleRowShapes(),
     icon: Painter? = null,
 ) {
-    SegmentedListItem(
-        checked = isOn,
-        onCheckedChange = onChange,
+    ToggleRow(
+        name = name,
+        hint = hint,
+        isOn = isOn,
+        onChange = onChange,
         shapes = shapes,
         modifier = modifier,
-        enabled = isEnabled,
-        colors = rowColors(),
+        isEnabled = isEnabled,
         leadingContent = icon?.let { { Icon(it, contentDescription = null) } },
         trailingContent = { Switch(checked = isOn, onCheckedChange = null, enabled = isEnabled) },
-        supportingContent = { Text(hint) },
-    ) { Text(name) }
+    )
 }

@@ -1,8 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.matcher
 
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -14,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.alerts.AlertScope
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
-import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
+import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.matcher.Matchers
 import org.dr460nf1r3.dragoneye.feature.notifications.R
@@ -31,10 +29,8 @@ internal fun MatcherSection(
     Section(stringResource(R.string.notifications_matchers), modifier) {
         val isEmpty = matchers.items.isEmpty()
         val hint = if (isEmpty) R.string.notifications_matchers_add else R.string.notifications_matchers_hint
-        SegmentedListItem(
+        ListRow(
             onClick = { isOpen = true },
-            shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-            colors = rowColors(),
             supportingContent = { Text(stringResource(hint)) },
         ) {
             val none = stringResource(R.string.notifications_matchers_none)

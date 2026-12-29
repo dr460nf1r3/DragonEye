@@ -9,8 +9,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -25,7 +23,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.look.Severity
-import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
+import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
+import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
@@ -94,19 +93,18 @@ private fun ValueRow(
     onChange: (ResolvedVariable, VariableValue) -> Unit,
 ) {
     if (variable.variable is Variable.Switch) {
-        SegmentedListItem(
-            checked = variable.isOn,
-            onCheckedChange = { onChange(variable, variable.switched()) },
+        SwitchRow(
+            name = variable.variable.title,
+            hint = null,
+            isOn = variable.isOn,
+            onChange = { onChange(variable, variable.switched()) },
             shapes = shapes,
-            colors = rowColors(),
-            trailingContent = { Switch(checked = variable.isOn, onCheckedChange = null) },
-        ) { Text(variable.variable.title) }
+        )
     } else {
-        SegmentedListItem(
+        ListRow(
             onClick = onOpen,
             shapes = shapes,
-            enabled = variable.variable !is Variable.Unsupported,
-            colors = rowColors(),
+            isEnabled = variable.variable !is Variable.Unsupported,
             supportingContent = { Text(variable.valueText()) },
             trailingContent = { ValueMark(variable) },
         ) { Text(variable.variable.title) }
@@ -131,10 +129,9 @@ private fun FilterRow(
     onChange: (ResolvedVariable, VariableValue) -> Unit,
 ) {
     val text = entry.filter.text()
-    SegmentedListItem(
+    ListRow(
         onClick = onOpen,
         shapes = shapes,
-        colors = rowColors(),
         trailingContent = {
             IconButton(onClick = { onChange(entry.variable, entry.variable.filtered.without(entry.filter)) }) {
                 Icon(
@@ -153,10 +150,9 @@ private fun OtherRow(
     onOpen: () -> Unit,
 ) {
     val isNew = entry is VariableChip.NewFilter
-    SegmentedListItem(
+    ListRow(
         onClick = onOpen,
         shapes = shapes,
-        colors = rowColors(),
         leadingContent =
             if (isNew) {
                 { Icon(painterResource(Icons.drawable.ui_add), contentDescription = null) }

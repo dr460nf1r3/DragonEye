@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,8 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.kept.ProfileOffline
+import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
-import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.feature.settings.R
 
@@ -33,11 +32,10 @@ internal fun RefreshSection(
     val isOn = refresh.isPossible && choices.interval != null
     Section(stringResource(R.string.settings_refresh), modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-            SegmentedListItem(
+            ListRow(
                 onClick = { isChoosing = true },
                 shapes = ListItemDefaults.segmentedShapes(index = 0, count = if (isOn) ROWS else 1),
-                enabled = refresh.isPossible,
-                colors = rowColors(),
+                isEnabled = refresh.isPossible,
                 supportingContent = { Text(refresh.interval().text()) },
             ) {
                 Text(stringResource(R.string.settings_refresh_dashboards))

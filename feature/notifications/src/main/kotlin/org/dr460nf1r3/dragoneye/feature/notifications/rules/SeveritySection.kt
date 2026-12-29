@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.rules
 
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,7 +14,7 @@ import org.dr460nf1r3.dragoneye.core.look.look
 import org.dr460nf1r3.dragoneye.core.look.title
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.ruleOf
-import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
+import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.feature.notifications.R
@@ -30,10 +29,9 @@ internal fun SeveritySection(
     Section(stringResource(R.string.notifications_severities), modifier, itemGap = ListItemDefaults.SegmentedGap) {
         AlertSeverity.entries.forEachIndexed { index, severity ->
             val rule = rules.ruleOf(severity)
-            SegmentedListItem(
+            ListRow(
                 onClick = { open = severity },
                 shapes = ListItemDefaults.segmentedShapes(index, AlertSeverity.entries.size),
-                colors = rowColors(),
                 leadingContent = { StatusMark(severity.look, contentDescription = null) },
                 supportingContent = {
                     Text(

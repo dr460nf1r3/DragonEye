@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -14,7 +13,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.chart.panel.reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
-import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
+import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
@@ -58,11 +57,10 @@ private fun ColumnScope.Links(
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
         itemsIndexed(links) { index, link ->
-            SegmentedListItem(
+            ListRow(
                 onClick = { onOpen(link) },
-                enabled = link.target !is ResolvedLink.Target.Refused,
+                isEnabled = link.target !is ResolvedLink.Target.Refused,
                 shapes = ListItemDefaults.segmentedShapes(index = index, count = links.size),
-                colors = rowColors(),
                 leadingContent = { LinkIcon(link) },
                 supportingContent =
                     (link.target as? ResolvedLink.Target.Refused)?.let { { Text(it.reason()) } },

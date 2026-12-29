@@ -12,7 +12,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
@@ -41,6 +40,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.NAME_LABEL
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.look.look
 import org.dr460nf1r3.dragoneye.core.look.title
+import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.shownAlertName
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -90,10 +90,9 @@ internal fun SwipeableAlertRow(
     ) {
         val acknowledge = stringResource(R.string.alerts_acknowledge)
         val silence = stringResource(R.string.alerts_silence)
-        SegmentedListItem(
+        ListRow(
             onClick = onOpen,
             shapes = shapes,
-            colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             leadingContent = { Mark(row) },
             trailingContent = if (isOpen) null else { -> SilencedIcon() },
             overlineContent = if (NAME_LABEL in row.shared) null else { -> Text(shownAlertName(row.alert.name)) },

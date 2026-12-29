@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -21,6 +20,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel.Refusal
 import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenList
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
@@ -154,9 +154,9 @@ private fun ChoiceRow(
 ) {
     val choice = choices.all[index]
     val detail = choice.refusal?.let { stringResource(it.hint) } ?: choice.detail
-    SegmentedListItem(
+    ListRow(
         onClick = { onChoose(choice.id) },
-        enabled = choice.refusal == null,
+        isEnabled = choice.refusal == null,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = choices.all.size),
         modifier = modifier,
         colors = choiceColors(),
