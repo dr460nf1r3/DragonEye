@@ -239,15 +239,16 @@ switch_on() {
 	return 1
 }
 
-# no_keyboard disables each input method, so that no keyboard and no dialog of a keyboard can cover a field. The
+# no_keyboard disables the app of each input method, so that no keyboard and no dialog of a keyboard can cover a field. The
 # keyboard of Google asks about its translate box before the first text. `input text` types without an input method.
-# Android enables its default input methods again some time after a start, so the phone must stay without one.
+# `ime disable` does not last: without an enabled input method, Android enables its defaults again at the next change of
+# an app, and a phone that starts has many of them.
 no_keyboard() {
 	local deadline=$((SECONDS + ui_timeout)) without=0 left='' keyboard
 	while ((without < 5 && SECONDS < deadline)); do
 		left=$(adb shell ime list -s | tr -d '\r' | paste --serial --delimiters=' ')
 		without=$((${#left} == 0 ? without + 1 : 0))
-		for keyboard in $left; do adb shell ime disable "$keyboard" >/dev/null; done
+		for keyboard in $left; do adb shell pm disable-user --user 0 "${keyboard%%/*}" >/dev/null; done
 		sleep 1
 	done
 	((without == 5)) || {

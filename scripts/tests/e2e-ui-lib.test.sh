@@ -69,10 +69,10 @@ adb() {
 	"shell am get-config") cat "$work/config" ;;
 	"shell ime list -s")
 		cat "$work/keyboards"
-		# Android enables its defaults again after the phone was without a keyboard.
+		# An input method can appear after the others are gone.
 		[[ -s $work/keyboards || ! -f $work/late-keyboards ]] || mv "$work/late-keyboards" "$work/keyboards"
 		;;
-	"shell ime disable"*) [[ ${keyboards:-} = stay ]] || sed --in-place "\\|^$4\$|d" "$work/keyboards" ;;
+	"shell pm disable-user --user 0"*) [[ ${keyboards:-} = stay ]] || sed --in-place "\\|^$6/|d" "$work/keyboards" ;;
 	"shell start") sed --in-place "s/de-rDE/${new_language:-en-rUS}/" "$work/config" ;;
 	esac
 }
@@ -165,10 +165,10 @@ prints "e2e: does not tap a switch that is on" "=0=" times "shell input tap 200 
 phone 0 tap 0
 printf '%s\n' com.example.keys/.Keyboard com.example.voice/.Typing >"$work/keyboards"
 passes "e2e: leaves the phone without a keyboard" no_keyboard
-passes "e2e: disables each input method" called "shell ime disable com.example.voice/.Typing"
+passes "e2e: disables the app of each input method" called "shell pm disable-user --user 0 com.example.voice"
 echo com.example.late/.Keyboard >"$work/late-keyboards"
-passes "e2e: waits for a keyboard that Android enables late" no_keyboard
-passes "e2e: disables the late keyboard" called "shell ime disable com.example.late/.Keyboard"
+passes "e2e: waits for a keyboard that appears late" no_keyboard
+passes "e2e: disables the app of the late keyboard" called "shell pm disable-user --user 0 com.example.late"
 printf '%s\n' com.example.keys/.Keyboard >"$work/keyboards"
 keyboards=stay refuses "e2e: names an input method that stays" "still enabled: com.example.keys/.Keyboard" no_keyboard
 phone 0 tap 0
