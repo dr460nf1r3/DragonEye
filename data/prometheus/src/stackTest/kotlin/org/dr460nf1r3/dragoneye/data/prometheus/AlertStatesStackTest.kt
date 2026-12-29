@@ -22,6 +22,7 @@ import kotlin.time.Duration.Companion.seconds
 
 private const val CYCLE = 120L
 private const val EVALUATION = 5L
+private const val WARM_UP = 4 * EVALUATION
 private val PANEL = PanelKey("1")
 
 /** The clock decides the times of the alert `Blinking` in `dev/stack/rules.yml`. */
@@ -43,7 +44,7 @@ class AlertStatesStackTest {
                 ) { states -> states.any(isComplete) }
 
             val firing = states.last(isComplete)
-            val pending = states.last { !it.isFiring && it.start < firing.start }
+            val pending = states.last { !it.isFiring && it.cycle() == firing.cycle() }
             assertEquals(setOf("Blinking"), states.map { it.name }.toSet())
             assertEquals("info", firing.severity)
             assertTrue("pending from ${pending.start}", pending.start.epochSecond % CYCLE in 0..EVALUATION)
@@ -84,11 +85,12 @@ class AlertStatesStackTest {
         }
 
     // The data stays when the stack stops, so a cycle can be cut at its start or at its end. Only one that this
-    // Prometheus evaluated from the start until after the end counts.
-    private fun AlertState.isInCycleAfter(started: Long): Boolean {
-        val cycle = start.epochSecond / CYCLE * CYCLE
-        return cycle >= started && clock.instant().epochSecond >= cycle + CYCLE / 2 + 3 * EVALUATION
-    }
+    // Prometheus evaluated from the start until after the end counts. After its start, Prometheus has no sample of
+    // `up` before the first scrape, and it writes no `ALERTS` in its first two evaluations.
+    private fun AlertState.isInCycleAfter(started: Long): Boolean =
+        cycle() >= started + WARM_UP && clock.instant().epochSecond >= cycle() + CYCLE / 2 + 3 * EVALUATION
+
+    private fun AlertState.cycle(): Long = start.epochSecond / CYCLE * CYCLE
 
     private suspend fun startOfPrometheus(): Long {
         val sample =
