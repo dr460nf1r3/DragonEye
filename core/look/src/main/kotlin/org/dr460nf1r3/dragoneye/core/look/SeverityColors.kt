@@ -10,12 +10,27 @@ public data class SeverityColors(
     val onContainer: Color,
 )
 
-internal fun SeverityColors.harmonizedWith(anchor: Color): SeverityColors =
+internal fun SeverityColors.harmonizedWith(
+    anchor: Color,
+    area: Color,
+): SeverityColors =
     SeverityColors(
         mark = mark.harmonizedWith(anchor),
         onMark = onMark,
-        container = container.harmonizedWith(anchor),
-        onContainer = onContainer.harmonizedWith(anchor),
+        container = container.harmonizedWith(area),
+        onContainer = onContainer.harmonizedWith(area),
+    )
+
+/** The mark stays different from an element in the [anchor] colour, and the container from an [area] of the theme. */
+internal fun SeverityColors.keptApartFrom(
+    anchor: Color,
+    area: Color,
+): SeverityColors =
+    SeverityColors(
+        mark = mark.keptApartFrom(anchor),
+        onMark = onMark,
+        container = container.keptApartFrom(area),
+        onContainer = onContainer.keptApartFrom(area),
     )
 
 internal val LightGreen =

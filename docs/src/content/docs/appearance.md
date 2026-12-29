@@ -16,7 +16,9 @@ The [widgets](home-screen.md) always follow the phone, because the launcher draw
 ## Colours
 
 _Wallpaper colours_ are the ones that Android takes from your wallpaper. Android has them
-for all apps that support it. _DragonEye colours_ are always the same.
+for all apps that support it. _DragonEye colours_ are always the same:
+amber on dark brown in the dark theme, and a dark orange on a light surface in the light
+one.
 The widgets keep the wallpaper colours with both choices.
 
 The colours of the severities do not depend on this choice, so a critical alert is red

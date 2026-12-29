@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performTouchInput
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.ThemeColors
 import org.dr460nf1r3.dragoneye.feature.alerts.ACKNOWLEDGED
 import org.dr460nf1r3.dragoneye.feature.alerts.ALERTS
 import org.dr460nf1r3.dragoneye.feature.alerts.NOW
@@ -65,6 +66,13 @@ class AlertListScreenScreenshotTest {
 
     @Test
     fun `high contrast`() = highContrastPicture("List_high_contrast") { Content() }
+
+    @Test
+    fun `DragonEye colours`() = picture("List_brand", ThemeColors.BRAND) { Content() }
+
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun `DragonEye colours in the dark theme`() = picture("List_brand_dark", ThemeColors.BRAND) { Content() }
 
     @Test
     fun grouped() =

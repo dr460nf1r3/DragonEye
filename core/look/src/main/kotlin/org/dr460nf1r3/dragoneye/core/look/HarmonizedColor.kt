@@ -12,6 +12,7 @@ import kotlin.math.sign
 import kotlin.math.sin
 
 private const val LARGEST_TURN = PI / 12
+private const val SMALLEST_DISTANCE = PI / 10
 private const val FULL_TURN = 2 * PI
 
 /**
@@ -20,16 +21,32 @@ private const val FULL_TURN = 2 * PI
  * contrast.
  */
 internal fun Color.harmonizedWith(anchor: Color): Color {
+    val distance = hueDistanceTo(anchor)
+    return turnedBy(sign(distance) * min(a = abs(distance) / 2, b = LARGEST_TURN))
+}
+
+/** Turns the hue away from the hue of the [anchor] until 18 degrees are between them. */
+internal fun Color.keptApartFrom(anchor: Color): Color {
+    val distance = hueDistanceTo(anchor)
+    val missing = (SMALLEST_DISTANCE - abs(distance)).coerceAtLeast(0.0)
+    return turnedBy(if (distance > 0) -missing else missing)
+}
+
+private fun Color.hueDistanceTo(other: Color): Double = (other.hue() - hue()).toShortestTurn()
+
+private fun Color.hue(): Double {
+    val (_, a, b) = convert(ColorSpaces.Oklab)
+    return atan2(y = b.toDouble(), x = a.toDouble())
+}
+
+private fun Color.turnedBy(angle: Double): Color {
     val (lightness, a, b) = convert(ColorSpaces.Oklab)
-    val (_, anchorA, anchorB) = anchor.convert(ColorSpaces.Oklab)
-    val hue = atan2(y = b.toDouble(), x = a.toDouble())
-    val distance = (atan2(y = anchorB.toDouble(), x = anchorA.toDouble()) - hue).toShortestTurn()
-    val turned = hue + sign(distance) * min(a = abs(distance) / 2, b = LARGEST_TURN)
     val chroma = hypot(x = a.toDouble(), y = b.toDouble())
+    val hue = hue() + angle
     return Color(
         red = lightness,
-        green = (chroma * cos(turned)).toFloat(),
-        blue = (chroma * sin(turned)).toFloat(),
+        green = (chroma * cos(hue)).toFloat(),
+        blue = (chroma * sin(hue)).toFloat(),
         colorSpace = ColorSpaces.Oklab,
     ).convert(ColorSpaces.Srgb)
 }
