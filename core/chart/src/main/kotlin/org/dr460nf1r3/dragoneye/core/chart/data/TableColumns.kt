@@ -36,7 +36,7 @@ internal fun tableColumns(
                     alignment = field.alignment(look),
                 ),
             ranges = if (look is Look.Gauge) field.barRanges() else emptyList(),
-            hasTables = field.hasTables,
+            kind = field.kind,
             cells =
                 LazyCells(order) { row ->
                     field.tableCell(row, look, colored)
@@ -54,6 +54,14 @@ private class LazyCells(
 
     override fun get(index: Int): TableCell = cellOf(order[index])
 }
+
+private val PanelField.kind: TableColumn.Kind
+    get() =
+        when {
+            hasTables -> TableColumn.Kind.TABLES
+            field.column is Column.Texts -> TableColumn.Kind.TEXTS
+            else -> TableColumn.Kind.VALUES
+        }
 
 private val PanelField.hasTables: Boolean get() = field.name == ROW_TABLES && field.column is Column.Nested
 

@@ -12,6 +12,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.chart.PanelScene
 import org.dr460nf1r3.dragoneye.core.chart.PanelTouch
@@ -22,6 +24,8 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleField
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.ROW_TABLES
+import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
@@ -29,6 +33,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.DisplayMode
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.ValueMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Browser
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
@@ -39,6 +45,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 private const val CALCULATING = "Calculating the chart"
 private const val COLUMNS = 1000
@@ -130,6 +138,21 @@ class TablePanelTest {
 
         compose.onNodeWithText("c30").assertExists()
         compose.onNodeWithText("c1").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "w380dp-h700dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a long text leaves the space for a column of bars`() {
+        val names = List(3) { "node-$it.monitoring.europe-west.example.org" }
+        val bars = FieldOptions(cell = CellStyle(look = Look.Gauge(DisplayMode.BASIC, ValueMode.TEXT)))
+        val load = sampleField("Load", Column.Numbers(listOf(41.0, 74.0, 96.0))).copy(options = bars)
+        show(sceneOf(sampleField("Host", Column.Texts(names)), used, load), isLarge = false)
+
+        val header = compose.placeOf("Load")
+        assertTrue("$header", header.left + 72.dp <= 380.dp)
+        assertTrue(compose.placeOf("96").right <= 380.dp)
+        assertTrue("${compose.placeOf(names.first())}", compose.placeOf(names.first()).width >= 72.dp)
     }
 
     @Test

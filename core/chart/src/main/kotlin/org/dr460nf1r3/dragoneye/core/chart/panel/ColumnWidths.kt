@@ -18,6 +18,7 @@ private const val VALUES_OF_TEXTS = 200
 private val UNMEASURED = ColumnWidth(total = 120.dp, value = 48.dp)
 private val MIN_COLUMN = 72.dp
 private val MAX_COLUMN = 240.dp
+private val SHORTEST_TEXT = 96.dp
 private val MARK_SPACE = 16.dp
 private val DRAWING_SPACE = 72.dp
 private val PILL_SPACE = 20.dp
@@ -32,14 +33,39 @@ internal data class MeasuredColumns(
     val widths: List<ColumnWidth>,
 )
 
-/** The widths of the dashboard, or else the widths of the texts with an equal part of the space that is left. */
+/**
+ * The widths of the dashboard, or else the widths of the texts with an equal part of the space that is left. If long
+ * texts take the space of the other columns, they get shorter.
+ */
 internal fun MeasuredColumns.widthsIn(available: Dp): List<ColumnWidth> {
-    val flexible = columns.count { it.isFlexible }.coerceAtLeast(1)
-    val spare = (available - widths.fold(0.dp) { sum, width -> sum + width.total }).coerceAtLeast(0.dp) / flexible
+    val left = available - widths.map { it.total }.sum()
+    return if (left < 0.dp) withoutEnds(missing = -left) else withSpare(left)
+}
+
+private fun MeasuredColumns.withSpare(left: Dp): List<ColumnWidth> {
+    val spare = left / columns.count { it.isFlexible }.coerceAtLeast(1)
     return columns.zip(widths) { column, width ->
         if (column.isFlexible) width.copy(total = width.total + spare) else width
     }
 }
+
+// If the table has to scroll anyway, a shorter text has no use.
+private fun MeasuredColumns.withoutEnds(missing: Dp): List<ColumnWidth> {
+    val ends = columns.zip(widths) { column, width -> (width.total - column.shortest()).coerceAtLeast(0.dp) }
+    val share = missing / ends.sum().coerceAtLeast(1.dp)
+    return if (share > 1f) widths else widths.zip(ends) { width, end -> width.copy(total = width.total - end * share) }
+}
+
+private fun List<Dp>.sum(): Dp = fold(0.dp) { sum, length -> sum + length }
+
+private fun TableColumn.shortest(): Dp =
+    if (kind == TableColumn.Kind.TEXTS && isFlexible && look.isOnlyText()) {
+        maxOf(a = SHORTEST_TEXT, b = (minWidth ?: 0).dp)
+    } else {
+        Dp.Infinity
+    }
+
+private fun Look.isOnlyText() = this == Look.Plain || this == Look.ColoredText || this is Look.ColoredBackground
 
 /** A table keeps the columns before until the new ones are measured. */
 @Composable

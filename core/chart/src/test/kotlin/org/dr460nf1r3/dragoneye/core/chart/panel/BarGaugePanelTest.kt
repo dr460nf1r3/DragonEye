@@ -22,6 +22,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 private val WIDE = DpSize(width = 300.dp, height = 200.dp)
+
+// The lowest card of a bar gauge has 7 units of 38 dp, without its gap, its title and its padding.
+private val PHONE_CARD = DpSize(width = 336.dp, height = 202.dp)
 private val TALL = DpSize(width = 200.dp, height = 300.dp)
 
 /**
@@ -84,6 +87,16 @@ class BarGaugePanelTest {
         show(horizontal.copy(orientation = Orientation.AUTO), TALL)
 
         assertTrue(compose.placeOf("web").bottom <= compose.placeOf("db").top)
+    }
+
+    @Test
+    fun `the card of a phone shows four values completely`() {
+        val values = valuesOf(*Array(4) { "web-$it" to listOf(25.0 + it) })
+        compose.setPanel(PHONE_CARD) { modifier ->
+            BarGaugePanel(values = values, content = horizontal, onPoint = null, modifier = modifier)
+        }
+
+        assertTrue(compose.placeOf("28").bottom <= PHONE_CARD.height)
     }
 
     private fun shareOf(
