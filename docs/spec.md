@@ -1,10 +1,10 @@
 # DragonEye specification
 
-Status: accepted. Items marked **Verify** are assumptions that a test must confirm. Section 12 lists the decisions that the owner can change.
+This document describes the app, the relay, the watch app and the rules for the code. The files in [specs/](specs/README.md) describe single features in more detail. [specs/open-issues.md](specs/open-issues.md) has the known issues and what no test has proven, and [specs/later.md](specs/later.md) has what does not exist yet.
 
 ## 1. Purpose
 
-DragonEye is an Android app that shows and operates a self-hosted Prometheus, Grafana and Alertmanager stack. No Android app found in the survey covers all three services.
+DragonEye is an Android app that shows and operates a self-hosted Prometheus, Grafana and Alertmanager stack.
 
 ## 2. Scope
 
@@ -13,6 +13,7 @@ DragonEye is an Android app that shows and operates a self-hosted Prometheus, Gr
 - Grafana OSS dashboards, read-only, drawn with native panels.
 - Alertmanager alerts and silences, read and write.
 - Prometheus query console, targets and rules.
+- Loki log screen ([Loki logs](specs/loki-logs.md)).
 - Login through an OpenID Connect provider, or with a Grafana user or a service account token (section 4.1).
 - Push notifications through Firebase Cloud Messaging (FCM) or UnifiedPush.
 - A relay service that connects Alertmanager to the push services.
@@ -24,7 +25,7 @@ DragonEye is an Android app that shows and operates a self-hosted Prometheus, Gr
 - Grafana Cloud.
 - Dashboard editing.
 - Grafana-managed alert rules. Alerts come from Alertmanager only.
-- Tempo and other data sources. Loki has its own specification, [Loki logs](specs/loki-logs.md), and the watch app has [Wear OS](specs/wear-os.md).
+- Screens of their own for Tempo and other data sources. A dashboard panel shows their results if the app supports its type ([Panel types](specs/panel-types.md)).
 - iOS.
 
 ## 3. Decisions
@@ -35,12 +36,11 @@ DragonEye is an Android app that shows and operates a self-hosted Prometheus, Gr
 | Dashboard rendering | Native Compose panels. No WebView.                                                                                              |
 | Login               | Any OIDC provider, authorization code flow with PKCE, public client. A Grafana user or a service account token as alternatives. |
 | Grafana API access  | JWT bearer token, accepted by Grafana `[auth.jwt]`, or the secret of the other login methods                                    |
-| Prometheus access   | Through the Grafana data source proxy. Direct access is a later option.                                                         |
-| Alertmanager access | Through the Grafana data source proxy. Direct access is a later option.                                                         |
+| Prometheus access   | Through the Grafana data source proxy. The app has no direct access.                                                            |
+| Alertmanager access | Through the Grafana data source proxy. The app has no direct access.                                                            |
 | Push                | Relay service in this repository. FCM and UnifiedPush.                                                                          |
 | Distribution        | APK files on GitHub releases, and an own F-Droid repository on GitHub Pages                                                     |
 | Build flavors       | `full` (FCM and UnifiedPush) and `foss` (UnifiedPush only, no Google code, application ID with the suffix `.foss`)              |
-| Order of work       | Development shell, dashboards, alerts, query console, push                                                                      |
 
 ## 4. Architecture
 
@@ -97,7 +97,7 @@ The smoke test of the test stack proves these facts for the roles Admin, Editor 
 
 #### Direct access
 
-Direct access to Prometheus and Alertmanager behind forward-auth is not in the first version. The test stack shows what it needs:
+The app has no direct access to Prometheus and Alertmanager behind forward-auth. The test stack shows what it would need:
 
 - A second Authelia client, because Authelia forbids `openid` on a client with the `authelia.bearer.authz` scope. This means a second login and a second token.
 - A pushed authorization request and the `form_post` response mode. Authelia cannot post to a custom scheme, so the app needs an HTTP listener on `127.0.0.1` for the redirect.
@@ -105,8 +105,6 @@ Direct access to Prometheus and Alertmanager behind forward-auth is not in the f
 - Authelia access rules for roles. Without them, each user who can log in can create and delete silences and reload Prometheus.
 
 The test stack keeps this client (`dragoneye-api`) and its checks, so the option stays proven.
-
-**Verify**: the Custom Tab flow with the custom scheme on a real device or emulator. The test stack proves the flow with curl only.
 
 #### Login methods
 
@@ -136,7 +134,9 @@ A profile holds one stack:
 - UID of the Alertmanager data source (optional)
 - UID of the Loki data source (optional). The app proposes the default one, also for a profile of an older version. The profile keeps the choice to have none, so the app does not propose one again.
 - Relay URL (optional). The token of the relay is in the encrypted storage and not in the profile.
-- the length of an acknowledgement and the number of alerts that needs a confirmation (section 6.2)
+- if certificate authorities that the user installed are trusted (section 10)
+- the length of an acknowledgement and the number of alerts that needs a confirmation (section 6.2). They belong to a profile, because a production stack needs other values than a stack at home.
+- the servers of news feeds that the user permitted
 
 The app supports more than one profile. The way to a feature is always there, also when its data source or URL is empty. The screen of the feature then says what the profile does not have and where to set it. A button that is not there explains nothing, and a user cannot find out from it that the feature exists. A part of a screen, such as the earlier occurrences of an alert, follows the same rule: it has the button that leads to the explanation.
 
@@ -307,67 +307,26 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 ### 4.4 Technology
 
 - Kotlin, Jetpack Compose, Compose Material 3 1.5 or later (Material 3 Expressive).
-- Latest stable versions of Kotlin, the Android Gradle Plugin and the Jetpack libraries. `targetSdk` 37 and `compileSdk` 37.2. Compose UI 1.13.1 needs `compileSdk` 37.1 or later.
+- Latest stable versions of Kotlin, the Android Gradle Plugin and the Jetpack libraries. `targetSdk` 37 and `compileSdk` 37.2. Compose UI needs `compileSdk` 37.1 or later.
 - Kotlin coroutines and Flow. OkHttp with kotlinx.serialization. The app has no multiplatform target, so Ktor gives no benefit in the app.
 - Login: `androidx.browser` for the browser step and OkHttp for the token calls. AppAuth-Android has had no release since December 2021.
-- Navigation 3. DataStore for settings. Room only if a cache is necessary.
+- Navigation 3. DataStore for settings. The app has no database, because the kept data is in encrypted files.
 - Dependency injection: Hilt.
 - Minimum SDK 36 (Android 16). Material 3 Expressive is the platform design language from this version.
 - Charts: one module, `core:chart`, draws all panels on the Compose `Canvas`. It has no chart library. The panel types (time series, stat, gauge, bar gauge, state timeline) share one scale, axis and gesture model, and a library covers only the time series type. The charts use the theme colour roles and the motion scheme. The drawing logic (scales, ticks, downsampling, hit tests) is plain Kotlin with unit tests.
-
 - Relay: Kotlin with Ktor on the JVM, so the repository has one toolchain. Section 4.6 has the libraries and the reasons.
 - Label matchers: RE2/J. Alertmanager uses RE2, so the app and the relay understand the same regular expressions, and a pattern from a user cannot block a thread.
 
 #### Versions
 
-Versions as of 2026-12-27, from the Maven metadata of each project. Milestone 0 proves the combination with a small build before the version catalog is fixed.
+`gradle/libs.versions.toml` has the versions of all libraries and plugins. These combinations need a correction in the build:
 
-| Item                   | Version                       |
-| ---------------------- | ----------------------------- |
-| Android Gradle Plugin  | 9.5.3                         |
-| Kotlin, Compose plugin | 2.5.0                         |
-| KSP                    | 2.3.16                        |
-| Compose BOM            | 2026.12.00 (Material 3 1.5.0) |
-| Navigation 3           | 1.2.2                         |
-| Lifecycle              | 2.11.1                        |
-| Hilt                   | 2.61                          |
-| OkHttp                 | 5.5.1                         |
-| Ktor                   | 3.6.3                         |
-| SQLite JDBC            | 3.55.0.0                      |
-| RE2/J                  | 1.9                           |
-| SLF4J                  | 2.0.20                        |
-| kotlinx.serialization  | 1.13.0                        |
-| detekt                 | 2.0.0-alpha.8                 |
-| ktlint                 | 2.0.0                         |
-| compose-rules          | 0.7.0                         |
-| Konsist                | 0.18.1                        |
-| Kover                  | 0.9.11                        |
-| Roborazzi              | 1.84.0                        |
-| Robolectric            | 4.18.1                        |
-| UnifiedPush connector  | 3.3.6                         |
-| Firebase Messaging     | 26.0.3                        |
-| WorkManager            | 2.12.0                        |
-| Glance                 | 1.2.0                         |
-| Wear Compose           | 1.7.2                         |
-| Wear Tiles             | 1.6.2                         |
-| ProtoLayout            | 1.4.2                         |
-| Play services Wearable | 20.0.1                        |
-| App Startup            | 1.2.0                         |
-| Tink Web Push          | 1.15.0, only in `stackTest`   |
+- Hilt brings a version of `kotlin-metadata-jvm` that cannot read the metadata of Kotlin 2.5.0, and its processor then fails. `HiltConvention.kt` in `build-logic` has a constraint for the `ksp` configuration that takes the version of Kotlin instead.
+- The UnifiedPush connector brings `com.google.crypto.tink:tink`, and the app has `tink-android` with the same classes. The build then fails with `Duplicate class com.google.crypto.tink`. `push:unifiedpush` thus excludes `tink` and adds `tink-android` as `runtimeOnly`.
+- Roborazzi brings Espresso 3.5.1, which calls a method that Android 17 removed. The image of a view then fails with `NoSuchMethodException: android.hardware.input.InputManager.getInstance()`. A module without the test library of Compose needs a constraint on a newer Espresso, as `wear:tile` has it.
+- Konsist contains a Kotlin compiler of its own, which can be older than the one of the project. If the architecture tests cannot parse a file, it can have syntax that is too new for this compiler.
 
-Known conflicts:
-
-- Hilt 2.61 fails with Kotlin 2.5.0: "Provided Metadata instance has version 2.5.0, while maximum supported version is 2.4.0". The workaround is a constraint on `org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0` for the `ksp` configuration. A build and a Robolectric test that starts the injected activity prove it.
-- Kotlin 2.5.0 lists Gradle 9.8.1 and AGP 9.4.1 as the newest fully supported versions. The development shell has Gradle 9.9.4. Deprecation warnings are possible, and section 8 makes warnings errors.
-- Konsist 0.18.1 embeds the Kotlin 2.4.21 compiler. New Kotlin 2.5 syntax possibly does not parse.
-- The UnifiedPush connector 3.3.6 brings `com.google.crypto.tink:tink`, and the app has `tink-android` with the same classes. The build then fails with `Duplicate class com.google.crypto.tink`. `push:unifiedpush` must exclude `tink` and add `tink-android` as `runtimeOnly`. A build of both flavors with the connector, Firebase and WorkManager proved this on 2026-12-27.
-- Roborazzi 1.84.0 brings Espresso 3.5.1, which calls a method that Android 17 removed. The image of a view then fails with `NoSuchMethodException: android.hardware.input.InputManager.getInstance()`. A module without the test library of Compose needs a constraint on Espresso 3.7.0, as `wear:tile` has it.
-- Kover with AGP 9.5 and Robolectric with API 37.2 are not confirmed.
-
-#### Material 3 Expressive in version 1.5.0
-
-- Stable: `ButtonGroup`, the floating toolbar, the FAB menu, the wavy progress indicators, the expressive theme, `SplitButton` (`SplitButtonLayout` is deprecated).
-- Experimental, behind `@ExperimentalMaterial3ExpressiveApi`: `LoadingIndicator` and `MaterialShapes`.
+#### Material 3 Expressive
 
 Experimental and alpha Expressive APIs are permitted. A component is not avoided because it is not stable.
 
@@ -447,7 +406,7 @@ The relay speaks HTTP. TLS is the task of the reverse proxy that also stands in 
 
 The operator generates the webhook secret and the shared token, for example with `openssl rand -hex 32`. The relay reads them only from files and compares them in constant time, which an architecture test checks in the source. It does not start if a value is too short, if both are the same or if each user of the machine can read or write the file. It does not log them, and it writes a line without the header and the body for each request that it refuses. `dragoneye-relay user token` replaces the token of a user without a restart and also removes the devices of the user.
 
-The relay does not accept a login of Grafana. The app would have to send a password or a token of Grafana to a second host for this, and a wrong or hostile relay URL could collect it.
+The relay does not accept a login of Grafana. The app would have to send a password or a token of Grafana to a second host for this, and a wrong or hostile relay URL could collect it. Login with OIDC at the relay does not exist. [Relay for more than one user](specs/relay-users.md) has the reason.
 
 In the app, `core:auth` has two contracts for the relay:
 
@@ -488,7 +447,7 @@ The relay sends the alerts of each accepted webhook to the devices whose user an
 - A request to a push service, Google or Alertmanager ends after 10 seconds, with its body, and blocks no thread. `HttpRequest.timeout` of Java ends with the headers. The relay does not read the body of a UnifiedPush server.
 - **UnifiedPush**: a Web Push message to the endpoint of the device, encrypted with RFC 8291 and signed with VAPID (RFC 8292). The relay makes the signing key at its first start and keeps it in the database, because a new key ends all registrations. The time to live is one day. The code uses only the JDK, because the Web Push libraries for Java have more dependencies than the two RFCs have steps. A unit test compares it with the example of RFC 8291, and a `stackTest` decrypts a message with Tink.
 - **FCM**: a data message to the Firebase installation ID through the HTTP v1 API of FCM. The relay signs in with the key of the service account and without a library of Google.
-- The signature has no contact address (`sub`), because RFC 8292 makes it optional and the relay does not know one. It is not verified that each push service accepts this.
+- The signature has no contact address (`sub`), because RFC 8292 makes it optional and the relay does not know one. Only ntfy is tested with such a signature, so another push service can refuse it.
 - An endpoint must use HTTPS and a port that exists, has no user name, and the relay follows no redirect. A private address is permitted, because a self-hosted ntfy often has one. Each user can thus make the relay send a `POST` with an encrypted body to a host of its network, and gets no answer from there.
 - For a push server with a private certificate authority, the operator gives the JVM a trust store in `JAVA_OPTS`.
 
@@ -505,7 +464,7 @@ The relay sends the alerts of each accepted webhook to the devices whose user an
 
 A message that is on its way or waits for another attempt is lost when the relay stops, because a stop does not wait for the push services. The next notification of Alertmanager or the next start of the app brings the alert. Each failure writes one line to the log, without the endpoint, the device or the alert.
 
-The operator of an own relay also needs an own Firebase project for FCM, because a key that can send to all installations cannot be public. The app gets the public values of the project from `GET /api/v1/push` and not from a file in the build.
+The operator of an own relay also needs an own Firebase project for FCM, because a key that can send to all installations cannot be public. A central relay of the project would see the fingerprints of all users and would need an operator. The app gets the public values of the project from `GET /api/v1/push` and not from a file in the build.
 
 - Without the two FCM variables the relay offers no FCM. It does not start if only one of them is set or if the files are from different projects.
 - `FcmApp.isUsable` in `core:notify` decides which Firebase settings are valid: a project ID, a sender ID, an application ID with a colon and an API key of `A` and 38 characters. The relay refuses other settings at its start, and the app ignores them, because the SDK of Firebase ends the app for some of them.
@@ -597,8 +556,6 @@ Another value that is only in memory can use the owner in place of the contract:
 
 DragonEye is a tool for operators, frequently used under stress. The direction is calm and precise, with expression reserved for the state that needs attention.
 
-This direction is decided.
-
 Each screen has at most two hero elements. Only these combine shape, motion, emphasized type and strong colour. All other elements stay quiet.
 
 | Screen         | Hero element                                            |
@@ -621,7 +578,7 @@ Each screen has at most two hero elements. Only these combine shape, motion, emp
 - **Navigation**: four top-level destinations: Dashboards, Alerts, Query, Logs. Until a profile exists, the app starts with the onboarding. Settings and profiles open from the top bar, and the notification settings from the settings. A touch on a notification makes its profile active and opens the alerts of its group, the silences if it is about a silence, or the profile after an error. It adds a screen to the open ones, below the app lock, so typed text stays. A touch on a widget, the tile or a shortcut closes the open screens and shows its own, also below the app lock. The silences and the alert history open from the top bar of the alerts. The targets and the rules open from the menu of the console, and the stack health from the menus of the console and of the alerts. A top bar has at most three icons and `OverflowMenu`, which is always the last one.
 - **Owner of the screens**: the open screens belong to the active profile, its Grafana URL and its user. If one of them changes, or the session ends, `app` closes all screens except the first one and deletes the saved state and the view model of all of them, also when it finds this at its start. This applies to each screen, because a filter, a search text and an open dashboard say as much about a company as a query. There are two exceptions. What somebody opens or types without a session stays after the login, for example a link, but not if another user had the last session. The app lock is not a change, so the screens stay behind it. A link of another profile opens after the old screens are closed.
 - **Guard of the view models**: a view model lives until the shell closes its screen, and it can have a query from a link that did not run yet. Each view model thus reads the active profile from `OwnProfile`, which gives null for good after another profile, another Grafana URL or another user follows. A view model then sends no request and writes nothing. Hilt gives a view model and all its parts the same `OwnProfile` (`@ViewModelScoped`), and it takes its owner when it is created, because the first write of a screen can be its first look at the profile. The end of a session is not enough for this, because each request then fails with "signed out" and the same user can sign in again. The implementation is `GuardedProfile` of `core:auth`, with the same rule for the owner that the shell uses. `feature:settings` has no guard, because it manages all profiles.
-- **Adaptive layout**: by window size class. Compact has a navigation bar and one pane. Medium has a navigation rail and list-detail. A detail that opens from another feature, without its list, has the full width and a back button. Expanded has two or more dashboard columns. No fixed orientation.
+- **Adaptive layout**: by window size class. Compact has a navigation bar and one pane. Medium has a navigation rail and list-detail. A detail that opens from another feature, without its list, has the full width and a back button. A dashboard has one, two or all columns of the grid of Grafana, by the width of its pane (section 6.1). No fixed orientation.
 - **System**: see section 5.3.
 
 #### Spacing
@@ -661,23 +618,23 @@ The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshLi
 
 ### 5.3 Platform features
 
-Policy: DragonEye uses the latest Android features available. `compileSdk` and `targetSdk` follow the latest stable API level (37, Android 17, at the time of writing). A new platform or Jetpack feature that fits the app is adopted in the next milestone. Compatibility code exists only down to the minimum SDK.
+DragonEye uses the newest features of Android and Jetpack that fit the app. `compileSdk` and `targetSdk` follow the latest stable API level. Compatibility code exists only down to the minimum SDK.
 
-| Feature                    | Use in DragonEye                                                                                                                                     |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Predictive back            | Mandatory on each transition: back to home, between screens, sheets, search, panes                                                                   |
-| Shared element transitions | Dashboard card to dashboard, alert row to alert detail, panel to full-screen panel                                                                   |
-| Edge-to-edge               | All screens, with correct insets for bars, cutouts and the keyboard                                                                                  |
-| Dynamic colour             | Default theme. Themed (monochrome) launcher icon. The settings offer the colours of DragonEye instead, and a light or dark theme.                    |
-| Splash screen API          | Animated start, no custom splash activity                                                                                                            |
-| Haptics                    | Feedback on refresh, silence, threshold and state changes, only through `LocalHapticFeedback`. A test with `FeltHaptics` covers each of them.        |
-| Notifications              | Channels by severity, one group for each alert group, direct actions, a Live Update for an own silence that ends, a colour by severity               |
-| App widgets (Glance)       | Firing alert count. One stat panel.                                                                                                                  |
-| Quick Settings tile        | Firing alert count, opens the alert list                                                                                                             |
-| App shortcuts              | Starred dashboards, alerts, new silence                                                                                                              |
-| Adaptive and desktop       | List-detail panes, foldables, desktop windows, keyboard shortcuts, pointer hover                                                                     |
-| Per-app language           | English and German. The selection is in the system settings, and the settings of the app open it.                                                    |
-| Baseline profile           | Fast start and smooth scroll in release builds. The profiles of the libraries are in the APKs, the one of the app is not recorded yet (section 7.6). |
+| Feature                    | Use in DragonEye                                                                                                                                |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Predictive back            | Mandatory on each transition: back to home, between screens, sheets, search, panes                                                              |
+| Shared element transitions | Dashboard card to dashboard, alert row to alert detail, panel to full-screen panel                                                              |
+| Edge-to-edge               | All screens, with correct insets for bars, cutouts and the keyboard                                                                             |
+| Dynamic colour             | Default theme. Themed (monochrome) launcher icon. The settings offer the colours of DragonEye instead, and a light or dark theme.               |
+| Splash screen API          | Animated start, no custom splash activity                                                                                                       |
+| Haptics                    | Feedback on refresh, silence, threshold and state changes, only through `LocalHapticFeedback`. A test with `FeltHaptics` covers each of them.   |
+| Notifications              | Channels by severity, one group for each alert group, direct actions, a Live Update for an own silence that ends, a colour by severity          |
+| App widgets (Glance)       | Firing alert count. One stat panel.                                                                                                             |
+| Quick Settings tile        | Firing alert count, opens the alert list                                                                                                        |
+| App shortcuts              | Starred dashboards, alerts, new silence                                                                                                         |
+| Adaptive and desktop       | List-detail panes, foldables, desktop windows, keyboard shortcuts, pointer hover                                                                |
+| Per-app language           | English and German. The selection is in the system settings, and the settings of the app open it.                                               |
+| Baseline profile           | Fast start and smooth scroll in release builds. The profiles of the libraries are in the APKs, the app has no profile of its own (section 7.6). |
 
 Predictive back and shared element transitions use the Navigation 3 and Compose APIs. No transition can replace the system back preview with a custom animation that ignores the gesture progress.
 
@@ -685,18 +642,18 @@ Predictive back and shared element transitions use the Navigation 3 and Compose 
 
 - **Local network permission.** With `targetSdk` 37, access to a private address (RFC 1918, link-local, `.local` names) is blocked until the user grants `ACCESS_LOCAL_NETWORK`. The app requests it when the user saves a profile with a new private address, and says why before the dialog of Android appears. `LocalHosts` of `core:auth` decides which host is private, also for IPv6 (unique local and link-local). A refusal does not stop the profile, because a VPN can also lead to a private address. A blocked connection ends in a timeout, so the app checks the permission before it reports that the server is not reachable.
 - **Certificate transparency.** It is on by default with `targetSdk` 37, but not for a domain whose trust anchors include the user store. A profile for a server with a private certificate authority needs the user store, and this turns certificate transparency off for that connection.
-- **Live Updates.** The platform guidance names alerts as an inappropriate use, so an alert notification is not a Live Update. A running acknowledgement or silence with a countdown is started by the user and could be one. The app uses one for the notification of a silence of the user that ends soon (section 6.4). It needs the permission `POST_PROMOTED_NOTIFICATIONS`, which Android grants at the installation, and the user can turn the Live Updates of an app off in the system settings.
+- **Live Updates.** The platform guidance names alerts as an inappropriate use, so an alert notification is not a Live Update. The user starts a silence, so the app uses one for the notification of a silence of the user that ends soon (section 6.4). It needs the permission `POST_PROMOTED_NOTIFICATIONS`, which Android grants at the installation, and the user can turn the Live Updates of an app off in the system settings.
 - **Notification cooldown.** The system lowers the sound of repeated notifications for up to two minutes. The app updates the notification of an alert group and does not post a new one for each alert.
 - **Background work.** WorkManager quotas apply also to an app in the active bucket. A permanent foreground service for polling is not possible. Push is the path for alerts that are urgent.
 - **Background audio.** Playback from the background fails without a foreground service. The alert sound comes from the notification channel, not from a player in the app.
 - **Predictive back.** With `targetSdk` 36 or later, `onBackPressed` is not called. The app uses only Navigation 3, `BackHandler` and `PredictiveBackHandler`, and it does not intercept back at the root.
 - **Large screens.** With `targetSdk` 37, the system ignores orientation and resize restrictions and gives no opt-out.
-- **Old values.** A value on the home screen that is older than 30 minutes, or whose last refresh failed, is grey, with a clock and its time. A value that the app never read is a text with the reason, and never `0`. If the whole reason has no space, the mark of the reason takes its place, and TalkBack reads the reason. The end of the session deletes the values of the profile, so its widgets only say _Signed out_.
+- **Old values.** A value on the home screen that is older than 30 minutes, or whose last refresh failed, is grey, with a clock and its time. After 30 minutes the app has missed two refreshes. A value that the app never read is a text with the reason, and never `0`. If the whole reason has no space, the mark of the reason takes its place, and TalkBack reads the reason. The end of the session deletes the values of the profile, so its widgets only say _Signed out_.
 - **Quick Settings tile.** The tile starts the app with `startActivityAndCollapse` and a `PendingIntent`. Android refuses an `Intent` there since `targetSdk` 34.
 - **Widgets.** A `RemoteViews` bitmap that is too large throws an exception with `targetSdk` 37. The stat widget thus shows values and no graph.
 - **Widget sizes.** The metadata of a widget has its smallest size and no largest one. `WidgetScale.sizes` has the sizes with an own layout, and Android takes the nearest one that fits. `WidgetRoom` measures the texts with the font size of the phone and divides the space for both widgets. The value takes the largest step of `WidgetText` that fits. The reason of an old value leaves first, then the time, then the title, and never the value. An old value without its time has the clock next to it. Only a title or a name can end with an ellipsis. Several values are there only if their names can be told apart. If no name fits behind a value, it is above the value. The stat widget is at least 180 dp wide, because a value with a unit does not fit into two cells with the largest font.
 
-Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26.
+The behaviour change pages of [Android 16](https://developer.android.com/about/versions/16/behavior-changes-16) and [Android 17](https://developer.android.com/about/versions/17/behavior-changes-17) are the source of these rules.
 
 #### Languages
 
@@ -707,7 +664,7 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 
 #### Appearance
 
-- The choices of colours and theme are in the settings of the app, not in a profile. The theme goes to Android with `UiModeManager.setApplicationNightMode`, so the splash screen and the system bars follow it.
+- The choices of colours and theme are in the settings of the app, not in a profile. The app has its own setting for the theme, although Android has one for all apps. The theme goes to Android with `UiModeManager.setApplicationNightMode`, so the splash screen and the system bars follow it.
 - The app applies a choice at once. The first frame waits for the stored colours, because the app would otherwise start with the wrong ones for a moment.
 - The setup of a widget has the same colours as the app. The widgets follow the theme and the wallpaper of the phone, because the launcher draws them.
 
@@ -722,27 +679,27 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 
 ## 6. Features
 
-### 6.1 Dashboards (milestone 1)
+### 6.1 Dashboards
 
 - List and search dashboards and folders (`/api/search`).
 - Show starred dashboards first.
-- Load a dashboard (`/api/dashboards/uid/:uid`) and draw its rows and panels in one column.
+- Load a dashboard (`/api/dashboards/uid/:uid`) and draw its rows and panels. A pane narrower than 600 dp has one column, one narrower than 840 dp has two, and a wider one has the grid of Grafana.
 - Run panel queries through Grafana (`/api/ds/query`), so the data source credentials stay in Grafana.
 - Time range picker, refresh interval, pull to refresh.
 - Template variables with all types of Grafana 13.4 except the scopes, also for rows and tabs, with ad hoc filters and kept choices ([Dashboard variables](specs/variables.md)).
 - Repeated panels, rows and tabs, with the direction that is set in Grafana.
 - Times in the time zone of the panel, the dashboard or the phone, in this order. The start of the week and of the fiscal year come from the dashboard.
-- Supported panel types: time series, stat, gauge, bar gauge, table, text, state timeline (last, if time permits), and the log lines of Loki ([Loki logs](specs/loki-logs.md)).
-- A panel type that is not supported shows a placeholder with the type name.
+- The panel types of Grafana 13.4, except `annolist`, `logstable`, `live` and `debug` ([Panel types](specs/panel-types.md)). The log lines of Loki are a panel type too ([Loki logs](specs/loki-logs.md)).
+- A panel type that is not supported shows a tile with the type name and the reason.
 - Full-screen panel: pinch to zoom on the time axis, drag to move, a value cursor with the values of all series.
 - Offline snapshot: the app keeps the last result of each starred dashboard. The app also queries the panels that were not on the screen. When the stack is not reachable, the app shows the snapshot with its age. A snapshot only has results of data sources that return metrics. See [the specification of the offline state](specs/offline.md). After the end of the session it shows none, because the user is not known.
 - From a panel in full screen, open one of its queries in the query console, and its log lines in the log screen ([Loki logs](specs/loki-logs.md), section 6).
 - The annotations of Grafana and the alert states of Prometheus on time series and state timeline panels. The user can add an annotation. See [annotations.md](specs/annotations.md).
 - Units, decimals, thresholds, value mappings and legend names from the field configuration.
 
-**Verify**: the dashboard schema versions that the target Grafana version returns. The app must read the classic JSON model. Schema v2 support depends on what the test Grafana returns.
+The app reads the classic JSON model from schema version 16 and the newer model with `elements` and a layout. For an older dashboard it says that the user has to save it one time in Grafana, which converts it.
 
-### 6.2 Alerts (milestone 2)
+### 6.2 Alerts
 
 - List active alerts (`/api/v2/alerts`) with grouping by label.
 - Filter by state (active, silenced, inhibited), severity, receiver and label matcher.
@@ -754,7 +711,7 @@ Source: the Android 16 and Android 17 behaviour change pages, read on 2026-12-26
 
 #### Remote control
 
-The operator must be able to act on an alert from the phone with minimum effort. This is the most important function of milestone 2.
+The operator must be able to act on an alert from the phone with minimum effort.
 
 - **Acknowledge**: a short silence (default 30 minutes, set in the profile) for one alert or one alert group. The silence has the name of the user in Grafana as creator and a comment that starts with `ACK!`. Other operators see who acknowledged.
 - **Silence**: fixed durations (1 hour, 4 hours, 1 day, until a time) and a comment. One step from the alert, no matcher editing necessary.
@@ -768,11 +725,10 @@ The operator must be able to act on an alert from the phone with minimum effort.
 - A silence that matches more than a set number of alerts (default 10, set in the profile) needs a second confirmation (see section 10).
 - An action without a network connection fails with a clear message. The app does not queue write actions.
 
-Alertmanager has no acknowledge function of its own, so the acknowledgement is a silence by convention. A silence is an acknowledgement if its comment starts with `ACK!`. This is the default of two other tools, checked in their documentation on 2026-12-27:
+Alertmanager has no acknowledge function of its own, so the acknowledgement is a silence by convention. A silence is an acknowledgement if its comment starts with `ACK!`. Two other tools have the same default:
 
 - karma has the same function and writes the comment `ACK! This alert was acknowledged using karma on ...`. DragonEye and karma recognise the acknowledgements of each other.
 - kthxbye extends each silence with this prefix while its alerts fire. If the user runs it, an acknowledgement from DragonEye also stays until the alert ends, and not only for the time of the profile.
-- The documentation of alertmanager-bot describes silences and has no such convention.
 
 The rules of the actions are in `core:alerts`, so the list, the detail and the notification behave in the same way:
 
@@ -793,7 +749,7 @@ Alertmanager keeps no history. The relay stores each alert that it receives from
 - Without a relay, the history screen says that it needs one (section 4.2).
 - The app reads the history through the port `AlertHistory` of `core:alerts`, which `data:relay` implements. `data:relay` sends its requests with `RelayHttp` of `core:auth`, which only knows the token of the relay.
 
-### 6.3 Query console (milestone 3)
+### 6.3 Query console
 
 - PromQL editor with completion of metrics, labels, functions, keywords and durations (`/api/v1/label/*`, `/api/v1/labels`, `/api/v1/metadata`).
 - Instant query as a table, range query as a graph. The period has the same picker as a dashboard.
@@ -864,9 +820,7 @@ The values come from these places. Admin, Editor and Viewer can read all of them
 - The proxy refuses `/metrics` of Alertmanager for each role. The app asks Prometheus for these metrics instead, so Prometheus must scrape Alertmanager.
 - The relay answers `GET /api/v1/status` with the token of a user. `RelayStatus` in `core:health` is the format, and the app and the relay both use it. The relay counts the devices of this user for each answer. An older relay does not give the number.
 
-### 6.4 Push (milestone 4)
-
-As of December 2026 all parts exist. The tests cover them without Google and without a phone, and section 12 has the parts that need one.
+### 6.4 Push
 
 #### Way of an alert
 
@@ -887,7 +841,7 @@ A `PushMessage` has the ID of the device and the fingerprints of the alerts that
 The two push services differ until the work is stored:
 
 - Firebase calls the app on its own thread and lets Android stop the process after the call. `push:fcm` thus blocks this thread until the work is stored, for at most 15 seconds of the 20 that the SDK has.
-- The connector of UnifiedPush 3.3.6 ends its broadcast before it calls the app, so a call that blocks keeps nothing alive. `push:unifiedpush` holds a wake lock until the work is stored. If Android ends the process in this moment, the message is lost. The notification then comes with the next message about the alert group, at the latest after the `repeat_interval` of Alertmanager.
+- The connector of UnifiedPush 3.3.6 ends its broadcast before it calls the app, so a call that blocks keeps nothing alive. `push:unifiedpush` holds a wake lock until the work is stored. If Android ends the process in this moment, the message is lost. The notification then comes with the next message about the alert group, at the latest after the `repeat_interval` of Alertmanager. A receiver of the app in place of the connector would avoid this, but it would be exported and would have to check the sender itself.
 
 It has at most 100 fingerprints, which stays below the 4096 bytes of Web Push. With more alerts it has `"isComplete": false`, and the app then accepts each alert that it did not show. FCM gets the same text in the data key `message`. Google can read it there, and a fingerprint is a hash of the labels.
 
@@ -898,7 +852,7 @@ It has at most 100 fingerprints, which stays below the 4096 bytes of Web Push. W
 - The automatic choice is FCM if the flavor, the phone and the relay have it, and otherwise UnifiedPush. The user can choose one of them or turn the notifications of a profile off.
 - FCM uses the Firebase installation ID (`fid`), which replaced the registration token in version 26 of the SDK. An app installation has one Firebase project. If two profiles have relays with different projects, only the first one can use FCM, and the other one needs UnifiedPush.
 - UnifiedPush needs a distributor on the phone, for example ntfy. The user chooses it in the settings, also if there is only one (`PushDistributors`). Each app can say that it is a distributor. It cannot read the messages, but it can drop them, and it gives the address that the relay calls. Thus the choice _Automatic_ does not register at a distributor that the user did not choose.
-- The profile leaves the relay before a logout, before it is deleted and before the app saves another token of the relay. The app waits for this for at most 5 seconds. If the relay does not answer then, the push service or the relay ends the registration later, and a message for an unknown device has no effect.
+- The profile leaves the relay before a logout, before it is deleted and before the app saves another token of the relay. The app waits for this for at most 5 seconds, because a relay that is down must not hold up the user. If the relay does not answer then, the push service or the relay ends the registration later, and a message for an unknown device has no effect.
 
 #### Notifications
 
@@ -960,8 +914,6 @@ A profile without a relay URL polls Alertmanager with WorkManager. The period is
 
 ## 7. Development environment
 
-Reference: the `drakeflake` repository. The same structure applies, adjusted for Android.
-
 ### 7.1 Files
 
 ```
@@ -978,6 +930,7 @@ nix/java.nix            JDK, JRE and Gradle
 nix/relay.nix           package of the relay, built with the lock nix/relay-deps.json
 nix/relay-module.nix    NixOS module of the relay
 nix/relay-test.nix      test of the module in a virtual machine
+nix/release-shell.nix   the shell of the jobs that sign and publish
 nix/secrets.nix         the trufflehog scan of the hook and the check
 nix/stack.nix           test stack
 dev/stack/              configuration and fixtures for the test stack
@@ -998,6 +951,8 @@ renovate.json
 - ktlint, nixfmt, statix, deadnix, git-cliff.
 - kotlin-language-server, for the KotlinSense plugin. Generated code (Hilt, serialization) shows false errors until Gradle has built the project one time.
 - The git hooks, installed by the shell hook.
+
+The pipeline has two more shells: `ci` without the emulator and the hooks, and `release` with only the tools that sign and publish.
 
 ### 7.3 Test stack
 
@@ -1021,6 +976,8 @@ It starts these processes with process-compose, with all state in `.dev/`:
 | Relay         | Alert history and push                                    |
 | ntfy          | Push server for UnifiedPush                               |
 
+Authelia needs HTTPS and a real domain name for its cookies. The host names of the stack are thus names below `127.0.0.1.sslip.io`, which lead to `127.0.0.1`, and Caddy makes the certificates.
+
 The sample rules include one alert that always fires, so the alert screens always have data.
 
 A test that needs an alert with a known start and end sends it to the API of Alertmanager, as Prometheus does (`StackAlert` in `testing:stack`). A Prometheus rule would add its evaluation interval to each test. The name of the alert is new for each test, so an earlier run has no effect.
@@ -1035,16 +992,11 @@ A second command starts the emulator with the system image of the SDK:
 nix run .#emulator
 ```
 
-It creates the device in `.dev/avd` at the first start. It fails with a message if `/dev/kvm` is missing or not permitted. It does not install the app and does not connect the device to the stack, because `scripts/e2e.sh` and `scripts/baseline-profile.sh` do this for their own device. The user documentation has the steps for a manual test.
-
-**Verify**
-
-- The emulator reaches the stack with correct host names and a trusted certificate. Authelia needs HTTPS and a real domain name for its cookies.
-- The emulator needs KVM. The CI runner and the cloud development container possibly do not have it. The API clients must have integration tests that run against the stack without the emulator.
+It creates the device in `.dev/avd` at the first start. The emulator needs KVM, and the command fails with a message if `/dev/kvm` is missing or not permitted. A cloud container often has no KVM, so the integration tests of the API clients run against the stack without the emulator. The command does not install the app and does not connect the device to the stack, because `scripts/e2e.sh` and `scripts/baseline-profile.sh` do this for their own device. The user documentation has the steps for a manual test.
 
 ### 7.4 Git hooks
 
-As in drakeflake, through git-hooks.nix with prek:
+git-hooks.nix makes these hooks, and prek runs them:
 
 - `convco`: conventional commit messages.
 - `trufflehog`: secret scan.
@@ -1084,26 +1036,26 @@ Renovate runs weekly and groups its updates. It merges a group without a review 
 
 ### 7.6 Pipeline
 
-The pipeline runs on GitHub Actions in the workflow `ci.yml`. The repository is public, and the triggers are on. The commit hooks, `nix flake check`, `gradle check` and `nix run .#stack-test` on a development machine stay the first gate.
+The pipeline runs on GitHub Actions in the workflow `ci.yml`. The commit hooks, `nix flake check`, `gradle check` and `nix run .#stack-test` on a development machine are the first gate.
 
-The triggers are pull requests, pushes to `main` and version tags. They are in `.github/enable-triggers.patch`, which is applied. A trigger cannot read a repository variable, so the switch has to be a change of the file. The flake check `pipeline` applies the patch to a copy and runs actionlint and the rules below on the result, so the patch cannot become outdated. The patch can only change the triggers, so the rules also hold for a workflow without it.
+The triggers are pull requests, pushes to `main` and version tags, and the workflow can also be started manually. `.github/enable-triggers.patch` adds the first three to a workflow with only the manual start. It is applied, and reversing it turns the automatic start off. A trigger cannot read a repository variable, so the switch has to be a change of the file. The flake check `pipeline` accepts only these two states. If the triggers are off, it applies the patch to a copy and checks the result, so the patch cannot become outdated.
 
 One workflow runs for all events. A later job does not start if an earlier job fails.
 
 The jobs download the libraries of Gradle from the mirror of Maven Central that Google hosts, through an init script on the runner, because Maven Central limits the requests of cloud machines. The repositories of the project do not change.
 
-| Job             | Content                                                                                                                                      | Runs on    |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| Flake check     | `nix flake check`                                                                                                                            | All events |
-| Release tag     | The tag is `versionName`, it is on `main`, the fingerprint is in the repository, the environment requires an approval                        | Tags only  |
-| Gradle check    | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum. The Kover report and the change to `main` | All events |
-| Test stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                                                           | All events |
-| Release build   | Release builds of both flavors and of the watch app, not signed, and the relay archive, each built two times and compared                    | All events |
-| End to end      | Both flavors on an emulator against the test stack                                                                                           | All events |
-| Pipeline result | One result for all jobs above                                                                                                                | All events |
-| Sign            | Signed APKs of both flavors and of the watch app, the F-Droid repository and checksums, after the approval                                   | Tags only  |
-| Release         | A build provenance attestation and a GitHub release with the signed files, the relay archive and the checksums                               | Tags only  |
-| Website         | The book and the F-Droid repository on GitHub Pages, through the workflow `docs.yml`                                                         | Tags only  |
+| Job             | Content                                                                                                                                                               | Runs on    |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Flake check     | `nix flake check`                                                                                                                                                     | All events |
+| Release tag     | The tag is `versionName`, it is on `main`, the fingerprints of both keys and the section of the changelog are in the repository, the environment requires an approval | Tags only  |
+| Gradle check    | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum. The Kover report and the change to `main`                          | All events |
+| Test stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                                                                                    | All events |
+| Release build   | Release builds of both flavors and of the watch app, not signed, and the relay archive, each built two times and compared                                             | All events |
+| End to end      | Both flavors on an emulator against the test stack                                                                                                                    | All events |
+| Pipeline result | One result for all jobs above                                                                                                                                         | All events |
+| Sign            | Signed APKs of both flavors and of the watch app, the F-Droid repository and checksums, after the approval                                                            | Tags only  |
+| Release         | A build provenance attestation and a GitHub release with the signed files, the relay archive and the checksums                                                        | Tags only  |
+| Website         | The book and the F-Droid repository on GitHub Pages, through the workflow `docs.yml`                                                                                  | Tags only  |
 
 Rules for all jobs:
 
@@ -1125,7 +1077,7 @@ Rules for the end-to-end job:
 - The emulator needs KVM. The public Linux runners have it. The job fails if KVM is missing, and it is never skipped.
 - `scripts/e2e.sh` operates the app through its texts on the screen. It tests the APKs that a release signs, with a throwaway key that it makes for the run, because only these have passed through R8. There is thus no test build that trusts the CA of the test stack. The script installs the CA as a user certificate, and the profile permits it.
 - The test stack runs on the runner. `adb reverse` forwards its port to the emulator, because the host names of the test stack are `127.0.0.1`.
-- The test does the login with a password, a new start of the app, a dashboard, a query, the alerts, a silence, the notification settings and a start in airplane mode, which shows the saved alerts. It does not test a push message, because the emulator has no distributor and no Firebase project. The login with OIDC is tested by the integration tests, because the script does not control the browser.
+- The test does the login with a password, a new start of the app, a dashboard, a query, an acknowledgement with its undo, a silence, the notification settings and a start in airplane mode, which shows the saved alerts. It does not test a push message, because the emulator has no distributor and no Firebase project. The login with OIDC is tested by the integration tests, because the script does not control the browser.
 - The steps from the welcome page to the login find the elements by their test tags, which are in `SetupTags.kt`. A tag has the form `<screen>_<element>`. `MainActivity` shows the tags as resource IDs, so UI Automator finds them in each language, and the script scrolls to an element that is outside of the window. `ScriptedSetupTest` reads the steps of the script and of the baseline profile and does them in the real activity, in English and in German and in a low window. A changed screen thus fails in `check` and not first on `main`.
 - The other steps find English texts, also in a dialog of Android. The script thus sets the language of the emulator to `en-US` and fails if the phone keeps another one.
 - A failed run uploads the screen recording, the logcat output and the log of each process of the test stack. The tokens and secrets of the stack are not in these logs, because the script removes them.
@@ -1134,12 +1086,11 @@ Rules for the end-to-end job:
 - The script taps an element when two dumps in a row have it at the same place, because the layout can still move after Android has displayed the window.
 - A tap must change the hierarchy that `uiautomator dump` prints. If three dumps after the tap are equal to the one before it, the tap did not arrive, and the script taps again, at most three times in total. It never repeats a tap after a change, because the second tap could operate another element. A field that has the focus already is not tapped. After it has typed a text, the script checks that the field shows it, and compares only the length for a password.
 - A failed step also prints the tags and texts of the last dump in one line, without the tokens of the test stack and without the text of a password field.
-- As of December 2026 the job has not run with KVM. In software emulation, the script installed the CA and the APK on Android 17 and the app opened its window, but Android was too slow for the login.
 
 Rules for release builds:
 
 - R8 and resource shrinking are on. The APKs contain the baseline profiles of the libraries.
-- `testing:baselineprofile` records the profile of the app, from the start to the first dashboard. `with-stack scripts/baseline-profile.sh` runs it on a connected device or on the emulator and writes the profile to `app/src/main/generated/baselineProfiles`. A person commits it, so a release build needs no device and stays equal. As of December 2026 no machine with KVM has run the recording, so the profile does not exist. An architecture test permits this until 30 June 2027. As soon as the profile is in the repository, the test fails if it is missing or if it has no code of the app.
+- `testing:baselineprofile` records the profile of the app, from the start to the first dashboard. `with-stack scripts/baseline-profile.sh` runs it on a connected device or on the emulator and writes the profile to `app/src/main/generated/baselineProfiles`. A person commits it, so a release build needs no device and stays equal. The repository has no such profile, because nobody has recorded one. `BaselineProfileTest` permits this until 30 June 2027 (`MISSING_UNTIL`). With a profile in the repository, the test fails if it has no code of the app or if `MISSING_UNTIL` is not null. After that it also fails if the profile is missing.
 - Two builds of one commit give equal files. The job `Release build` proves it with `scripts/check-reproducible.sh`, which builds the APKs and the relay archive a second time from a clone in another directory, without the build cache. The encrypted dependency list that AGP adds for Google Play is off, because nobody else can read it.
 
 Rules for the jobs `Sign` and `Release`:
@@ -1153,13 +1104,12 @@ Rules for the jobs `Sign` and `Release`:
 - The job `Release build` gives the SHA-256 checksums of its APKs and of the relay archive to the job `Sign` as a job output. Each job of a run can replace an artifact, but only the job itself can write its output. `scripts/sign-release.sh` refuses files with other checksums.
 - GitHub gives the permissions to a job and not to a step. The job `Release` thus has the write permissions from its start, but only the last step gets the token in its environment, and the token is not written to the configuration of Git or Nix. An action could still request it. `scripts/check-pipeline.sh` thus has the list of all steps of both jobs, and a person examines each update of an action (section 7.5).
 - The keystore is PKCS12, with one password and the alias `dragoneye`. It is written to a temporary file and deleted after the signing. No step prints a secret.
-- The script checks each APK with `apksigner verify` and compares the certificate fingerprint with `.github/signing-certificate.sha256`. A wrong key fails the release. The file does not exist until the owner has created the key, and each release is refused until then.
-- The release notes are the section of the version in `CHANGELOG.md`. `scripts/release.sh` writes it with git-cliff, unless the file already has a section for the version, and it does not change the sections of the versions before. The section of 0.1.0 is written by hand, because a list of all commits before the first release does not help a user. The release has the three APKs, the relay archive, the F-Droid repository and a file with their SHA-256 checksums. The relay archive has no signature of its own. The attestation covers these six files, and `scripts/publish-release.sh` refuses to publish others.
-- `versionCode` is calculated from `versionName`: major × 10000 + minor × 100 + patch. The version has one source, and a test proves the calculation. `scripts/release.sh` refuses a version that has no `versionCode` or that is not higher than the version before.
-
+- The script checks each APK with `apksigner verify` and compares the certificate fingerprint with `.github/signing-certificate.sha256`. `scripts/check-fdroid-repo.sh` does the same for the index of the F-Droid repository with `.github/fdroid-certificate.sha256`. A wrong key fails the release.
+- The release notes are the section of the version in `CHANGELOG.md`. `scripts/release.sh` writes it with git-cliff, unless the file already has a section for the version, and it does not change the sections of the versions before. The release has the three APKs, the relay archive, the F-Droid repository and a file with their SHA-256 checksums. The relay archive has no signature of its own. The attestation covers these six files, and `scripts/publish-release.sh` refuses to publish others.
+- `versionCode` is calculated from `versionName`: major × 10000 + minor × 100 + patch. The version has one source, and a test proves the calculation. The number of commits or of the workflow run is not a part of it, so a build on any machine has the same `versionCode`. `scripts/release.sh` refuses a version that has no `versionCode` or that is not higher than the version before.
 - `scripts/build-fdroid-repo.sh` makes the F-Droid repository with a second key. Its step gets only this key, and the signing step only the key of the APKs. [specs/update-channel.md](specs/update-channel.md) has the design of the repository and of the website.
 
-The signing key exists one time. If it is lost, users cannot update the app and must install it again. The owner of the repository creates the key, keeps a copy outside GitHub and adds the secrets. The place of the copy is a decision of the owner and is not recorded in the repository.
+If the signing key is lost, users cannot update the app and must install it again. A copy of the key must thus exist outside GitHub.
 
 The automerge of Renovate depends on this pipeline. It runs for each pull request, so a Renovate pull request has the checks that prove it.
 
@@ -1170,7 +1120,7 @@ The automerge of Renovate depends on this pipeline. It runs for each pull reques
 - A rule that is only written in `AGENTS.md` does not hold. When the same mistake occurs two times, a check makes it impossible: first by design, then by types, then by a lint rule or an architecture test.
 - The message of each check names the correction.
 - One command runs all checks of the Kotlin code: `gradle check` in the development shell. There is no Gradle wrapper. CI runs the same command. The git hooks run only the fast checks of section 7.4.
-- There is no baseline file. The project starts empty, so each check starts with zero findings.
+- There is no baseline file, so each check has zero findings.
 - `AGENTS.md` stays under 150 lines. It is a map, not a manual.
 
 ### 8.2 Tools
@@ -1192,7 +1142,7 @@ An exception to a rule is permitted only in the configuration file, with a comme
 
 ### 8.3 Custom rules
 
-General rules, adapted from the `kotlin-agent-guardrails` project. The rules are copied into the local rule module. The project does not depend on that plugin.
+The rules are in the module `lint-rules`. The general ones have the same purpose as the rules of the `kotlin-agent-guardrails` project, but no code of it.
 
 | Rule                       | Forbids                                            | Correction in the message                    |
 | -------------------------- | -------------------------------------------------- | -------------------------------------------- |
@@ -1206,6 +1156,7 @@ Forbidden APIs, through the detekt rules `ForbiddenMethodCall`, `ForbiddenImport
 
 - `Thread.sleep`, `Handler.postDelayed`, `GlobalScope`, `runBlocking` outside tests.
 - `collectAsState`, because it also collects while nobody sees the screen. The correction is `collectAsStateWithLifecycle`.
+- `View.performHapticFeedback` and `Vibrator.vibrate`. The correction is `LocalHapticFeedback`, which a test can replace and which obeys the setting of the system.
 - `TODO`, `HACK`, `FIXME` and `workaround` comments.
 
 Rules for DragonEye:
@@ -1251,14 +1202,15 @@ Limits:
 - A `feature` module does not use `FlowRow`. `ChipRow` of `core:ui` has equal gaps.
 - Only `AddressHost` of `core:ui` opens an address. The exceptions are the browser step of the login and the update notification, which opens the release page without the app.
 - A file with a `NoticeCard` or a severity container does not use `OutlinedButton`. `NoticeButton` of `core:ui` has enough contrast there.
+- The package of a file starts with the path of its module, because the import rules find a module by its package.
 - A `data` module does not depend on Compose or on a `feature` module.
 - `core:model` depends on no Android class.
 - A `feature` module except `feature:settings` does not read `ProfileStore`. `OwnProfile` of `core:model` gives it the profile (section 5.2).
 - A ViewModel does not hold a `Context`, a `View` or a composable type.
 - Only `core:auth` reads or writes tokens, and it has no public token. Only `core:auth` and `core:device` use the encrypted storage.
 - Only `data` modules and `core:auth` use the HTTP client.
-- No worker and no entry point of Hilt uses `RemoteControl` or `SilenceControl`, so no write waits for a connection.
 - `testing:stack` is exempt from the two rules above, because its login must not depend on the login that it tests. `relay` is exempt too, because it is a service that checks its own secrets and asks Alertmanager directly.
+- No worker and no entry point of Hilt uses `RemoteControl` or `SilenceControl`, so no write waits for a connection.
 - Only `data:github` knows the API of GitHub, and it makes its own HTTP client. No client of a profile can thus reach the update check.
 - A module uses only the modules that the graph in section 4.3 permits, and the graph has each module. An edge that no import and no build script uses fails.
 - Only `relay` uses Ktor and JDBC.
@@ -1276,22 +1228,25 @@ Limits:
 - A test waits with `waitFor` of `testing:screens`, not with `waitUntil` of Compose (section 9.1).
 - No two drawables have the same content. An icon of two modules is in `core:ui`, or in `core:look` if the watch shows it.
 - Each store with data of a profile is a `ProfileData` in the set of the app (section 4.7).
+- Only `jsonIn` of `core:model` reads JSON of any form, because it has the limits for a text of a server. `relay` and `testing:stack` are exempt.
+- The log screen and the row of a log line show a text of the server through `visibleName` or `visibleQuery` of `core:model`, which limit it and show hidden signs.
+- The relay compares its secrets in constant time (section 4.6).
+- `lint.xml` and `wear/phone/lint.xml` have only the exceptions that the test names.
 
 ### 8.5 Risks
 
 - detekt 2 is an alpha version. Its rule names and configuration keys can change. The version is pinned and an update is a separate commit.
-- No source gives measurements that these settings decrease bad code. The method is an agreed practice, not a proven one.
 - `TokenInLog` and the rule for token access also match names, such as `accessToken` or the text `"Authorization"`. A token in a variable with another name is not found.
 - The custom rules match names, not resolved types. A rule can thus miss an aliased import.
 
 ## 9. Test strategy
 
-| Level       | Tool                            | Target                                       |
-| ----------- | ------------------------------- | -------------------------------------------- |
-| Unit        | JUnit, Turbine, MockWebServer   | Parsers, variable interpolation, view models |
-| Integration | JUnit against the test stack    | API clients, OIDC flow with a scripted login |
-| Screenshot  | Roborazzi with Robolectric      | Panels, light and dark, compact and expanded |
-| End to end  | Emulator against the test stack | Login, open dashboard, create silence        |
+| Level       | Tool                            | Target                                                    |
+| ----------- | ------------------------------- | --------------------------------------------------------- |
+| Unit        | JUnit, Turbine, MockWebServer   | Parsers, variable interpolation, view models              |
+| Integration | JUnit against the test stack    | API clients, OIDC flow with a scripted login              |
+| Screenshot  | Roborazzi with Robolectric      | Panels, light and dark, compact and expanded              |
+| End to end  | Emulator against the test stack | Login, dashboard, query, silence, start without a network |
 
 ### 9.1 Rules
 
@@ -1346,6 +1301,7 @@ An agent must invoke the matching skill with the Skill tool before it starts the
 The app must behave like Grafana. Chart math, drawing logic, value formats, variables and the supported panel options are thus not designed from scratch. The source of the Grafana version of the test stack and of uPlot is the reference.
 
 - Grafana and uPlot code can be ported to Kotlin. A ported declaration names its origin and the licence of the origin in its KDoc, and `NOTICE.md` lists the ported files. The upstream tests are ported with the code.
+- The files that were written for DragonEye are under the GPL-3.0-or-later.
 - Grafana has two licences: Apache-2.0 for `packages/grafana-data`, `packages/grafana-ui`, `packages/grafana-runtime` and `kinds`, and AGPL-3.0-only for all other code. uPlot is MIT. A file with code that is ported from an AGPL part stays under AGPL-3.0-only, and such code is kept in files of its own. The app as a whole is thus distributed under the terms of the AGPL-3.0.
 - For each panel type, the user documentation lists the Grafana options that the app supports. An option that changes the meaning of a value is not dropped silently.
 - `NOTICE.md` also lists each drawable: an icon with its licence, or a drawing of this project. The architecture test compares both lists with the files.
@@ -1364,7 +1320,7 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - HTTPS only. No build of the app permits cleartext, also not a debug build, because the test stack has TLS.
 - User-installed certificate authorities are trusted only when the user enables this in the profile.
 - A push message is a wake-up message. It has only the fingerprints of the changed alerts, and no labels or annotations, so FCM and a UnifiedPush distributor do not see alert content. For UnifiedPush it is also encrypted for the phone. The app then gets the alerts from Alertmanager with its own token and builds the notification.
-- The credential of Grafana goes only to the Grafana URL of the profile, with the exception of the user info endpoint in step 5 of section 4.1, and the token of the relay only to its relay URL. If both URLs have the same host and port, the app sends no request to either.
+- The credential of Grafana goes only to the Grafana URL of the profile, with the exception of the user info endpoint in step 6 of section 4.1, and the token of the relay only to its relay URL. If both URLs have the same host and port, the app sends no request to either.
 - The update check is the only request to a third party that no profile configures. It is off until the user turns it on, and it contains nothing about the user, the phone or the installed version. The app has no permission to install a package. [specs/update-channel.md](specs/update-channel.md) has the design.
 - The app holds no key that can send a push message. The service account key of FCM is only on the relay.
 - The relay accepts the Alertmanager webhook only with a shared secret, and the history and the devices only with the token of a user (section 4.6). The webhook secret and a shared token must be different.
@@ -1377,67 +1333,3 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - The home screen and the lock screen can show how many alerts fire, by severity, also with the app lock on. The name, the labels and the annotations of an alert never leave the app for a widget, the tile or a shortcut.
 - With the app lock on, or on the lock screen, the alerts widget does not show the name of its profile. With the app lock on, the stat widget shows no value, the app does not read or keep one, and the shortcuts of the dashboards are removed. A shortcut that the user pinned stays with the label _Dashboard_, because an app cannot remove it.
 - The file of the widgets has the IDs of the profiles and dashboards, the counts, the title and the values of the chosen panels, and the values of their variables that the user chose. It has no credential, and it is not encrypted. It never has a part of a log line (section 9 of [Loki logs](specs/loki-logs.md)) or a span of a trace (section 10 of [Panel types](specs/panel-types.md)).
-
-## 11. Milestones
-
-| No. | Result                                                                                                                                                                                            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0   | Flake, development shell, git hooks, CI, test stack, all checks of section 8, empty app that builds both flavors                                                                                  |
-| 1   | Profiles, login, app lock, dashboards with native panels, full-screen panel, snapshots                                                                                                            |
-| 2   | Alerts, silences, acknowledge, remote control actions, relay with alert history                                                                                                                   |
-| 3   | Query console, targets, rules, stack health, links between the three services                                                                                                                     |
-| 4   | FCM, UnifiedPush, background polling, notification actions, quiet hours                                                                                                                           |
-| 5   | Pipeline of section 7.6: tests, coverage, end-to-end tests, builds and signed releases. Relay archive, Nix package and NixOS module of section 4.6. The signing key is an open item of section 12 |
-
-## 12. Decisions that the owner can change
-
-The owner was not available for these items, so each has the option with the better structure and the lower maintenance cost.
-
-1. Charts: custom drawing in `core:chart`, no chart library (section 4.4).
-2. Design direction: calm and precise (section 5.1).
-3. Relay: Kotlin with Ktor and SQLite (section 4.6).
-4. Gradle does not run in the Nix sandbox (section 7.5).
-5. Push payload: wake-up only (section 10).
-6. License: GPL-3.0-or-later for the files of the project, the same as the other projects of the owner. The app as a whole is under the AGPL-3.0 (section 9.5).
-7. Minimum line coverage: 70 % (section 8.2).
-8. `versionCode` is calculated from `versionName`, not from the number of commits or of the workflow run, so a build on any machine has the same number (section 7.6).
-9. Relay login: one relay token per user. OIDC at the relay waits for a release of Authelia, see section 12 of [Relay for more than one user](specs/relay-users.md).
-10. Notification actions that write are off on the lock screen by default (section 10).
-11. The acknowledgement has the comment prefix `ACK!` of karma and kthxbye (section 6.2).
-12. The operator of a relay brings an own Firebase project (section 4.6). Alternative: a project of DragonEye with a central relay, which would see all fingerprints and needs an operator.
-13. A profile with a relay URL does not poll when the push fails (section 6.4).
-14. The critical alerts make a sound in the quiet hours by default (section 6.4).
-15. Signing: `apksigner` in the job `Sign`, not Gradle. The job `Release` publishes the signed files and has no key (section 7.6).
-16. Triggers of the pipeline: pull requests, pushes to `main` and version tags, in a patch that is applied (section 7.6). To go back to a manual start only, reverse the patch.
-17. The counts of the widgets and the tile stay visible with the app lock on, and the values of a stat panel do not (section 10). Alternative: a setting for each widget.
-18. A value of a widget is old after 30 minutes, which is two missed refreshes (section 5.3).
-19. Renovate merges only minor and patch updates of libraries by itself, 7 days after their release. Updates of the actions, the Gradle plugins and processors, the flake inputs, breaking updates and security updates need a review (section 7.5).
-
-20. A logout waits for the relay for at most 5 seconds (section 6.4). A longer time would hold up a user whose relay is down.
-21. The service of UnifiedPush stays the one of the connector, with the small risk of section 6.4. Alternative: an own receiver, which is exported and has to check the sender itself.
-22. The notification of a silence that ends soon is on by default, 15 minutes before the end, and only for the silences of the user (section 6.4).
-23. WorkManager starts it, not an alarm (section 6.4). Alternative: an inexact alarm, which is not more exact in all cases and needs a receiver for the start of the phone.
-24. It extends by 1 hour or by 4 hours (section 6.4). Alternative: a setting for the duration.
-25. Only a silence of the user is a Live Update (section 6.4).
-26. The way to a feature stays when the profile has no data source or URL for it, and its screen explains this (section 4.2). Alternative: hide it.
-27. The length of an acknowledgement and the number for the confirmation belong to a profile, because a production stack needs other values than a stack at home (section 4.2).
-28. The app has its own setting for the theme, although Android has one for all apps (section 5.3).
-29. A panel writes its values with a unit in English also in another language, as Grafana does (section 5.3).
-
-These items are open:
-
-- The signing key and the place of its copy (section 7.6). Only the owner can create it.
-- The log screen of [Loki logs](specs/loki-logs.md). The module `feature:logs` has no code.
-- The end-to-end job on a machine with KVM (section 7.6). The development machines of the project so far have none.
-- A push message on a phone, through FCM and through a real distributor, and the actions on its lock screen. FCM needs a Firebase project of the owner, and the rest needs a phone.
-- The look of the Live Update of a silence on the lock screen and in the status bar, and how late WorkManager starts it in Doze (section 6.4). This needs a phone.
-- Whether each push service accepts a signature without a contact address (section 4.6). Only ntfy is tested.
-
-## 13. Later
-
-These items are not planned. The design must not prevent them.
-
-- The live tail of [Loki logs](specs/loki-logs.md), Grafana Explore links.
-- `MetricStyle` of API 37 for the notifications. They use `BigTextStyle` (section 6.4).
-- A baseline profile of the app (section 7.6), which needs a recording on a device.
-- Critical alerts that bypass Do Not Disturb, with the system permission for this.

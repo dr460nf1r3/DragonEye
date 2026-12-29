@@ -132,8 +132,8 @@ the directory of the Java runtime to the unit, for example with
 `Environment=JAVA_HOME=/usr/lib/jvm/java-21-openjdk`.
 
 The unit, the script for the users, the commands for the secret, the Caddy example and the
-restore of a backup on this page are tested on NixOS, with a certificate that Caddy signs itself. As of
-December 2026 they have not been tried on another distribution, where the path of the
+restore of a backup on this page are tested on NixOS, with a certificate that Caddy signs itself. They
+are not tested on another distribution, where the path of the
 Java runtime and the options of `useradd` can be different.
 
 The commands for the users need the user and the database of the unit. This script has

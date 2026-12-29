@@ -1,8 +1,40 @@
+<div align="center">
+
+<img src="docs/logo.svg" alt="The logo of DragonEye" width="128">
+
 # DragonEye
 
-DragonEye is an Android app for a self-hosted Prometheus, Grafana and Alertmanager stack. As of December 2026 it signs in to Grafana, shows dashboards with native panels, acknowledges and silences alerts, runs PromQL queries, and notifies of new alerts through FCM, UnifiedPush or polling. It has widgets, a Quick Settings tile and app shortcuts. See [Install and update](docs/src/install.md) to get the app.
+Your self-hosted Prometheus, Grafana and Alertmanager stack on your phone.
 
-This repository contains the app, the specification, the development environment and a local test stack.
+[![Pipeline](https://github.com/dr460nf1r3/dragoneye/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dr460nf1r3/dragoneye/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/dr460nf1r3/dragoneye?label=Release)](https://github.com/dr460nf1r3/dragoneye/releases/latest)
+[![Android 16 or later](https://img.shields.io/badge/Android-16%2B-3ddc84?logo=android&logoColor=white)](docs/src/install.md)
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue)](LICENSE)
+
+[Install](docs/src/install.md) · [Documentation](https://dr460nf1r3.github.io/dragoneye/) · [Changelog](CHANGELOG.md)
+
+</div>
+
+## Features
+
+DragonEye shows and operates the stack from an Android phone. It needs Android 16 or later and Grafana 13.
+
+- Sign in to Grafana with OIDC, with a user and password, or with the token of a service account.
+- Show dashboards with native panels, variables, annotations and alert states, and add an annotation from the phone.
+- Acknowledge, silence and filter the alerts of Alertmanager, and see when an alert fired in the past.
+- Get a notification of a new alert through FCM, UnifiedPush or polling, and acknowledge or silence it from there.
+- Run PromQL queries, with a history and saved queries.
+- Search the logs of a Loki data source.
+- Show the scrape targets, the rules and the health of the services.
+- Keep the last alerts, silences and starred dashboards for a time without a connection.
+- Show alerts and panel values in widgets, and the alerts in a Quick Settings tile and on a watch with Wear OS.
+- Lock the app with the fingerprint, the face or the screen lock of the phone.
+
+Prometheus, Alertmanager and Loki are read through the data sources of Grafana, so the app needs only the address and the login of Grafana. The push notifications and the alert history need the [relay](docs/src/relay.md), a small service that receives the alerts from Alertmanager.
+
+The app has two flavors. `full` can use FCM and the watch. `foss` contains no Google libraries.
+
+This repository contains the app, the watch app, the relay, the specification, the development environment and a local test stack.
 
 ## Quick start
 

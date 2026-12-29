@@ -7,7 +7,7 @@ the panels itself and does not contain a web view.
 ![A dashboard with a load value, a disk gauge and a CPU chart](images/introduction/dashboard.png)
 ![The alert list with one critical alert, one warning and one info](images/introduction/alerts.png)
 
-As of December 2026 the app can do the following:
+The app can do the following:
 
 - Sign in to Grafana with an OIDC provider, with a user and password, or with the
   token of a service account. See [Profiles and login](profiles.md).
@@ -20,12 +20,15 @@ As of December 2026 the app can do the following:
 - Run PromQL queries, and keep the ones that you need again. See
   [Query console](query-console.md) and
   [Query history and saved queries](query-history.md).
+- Search the logs of a Loki data source. See [Logs](logs.md).
 - Show the targets and the rules of Prometheus, and the state of the services. See
   [Targets and rules](targets-and-rules.md) and [Stack health](stack-health.md).
 - Notify you of a new alert while the app is closed, and acknowledge or silence it
   from the notification. See [Notifications](notifications.md).
 - Show the number of firing alerts and the values of a panel on the home screen. See
   [Widgets, tile and shortcuts](home-screen.md).
+- Show the alerts on a watch with Wear OS, and acknowledge or silence them there. See
+  [Watch](watch.md).
 - Keep the last alerts, silences and starred dashboards for a time without a connection. See
   [Without a connection](offline.md).
 - Tell you about a new version, if you permit it to ask GitHub. See

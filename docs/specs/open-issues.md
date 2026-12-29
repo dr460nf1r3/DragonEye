@@ -1,7 +1,6 @@
 # Open issues
 
-This is the list of known issues of the [follow-ups](README.md) that were not corrected before their branch was
-merged. Remove an entry in the commit that corrects it.
+This is the list of the known issues of the app and its [follow-ups](README.md). Remove an entry in the commit that corrects it.
 
 - **High**: wrong or lost data, a wrong statement about an alert, or a crash.
 - **Medium**: a function fails in a case that a user can meet.
@@ -33,8 +32,8 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
   firing can be missing, because Prometheus chooses the series that it returns. The app shows a notice.
 - **Low** `core:chart` `EventMarks.kt`: the marks appear after the chart when a dashboard opens, so the height of the plot
   changes one time.
-- **Low** `feature:silences` `SilenceFormViewModel.kt`, `SilenceListViewModel.kt`: a write ends if the user closes the screen before
-  the server answers. Whether each write is affected is not checked.
+- **Low** `feature:silences` `SilenceFormViewModel.kt`, `SilenceListViewModel.kt`: each write (save, extend, end, undo) ends if the user
+  closes the screen before the server answers. The server can have the change, and no message says so.
 - **Low** `core:ui` `LabelChips.kt`: shows the labels of the server without the rule for hidden signs.
 
 ## Panel types
@@ -53,7 +52,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
   reference. The second phase then fills it in.
 - **Low** `core:chart`: the cells of the heatmap and the histogram offer no links, and the links of an XY point have no
   test of the screen.
-- **Low** `core:chart` `PlotSpeedTest`: the limit is 2 seconds, and the test failed one time on a machine with a high load.
 
 ## Offline state
 
@@ -76,14 +74,25 @@ These items have no proof, because they need a device or a service that the test
 
 - The app has not run on a real phone. The end-to-end test runs it in an emulator.
 - The watch app has not run on a watch or in a watch emulator, and no item went through a real Data Layer. What Google
-  Play services do with the items after the phone app is removed is not documented. See [the watch test](../src/watch-test.md).
+  Play services do with the items after the phone app is removed is not documented. The release build of
+  the watch app after R8 has no automatic start, and no source says that the Data Layer syncs between two sideloaded apps.
+  See [the watch test](../src/watch-test.md).
 - TalkBack, the haptics and the gestures are only tested as semantics on the JVM.
 - The regular expressions for hidden signs, dashes and accents ran on the JVM. Android compiles them with ICU, which can
   read a class of characters in another way.
 - The refresh in the background with the real WorkManager and the energy saving of a phone. The tests run its work directly.
-- The kept data with a real Keystore. The tests on the JVM have a fake one.
-- A push through Firebase, and a login with another OIDC provider than Authelia.
+- The kept data on a phone: the Keystore of its hardware, the time until the kept alerts are visible after a start in
+  airplane mode (the goal is one second), a Wi-Fi network without internet, a VPN that is off, and a network with a
+  sign-in page. It is not known if Android reports the sign-in page before the first request fails. If it does not, the
+  words of the message change when the report comes. The end-to-end test covers the airplane mode in an emulator.
+- The limits of the kept data (16 MiB for an entry, 64 MiB for all) come from generated data and not from a real stack.
+- The scroll on a device: the log screen with 10,000 lines, a heatmap with 250 × 160 cells, and a dashboard with many panels.
+- The OIDC login through a Custom Tab with the redirect scheme on a device. The test stack proves the flow with a scripted
+  login only. A login with another OIDC provider than Authelia.
+- A push through Firebase or through a real UnifiedPush distributor, and the notification actions on the lock screen of a
+  phone. It is not known if push services other than ntfy accept a VAPID signature without a contact address.
+- The look of the Live Update of a silence, and how late WorkManager starts it in Doze.
 - A release that is signed with the real keys, and the F-Droid repository on GitHub Pages.
+- The installation and the update with an F-Droid client and with Obtainium, and the login while both flavors are installed.
+- The memory of the relay (`-Xmx128m`) with 1,000 devices that have matchers.
 - The baseline profile, which needs a recording on a device.
-- About 180 reference images of the panel types changed in the last review rounds. Only a part of them was looked at in full
-  size.

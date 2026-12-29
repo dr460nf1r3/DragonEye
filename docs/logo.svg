@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" role="img" aria-label="DragonEye">
+  <clipPath id="eye"><path d="M21 54Q54 24 87 54Q54 84 21 54Z"/></clipPath>
+  <rect x="18" y="18" width="72" height="72" rx="16" fill="#2A1608"/>
+  <g clip-path="url(#eye)">
+    <path d="M21 54Q54 24 87 54Q54 84 21 54Z" fill="#FFB300"/>
+    <circle cx="54" cy="54" r="16" fill="#F4511E"/>
+  </g>
+  <path d="M54 37Q63 54 54 71Q45 54 54 37Z" fill="#2A1608"/>
+  <path d="M30 54H41L44.5 48L48 57.5L51 54M57 54H78" fill="none" stroke="#2A1608" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

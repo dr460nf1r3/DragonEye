@@ -1,26 +1,23 @@
 # Relay for more than one user
 
-Follow-up 7. The relay knows its users. Each device belongs to a user, and the operator can limit what a user gets.
+The relay knows its users. Each device belongs to a user, and the operator can limit what a user gets.
 
 ## 1. Decisions
 
-- Login: Each user has an own relay token, which the operator creates with a command. This is the same for each login
-  method of a profile, also for OIDC. OIDC at the relay is not a part of this follow-up (section 12).
-- Devices: Each device belongs to one user, with a limit per user. A command removes a user.
-- Filter of a device: The user sets label matchers for a profile. The relay and the phone apply them.
-- Filter of the operator: Matchers per user and per group. The user cannot widen them (section 6).
-- Groups: The operator defines them in the configuration of the relay and puts users into them with a command.
-- Existing relays: The access token file of today continues to work. Its devices belong to the user `shared`.
-
-The per-device matchers do not exist before this follow-up. Section 6.4 of the base specification says that the relay
-sends all alerts. This follow-up changes that.
+- Each user has an own relay token, which the operator creates with a command. This is the same for each login method of
+  a profile, also for OIDC. The relay has no login with OIDC (section 12).
+- Each device belongs to one user, with a limit per user. A command removes a user.
+- The user sets label matchers for a profile. The relay and the phone apply them to the device.
+- The operator can set matchers per user and per group. The user cannot widen them (section 6).
+- The operator defines the groups in the configuration of the relay and puts users into them with a command.
+- A relay can also have one access token that all users share. Its devices belong to the user `shared`. This is for
+  installations from before the relay had users, and it has no end date.
 
 ## 2. Reference sources
 
-- No new library. A counter for each user and minute needs few lines, so `ktor-server-rate-limit` of Ktor 3.6.3 is not
-  used and `nix/relay-deps.json` does not change.
-- Alertmanager 0.35.1 (Apache-2.0): the notation of the matchers, which `core:alerts` already reads.
-- No code is ported, so `NOTICE.md` gets no entry.
+- A counter for each user and minute needs few lines, so the relay does not use `ktor-server-rate-limit`.
+- Alertmanager 0.35.1 (Apache-2.0): the notation of the matchers, which `core:alerts` reads.
+- No code is ported, so `NOTICE.md` has no entry.
 
 ## 3. Login at the relay
 
@@ -28,8 +25,7 @@ sends all alerts. This follow-up changes that.
 
 - A relay token has 256 random bits. The command shows it one time, and the operator gives it to the user.
 - The relay stores only the SHA-256 hash of the token. The token is random, so a slow hash adds nothing.
-- The user enters the token in the profile, in the field that exists today. The app never sends a login of Grafana to
-  the relay.
+- The user enters the token in the profile. The app never sends a login of Grafana to the relay.
 
 ### 3.2 Order of the checks
 
@@ -38,31 +34,31 @@ The relay reads `Authorization: Bearer` and uses the first match:
 1. The shared access token, if `DRAGONEYE_RELAY_ACCESS_TOKEN_FILE` is set and the user `shared` exists.
 2. The token of a user, which the relay finds by its hash.
 
-No match gives 401, as today. One function does this for all paths of the app, and it gives the user to the route. A
-route cannot read the devices or the history without a user. The webhook keeps its own secret.
+No match gives 401. One function does this for all paths of the app, and it gives the user to the route. A route cannot
+read the devices or the history without a user. The webhook keeps its own secret.
 
 ### 3.3 Limits
 
 - Requests: 120 per minute for each user, then 429 with `Retry-After`. The history permits 2 queries at the same time
   for each user, and a third one gets 429 too.
 - Devices: `DRAGONEYE_RELAY_MAX_DEVICES_PER_USER`, default 10. The operator can set another limit for one user.
-  `DRAGONEYE_RELAY_MAX_DEVICES` stays as the limit of the relay. A known device can always change its endpoint.
-- The user `shared` has only the device limit of the relay and no limit of requests or queries, because all its phones are
-  one user. The operator can also set a device limit for it.
+  `DRAGONEYE_RELAY_MAX_DEVICES` is the limit of the relay. A known device can always change its endpoint.
+- The user `shared` has only the device limit of the relay and no limit of requests or queries, because all its phones
+  are one user. The operator can also set a device limit for it.
 - The relay does not limit wrong tokens by address, because it sees only the address of the reverse proxy. A wrong token
   costs one hash and one read of an index.
 
 ## 4. Data
 
-Migration 3 of `RelayDatabase`, in one transaction. The migrations 1 and 2 do not change. An older relay does not open
-the database after it, so the user documentation asks for a backup first.
+Migration 3 of `RelayDatabase` adds the users in one transaction. An older relay does not open the database after it, so
+the user documentation asks for a backup first.
 
 - `relay_user`: `id`, `name`, `login`, `token_hash`, `groups`, `matchers`, `max_devices`, `created_at`, `seen_at`.
   - `login` is the kind of login, `SHARED` or `TOKEN`. Only a user with `TOKEN` has a `token_hash`.
   - `name` and `token_hash` are unique. The relay never uses an `id` again.
   - `groups` is a JSON list of names, and `matchers` is a JSON list of `LabelMatcher`. Both are empty at first.
-- `device`: a new table with `user_id`, which refers to `relay_user` and deletes with it, and `matchers`. The migration
-  copies each device to the user `shared`, with its ID, its endpoint and its time.
+- `device`: has `user_id`, which refers to `relay_user` and deletes with it, and `matchers`. The migration copies each
+  device to the user `shared`, with its ID, its endpoint and its time.
 
 The migration reads the version of the database in its own transaction, so the service and a command that start together
 do not run it twice. The relay writes `seen_at` once per minute and user at most, and a failure of this write does not
@@ -75,20 +71,20 @@ user does not move. The relay answers 409 for its ID, and the app makes a new ID
 old token before it saves a new token.
 
 If the operator removes the access token file, the devices of `shared` stay in the database but get no message. The
-relay writes their number to the log at its start. The rule that deletes a device after 30 days without a registration
-stays.
+relay writes their number to the log at its start. The relay deletes a device after 30 days without a registration.
 
 ## 5. Operation
 
 ### 5.1 Commands
 
-`dragoneye-relay` without arguments starts the service, as today. With arguments it changes the database and ends:
+`dragoneye-relay` without arguments starts the service. With arguments it changes the database and ends:
 
 - `user add <name> [--token-file <path>] [<limits>]`: creates a user and a token. It writes the token to a new file with
   the mode 0600, or else to the standard output. The limits apply from the start.
 - `user limit <name> <limits>`: changes only the limits that it names.
-- `user token <name> [--token-file <path>]`: makes a new token and removes the devices of the user. The old token is not
-  valid any more. The phones register again when the user enters the new token.
+- `user token <name> [--token-file <path>]`: makes a new token and removes the devices of the user, because the reason
+  can be a lost phone. The old token is not valid any more. The phones register again when the user enters the new
+  token.
 - `user list`: the name, kind of login, groups, matchers, number and limit of the devices (`1/3`) and time of the last
   request.
 - `user remove <name>`: section 5.3.
@@ -115,21 +111,21 @@ arguments of a process.
 
 ### 5.2 Settings
 
-- `DRAGONEYE_RELAY_ACCESS_TOKEN_FILE`: now optional. New installations leave it out.
+- `DRAGONEYE_RELAY_ACCESS_TOKEN_FILE`: optional. New installations leave it out.
 - `DRAGONEYE_RELAY_GROUPS_FILE`: optional. A JSON object, in which a key is a group and its value is a list of matchers
   in the notation of Alertmanager. An empty list permits all alerts. The file has no secret.
 - `DRAGONEYE_RELAY_MAX_DEVICES_PER_USER`: from 1 to 1000, default 10.
 
 The relay does not start if a matcher in the groups file is not valid. The error names the setting, the kind of the
 error and the positions of the group and of the matcher in the file. It has no name and no matcher, because it goes into
-the log (section 9). A change of the file needs a restart of the
-relay. If a user has a group that the file does not have, the relay writes the ID of the user to the log at its start.
+the log (section 9). A change of the file needs a restart of the relay. If a user has a group that the file does not
+have, the relay writes the ID of the user to the log at its start.
 
-The NixOS module gets `maxDevicesPerUser` and `groups`, which is an attribute set of lists. `accessTokenFile` can be
+The NixOS module has `maxDevicesPerUser` and `groups`, which is an attribute set of lists. `accessTokenFile` can be
 null. The module also installs the command `dragoneye-relay-user`, which runs `dragoneye-relay user` as the user of the
-service with its settings. The module has no option for a token of a user, so no token gets into the Nix store.
-The command changes the user with `setpriv`, because `systemd-run` and `sudo` write the arguments and thus the name of
-a user to the journal.
+service with its settings. The module has no option for a token of a user, so no token gets into the Nix store. The
+command changes the user with `setpriv`, because `systemd-run` and `sudo` write the arguments and thus the name of a
+user to the journal.
 
 ### 5.3 Removal of a user
 
@@ -197,15 +193,15 @@ Grafana sees all alerts in the alert list of the app. The user documentation say
 
 ## 7. Interface
 
-- `GET /api/v1/account`: new. It answers a `RelayAccount` with the name, the number of devices, the limit of devices and
-  the `AlertScope` of the user.
-- `PUT /api/v2/devices/{id}`: new. The body is a `DeviceRegistration` with the endpoint and the matchers.
-- `PUT /api/v1/devices/{id}`: stays for older apps. It registers a device without matchers.
+- `GET /api/v1/account`: answers a `RelayAccount` with the name, the number of devices, the limit of devices, the
+  `AlertScope` of the user, and whether the token is the shared one.
+- `PUT /api/v2/devices/{id}`: registers a device. The body is a `DeviceRegistration` with the endpoint and the matchers.
+- `PUT /api/v1/devices/{id}`: for older apps. It registers a device without matchers.
 - `DELETE /api/v1/devices/{id}`: removes only a device of the own user. For the device of another user it answers 204
   and does nothing.
 - `GET /api/v1/status`: `devices` is the number of the own devices. The other fields have no data of a user. The answer
   never has a name, the number of users or the devices of others.
-- A new device above a limit gets 403, as today. The message says if it is the limit of the user or of the relay.
+- A new device above a limit gets 403. The message says if it is the limit of the user or of the relay.
 - An app that gets 404 for `/api/v1/account` uses the paths of version 1 and only the filter on the phone.
 
 ## 8. App
@@ -214,93 +210,76 @@ Grafana sees all alerts in the alert list of the app. The user documentation say
 
 - `core:alerts`: `AlertScope`, `RelayAccount` and the port `RelayAccountSource`. They are not in `core:health`, because
   `core:notify` and `feature:settings` need them and do not use that module.
-- `core:notify`: `DeviceRegistration`, and the filter in `ProfileNotifications`. `PushInbox` handles the
-  answer 409: it stores a new device ID and tries one more time.
+- `core:notify`: `DeviceRegistration`, and the filter in `ProfileNotifications`. `PushInbox` handles the answer 409: it
+  stores a new device ID and tries one more time.
 - `data:relay`: the account and the path of version 2.
 - `feature:settings`: the name of the user at the relay.
-- `feature:notifications`: the matchers of a profile. It uses the matcher editor of the silences, which moves to
-  `core:ui`.
+- `feature:notifications`: the matchers of a profile. It uses the same matcher editor of `core:ui` as the silences.
 - `app`: `RelayTokensWithPush` leaves the relay with the old token before it saves a new one, and waits for at most 5
   seconds. The class `RelayExit` has this wait for the logout too.
-- `core:auth` does not change. There is no new module. The module graph has one new edge, from `core:device` to
-  `core:alerts`, because the saved state of the notifications has the account and the matchers.
+- `core:device` depends on `core:alerts`, because the saved state of the notifications has the account and the matchers.
 
 ### 8.2 Profile
 
 - The relay part of the profile shows the name that belongs to the token. For the shared token it says that all users of
   the relay have this token.
-- The check of a new token reads the account. With an older relay it sends the empty history query of today.
+- The check of a new token reads the account. With an older relay it sends an empty history query instead.
 
 ### 8.3 Notification settings
 
-- A profile has a list of matchers. Its text says that an alert must match all of them. A sheet changes the list and has a
-  button to save it, unlike the other settings, because half of a matcher would hide alerts while the user types.
+- A profile has a list of matchers. Its text says that an alert must match all of them. A sheet changes the list and has
+  a button to save it, unlike the other settings, because half of a matcher would hide alerts while the user types.
 - If the operator set limits, the screen shows them below the list, without a way to change them.
 - A change registers the device again. If the relay does not answer, the phone already applies the new list.
 
 ### 8.4 Errors
 
-- 401: the app deletes the token and asks for a new one, as today. The text says that the operator can have removed the
-  user or made a new token.
-- 403 for a device: the app shows the message of the relay and the limit of devices. `core:auth` gives 401 and 403 as the
-  same error, so the app then asks for the `PushOffer`. Only a token that the relay accepts gets an answer.
+- 401: the app deletes the token and asks for a new one. The text says that the operator can have removed the user or
+  made a new token.
+- 403 for a device: the app shows the message of the relay and the limit of devices. `core:auth` gives 401 and 403 as
+  the same error, so the app then asks for the `PushOffer`. Only a token that the relay accepts gets an answer.
 - 429 and 5xx: the app keeps the token, shows _Relay not ready_ and tries again at the next sync.
 
 ## 9. Security
 
-- A credential for Grafana never goes to the relay. `RelayHttp` still knows no session, and `AuthenticatedHttp` still
-  refuses the host of the relay.
+- A credential for Grafana never goes to the relay. `RelayHttp` knows no session, and `AuthenticatedHttp` refuses the
+  host of the relay.
 - The relay token is a `Secret` in the sealed storage. It goes only to the relay URL, over HTTPS and without a redirect.
-- `SecretComparisonTest` stays: `SharedSecret` has the only comparison. The relay finds a token of a user by its hash.
+- `SharedSecret` has the only comparison of a secret, and `SecretComparisonTest` checks this. The relay finds a token of
+  a user by its hash.
 - The app holds no push secret.
 - The log can have the ID of a user. It never has a token, a hash, a name, a group, a matcher, an endpoint, a
   fingerprint or the text of a message.
-- The database now also has names and groups. The rules for its file and its backup do not change.
+- The database has names and groups. The rules of section 4.6 of the base specification for its file and its backup
+  apply.
 
 ## 10. Tests and test stack
 
 ### 10.1 Unit tests
 
-The filter, in `AlertScopeTest` of `core:alerts`:
-
-- `a device matcher never adds an alert`, with random scopes, matchers of all four operations and random labels.
-- `a negative device matcher does not widen the scope` and `an invalid matcher matches nothing`.
-- `no alternative matches no alert, and an empty alternative matches each alert`.
-
-The relay:
-
-- `UserScopeTest`: `two groups give the union, and an own list takes away from it`, `a user without a group has only the
-own list`, `a group that is not configured gives no alert`.
-- `AlertFanOutTest`: `a device gets only alerts of its scope`, `a device without a matching alert gets no message`, `a
-removed user gets no message that waits for another attempt`.
-- `HistoryRouteTest`: `a query for the fingerprint of a foreign alert is empty`.
-- `RelayDatabaseTest`: a file of version 2 with 100 devices keeps each device with its ID, endpoint and time.
-- `DeviceStoreTest`: a device moves from `shared` to a user, a device of another user does not move, and both limits
-  apply.
-- `UserCommandTest`: each command and each refusal of section 5.1 on the database of a relay that runs. A token file has
-  the mode 0600, and an existing file is not replaced.
-- `RelayServerTest`: a user cannot remove, count or see the devices of another one. An old token gets 401 after `user
-token`. The shared token gets 401 after `user remove shared`. Request 121 of one minute gets 429, and another user
-  still gets 200.
-
-The app:
-
-- `RelayTokensWithPushTest`: a new token leaves the relay with the old one.
-- `PushRegistrarTest`: an answer 409 makes a new device ID, and too many devices is not a wrong token.
-- `AlertNotifierTest`: a message that stands for more than 100 alerts shows only the alerts of the scope.
-- `RelayConnectionTest`: no request to the relay has a credential of the session, for each login method.
-- Screenshots of the profile and of the notification settings, with and without limits of the operator.
+- `AlertScopeTest` of `core:alerts` has the rules of section 6.1. It proves with random scopes, matchers of all four
+  operations and random labels that a device matcher never adds an alert.
+- `UserScopeTest` has the groups and their file, `AlertFanOutTest` the messages for the devices of a user, and
+  `HistoryRouteTest` and `HistoryLimitsTest` the history.
+- `RelayDatabaseTest` proves that the update of an old database loses no device.
+- `DeviceStoreTest` has the move of a device from `shared` to a user, and both limits.
+- `UserCommandTest` has each command and each refusal of section 5.1.
+- `RelayUsersTest` proves that a user cannot remove, count or see the devices of another one, that an old token gets
+  401, that request 121 of one minute gets 429, and that the log has no name and no token.
+- For the app, `RelayTokensWithPushTest` has the change of a token, `PushRegistrarTest` the answers 409 and 403, and
+  `AlertNotifierTest` the scope of a message for more than 100 alerts.
+- `RelayConnectionTest` proves that no request to the relay has a credential of the session, for each login method.
 
 ### 10.2 Test stack
 
-Authelia and Grafana do not change. The relay keeps its shared token, which other tests use, and gets a groups file with
-the group `db` and the matcher `team="db"`. The tests create their users with the command. `stackTest` proves:
+The relay of the test stack has a shared token, which other tests use, and a groups file with the group `db` and the
+matcher `team="db"`. The tests create their users with the command. `stackTest` proves:
 
 - A user of the group `db` gets a push at ntfy for `team="db"` and none for another team. A device matcher for the other
   team does not change this.
 - The history of this user has no alert of another team.
 - After `user remove`, the next alert does not reach ntfy, and the token gets 401.
-- The relay refuses the login of Grafana, as today.
+- The relay refuses the login of Grafana.
 
 ### 10.3 Virtual machine
 
@@ -308,21 +287,21 @@ The flake check `relay` proves the installation:
 
 - The options of the module, the command `dragoneye-relay-user` and the examples of `docs/src/relay.md`.
 - The service starts without an access token file, and a user that the command creates can read the account.
-- A database of the version before this follow-up opens, and the status for the shared token has its device.
+- A database from before the users opens, and the status for the shared token has its device.
 - The groups file limits the history of a user, and `user remove` gives 401 without a restart of the service.
 - The journal has no token and no name of the test.
 
-## 11. Not in this follow-up
+## 11. Not included
 
 - OIDC at the relay (section 12).
 - A web page or an HTTP interface for the operator.
 - A list of the own devices with a way to remove one from another phone.
 - More than one token for one user.
 
-## 12. OIDC at the relay, later
+## 12. OIDC at the relay
 
-This section keeps the result of the research. A later follow-up starts when a released Authelia version contains the
-correction below. Until then, a user of an OIDC profile has a relay token like all others.
+The relay has no login with OIDC, because Authelia 4.39.28 does not support the flow below. A user of an OIDC profile
+has a relay token like all others. This section has the facts for a later implementation.
 
 The design:
 
@@ -335,15 +314,16 @@ The design:
 - The relay checks the JWT with `nimbus-jose-jwt` 10.11.1 and the key set of the provider. The check of the library
   accepts a token with two audiences, so the relay needs an own check for exactly one audience.
 
-The findings about the providers, as of December 2026:
+What the providers support:
 
 - Authelia 4.39.28 narrows the refresh token to the first resource that a refresh names. One login thus cannot serve
   Grafana and the relay when Grafana gets the access token. It can when Grafana gets the ID token.
-- The correction is in the OAuth library of Authelia from version 0.4.0. Only the main branch of Authelia has it.
+- The correction is in the OAuth library of Authelia from version 0.4.0. Authelia 4.39.28 does not have this version of
+  the library, only its main branch does.
 - Keycloak 26.8, Authentik 2026.11, Zitadel 4.23, Kanidm 1.12 and Dex 2.46 cannot do this flow. This comes from their
   source and documentation, not from a test. Their users keep the relay token.
 
-What this follow-up prepares:
+What the relay already has for it:
 
 - A user has a kind of login in the column `login`. The table has no constraint on its values, so a later kind needs no
   new table. A migration can add columns for the issuer and the subject with a unique index.
@@ -351,29 +331,5 @@ What this follow-up prepares:
 - One function finds the user of a request, so a later check is a third step in section 3.2.
 - A group is a name in the configuration, so a claim of the provider can later name the same groups.
 
-Still to decide then: names of the provider are not unique, and a removed user must not come back with the next token.
-
-## 13. Done
-
-- All tests of section 10 run and pass. A relay of the version before this follow-up updates and keeps all devices.
-- `docs/src/relay.md` has the users, the groups, the filter, the change from the shared token and the update with its
-  backup.
-- `docs/src/profiles.md` and `docs/src/notification-settings.md` have the relay token and the filter, with new
-  screenshots.
-- The sections 4.6, 6.4 and 10 of the base specification are changed. Item 9 of its section 12 points to section 12 of
-  this document.
-
-## 14. Open
-
-- The memory limit of the relay (128 MiB) is not measured with 1,000 devices that have matchers.
-
-## 15. Decisions that the owner can change
-
-- Several groups: One matching group is enough. The alternative is that all groups must match.
-- User without a group: Only the own list applies. The alternative is no alert without a group.
-- Members of a group: The command sets them. The alternative is a list in the configuration of the relay.
-- New token: It also removes the devices, because the reason can be a lost phone. The alternative is to keep them.
-- The shared token: It stays without an end date. The alternative is a release that removes it.
-- The numbers: 10 devices per user, 120 requests per minute, 2 history queries at the same time and 5,000 steps for the
-  regular expressions of a list.
-- The sheet of the matchers has a button to save. The alternative is to save each change that is complete.
+Two questions have no answer yet: names of the provider are not unique, and a removed user must not come back with the
+next token.

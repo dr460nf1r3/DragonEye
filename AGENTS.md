@@ -5,8 +5,8 @@ self-hosted Prometheus, Grafana and Alertmanager stack.
 [docs/spec.md](docs/spec.md) is the specification. Read the sections that cover
 your task before you start.
 
-As of December 2026 the milestones 1 to 5 of the specification exist, and also the widgets, the tile
-and the shortcuts. Section 12 of the specification has the open items.
+[docs/specs/](docs/specs/README.md) has one more specification for each larger feature, and
+[docs/specs/open-issues.md](docs/specs/open-issues.md) has the known issues and what is not verified.
 
 ## Layout
 
@@ -50,7 +50,7 @@ and the shortcuts. Section 12 of the specification has the open items.
   reads. `scripts/tests/` has their tests, which the flake check `scripts` runs.
 - `.jscpd.json`: the limits and excludes of the duplication scan. Its key `//` has the reasons.
 - `fdroid/`: the metadata of the F-Droid repository, which `scripts/build-fdroid-repo.sh` builds.
-- `docs/`: `spec.md`, and an mdBook project in `docs/src/` with the user documentation.
+- `docs/`: `spec.md`, `specs/`, and an mdBook project in `docs/src/` with the user documentation.
 - `.github/workflows/`: `ci.yml` is the pipeline of section 7.6, from the flake checks
   to the signed release. `docs.yml` publishes the book and the F-Droid repository.
   `.github/enable-triggers.patch` has the triggers of `ci.yml`, which are applied.
