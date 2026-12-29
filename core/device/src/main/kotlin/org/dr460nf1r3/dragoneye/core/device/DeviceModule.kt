@@ -6,6 +6,8 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.LocalNetworkAccess
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
@@ -50,7 +52,7 @@ internal object DeviceModule {
     @Singleton
     fun deviceNetwork(
         @ApplicationContext context: Context,
-    ): DeviceNetwork = AndroidDeviceNetwork(context)
+    ): DeviceNetwork = AndroidDeviceNetwork(context, CoroutineScope(SupervisorJob()))
 
     @Provides
     fun feedConditions(

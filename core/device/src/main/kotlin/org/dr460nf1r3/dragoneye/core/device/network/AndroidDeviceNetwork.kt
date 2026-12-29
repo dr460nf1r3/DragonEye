@@ -4,20 +4,28 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.model.DeviceNetwork
 import org.dr460nf1r3.dragoneye.core.model.NetworkLink
 import org.dr460nf1r3.dragoneye.core.model.NetworkState
+import kotlin.time.Duration.Companion.seconds
+
+private val REGISTRATION_TIME = 1.seconds
 
 /** Follows the default network for as long as the process lives, so create only one of it. */
 internal class AndroidDeviceNetwork(
     context: Context,
+    scope: CoroutineScope,
 ) : DeviceNetwork {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
 
-    // Android calls back only if there is a network, so the state before the first call matters.
+    // Android calls back only if there is a network, so the state before the first call matters. Android also reports
+    // no loss of a network that ended before it handled the registration, so the state is checked again after it.
     private val current =
         MutableStateFlow(
             connectivity.activeNetwork?.let { NetworkLink(NetworkState.CONNECTED, it.networkHandle) }
@@ -27,6 +35,13 @@ internal class AndroidDeviceNetwork(
 
     init {
         connectivity.registerDefaultNetworkCallback(Watcher())
+        scope.launch {
+            delay(REGISTRATION_TIME)
+            val known = current.value
+            if (connectivity.activeNetwork == null) {
+                current.compareAndSet(expect = known, update = NetworkLink(NetworkState.NONE))
+            }
+        }
     }
 
     /** Android calls it from one thread and in order. */

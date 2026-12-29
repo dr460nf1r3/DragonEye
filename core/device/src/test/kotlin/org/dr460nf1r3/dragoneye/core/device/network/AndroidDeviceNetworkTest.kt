@@ -4,6 +4,7 @@ import android.app.Application
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import kotlinx.coroutines.test.TestScope
 import org.dr460nf1r3.dragoneye.core.model.NetworkLink
 import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.junit.Assert.assertEquals
@@ -15,12 +16,14 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowNetwork
 import org.robolectric.shadows.ShadowNetworkCapabilities
+import kotlin.time.Duration.Companion.seconds
 
 @RunWith(RobolectricTestRunner::class)
 class AndroidDeviceNetworkTest {
     private val application: Application = RuntimeEnvironment.getApplication()
     private val connectivity = shadowOf(application.getSystemService(ConnectivityManager::class.java))
     private val wifi = ShadowNetwork.newInstance(1)
+    private val scope = TestScope()
     private val mobile = ShadowNetwork.newInstance(2)
 
     @Test
@@ -28,12 +31,26 @@ class AndroidDeviceNetworkTest {
         connectivity.setDefaultNetworkActive(false)
         connectivity.setActiveNetworkInfo(null)
 
-        assertEquals(NetworkLink(NetworkState.NONE), AndroidDeviceNetwork(application).link.value)
+        assertEquals(NetworkLink(NetworkState.NONE), AndroidDeviceNetwork(application, scope).link.value)
+    }
+
+    /** Android calls back only if there is a network, so it never reports this loss. */
+    @Test
+    fun `sees a network that ended while the app registered for it`() {
+        val network = AndroidDeviceNetwork(application, scope)
+        assertEquals(NetworkState.CONNECTED, network.link.value.state)
+
+        connectivity.networkCallbacks.clear()
+        connectivity.setDefaultNetworkActive(false)
+        connectivity.setActiveNetworkInfo(null)
+        scope.testScheduler.advanceTimeBy(2.seconds)
+
+        assertEquals(NetworkLink(NetworkState.NONE), network.link.value)
     }
 
     @Test
     fun `gives each state of the default network`() {
-        val network = AndroidDeviceNetwork(application)
+        val network = AndroidDeviceNetwork(application, scope)
         val android = connectivity.networkCallbacks.single()
         val seen = mutableListOf<NetworkState>()
 
@@ -63,7 +80,7 @@ class AndroidDeviceNetworkTest {
     /** A screen reads again after a change, also from one working network to another. */
     @Test
     fun `another network is another link`() {
-        val network = AndroidDeviceNetwork(application)
+        val network = AndroidDeviceNetwork(application, scope)
         val android = connectivity.networkCallbacks.single()
         val links =
             listOf<Network>(wifi, mobile).map { next ->
