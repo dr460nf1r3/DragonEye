@@ -7,6 +7,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import org.dr460nf1r3.dragoneye.core.alerts.AlertObserver
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardObserver
+import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.surface.KnownDashboards
 import org.dr460nf1r3.dragoneye.core.surface.ShortcutShelf
 import org.dr460nf1r3.dragoneye.core.surface.StatSource
@@ -40,4 +41,12 @@ internal interface SurfaceModule {
     @Binds
     @IntoSet
     fun dashboardObserver(dashboards: KnownDashboards): DashboardObserver
+
+    @Binds
+    @IntoSet
+    fun widgetData(readings: SurfaceReadings): ProfileData
+
+    @Binds
+    @IntoSet
+    fun shortcutData(dashboards: KnownDashboards): ProfileData
 }

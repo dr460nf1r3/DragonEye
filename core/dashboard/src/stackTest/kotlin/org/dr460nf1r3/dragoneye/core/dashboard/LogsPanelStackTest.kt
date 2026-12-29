@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.dashboard.kept.KEPT_DASHBOARD
 import org.dr460nf1r3.dragoneye.core.dashboard.logs.logLines
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
@@ -93,10 +95,17 @@ class LogsPanelStackTest {
             app.openWithToken(profile, UID)
             app.catalog.setStarred(profile, UID, isStarred = true).expectSuccess()
             val states = app.statesByTitle(profile, app.openWithToken(profile, UID))
+            app.writer.flush()
+            app.connection.cut()
+            val reading =
+                app
+                    .restarted()
+                    .viewer
+                    .open(profile, UID)
+                    .last()
+            val saved = checkNotNull(reading.last).value as OpenDashboard.Snapshot
+            app.connection.repair()
             app.catalog.setStarred(profile, UID, isStarred = false).expectSuccess()
-
-            val offline = app.restartedWithoutConnection()
-            val saved = offline.viewer.open(profile, UID).expectSuccess() as OpenDashboard.Snapshot
             val titles =
                 saved.snapshot.resolved.rows
                     .flatMap { it.panels }
@@ -105,6 +114,10 @@ class LogsPanelStackTest {
             TEXT_PANELS.forEach { title ->
                 assertEquals(title, 5, (states.getValue(title) as PanelState.Ready).data.logLines().size)
             }
+            assertEquals(
+                emptyList<LogLine>(),
+                (states.getValue("Text with a query") as PanelState.Ready).data.logLines(),
+            )
             val labels = (states.getValue("Lines for each message") as PanelState.Ready).data.labels()
             assertTrue("$labels", "disk almost full" in labels)
             assertEquals(
@@ -113,7 +126,7 @@ class LogsPanelStackTest {
                     .map(titles::get)
                     .toSet(),
             )
-            val text = SnapshotFormat.encode(saved.snapshot)
+            val text = KEPT_DASHBOARD.encode(saved.snapshot)
             listOf("disk almost full", "scrape finished", "req-0002").forEach {
                 assertFalse(it, it in text)
             }
@@ -128,6 +141,7 @@ class LogsPanelStackTest {
                 app.reader
                     .panels(profile, UID)
                     .expectSuccess()
+                    .panels
                     .filter { it.panel.sentTargets.isNotEmpty() }
 
             val readings = listed.mapNotNull { app.reader.read(profile, UID, it.panel.key).expectSuccess() }
@@ -135,7 +149,7 @@ class LogsPanelStackTest {
             val stored = setOf("Up", "Lines for each job")
             assertEquals(stored, readings.map { it.panel.title }.toSet())
             assertTrue(readings.all { it.data.frames.isNotEmpty() })
-            val offered = listed.filterNot { it.hasPossibleLogLines }
+            val offered = listed.filter { it.refusal == null }
             assertEquals(stored, offered.map { it.panel.title }.toSet())
         }
 
@@ -143,13 +157,10 @@ class LogsPanelStackTest {
         title: String,
         vararg values: Pair<String, VariableValue>,
     ): List<LogLine> {
-        val state =
-            app
-                .statesByTitle(profile, app.openWithToken(profile, UID, selection = VariableSelection(values.toMap())))
-                .getValue(title)
-        check(state is PanelState.Ready) { "The panel has the state $state" }
-        assertEquals(emptyMap<String, String>(), state.data.errors)
-        return state.data.logLines()
+        val resolved = app.openWithToken(profile, UID, selection = VariableSelection(values.toMap()))
+        val data = app.dataOf(title, profile, resolved)
+        assertEquals(emptyMap<String, String>(), data.errors)
+        return data.logLines()
     }
 
     private fun PanelData.labels() = frames.flatMap { it.fields }.flatMap { it.labels.values }
@@ -169,7 +180,6 @@ class LogsPanelStackTest {
                 "Line in a stat",
                 "Line in a bar gauge",
                 "Lines in a timeline",
-                "Text with a query",
             )
     }
 }

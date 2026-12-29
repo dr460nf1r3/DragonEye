@@ -6,6 +6,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
@@ -28,6 +30,7 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 
 private const val PROMETHEUS = "prometheus"
@@ -46,7 +49,7 @@ class ProfileViewModel
         private val id = ProfileId(id)
         private val profile = profiles.profiles.map { list -> list.find { it.id == this.id } }
         private val attempt = MutableStateFlow(0)
-        private val busy = MutableStateFlow(false)
+        private val work = MutableStateFlow(Work())
 
         val state: StateFlow<ProfileState> =
             combine(
@@ -54,14 +57,14 @@ class ProfileViewModel
                 flow2 = profiles.active,
                 flow3 = sessions.state(this.id),
                 flow4 = sources(),
-                flow5 = busy,
-            ) { profile, active, session, sources, isBusy ->
+                flow5 = work,
+            ) { profile, active, session, sources, work ->
                 when {
                     profile == null -> {
                         ProfileState.Deleted
                     }
 
-                    isBusy -> {
+                    work.isBusy -> {
                         ProfileState.Loading
                     }
 
@@ -71,6 +74,7 @@ class ProfileViewModel
                             isActive = active?.id == profile.id,
                             session = session,
                             sources = sources,
+                            problem = work.problem,
                         )
                     }
                 }
@@ -81,13 +85,14 @@ class ProfileViewModel
         }
 
         fun signOut() {
-            whileBusy { sessions.signOut(id) }
+            whileBusy { (sessions.signOut(id) as? Outcome.Failure)?.error }
         }
 
         fun delete() {
             whileBusy {
                 sessions.signOut(id)
                 profiles.delete(id)
+                null
             }
         }
 
@@ -95,30 +100,22 @@ class ProfileViewModel
             attempt.update { it + 1 }
         }
 
-        fun choosePrometheus(uid: String) {
-            viewModelScope.launch { change { it.copy(prometheusUid = uid) } }
+        internal fun change(choice: ProfileAction.Change) {
+            viewModelScope.launch { change(choice::applyTo) }
         }
 
-        /** Null leaves this profile without alerts. */
-        fun chooseAlertmanager(uid: String?) {
-            viewModelScope.launch { change { it.copy(alertmanagerUid = uid) } }
-        }
-
-        /** Null leaves this profile without logs, and the app then proposes none. */
-        fun chooseLoki(uid: String?) {
-            viewModelScope.launch { change { it.copy(lokiUid = uid, isLokiDeclined = uid == null) } }
-        }
-
-        private fun whileBusy(action: suspend () -> Unit) {
+        // The app can close this screen with the session, and the action must end nevertheless. The shell then tells
+        // what is left on the phone.
+        private fun whileBusy(action: suspend () -> StackError?) {
             viewModelScope.launch {
-                busy.value = true
-                action()
-                busy.value = false
+                work.value = Work(isBusy = true)
+                work.value = Work(problem = withContext(NonCancellable) { action() })
             }
         }
 
         private suspend fun change(edit: (Profile) -> Profile) {
-            profiles.update(id, edit)
+            val problem = (profiles.update(id, edit) as? Outcome.Failure)?.error
+            work.update { it.copy(problem = problem) }
         }
 
         // Loads again when the session or the server changes, but not when the user chooses a data source.
@@ -157,6 +154,11 @@ class ProfileViewModel
                 }
             }
 
+        private data class Work(
+            val isBusy: Boolean = false,
+            val problem: StackError? = null,
+        )
+
         @AssistedFactory
         fun interface Factory {
             fun create(id: String): ProfileViewModel
@@ -171,7 +173,7 @@ internal fun List<DataSource>.toChoice(): SourcesState.Loaded =
     )
 
 internal fun Profile.withoutSources(): Profile =
-    copy(prometheusUid = "", alertmanagerUid = null, lokiUid = null, isLokiDeclined = false)
+    copy(prometheusUid = "", alertmanagerUid = null, lokiUid = null, isLokiDeclined = false, feedHosts = emptySet())
 
 // A profile without a Prometheus data source is new, so the user did not choose anything yet.
 internal fun Profile.withMetrics(sources: SourcesState.Loaded): Profile =

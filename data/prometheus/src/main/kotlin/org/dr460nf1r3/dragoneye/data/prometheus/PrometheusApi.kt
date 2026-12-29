@@ -32,12 +32,23 @@ internal class PrometheusApi(
 
     /** The expression is in the body, because it can be longer than the address that a reverse proxy accepts. */
     suspend fun <T> query(
-        vararg parameters: Pair<String, String>,
+        parameters: List<Pair<String, String>>,
+        read: (ApiResponse) -> Outcome<T>,
+    ): Outcome<T> = post("api/v1/query", parameters, read)
+
+    /** A value for each step of a period. */
+    suspend fun <T> rangeQuery(
+        parameters: List<Pair<String, String>>,
+        read: (ApiResponse) -> Outcome<T>,
+    ): Outcome<T> = post("api/v1/query_range", parameters, read)
+
+    private suspend fun <T> post(
+        path: String,
+        parameters: List<Pair<String, String>>,
         read: (ApiResponse) -> Outcome<T>,
     ): Outcome<T> {
-        val body = RequestContent.Form(parameters.toList())
-        val path = proxyPath(source, path = "api/v1/query")
-        return send(ApiRequest(method = Method.POST, path = path, body = body, isRead = true), read)
+        val body = RequestContent.Form(parameters)
+        return send(ApiRequest(method = Method.POST, path = proxyPath(source, path), body = body, isRead = true), read)
     }
 
     private suspend fun <T> send(
@@ -48,11 +59,11 @@ internal class PrometheusApi(
     companion object {
         /** The parameters for the names of series with samples in the [range]. */
         fun filterOf(
-            match: String?,
+            matches: List<String>,
             range: TimeRange,
         ): List<Pair<String, String>> {
             val period = listOf("start" to range.start.epochSecond.toString(), "end" to roundedUp(range.end))
-            return period + listOfNotNull(match?.let { "match[]" to it })
+            return period + matches.map { "match[]" to it }
         }
 
         fun roundedUp(time: Instant): String = (time.epochSecond + if (time.nano > 0) 1 else 0).toString()

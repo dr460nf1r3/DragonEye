@@ -180,6 +180,15 @@ rule "the check and the last step of the job release must get the checksums of t
 rule "the job release must attest each file that it publishes" \
 	'.jobs.release.steps[4].with == {"subject-path": "signed/*"}' "$ci"
 
+rule "the job release-build must upload the files of a release and the R8 mapping of each APK" \
+	'[.jobs["release-build"].steps[] | select(.uses // "" | startswith("actions/upload-artifact@"))
+		| .with | [.name, (.path | split("\n") | map(select(. != ""))), .["if-no-files-found"]]] == [
+		["unsigned-apks", ["app/build/outputs/apk/*/release/*-unsigned.apk",
+			"wear/app/build/outputs/apk/release/app-release-unsigned.apk",
+			"relay/build/distributions/dragoneye-relay.tar.gz"], "error"],
+		["r8-mappings", ["app/build/outputs/mapping/*/mapping.txt",
+			"wear/app/build/outputs/mapping/release/mapping.txt"], "error"]]' "$ci"
+
 rule "the job website must publish docs.yml after the job release of a tag" \
 	".jobs.website | del(.name, .permissions) == {needs: \"release\", if: \"github.ref_type == 'tag'\",
 		uses: \"./.github/workflows/docs.yml\"}" "$ci"

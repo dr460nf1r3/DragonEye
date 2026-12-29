@@ -1,7 +1,10 @@
 package org.dr460nf1r3.dragoneye.feature.silences.list
 
+import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
+import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.silences.EXPIRED
 import org.dr460nf1r3.dragoneye.feature.silences.HOUR
 import org.dr460nf1r3.dragoneye.feature.silences.NODES
@@ -9,6 +12,8 @@ import org.dr460nf1r3.dragoneye.feature.silences.NOW
 import org.dr460nf1r3.dragoneye.feature.silences.PROFILE
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceChange
 import org.dr460nf1r3.dragoneye.feature.silences.silence
+import org.dr460nf1r3.dragoneye.testing.screens.AtTime
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -36,7 +41,17 @@ private val CONTENT =
             ),
             EXPIRED,
         ).inSections(),
+        DataTime(NOW),
     )
+private val KEPT =
+    CONTENT.copy(
+        sections = listOf(ACKNOWLEDGED, EXPIRED).inSections(),
+        time = DataTime(NOW - HOUR.multipliedBy(4), isOutdated = true),
+        assumedEnds = setOf(EXPIRED.id),
+        problem = StackError.NoNetwork(NetworkState.NONE),
+    )
+private val EMPTY = SilenceListState.Content(emptyList(), DataTime(NOW))
+private val KEPT_EMPTY = KEPT.copy(sections = emptyList(), assumedEnds = emptySet())
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -58,14 +73,37 @@ class SilenceListScreenScreenshotTest {
     fun wide() = screen("List_wide", CONTENT)
 
     @Test
-    fun empty() = screen("List_empty_light", SilenceListState.Content(emptyList()))
+    fun empty() = screen("List_empty_light", EMPTY)
 
     @Test
     @Config(qualifiers = PHONE_DARK)
-    fun emptyAtNight() = screen("List_empty_dark", SilenceListState.Content(emptyList()))
+    fun emptyAtNight() = screen("List_empty_dark", EMPTY)
 
     @Test
-    fun failedRefresh() = screen("List_problem", CONTENT.copy(problem = StackError.Unreachable))
+    fun keptAndEmpty() = screen("List_kept_empty", KEPT_EMPTY)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK, fontScale = 2f)
+    fun keptAndEmptyInGerman() = screen("List_kept_empty_german_dark", KEPT_EMPTY)
+
+    @Test
+    fun kept() = screen("List_kept", KEPT)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun refusedInGerman() {
+        val refused = RefusedChange.Extend(ACKNOWLEDGED, SilencePeriod.ONE_HOUR)
+        val notice = SilenceNotice.Failed(StackError.NoNetwork(NetworkState.NONE), refused)
+        screen("List_refused_german", CONTENT.copy(notice = notice))
+    }
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK)
+    fun keptInGerman() = screen("List_kept_german_dark", KEPT)
+
+    @Test
+    @Config(qualifiers = "w400dp-h1600dp-xhdpi", fontScale = 2f)
+    fun keptWithLargeFont() = screen("List_kept_large_font", KEPT)
 
     @Test
     fun undo() {
@@ -76,5 +114,5 @@ class SilenceListScreenScreenshotTest {
     private fun screen(
         name: String,
         state: SilenceListState,
-    ) = picture(name) { SilenceListScreen(state, ZoneOffset.UTC, SilenceListActions()) }
+    ) = picture(name) { AtTime(NOW) { SilenceListScreen(state, ZoneOffset.UTC, SilenceListActions()) } }
 }

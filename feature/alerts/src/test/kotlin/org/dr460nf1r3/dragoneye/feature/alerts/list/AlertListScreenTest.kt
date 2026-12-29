@@ -26,18 +26,24 @@ import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
+import org.dr460nf1r3.dragoneye.feature.alerts.ALERTS
 import org.dr460nf1r3.dragoneye.feature.alerts.AlertBench
 import org.dr460nf1r3.dragoneye.feature.alerts.NOW
+import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
 import org.dr460nf1r3.dragoneye.feature.alerts.alert
+import org.dr460nf1r3.dragoneye.feature.alerts.keptAlerts
+import org.dr460nf1r3.dragoneye.feature.alerts.listState
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertLinks
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
-import org.dr460nf1r3.dragoneye.feature.alerts.settle
 import org.dr460nf1r3.dragoneye.feature.alerts.show
 import org.dr460nf1r3.dragoneye.feature.alerts.silence
 import org.dr460nf1r3.dragoneye.feature.alerts.silencedBy
 import org.dr460nf1r3.dragoneye.feature.alerts.undo
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.settle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -46,6 +52,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Duration
+import java.time.ZoneOffset
 
 private const val WEB = "web-1 does not answer"
 
@@ -117,6 +124,26 @@ class AlertListScreenTest {
     }
 
     @Test
+    fun `an old list with only silenced alerts does not speak of now`() {
+        val state = listState(keptAlerts(listOf(ALERTS[1])))
+        compose.setContent {
+            Themed {
+                AtTime(NOW) {
+                    AlertListScreen(
+                        state = state,
+                        running = ActionState(),
+                        actions = AlertListActions(),
+                        zone = ZoneOffset.UTC,
+                    )
+                }
+            }
+        }
+
+        compose.onNodeWithText("No active alerts at", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("All alerts are silenced or inhibited.").assertDoesNotExist()
+    }
+
+    @Test
     fun `the heading acknowledges the whole group`() {
         show()
         compose.onNodeWithContentDescription("Acknowledge 2 alerts of InstanceDown").performClick()
@@ -172,7 +199,8 @@ class AlertListScreenTest {
         bench.source.error = StackError.Unreachable
         compose.onNodeWithText(WEB).performTouchInput { swipeRight() }
         compose.settle()
-        compose.onNodeWithText("Nothing changed. Server not reachable", substring = true).assertIsDisplayed()
+        val refusal = "Not acknowledged. Server not reachable. Nothing was changed."
+        compose.onNodeWithText(refusal, substring = true).assertIsDisplayed()
 
         bench.source.error = null
         compose.onNodeWithText("Try again").performClick()

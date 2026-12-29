@@ -36,12 +36,20 @@ the dashboard list, each with its age.
 | Silences                      | Each answer that a part of the app reads       | 16 MiB of JSON               |
 | Dashboard list                | Each complete list, and each accepted star     | 16 MiB of JSON               |
 
-- The app does not keep results of the query console, log lines, targets, rules, stack health or the alert history.
+- The app does not keep results of the query console, log lines, traces, targets, rules, stack health or the alert history.
   Without a connection, these screens show the value in memory with its age, or the error.
 - The query log of section 6.3 stays as it is, so the user can still read the old queries.
-- A panel of type `logs` keeps its title and position. Its place shows "Log lines are not saved". The writer removes
-  the result, not the screen, so a log line never reaches the file.
-- The annotations of follow-up 3 are kept as a part of the dashboard.
+- A log line, a trace and its spans are content of the user. The rule `Panel.isConfidential` is an allow list, so a data
+  source that the app does not know is confidential. The app keeps the result of a panel only if each of its queries is
+  one of these:
+  - A query of a data source of the type `prometheus`.
+  - A metric query of Loki without a part of a line, see [the logs panel](loki-logs.md#61-the-logs-panel).
+  - A server expression. The server gets all queries of the panel for it, so the other queries decide.
+- A confidential panel keeps its title and position. Its place shows "Only metrics are saved". `SnapshotWriter` removes the
+  result, so it never reaches the file.
+- An alert list and a news panel have no kept rows. A dashboard list keeps its rows ([Panel types](panel-types.md)).
+- The annotations of follow-up 3 are kept as a part of the dashboard, and so are its alert states. Section 10 of
+  [the annotations](annotations.md#10-snapshots) has the fields.
 - The values of the widgets stay in the file of the widgets, because the home screen shows them without the app.
 
 ### Complete dashboards
@@ -52,9 +60,15 @@ Today a snapshot has only the panels that were on the screen in the last 5 minut
   two of these queries at the same time, and a visible panel always goes first. This is the fill.
 - The fill uses the variables and the time range of the open dashboard. It runs again when the user changes them, and
   at the earliest 15 minutes after the last fill with the same ones.
-- It includes the panels in closed rows and leaves out the panels of type `logs`. It stops when the user leaves the
+- It includes the panels in closed rows and leaves out the confidential panels. It stops when the user leaves the
   dashboard.
 - It queries at most 100 panels, in the order of the dashboard.
+- A part of a dashboard without a new answer keeps its earlier content and its earlier age. This is the one rule of
+  `DashboardSnapshot.over`, and it applies to each part that a dashboard has, also to the annotations. A failure thus
+  never gives a dashboard with fewer panels than before.
+- The earlier result of a panel has another time range or other variables after a change of the user. The app then
+  keeps the complete earlier dashboard until each panel has an answer. A panel whose own query is wrong does not
+  count, because it would never have one.
 - Each panel has its own time and its own range. A panel that is more than 5 minutes older than the newest panel shows
   its own age.
 - A dashboard is kept with the time range and the variables that the user chose last. The saved data gets a field for
@@ -69,30 +83,30 @@ Today a snapshot has only the panels that were on the screen in the last 5 minut
   15 minutes, 30 minutes, 1 hour, 2 hours, 6 hours, 12 hours and 24 hours. 15 minutes is the minimum of WorkManager.
 - The profile has two more switches for it: "Only on an unmetered network" and "Only while charging". Both are on by
   default.
-- A run loads the dashboard list, the alert list, the silences and each starred dashboard of the profile, with the
-  default time range and the stored variable values. It is the same code as the fill.
+- A run loads the alert list, the silences, the dashboard list and each starred dashboard of the profile, with the
+  default time range and the variable values that the user changed. It uses the code of the fill.
 - WorkManager runs it as one unique periodic work per profile, on the one `WorkManager` of the application. Android can
   delay a run, so the interval is a minimum and the settings page says so.
-- A run does not start while the profile needs a login. It ends after the first answer that is not a success, so a
-  server with a problem gets no more load. It gives no notification.
+- A run does not start while the profile needs a login. It ends after the first answer that shows a problem of the
+  server or of the login, so a server with a problem gets no more load. A refused or wrong query ends only its panel. It gives no notification.
 - A run has a limit of 2 minutes and of the storage limits of section 7. The settings show the time and the result of
   the last run.
 - A sign-out, the removal of the profile or the last star cancels the work.
 
 ## 4. Architecture
 
-A new JVM module `core:kept` has the last known value, its age and its storage contract.
+`core:model` has `Dated`, a value and the time when the app read it, `Reading`, the last `Dated` value and the problem of
+the newest attempt, and `Freshness`, the one rule for current, stale and missing. The watch uses them too.
 
-| Type         | Content                                                                                  |
-| ------------ | ---------------------------------------------------------------------------------------- |
-| `Dated`      | A value and the time when the app read it. Moved from `core:surface`.                    |
-| `Reading`    | The last `Dated` value and the problem of the newest attempt. Moved from `core:surface`. |
-| `Freshness`  | The one rule for current, stale and missing. Moved from `SurfaceContent.kt`.             |
-| `KeptKind`   | A name, a format version and a serializer for one type of data.                          |
-| `KeptStore`  | The storage contract: observe, write, list the headers, delete one, a profile or all.    |
-| `KeptFeed`   | Gives the kept value at once, then the answer of the server, as a `Flow` of `Reading`.   |
-| `KeptWriter` | Takes each answer and writes at most one time per minute for each entry.                 |
-| `KeptOwner`  | The port that gives the user of a profile. `app` implements it with `Sessions`.          |
+A new JVM module `core:kept` has the storage contract of the last known value and the feed of a screen.
+
+| Type           | Content                                                                             |
+| -------------- | ----------------------------------------------------------------------------------- |
+| `KeptKind`     | A name, a format version and a serializer for one type of data.                     |
+| `KeptStore`    | The storage contract: read, write, list the headers, delete one, a profile or all.  |
+| `KeptFeed`     | Gives the kept value at once, then the answer of the server, for the current owner. |
+| `KeptWriter`   | Takes each answer and writes at most one time per minute for each entry.            |
+| `OfflineStore` | The choices of the user for the kept data and the refresh, and the last run         |
 
 ### Way of a value
 
@@ -118,7 +132,7 @@ kept.
 - A value that does not exist is missing, with its reason. The app never shows `0` or "no alerts" for it.
 - `StackError.isOutage` moves to `core:model`. Today the dashboards read status 502 as an outage and the widgets read
   it as another error. Both use the same function after this follow-up.
-- The watch app (follow-up 2) uses `Freshness` from `core:kept` for its stale mark.
+- The watch app (follow-up 2) uses `Freshness` from `core:model` for its stale mark.
 
 ### Module graph
 
@@ -128,7 +142,6 @@ New and changed lines of section 4.3 of the base specification. A line with "add
 core:kept          ──▶ core:model
 core:alerts        ──▶ core:kept, core:model
 core:dashboard     ──▶ core:kept, core:model
-core:surface       adds core:kept
 core:ui            adds core:kept
 core:device        adds core:kept
 app                adds core:kept
@@ -154,11 +167,14 @@ The result of a request decides, for these reasons:
 | Local network permission missing             | Permission          | Shown, with the button for the permission |
 | Status 500 and others, answer not readable   | Server error        | Shown, with the error                     |
 | Signed out                                   | Login needed        | Not shown, because the user is not known  |
-| Status 403 or 404 for the data itself        | Not permitted, gone | Not shown, the error is on the screen     |
+| Status 403 or 404 for the data itself        | Not permitted, gone | Deleted, the error is on the screen       |
 
 - The banner always names the real problem. Kept data thus does not hide an error that the user can correct.
-- A status 404 does not delete kept data, because a reverse proxy can answer with it when Grafana is down. The next
-  complete dashboard list deletes what is not there or has no star.
+- A status 403 or 404 deletes the entry at once, because the user has no right to it any more. For a panel, it deletes
+  only the result of the panel. The app remembers the refusal without a value until a success, so the next attempt
+  does not show the old value again.
+- A reverse proxy that answers with 404 while Grafana is down thus costs the kept entry. The next answer writes it
+  again.
 - When Grafana answers and only Prometheus does not, a panel query has the status 502 in its result. The panel then
   shows its kept result with a stale mark, if the variables and the time range are the same.
 - When only Alertmanager does not answer, the proxy of Grafana gives 502 or 504. The alerts and the silences are then
@@ -301,7 +317,7 @@ keeps its colour.
 
 - A queue of writes, also not as a setting.
 - Kept data for dashboards without a star.
-- Kept results of the query console, log lines, targets, rules, health and history.
+- Kept results of the query console, log lines, traces, targets, rules, health and history.
 - An export or a share of kept data.
 - Other time ranges or variables in the offline view. Only the last one is kept.
 
@@ -316,7 +332,8 @@ keeps its colour.
   value of the other one.
 - `KeptWriter` with virtual time: one write per minute, the last value wins, no write after a sign-out.
 - The fill: visible panels first, two at the same time, no second fill before 15 minutes, no query without a star.
-- The writer removes the result of a logs panel. The test looks for the text of a log line in the decrypted file.
+- `SnapshotWriter` removes the result of each confidential panel. The test looks for the text of a log line and the tag of
+  a span in the encoded snapshot.
 - Each row of the table in section 5, as one list of cases for all screens.
 - MockWebServer gives the failures with TLS: a refused connection, a connection that ends before and after the request
   (`SocketEffect.CloseSocket`), a server that stalls (`SocketEffect.Stall`), an unknown certificate, a redirect, 502,
@@ -330,14 +347,16 @@ keeps its colour.
 - `EncryptedKeptStore`: restart, damaged file, moved file, parts of two files, full storage, eviction, 30 days, lost
   key, Keystore error. No title, UID, label or profile name is readable in the files or in their names.
 - `DeviceNetwork` with `ShadowConnectivityManager`: each state, and one new attempt per change.
-- `app`: sign-out, deletion of a profile and another Grafana URL leave no file in `kept`. A locked app shows no kept
-  data.
+- `DeviceFilesTest` of `core:device`: sign-out, deletion of a profile and another Grafana URL leave no file in `kept`.
+  Robolectric has no Keystore, so the test gives the store its own key. The tests of the app lock in `app` prove that a
+  locked app shows no kept data, because it shows no screen.
 
 ### Test stack
 
-- `testing:stack` gets `CuttableConnection`, a TCP forwarder between the test and Caddy. A `stackTest` signs in, reads
-  dashboards, alerts and silences, cuts the connection, starts the app classes again and reads the kept values. It
-  then refuses a silence, connects again and sees no new silence in Alertmanager. The other suites are not disturbed.
+- `CuttableConnection` of `testing:stack` is the HTTP client of one phone, which a test can cut. The `stackTest` suites
+  of `core:dashboard` and `core:alerts` sign in, read, cut the connection, start the app classes again and read the
+  kept values with their age. They then try a star or a silence, connect again and see no change on the server. The
+  other suites are not disturbed.
 - `nix run .#stack-test` stops real processes as its last step, one after the other: Alertmanager, Prometheus and
   Grafana. It checks the status that the app gets for each one (section 5), starts the process again and waits until
   it is ready. This step needs `process-compose process stop`. It runs only when the script itself started the stack.
@@ -364,6 +383,8 @@ Kept data has host names, label values, comments and names of users. It gets the
   owner. Another Grafana or another user of the same profile thus never sees the data of the one before. The alerts
   and the silences also have the UID of their data source.
 - **Sign-out**: deletes the kept data of the profile first, then the login. It also removes the values of its widgets.
+- **Memory**: the value of an answer in memory belongs to the profile, the URL and the user (`ProfileOwners`). Another
+  owner gets nothing of it. This is also true without a sign-out in between.
 - **Session ends by itself**: the data stays, but no screen shows it before a new login. A login of another user
   deletes it.
 - **Removed profile, other Grafana URL, other login method**: the kept data is deleted before the profile changes.
@@ -388,7 +409,6 @@ The rules "Done means" of `AGENTS.md` apply. Also:
 - Whether Android sends the sign-in page state in time for the first failed request. If not, the words change when it
   comes.
 - The size of a kept dashboard of the owner. The limits come from synthetic data, not from a real stack.
-- Whether Caddy accepts the forwarded port of `CuttableConnection`. The test for it comes first.
 
 ## 14. Decisions that the owner can change
 
@@ -406,3 +426,87 @@ The rules "Done means" of `AGENTS.md` apply. Also:
    lock.
 10. The limits: 16 MiB per entry, 64 MiB in total, 30 days (section 7).
 11. The switch "Data for offline use" is on by default (section 8).
+
+## 15. Decisions of the implementation
+
+1. The contract for the stores of a profile is `ProfileData` in `core:model` (base specification, section 4.7). It has four ends in place of one, so each store decides in a `when` that the compiler checks.
+2. Another Grafana URL deletes the query log too. The saved queries have the names of metrics and hosts of the old server.
+3. The query log has a digest of its owner. A log without an owner follows decision 68.
+4. After a session that ended by itself, the alerts that the user saw count as not seen, so they come back after the next login. The message that asks for the login stays, because it has no text of an alert.
+5. An undo of a silence reads the silences before it writes one. If a silence with the same content exists, for example from the first attempt, it uses this one.
+6. `ProfileOwners` is a port of `core:model`. `core:device` gives the owner from the saved profile and the login, for the kept data and for the query log. The store takes the whole profile of the request. If the profile has another address now, the store refuses the value, so an answer of the Grafana before never gets into a file.
+7. An answer to a read that comes after the end of its session is `SignedOut`, because it belongs to nobody. If another user has signed in, an error is `SignedOut` too, because the app deletes data after a refusal. The answer of a write is always given, because the server made the change.
+8. `KeptStore` has no function to observe an entry. A screen reads the store one time and then lives from its own requests, so nothing would use it.
+9. The network state is in a new error `StackError.NoNetwork`. An error with its reason goes the same way as each other error, so each screen and each notification gets the right words without code of its own.
+10. `NoNetwork` counts as an outage in the same way as `Unreachable`. Only the state "no network" refuses a write before it is sent. A network without internet access can still reach a server in the same house.
+11. `KeptKind` leaves out the panels that do not fit into an entry, at each write. The rule for log lines is not here, because it needs the queries as the server got them. `SnapshotWriter` is the only class that makes a snapshot, and it applies `Panel.isConfidential`, which the widgets also use.
+12. `KeptAttempt` is one attempt with the value before it, and `KeptFeed` repeats it after a change of the network. An open dashboard uses only `KeptAttempt`. Its connection repeats the attempt, because the panels also have to load again.
+13. The 15 minutes of the fill count for each panel. If the user leaves the dashboard early, the next fill continues with the panels that have no result. An outage ends a fill.
+14. A tap on a dashboard that is not saved explains how a star keeps it. "Open anyway" is there, because the connection can be back already.
+15. A top bar shows the short age ("3 hours ago" with the clock icon), and the message below it has the full text with the time. A screen reader gets the full text from both.
+16. A refused star has its own message next to the state of the list, so the user sees that the list itself is current.
+17. Entries older than 30 days are deleted at the first access after the start of the app. The header of an entry says if the size limit can delete it.
+18. While a new attempt runs, the problem of the last one stays on the screen, so the message does not flicker.
+19. `AnnouncedSilenceControl` gives each list of silences that it reads to its `SilenceObserver`s. The alert screens and the silences thus keep the same entry, and no screen writes it.
+20. The alerts and the silences of the alert list are one reading with one age. If only the silences fail, the alerts are current and the message says why the names of the silences are missing.
+21. A kept silence has its state from its start, its end and the clock of the phone, calculated each minute. If it ended after the last answer, its card says "if nobody changed it". A current list has the states of the server, because the clock of the phone can be wrong.
+22. The message of a refused change of a silence has the button "Try again", which sends the same change. After a lost answer there is no such button. A refused undo does not say that nothing was changed, because an undo can have two writes.
+23. All ages come from one clock, `DeviceClock.source`. A test sets it with `WithClock`.
+24. A list that is not kept, for example the targets, follows the same rule in the memory of the process. A refusal hides it, and another network of the phone loads it again after an outage. The stack health has no such retry, because each of its services has its own error.
+25. The top bar of the stack health has the age, so the line "Read at" of the summary is removed.
+26. The refresh in the background is the module `offline`. The choices of the user and the last run are in `OfflineStore` of `core:kept`, because the settings write them and `offline` reads them.
+27. A refresh uses `PanelFill` with results of its own. An open screen thus never shows a value that a refresh changed, and the refresh does not wait 15 minutes after a fill.
+28. A run starts with the dashboard whose data is the oldest. If 2 minutes are too short for all of them, each one still gets its turn. A dashboard that is not complete at the end keeps its old data, and a panel with an error keeps its old result with its own age and range.
+29. The refresh keeps only the variable values that the user changed. A value that the dashboard sets itself can be another one tomorrow.
+30. The profile stores if one of its dashboards has a star, from the last complete list. The work of a profile exists only while the switch and an interval are on, a dashboard has a star and the user is signed in. Another interval changes the existing work and does not start a second one.
+31. Each end of a session deletes the last run and the knowledge about the stars, because the next user can be another one. The interval and the two conditions stay until the profile is deleted.
+32. "Data for offline use" is one switch for the whole app, because the size and the storage limit are also for all profiles. While it is off, no entry has an owner, so the store reads and writes nothing. The deletion follows, and the user cannot stop it by leaving the screen. If the process ends before it, the next start of the app deletes the data. If the choice cannot be saved, the data stays.
+33. If the file with the choices is damaged, the switch and each refresh are off. A user who turned the data off must not get it back without a choice.
+34. The setting of the refresh is on the page of the profile and only while its user is signed in. If the data for offline use is off, it is disabled and says why.
+35. `CuttableConnection` fails at the look for the address and closes its connections, as a phone without a network does. A TCP forwarder would need another port, and the addresses of the login have the port of Caddy.
+36. `OfflineStore` and `NotificationStore` have the same contract `ProfileStates` of `core:model` for the value of a profile.
+37. A saved result shows on a dashboard with a connection only if the variables have the same values. Without this rule, the values of one host stood under the name of another until the server answered.
+38. The refresh and the fill do not query a confidential panel, because the phone could not keep the answer.
+39. `ActionRunner` shows the result of a notification action through `ShownNotifications`, as the refresh does. An answer that comes after the sign-out therefore does not bring the notification back.
+40. A `ProfileStates` store refuses a change for a profile that does not exist. The rule of the notification state is thus also the rule of the choices for the refresh.
+41. `KeptFeed` starts again for another owner of the profile, and `KeptAttempt` has its memory per owner. A feature thus needs no rule of its own for a login. `FeedConditions` has the network, the owners and the clock, because each feed needs all three.
+42. `ProfileMemoryTest` finds each class that holds a value of a profile in a changeable property, also through other types. The class needs a line in the test that says why the next user gets nothing. For a view model see decision 55.
+43. For another time range or other variables, a panel without an answer blocks the change if it had no turn yet or if its error is a problem of the server. A user who leaves early thus keeps the complete dashboard of before.
+44. The first 100 panels of a dashboard and the visible ones count for this rule. A panel that the app never asks for cannot block it.
+45. Whether a result is due follows the time since the start of the phone (`ElapsedTime`), because the user or the network can set the clock. The clock only gives the age on the screen. A saved result has no other time than that of the clock, so a time in the future makes it due.
+46. The age on the screen starts its minute again when the user comes back and when the time or the time zone changes, because the wait of a minute stands still while the phone sleeps.
+47. `ProfileDataContract` is one test for all stores with data of a profile. `OfflineStore.note` saves the last run and the stars for the owner who had them at the start, and `KeptWriter` writes what waits only for the owner of the answer.
+48. `FileNotificationStore` accepts a change without a session, because the user can change the rules of a profile that is signed out. `ShownNotifications` refuses the alerts of a user who is gone.
+49. A control of the dashboard that is off while saved data is shown gives the reason as its state description, because TalkBack users do not see the message above the panels. `TimeButton` takes the reason in place of a Boolean, so no caller can turn it off without one.
+50. The end of a session, of a profile or of an address does not depend on a store. `PendingEnds` notes the end first, and the app repeats a failed deletion at each start and each minute (base specification, section 4.7).
+51. The note has the profile ID and not the owner. While it exists, the profile shows no saved data to anybody, also not to the same user after a new login. A store that failed one time can have data of any earlier user, and the note must not have a name.
+52. The deletion runs one time, after the change. Before, it ran also in front of the change, and a failure there kept the user signed in.
+53. `Sessions.signOut` and the changes of `ProfileStore` give an `Outcome`. A form that needs a sign-out does not save the new address if the phone could not write the sign-out. The session has ended then, and the user can save again. The sign-out stays before the write, because it needs the old profile for the relay and the login provider. A failed write after it thus closes the form of the active profile without a message.
+54. The registration at the relay ends before the note, because it needs the token of the relay. If the process ends in these 5 seconds at most, the user is still signed in and all data is still there.
+55. The Loki screen brought the one rule for open screens: `OwnedScreens` closes them for another owner, and `OwnProfile` ends for their view models. It replaces the counter of the user changes and `OwnerlessKey` of this follow-up. In contrast to them, it also closes the settings.
+56. `SignedOut` is a refusal for each result on a screen, also for a panel and for the query console. A chart thus does not stay under the message that asks for the login.
+57. `KeptWriter.retain` reads the kept dashboard list when it runs, up to one minute after its call, and writes a list that waits first. It does not delete an entry that is newer than the list, because the user can have made and starred this dashboard after the answer of the server.
+58. The rule for confidential panels is an allow list with `prometheus` and the metric queries of Loki. A deny list misses each new data source plugin, and a wrong entry of the allow list only means that a panel has no kept data. `METRIC_SOURCES` in `ConfidentialContent.kt` is the only place for a further type.
+59. The time of a dashboard is outdated if the last query of each panel on the screen failed, also without an error of the whole stack. Grafana can answer while its data source does not. A panel that is not on the screen has no part in it, because the app does not refresh it.
+60. `Emptiness` of `core:ui` has the text of each empty list for a new and for an old answer. An old text has the time and never says what is true now. Both functions have a `when` without an `else`, so a new empty list does not compile without its text for an old answer.
+61. `ProfileDataTest` looks at each file of the source with a way to the storage of the phone, not at names. The list of the files without data of a profile is short, and a new line in it is visible in a review.
+62. A sign-out always ends the session. If the phone cannot write it, `EndedLogins` hides the login until a later write deletes it. This has its own entry and not the one of the data, because the user can sign in again while a store still has old data.
+63. "Cannot be read" is a state of its own for the logins. The app shows it in the profile, tells no store of an end and tries again every 5 seconds. If the login could not be read during the sign-out, the app cannot revoke its token at the server, because it does not know the token.
+64. A Keystore that does not know the master key gives an error and not a new key set. The same answer is possible during a fault, and a new key set makes all encrypted files useless. The price is a manual step if the key is really gone.
+65. The message about data that is left is above all screens and not in the profile, because the end of a session can close the profile.
+66. The profile itself is a store of the contract. `ProfileStore.delete` gives no `Outcome`, because a profile with a pending deletion is hidden and the app repeats the deletion. The message above all screens replaces "Profile not deleted".
+67. The history of the queries goes at each end, and the saved queries go only with the profile or its address. This is the rule of the Loki screen. It replaces the one of this follow-up, which kept both after the end of a session and deleted both at a sign-out.
+68. The queries of a version without users get their user at the start of the app. Before, this happened only at the next write, and a sign-out before it deleted the saved queries.
+69. While the phone cannot read a login, `loginNames` still gives the last user. A busy Keystore thus does not close the open screens. At the start of the app there is no last user, and the screens open without one.
+70. `KeptContent` and `KeptData` of the watch app are gone. The items of the watch, the values of the widgets and the notifications are stores of the contract in section 4.7 of the base specification, so an end has one list and one order. `ProfileLogins.check` replaces `SurfaceLogins`.
+71. A deletion that Google Play services did not do is a debt of the phone (`WatchDebts`) and no failure of the end. The watch can be away for days, and the message about data that is left would stay for this time.
+72. The annotations and the alert states of a dashboard are in the snapshot. Section 3 of this specification names the annotations, and section 1 of [the annotations](annotations.md#1-decisions) decides both. The kept alert list already has more about an alert than such a state. `PanelResults` has them in memory and forgets them at each end. An answer that denies the events (status 403 or 404) deletes the kept ones, as it does for a panel. The refresh in the background does not read events, so the kept ones stay from the last time that the dashboard was open.
+73. `Panel.isConfidential` has the allow list of this follow-up and the rules of the base for spans, for the panels `logstable` and `traces`, and for a panel that shows the result of another one. A widget thus says "Can only show metrics" and not "Cannot show logs or traces", because it also refuses a source such as MySQL.
+74. A panel whose transformation the app does not have gives an error that ends its earlier value (`StackError.isEndOfEarlierValue`), because the old value can be wrong. A kept panel that shows the result of other panels is only valid while none of them changed.
+75. A kept dashboard has one format, version 1, because no release had another one. It has the transformations, the sections, the filters and the account that the variables use. A later change of the format needs the next version.
+76. The kept choices of the variables are a store of the contract in section 4.7 of the base specification. `ChoiceStore` takes the `Profile` and not only its ID, because the owner of the data also depends on the address. The choices go at a sign-out, with the profile and with another address, and the end of a session by itself keeps them for the same user.
+77. The question of a panel decides whether its result still counts: the queries with all values filled in, the time range and the transformations (`questionOf`). A change of a variable that a panel does not use thus keeps its result, on the screen and in the kept dashboard. The annotations count only while the values of all variables are the same, because each query of an annotation can use each variable.
+78. While a variable still loads, nothing is written, because the panels that need it have no answer yet. The offline view shows the values of the variables and of the sections with which the panels were read.
+79. If a variable of a dashboard has values from log lines, the kept dashboard is deleted and no new one is written. The values are in the titles too, so it is not sufficient to leave out panels.
+80. The mark that a panel ignores a filter is a part of its kept result (`unfiltered`). Without it, the offline view would show data of all hosts under the name of one.
+81. `OpenDashboard.forget` is the one place that empties an open dashboard for another owner. `KeptDashboardData` and the snapshot store of the variables are gone.

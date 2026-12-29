@@ -16,6 +16,9 @@ class FakeNotificationDisplay(
     val plans = mutableListOf<NotificationPlan>()
     val silencePlans = mutableListOf<SilencePlan>()
 
+    /** The profiles that lost their notifications. */
+    val removed = mutableListOf<ProfileId>()
+
     /** Not null while the notification is there that says that the app cannot read the alerts. */
     var unreadable: Pair<StackError, Delivery>? = null
 

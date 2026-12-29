@@ -118,5 +118,9 @@
     <string name="notifications_lock_screen">Lock screen, for all profiles</string>
     <string name="notifications_lock_screen_actions">Actions without unlock</string>
     <string name="notifications_lock_screen_actions_hint">Each person with this phone can then silence alerts, and extend or end silences</string>
-    <string name="notifications_lock_screen_app_lock">Not possible while the app lock is on</string>
+
+    <string name="notifications_watch">Watch, for all profiles</string>
+    <string name="notifications_watch_actions">Actions from the watch</string>
+    <string name="notifications_watch_actions_hint">You can acknowledge and silence alerts there, also while this phone is locked</string>
+    <string name="notifications_not_with_app_lock">Not possible while the app lock is on</string>
 </resources>

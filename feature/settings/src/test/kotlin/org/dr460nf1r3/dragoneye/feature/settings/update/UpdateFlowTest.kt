@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.feature.settings.update
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,16 +14,27 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
+import kotlinx.coroutines.MainScope
+import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
+import org.dr460nf1r3.dragoneye.core.surface.SurfaceState
+import org.dr460nf1r3.dragoneye.core.ui.address.Address
+import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
+import org.dr460nf1r3.dragoneye.core.ui.address.ReleasePage
+import org.dr460nf1r3.dragoneye.core.update.ReleaseVersion
 import org.dr460nf1r3.dragoneye.core.update.UpdateState
 import org.dr460nf1r3.dragoneye.core.update.choose
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
+import org.dr460nf1r3.dragoneye.feature.settings.offline.SavedDataViewModel
 import org.dr460nf1r3.dragoneye.feature.settings.overview.SettingsRoute
 import org.dr460nf1r3.dragoneye.feature.settings.overview.SettingsViewModel
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppearanceSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceUnlock
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeOfflineStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
+import org.dr460nf1r3.dragoneye.testing.fakes.profileDataOf
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -39,7 +49,7 @@ class UpdateFlowTest {
     val compose = createComposeRule()
 
     private val bench = UpdateBench()
-    private val opened = mutableListOf<String>()
+    private val opened = mutableListOf<Address>()
 
     @Test
     fun `the user turns the check on, checks and opens the page of the new version`() {
@@ -51,7 +61,7 @@ class UpdateFlowTest {
         tap("Check now")
         tap("Open release page")
 
-        assertEquals(listOf("https://releases.example/1.4.1"), opened)
+        assertEquals(listOf<Address>(ReleasePage(ReleaseVersion(major = 1, minor = 4, patch = 1))), opened)
     }
 
     @Test
@@ -103,6 +113,15 @@ class UpdateFlowTest {
     }
 
     @Test
+    fun `the card after an update names the file for the watch`() {
+        bench.surfaces.state.value = SurfaceState(hasWatch = true)
+
+        openStartAfterUpdate()
+
+        compose.onNodeWithText("dragoneye-1.2.0-wear.apk", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun `the question on the start screen goes away with the answer`() {
         bench.settings.state.value = UpdateState(known = INSTALLED)
         openStart()
@@ -125,12 +144,6 @@ class UpdateFlowTest {
     }
 
     private fun openSettings() {
-        val browser =
-            object : UriHandler {
-                override fun openUri(uri: String) {
-                    opened += uri
-                }
-            }
         val settings =
             SettingsViewModel(
                 profiles = FakeProfileStore(),
@@ -140,15 +153,24 @@ class UpdateFlowTest {
                 unlock = FakeDeviceUnlock(),
                 appearance = FakeAppearanceSettings(),
             )
+        val kept = FakeKeptStore()
+        val offline =
+            SavedDataViewModel(
+                store = FakeOfflineStore(),
+                kept = kept,
+                writer = KeptWriter(kept, MainScope()),
+                data = profileDataOf { emptySet() },
+            )
         val updates = bench.viewModel()
         compose.setContent {
-            CompositionLocalProvider(LocalUriHandler provides browser) {
+            CompositionLocalProvider(LocalUriHandler provides AddressOpener { opened += it }) {
                 SettingsRoute(
                     onBack = {},
                     onOpenProfile = {},
                     onAddProfile = {},
                     onOpenNotifications = {},
                     viewModel = settings,
+                    offline = offline,
                     updateModel = updates,
                 )
             }

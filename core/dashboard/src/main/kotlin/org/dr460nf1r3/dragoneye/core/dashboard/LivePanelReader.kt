@@ -1,19 +1,17 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.canHaveLogLines
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.hasLogLines
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.requestFor
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelList
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelReading
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
-import org.dr460nf1r3.dragoneye.core.dashboard.model.toZoneId
-import org.dr460nf1r3.dragoneye.core.dashboard.model.zoneOf
+import org.dr460nf1r3.dragoneye.core.dashboard.model.hasLineVariables
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
-import org.dr460nf1r3.dragoneye.core.dashboard.time.invalidPeriod
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.variablesBehind
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -28,49 +26,61 @@ internal class LivePanelReader
     constructor(
         private val catalog: DashboardCatalog,
         private val viewer: DashboardViewer,
-        private val queries: PanelQueries,
+        private val answers: PanelAnswers,
         private val periods: DashboardPeriods,
-        private val device: DeviceZone,
+        private val threads: CalculationThreads,
     ) : PanelReader {
         override suspend fun panels(
             profile: Profile,
             uid: String,
-        ): Outcome<List<ListedPanel>> =
-            resolve(profile, uid).then { resolved ->
+            selection: VariableSelection,
+        ): Outcome<PanelList> =
+            resolving(profile, uid, selection) { resolved ->
                 val view = viewOf(profile, resolved)
                 val period = periods.periodOf(resolved.dashboard)
                 val listed =
                     resolved.panels().map { panel ->
-                        val request = view.requestFor(panel, period)
                         ListedPanel(
-                            panel,
-                            hasPossibleLogLines = request != null && panel.canHaveLogLines(request.targets),
+                            panel = panel,
+                            refusal = answers.refusalOf(panel, view, period),
+                            variables = resolved.variablesBehind(panel),
                         )
                     }
-                Outcome.Success(listed)
+                Outcome.Success(PanelList(view, listed))
             }
 
         override suspend fun read(
             profile: Profile,
             uid: String,
             panel: PanelKey,
+            selection: VariableSelection,
         ): Outcome<PanelReading?> =
-            resolve(profile, uid).then { resolved ->
+            resolving(profile, uid, selection) { resolved ->
                 val found = resolved.panels().find { it.key == panel }
-                if (found == null) Outcome.Failure(StackError.NotFound) else read(profile, resolved, found)
+                when {
+                    found == null -> Outcome.Failure(StackError.NotFound)
+                    resolved.dashboard.hasLineVariables -> Outcome.Success(null)
+                    else -> read(profile, resolved, found)
+                }
             }
 
-        private suspend fun resolve(
+        private suspend fun <T> resolving(
             profile: Profile,
             uid: String,
-        ): Outcome<ResolvedDashboard> =
-            catalog.load(profile, uid).then { dashboard ->
-                viewer.resolve(
-                    profile = profile,
-                    dashboard = dashboard,
-                    selection = VariableSelection(),
-                    window = dashboard.window,
-                )
+            selection: VariableSelection,
+            answer: suspend (ResolvedDashboard) -> Outcome<T>,
+        ): Outcome<T> =
+            threads.calculate {
+                val resolved =
+                    catalog.load(profile, uid).then { dashboard ->
+                        viewer.resolve(
+                            profile = profile,
+                            dashboard = dashboard,
+                            selection = selection,
+                            window = dashboard.window,
+                        )
+                    }
+                resolved.then { answer(it) }
             }
 
         private suspend fun read(
@@ -79,28 +89,17 @@ internal class LivePanelReader
             panel: Panel,
         ): Outcome<PanelReading?> {
             val dashboard = resolved.dashboard
-            val request = viewOf(profile, resolved).requestFor(panel, periods.periodOf(dashboard))
-            return if (request == null) {
-                Outcome.Failure(invalidPeriod(dashboard.window))
-            } else {
-                val zone = dashboard.zoneOf(panel).toZoneId(device.current())
-                queries.run(profile, request).then { data ->
-                    val reading = PanelReading(panel, data, zone)
-                    Outcome.Success(reading.takeUnless { panel.hasLogLines(request.targets, data) })
-                }
+            val answer = answers.answer(panel, viewOf(profile, resolved), periods.periodOf(dashboard))
+            return answer.then { found ->
+                val reading = PanelReading(panel, found.data, periods.zoneOf(dashboard, panel))
+                Outcome.Success(reading.takeUnless { found.isConfidential })
             }
         }
 
         private fun viewOf(
             profile: Profile,
             resolved: ResolvedDashboard,
-        ) = DashboardView(
-            profile = profile,
-            resolved = resolved,
-            window = resolved.dashboard.window,
-            refresh = null,
-            widths = resolved.panels().associate { it.key to WIDTH },
-        )
+        ) = DashboardView(profile, resolved, widths = resolved.panels().associate { it.key to WIDTH })
 
         private fun ResolvedDashboard.panels(): List<Panel> = rows.flatMap { it.panels }
     }

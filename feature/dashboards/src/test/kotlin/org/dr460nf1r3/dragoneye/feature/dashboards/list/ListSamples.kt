@@ -1,5 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.list
 
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
+import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.summary
 
 private val DASHBOARDS =
@@ -24,6 +26,7 @@ internal val LIST_CONTENT =
         problem = null,
         isFiltered = false,
         isRefreshing = false,
+        time = DataTime(NOW),
     )
 
 /** Only the tap on a dashboard does something. */

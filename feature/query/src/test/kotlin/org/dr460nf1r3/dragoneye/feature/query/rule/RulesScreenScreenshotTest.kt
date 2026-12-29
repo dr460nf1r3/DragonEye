@@ -6,8 +6,10 @@ import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleFilter
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleGroup
 import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.feature.query.listing.LISTED_AT
+import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -83,7 +85,7 @@ class RulesScreenScreenshotTest {
     @Test
     fun filtered() {
         val filter = RuleFilter(health = setOf(Rule.Health.ERROR))
-        screen("Rules_filtered", listing(filter = filter).copy(problem = StackError.SignedOut))
+        screen("Rules_filtered", listing(filter = filter).copy(problem = StackError.Unreachable))
     }
 
     @Test
@@ -117,12 +119,12 @@ class RulesScreenScreenshotTest {
     private fun listing(
         of: List<RuleGroup> = groups,
         filter: RuleFilter = RuleFilter(),
-    ) = FeedState.Loaded(of.overview(filter), LISTED_AT)
+    ) = FeedState.Loaded(of.overview(filter), DataTime(LISTED_AT))
 
     private fun screen(
         name: String,
         state: FeedState<RuleOverview>,
-    ) = picture(name) { RulesScreen(state, ZoneOffset.UTC, RuleActions()) }
+    ) = picture(name) { AtTime(LISTED_AT) { RulesScreen(state, ZoneOffset.UTC, RuleActions()) } }
 
     private fun detail(
         name: String,

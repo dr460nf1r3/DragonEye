@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.push
 
+import android.app.Application
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -26,10 +27,15 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
-/** Each way in the settings that ends a login also ends the registration at the relay. */
+/**
+ * Each way in the settings that ends a login also ends the registration at the relay. The real application would start
+ * its work.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class ProfileEndTest {
     @get:Rule
     val mainThread = MainDispatcher(UnconfinedTestDispatcher())
@@ -51,7 +57,7 @@ class ProfileEndTest {
             val form = formOf(bench)
             val old = (form.state.value as ProfileFormState.Editing).form
             form.change(old.copy(oidc = old.oidc.copy(clientId = "another"), relayUrl = "https://new.example.org"))
-            form.save(relayToken = "")
+            form.save()
         }
 
     private fun endsWith(action: suspend TestScope.(PushBench) -> Unit) =

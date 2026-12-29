@@ -3,6 +3,9 @@ package org.dr460nf1r3.dragoneye.feature.alerts
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
+import org.dr460nf1r3.dragoneye.core.model.NetworkState
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionNotice
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
 import org.dr460nf1r3.dragoneye.feature.alerts.action.Attempt
@@ -38,7 +41,7 @@ internal fun loaded(alerts: List<Alert> = ALERTS) =
     AlertFeed.State.Loaded(
         profile = PROFILE,
         alerts = alerts,
-        updatedAt = NOW,
+        time = DataTime(NOW),
         now = NOW,
         silences = mapOf(silence().id to silence()),
     )
@@ -54,4 +57,11 @@ internal val ACKNOWLEDGED =
         alerts = 1,
         end = NOW + Duration.ofMinutes(30),
         undo = Undo.Expire(SilenceId("s2")),
+    )
+
+/** The phone has had no network since the last alerts, which are 4 hours old. */
+internal fun keptAlerts(alerts: List<Alert> = ALERTS) =
+    loaded(alerts.map { it.copy(startedAt = it.startedAt - Duration.ofHours(4)) }).copy(
+        time = DataTime(NOW - Duration.ofHours(4), isOutdated = true),
+        problem = StackError.NoNetwork(NetworkState.NONE),
     )

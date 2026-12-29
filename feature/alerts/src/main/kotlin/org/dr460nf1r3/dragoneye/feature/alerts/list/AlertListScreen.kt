@@ -102,6 +102,7 @@ internal fun AlertListScreen(
                 title = stringResource(R.string.alerts_title),
                 scrollBehavior = scroll,
                 onBack = actions.onBack,
+                time = content?.run { loaded.time },
             ) {
                 if (content != null) FilterButton(content, actions.onChoose)
                 LinkButtons(actions.links)

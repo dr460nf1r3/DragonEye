@@ -6,7 +6,7 @@ import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.feature.settings.DRAGON
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.WORK
-import org.dr460nf1r3.dragoneye.feature.settings.update.NO_ACTIONS
+import org.dr460nf1r3.dragoneye.feature.settings.offline.SavedData
 import org.dr460nf1r3.dragoneye.feature.settings.update.UpdatesState
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
@@ -20,8 +20,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 // High enough for the last row above the button.
-private const val TALL = "w400dp-h1320dp-notnight-xhdpi"
-private const val TALL_DARK = "w400dp-h1320dp-night-xhdpi"
+private const val TALL = "w400dp-h1560dp-notnight-xhdpi"
+private const val TALL_DARK = "w400dp-h1560dp-night-xhdpi"
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -50,7 +50,10 @@ class SettingsScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = PHONE)
-    fun empty() = capture("Settings_empty", SettingsState.Content(emptyList(), AppLockOption.UNAVAILABLE))
+    fun empty() =
+        picture("Settings_empty") {
+            Screen(SettingsState.Content(emptyList(), AppLockOption.UNAVAILABLE), SavedData(isOn = false, size = 0))
+        }
 
     @Test
     @Config(qualifiers = TALL)
@@ -71,16 +74,14 @@ class SettingsScreenScreenshotTest {
 }
 
 @Composable
-private fun Screen(state: SettingsState) {
+private fun Screen(
+    state: SettingsState,
+    savedData: SavedData = SavedData(isOn = true, size = 3_400_000),
+) {
     SettingsScreen(
         state = state,
+        savedData = savedData,
         updates = UpdatesState(installed = "1.2.0"),
-        updateActions = NO_ACTIONS,
-        onBack = {},
-        onOpenProfile = {},
-        onAddProfile = {},
-        onOpenNotifications = {},
-        onAppLockChange = {},
-        appearanceActions = AppearanceActions(),
+        actions = SettingsActions(),
     )
 }

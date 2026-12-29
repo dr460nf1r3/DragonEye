@@ -21,22 +21,25 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.dr460nf1r3.dragoneye.core.dashboard.AnnotationEditor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
-import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationResults
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkSearch
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardConnections
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
-import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelQuery
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResults
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefreshChoice
-import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefusedStar
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.VariableControl
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.eventsFor
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.toQuery
 import kotlin.time.Duration
 
@@ -51,13 +54,22 @@ internal class DashboardViewModel
         saved: SavedStateHandle,
         private val connections: DashboardConnections,
         private val feed: PanelFeed,
-        private val stars: StarredDashboards,
         private val links: LinkSearch,
+        editor: AnnotationEditor,
     ) : ViewModel() {
         private val connection = connections.open(key, saved, viewModelScope)
         private val dashboard = connection.dashboard
+        val files: PanelFiles = connections.filesOf(dashboard)
+
+        /** The values of the variables. */
+        val variables: VariableControl = connections.variables(connection, viewModelScope)
         private val widths = MutableStateFlow(emptyMap<PanelKey, Int>())
-        private val starProblem = MutableStateFlow<StackError?>(null)
+        private val refusedStar = MutableStateFlow<RefusedStar?>(null)
+
+        /** The annotations and the alert states, with their switches. */
+        val events = EventFeed(connection, feed)
+
+        val annotationResults = AnnotationResults(dashboard, editor, viewModelScope)
 
         /** Null while no link to several dashboards is open. */
         val linked: StateFlow<LinkedDashboards?> = links.linked
@@ -65,17 +77,22 @@ internal class DashboardViewModel
         val state: StateFlow<DashboardState> =
             combine(
                 flow = connection.loaded,
-                flow2 = panels().onStart { emit(dashboard.panels) },
+                flow2 =
+                    combine(
+                        connection.whileOpen(panels()).onStart { emit(dashboard.panels) },
+                        events.events,
+                        ::Pair,
+                    ),
                 flow3 = dashboard.choices,
-                flow4 = combine(connection.star.onStart { emit(null) }, starProblem, ::Pair),
-                flow5 = connection.snapshotClock,
-            ) { loaded, panels, choices, (star, starProblem), now ->
+                flow4 = combine(connection.star.onStart { emit(null) }, refusedStar, ::Pair),
+            ) { loaded, (panels, events), choices, (star, refusedStar) ->
                 when (loaded) {
                     LoadedDashboard.Loading -> {
                         DashboardState.Loading
                     }
 
                     is LoadedDashboard.Failed -> {
+                        connection.problem = loaded.error
                         DashboardState.Failed(loaded.error)
                     }
 
@@ -84,13 +101,14 @@ internal class DashboardViewModel
                             loaded.toContent(
                                 choices = choices,
                                 panels = panels,
-                                now = now,
-                                device = connection.deviceZone(),
-                                recent = connection.recentPeriod(),
+                                events = events.eventsFor(loaded),
+                                device = connection.device.zone(),
+                                recent = connection.device.recentPeriod(),
                             )
+                        connection.problem = content.problem
                         content.copy(
                             isStarred = star ?: content.isStarred,
-                            problem = starProblem ?: content.problem,
+                            refusedStar = refusedStar,
                         )
                     }
                 }
@@ -101,7 +119,7 @@ internal class DashboardViewModel
             )
 
         fun refresh() {
-            starProblem.value = null
+            refusedStar.value = null
             connection.refresh()
         }
 
@@ -114,16 +132,6 @@ internal class DashboardViewModel
             dashboard.change { it.copy(refresh = RefreshChoice(interval)) }
         }
 
-        fun choose(
-            variable: String,
-            value: VariableValue,
-        ) {
-            dashboard.change { choices ->
-                val values = choices.selection.values + (variable to value)
-                choices.copy(selection = choices.selection.copy(values = values))
-            }
-        }
-
         fun toggleRow(key: String) {
             dashboard.change { choices ->
                 val rows = choices.toggledRows
@@ -131,34 +139,43 @@ internal class DashboardViewModel
             }
         }
 
-        fun setStarred(isStarred: Boolean) {
-            val profile = dashboard.loaded?.profile ?: return
-            viewModelScope.launch { starProblem.value = stars.set(profile, key.uid, isStarred) }
+        /** The [parent] is the key of the row or the tab around the [tab]. */
+        fun showTab(
+            parent: String,
+            tab: String,
+        ) {
+            dashboard.change { it.copy(tabs = it.tabs + (parent to tab)) }
         }
 
-        /**
-         * Does nothing for a link that leaves the dashboard, because the screen follows it. Null closes the choice of
-         * a link to several dashboards.
-         */
-        fun follow(link: ResolvedLink?) {
-            links.close()
-            val target = link?.target
-            val profile = dashboard.loaded?.profile
-            if (target is ResolvedLink.Target.OneDashboard && target.uid == key.uid) {
-                dashboard.start(target.start)
-            } else if (target is ResolvedLink.Target.Dashboards && profile != null) {
-                with(links) {
-                    viewModelScope.open(profile = profile, title = link.title, target = target, from = key.uid)
-                }
+        fun setStarred(isStarred: Boolean) {
+            val profile = dashboard.shown?.profile ?: return
+            viewModelScope.launch {
+                val error = connections.setStarred(key.uid, profile, isStarred)
+                refusedStar.value = error?.let { RefusedStar(key.uid, isStarred, it) }
             }
         }
 
-        /** Only the visible panels are queried. The [width] is null when the panel leaves the screen. */
+        /** Null closes the choice of a link to several dashboards. */
+        fun follow(link: ResolvedLink?) {
+            with(links) { viewModelScope.follow(link, dashboard, key.uid) }
+        }
+
+        fun permitFeed(host: String) = connections.permitFeed(host, connection, viewModelScope)
+
+        /**
+         * Only the visible panels are queried. The [width] is null when the panel leaves the screen. A panel that its
+         * data hides stays in the queries, or no answer could show it again.
+         */
         fun showPanel(
             key: PanelKey,
             width: Int?,
         ) {
-            widths.update { if (width == null) it - key else it + (key to width) }
+            val isHidden = (state.value as? DashboardState.Content)?.run { key in hiddenPanels } == true
+            if (width != null) {
+                widths.update { it + (key to width) }
+            } else if (!isHidden) {
+                widths.update { it - key }
+            }
         }
 
         override fun onCleared() {
@@ -167,7 +184,16 @@ internal class DashboardViewModel
 
         private fun panels(): Flow<PanelResults> {
             var followed = connection.refreshes.value
-            return queries()
+            val queries =
+                combine(
+                    flow = connection.ready,
+                    flow2 = widths.debounce(SCROLL_REST_MILLIS),
+                    flow3 = dashboard.choices.map { it.refresh }.distinctUntilChanged(),
+                    flow4 = connection.refreshes,
+                ) { ready, widths, refresh, refreshes ->
+                    ready.toQuery(widths = widths, refresh = refresh, refreshes = refreshes)
+                }
+            return queries
                 .distinctUntilChanged()
                 .transformLatest { query ->
                     val isManual = query.refreshes != followed
@@ -175,16 +201,6 @@ internal class DashboardViewModel
                     emitAll(feed.follow(query, dashboard.panels, isManual).onEach { dashboard.panels = it })
                 }
         }
-
-        private fun queries(): Flow<PanelQuery> =
-            combine(
-                flow = connection.ready,
-                flow2 = widths.debounce(SCROLL_REST_MILLIS),
-                flow3 = dashboard.choices.map { it.refresh }.distinctUntilChanged(),
-                flow4 = connection.refreshes,
-            ) { ready, widths, refresh, refreshes ->
-                ready.toQuery(widths = widths, refresh = refresh, refreshes = refreshes)
-            }
 
         @AssistedFactory
         fun interface Factory {

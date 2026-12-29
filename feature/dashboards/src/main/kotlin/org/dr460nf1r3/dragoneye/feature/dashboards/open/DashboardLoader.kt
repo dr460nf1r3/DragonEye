@@ -1,63 +1,82 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.open
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.transformLatest
-import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
+import org.dr460nf1r3.dragoneye.core.auth.loginNames
+import org.dr460nf1r3.dragoneye.core.auth.owner.ScreenOwner
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EarlierResolution
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard.Live
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard.Snapshot
-import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.isRefusal
 import javax.inject.Inject
+import kotlin.time.Duration
 
 /** Loads a dashboard of the active profile, and its variables again after each choice of the user. */
 internal class DashboardLoader
     @Inject
     constructor(
         private val viewer: DashboardViewer,
-        private val profiles: ProfileStore,
+        private val own: OwnProfile,
         private val sessions: Sessions,
+        private val choices: KeptChoices,
     ) {
-        /** Asks the server again when [attempts] or the session changes. */
+        /**
+         * Asks the server again when an attempt of [asks], the owner of the choices or the profile changes. A permitted
+         * feed is no change.
+         */
         fun load(
             uid: String,
             dashboard: OpenDashboard,
-            attempts: Flow<Int>,
+            asks: LoadRequests,
         ): Flow<LoadedDashboard> =
-            profiles.active.distinctUntilChanged().flatMapLatest { profile ->
+            own.profile.map { it?.copy(feedHosts = emptySet()) }.distinctUntilChanged().flatMapLatest { profile ->
                 if (profile == null) {
+                    dashboard.forget()
                     flowOf(LoadedDashboard.Failed(StackError.NotFound))
                 } else {
-                    combine(isSignedIn(profile), attempts, ::Pair).flatMapLatest { (isSignedIn, _) ->
-                        dashboard.noteSession(isSignedIn)
-                        ProfileLoad(profile, uid, dashboard).states()
+                    combine(owner(profile), asks.attempts, ::Pair).flatMapLatest { (owner, _) ->
+                        dashboard.noteOwner(owner)
+                        ProfileLoad(profile = profile, uid = uid, dashboard = dashboard, refreshes = asks.refreshes)
+                            .states()
+                            .onEach { state -> if (state is LoadedDashboard.Ready) dashboard.shown = state }
                     }
                 }
             }
 
-        private fun isSignedIn(profile: Profile): Flow<Boolean> =
-            sessions.state(profile.id).map { it is SessionState.SignedIn }.distinctUntilChanged()
+        private fun owner(profile: Profile): Flow<ScreenOwner> =
+            sessions
+                .loginNames(profile.id)
+                .map { user -> ScreenOwner(profile = profile.id, server = profile.grafanaUrl, user = user) }
 
         private inner class ProfileLoad(
             private val profile: Profile,
             private val uid: String,
             private val dashboard: OpenDashboard,
+            private val refreshes: Flow<Int>,
         ) {
             private val kept get() = dashboard.loaded?.takeIf { it.profile == profile }
 
@@ -68,23 +87,30 @@ internal class DashboardLoader
                 }
 
             private suspend fun FlowCollector<LoadedDashboard>.open() {
-                emit(kept?.copy(isLoading = true) ?: LoadedDashboard.Loading)
-                when (val opened = viewer.open(profile, uid)) {
-                    is Outcome.Failure -> {
-                        emit(failed(opened.error))
-                    }
+                viewer.open(profile, uid).collect { reading ->
+                    val problem = reading.problem
+                    val last = reading.last?.value
+                    when {
+                        problem != null -> {
+                            emit(failed(problem))
+                        }
 
-                    is Outcome.Success -> {
-                        dashboard.opening += 1
-                        when (val value = opened.value) {
-                            is Live -> {
-                                dashboard.isOutdated = false
-                                emitAll(resolved(value.dashboard))
-                            }
+                        last is Live -> {
+                            dashboard.opening += 1
+                            dashboard.isOutdated = false
+                            val given = dashboard.choices.value.selection
+                            val selection = choices.startOf(profile, last.dashboard, given)
+                            dashboard.change { it.copy(selection = selection) }
+                            emitAll(resolved(last.dashboard))
+                        }
 
-                            is Snapshot -> {
-                                emit(keep(value.snapshot.ready()))
+                        else -> {
+                            if (kept == null &&
+                                last is Snapshot
+                            ) {
+                                keep(last.snapshot.toReady(profile, dashboard.opening))
                             }
+                            emit(kept?.copy(isLoading = true) ?: LoadedDashboard.Loading)
                         }
                     }
                 }
@@ -92,72 +118,114 @@ internal class DashboardLoader
 
             private fun resolved(source: Dashboard): Flow<LoadedDashboard> =
                 dashboard.choices
-                    .map { Request(source, it.window ?: source.window, it.selection) }
+                    .map { choices -> choices.requestFor(source) }
                     .distinctUntilChanged()
                     .transformLatest { request ->
-                        val last = kept?.takeIf { it.snapshot == null }
+                        val last = kept?.takeIf { ready -> ready.snapshot == null }
                         if (last != null && last.answers(request)) {
                             emit(last)
                         } else {
                             emit(kept?.copy(isLoading = true) ?: LoadedDashboard.Loading)
-                            emit(resolve(request, last?.takeIf { it.opening == dashboard.opening }))
+                            emitAll(resolve(request, last?.takeIf { ready -> ready.opening == dashboard.opening }))
                         }
+                        if (request.hasTimeVariables) emitAll(refreshed(request))
                     }
 
-            private suspend fun Request.answer(last: LoadedDashboard.Ready?) =
-                viewer.resolve(
-                    profile = profile,
-                    dashboard = dashboard,
-                    selection = selection,
-                    window = window,
-                    earlier = last?.run { EarlierResolution(resolved, selection, window) },
-                )
+            // The panels have their own refresh. They only start again if a variable has something new, and they show
+            // the error of an outage.
+            private fun refreshed(request: ResolutionRequest): Flow<LoadedDashboard> =
+                merge(refreshes.drop(1), ticks(request.refresh)).transform {
+                    val last = kept?.takeIf { ready -> ready.snapshot == null && ready.answers(request) }
+                    val answer = last?.let { ready -> request.answers(ready, isRefresh = true).last() }
+                    val found = (answer as? Outcome.Success)?.run { value.takeIf { it != last.resolved } }
+                    if (found != null) emit(keep(request.toReady(found)))
+                }
 
-            private suspend fun resolve(
-                request: Request,
+            private fun ResolutionRequest.answers(
                 last: LoadedDashboard.Ready?,
-            ): LoadedDashboard =
-                when (val outcome = request.answer(last)) {
-                    is Outcome.Failure -> {
-                        dashboard.isOutdated = true
-                        failed(outcome.error)
+                isRefresh: Boolean = false,
+            ) = viewer.resolutions(
+                profile = profile,
+                dashboard = dashboard,
+                selection = selection,
+                window = window,
+                earlier =
+                    last?.run {
+                        EarlierResolution(
+                            resolved = resolved,
+                            selection = selection,
+                            window = window,
+                            isRefresh = isRefresh,
+                        )
+                    },
+            )
+
+            // A panel can start before the variables that it does not use are there.
+            private fun resolve(
+                request: ResolutionRequest,
+                earlier: LoadedDashboard.Ready?,
+            ): Flow<LoadedDashboard> =
+                flow {
+                    var last: Outcome<ResolvedDashboard>? = null
+                    request.answers(earlier).collect { answer ->
+                        last = answer
+                        if (answer is Outcome.Success) emit(request.toReady(answer.value).copy(isLoading = true))
+                    }
+                    last?.let { emit(request.finish(it)) }
+                }
+
+            private fun ResolutionRequest.finish(answer: Outcome<ResolvedDashboard>): LoadedDashboard =
+                when (answer) {
+                    is Outcome.Success -> {
+                        keep(toReady(answer.value))
                     }
 
-                    is Outcome.Success -> {
-                        keep(
-                            LoadedDashboard.Ready(
-                                profile = profile,
-                                resolved = outcome.value,
-                                window = request.window,
-                                selection = request.selection,
-                                opening = dashboard.opening,
-                            ),
-                        )
+                    is Outcome.Failure -> {
+                        this@ProfileLoad.dashboard.isOutdated = true
+                        failed(answer.error)
                     }
                 }
 
-            private fun failed(error: StackError): LoadedDashboard =
-                kept?.copy(problem = error, isLoading = false) ?: LoadedDashboard.Failed(error)
+            private fun ResolutionRequest.toReady(answer: ResolvedDashboard) =
+                LoadedDashboard.Ready(
+                    profile = profile,
+                    resolved = answer,
+                    window = window,
+                    selection = selection,
+                    opening = this@ProfileLoad.dashboard.opening,
+                )
+
+            private fun failed(error: StackError): LoadedDashboard {
+                if (error.isRefusal) {
+                    dashboard.loaded = null
+                    dashboard.shown = null
+                }
+                return kept?.copy(problem = error, isLoading = false) ?: LoadedDashboard.Failed(error)
+            }
 
             private fun keep(ready: LoadedDashboard.Ready): LoadedDashboard = ready.also { dashboard.loaded = it }
 
-            private fun LoadedDashboard.Ready.answers(request: Request): Boolean =
+            private fun LoadedDashboard.Ready.answers(request: ResolutionRequest): Boolean =
                 opening == dashboard.opening && window == request.window && selection == request.selection
-
-            private fun DashboardSnapshot.ready() =
-                LoadedDashboard.Ready(
-                    profile = profile,
-                    resolved = resolved,
-                    window = resolved.dashboard.window,
-                    selection = VariableSelection(),
-                    opening = dashboard.opening,
-                    snapshot = this,
-                )
         }
-
-        private data class Request(
-            val dashboard: Dashboard,
-            val window: TimeWindow,
-            val selection: VariableSelection,
-        )
     }
+
+private fun ticks(interval: Duration?): Flow<Unit> =
+    flow {
+        while (interval?.isPositive() == true) {
+            delay(interval)
+            emit(Unit)
+        }
+    }
+
+internal fun DashboardSnapshot.toReady(
+    profile: Profile,
+    opening: Int,
+) = LoadedDashboard.Ready(
+    profile = profile,
+    resolved = resolved,
+    window = window,
+    selection = VariableSelection(),
+    opening = opening,
+    snapshot = this,
+)

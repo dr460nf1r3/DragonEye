@@ -13,8 +13,10 @@ import org.dr460nf1r3.dragoneye.core.alerts.RemoteControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceListener
+import org.dr460nf1r3.dragoneye.core.alerts.kept.AlertKeeper
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.DeviceUnlock
 import java.time.Clock
@@ -32,14 +34,23 @@ internal interface AlertmanagerModule {
             http: AuthenticatedHttp,
             threads: ParserThreads,
             observers: Set<@JvmSuppressWildcards AlertObserver>,
-        ): AlertSource = ObservedAlertSource(ProxyAlertSource(http, threads), observers)
+            keeper: AlertKeeper,
+        ): AlertSource = ObservedAlertSource(ProxyAlertSource(http, threads), observers + keeper)
 
         @Provides
         fun silences(
             http: AuthenticatedHttp,
             threads: ParserThreads,
             listener: SilenceListener,
-        ): SilenceControl = AnnouncedSilenceControl(ProxySilenceControl(http, threads), listener)
+            keeper: AlertKeeper,
+        ): SilenceControl =
+            AnnouncedSilenceControl(ProxySilenceControl(http, threads), listener, observers = setOf(keeper))
+
+        @Provides
+        fun keeper(
+            writer: KeptWriter,
+            clock: Clock,
+        ): AlertKeeper = AlertKeeper(writer, clock)
 
         @Provides
         fun remoteControl(

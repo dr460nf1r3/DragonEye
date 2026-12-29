@@ -1,45 +1,59 @@
 package org.dr460nf1r3.dragoneye.core.device
 
 import android.app.Application
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
-import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
-import org.dr460nf1r3.dragoneye.core.model.LoginMethod
+import org.dr460nf1r3.dragoneye.core.kept.KeptHeader
+import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.withSaved
-import org.dr460nf1r3.dragoneye.core.surface.AlertCounts
-import org.dr460nf1r3.dragoneye.core.surface.Dated
-import org.dr460nf1r3.dragoneye.core.surface.Reading
-import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
-import org.dr460nf1r3.dragoneye.core.surface.choose
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
-import org.dr460nf1r3.dragoneye.testing.fakes.snapshot
+import org.dr460nf1r3.dragoneye.testing.fakes.contract.KEPT_AT
+import org.dr460nf1r3.dragoneye.testing.fakes.contract.KEPT_TEXT
+import org.dr460nf1r3.dragoneye.testing.fakes.contract.keptText
+import org.dr460nf1r3.dragoneye.testing.fakes.profileDataOf
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.io.File
-import java.time.Instant
+import java.time.Clock
+import java.time.ZoneOffset
 
-private val COUNTS = Reading(Dated(AlertCounts(mapOf(AlertSeverity.CRITICAL to 2)), Instant.EPOCH))
+private const val OLD_QUERIES = """{"logs":{"home":{"saved":[{"name":"Up","expression":"web-1","mode":"TABLE"}]}}}"""
+private const val OLD_PROFILE =
+    """{"id":"home","name":"Home","login":{"type":"password"},"grafanaUrl":"https://grafana.example.org",""" +
+        """"prometheusUid":"main","alertmanagerUid":"alerts","relayUrl":null,"areUserCertificatesTrusted":true}"""
 
 @RunWith(RobolectricTestRunner::class)
 class DeviceFilesTest {
     private val application: Application = RuntimeEnvironment.getApplication()
-    private val forgotten = mutableListOf<ProfileId>()
-    private val files =
+    private val keptFiles = File(application.noBackupFilesDir, "kept")
+    private var stores = emptySet<ProfileData>()
+    private val masterKey = MemoryMasterKey()
+    private val files by lazy { start() }
+
+    private fun start(disk: CoroutineDispatcher = Dispatchers.IO) =
         DeviceFiles(
             context = application,
-            masterKey = MemoryMasterKey(),
+            masterKey = masterKey,
             logger = FakeLogger(),
-            userOf = { "dragon" },
-            forgetAlerts = { forgotten += it },
+            clock = Clock.fixed(KEPT_AT, ZoneOffset.UTC),
+            life = ProfileLife(userOf = { flowOf("dragon") }, data = profileDataOf { stores }),
+            disk = disk,
         )
 
     @Test
@@ -53,130 +67,125 @@ class DeviceFilesTest {
             assertEquals(null, files.profiles.active.first())
         }
 
+    /** The user is only known until the end of the session, so the start of the app gives the old queries to them. */
     @Test
-    fun `a deleted profile takes its snapshots, queries and notifications with it`() =
+    fun `the start of the app moves the queries of an older version to the encrypted file of their user`() {
+        val settings = File(application.filesDir, "settings").apply { mkdirs() }
+        File(settings, "profiles.json").writeText("""{"profiles":[$OLD_PROFILE],"active":"home"}""")
+        File(settings, "queries.json").writeText(OLD_QUERIES)
+        val disk = StandardTestDispatcher()
+
+        start(disk)
+        disk.scheduler.advanceUntilIdle()
+
+        assertEquals(setOf("settings/profiles.json"), filesIn(application.filesDir))
+        assertEquals(setOf("keys", "sealed/queries"), filesIn(application.noBackupFilesDir))
+        assertFalse("web-1" in File(application.noBackupFilesDir, "sealed/queries").readText())
+    }
+
+    /** The stores of the other modules are in the set of the app too. */
+    @Test
+    fun `the end of a profile reaches the stores of the files`() =
         runTest {
-            val profiles = listOf(ProfileId("home"), ProfileId("work"))
-            profiles.forEach { id ->
-                files.profiles.save(SAMPLE_PROFILE.copy(id = id))
-                files.snapshots.write(id, snapshot(uid = "node", title = "Node"))
-                files.queryLogs.update(id) { it.withSaved("Up", ConsoleQuery("up")) }
-                files.notifications.updateState(id) { it.copy(receivers = setOf("phone")) }
+            val home = SAMPLE_PROFILE.id
+
+            suspend fun fill() {
+                files.profiles.save(SAMPLE_PROFILE)
+                files.kept.write(SAMPLE_PROFILE, keptText("alerts"))
+                files.queryLogs.update(home) { it.withSaved("Up", ConsoleQuery("up")) }
+                files.notifications.updateState(home) { it.copy(receivers = setOf("phone")) }
+                files.choices.write(SAMPLE_PROFILE, "node", VariableSelection())
             }
 
-            files.profiles.delete(profiles.first())
-
-            assertEquals(
-                profiles.drop(1),
-                files.profiles.profiles
-                    .first()
-                    .map { it.id },
-            )
-            assertEquals(listOf(0, 1), profiles.map { files.snapshots.list(it).size })
-            assertEquals(
-                listOf(0, 1),
-                profiles.map { id ->
-                    files.queryLogs
-                        .log(id)
-                        .first()
-                        .saved
-                        .size
-                },
-            )
-            assertEquals(
-                listOf(0, 1),
-                profiles.map { id ->
-                    files.notifications
-                        .state(id)
-                        .first()
-                        .receivers
-                        .size
-                },
-            )
-        }
-
-    /** The app waits only some seconds for the relay, so an answer can come after the end of the profile. */
-    @Test
-    fun `a late registration does not bring the state of a deleted profile back`() =
-        runTest {
-            files.profiles.save(SAMPLE_PROFILE)
-            files.notifications.updateState(SAMPLE_PROFILE.id) { it.copy(receivers = setOf("phone")) }
-            assertEquals(true, "phone" in stored("notifications.json"))
-
-            files.profiles.delete(SAMPLE_PROFILE.id)
-            files.notifications.updateState(SAMPLE_PROFILE.id) { it.copy(receivers = setOf("late")) }
-
-            assertEquals("{}", stored("notifications.json"))
-        }
-
-    @Test
-    fun `a deleted profile leaves no value for the widgets`() =
-        runTest {
-            files.profiles.save(SAMPLE_PROFILE)
-            files.surfaces.update {
-                it.choose(1, WidgetChoice.Alerts(SAMPLE_PROFILE.id)).copy(alerts = mapOf(SAMPLE_PROFILE.id to COUNTS))
-            }
-            assertEquals(true, "CRITICAL" in stored("surfaces.json"))
-
-            files.profiles.delete(SAMPLE_PROFILE.id)
-
-            assertEquals("""{"widgets":{"1":{"type":"alerts","profile":"home"}}}""", stored("surfaces.json"))
-            assertEquals(
-                emptyMap<Any, Any>(),
-                files.surfaces.state
-                    .first()
-                    .alerts,
-            )
-        }
-
-    @Test
-    fun `another Grafana does not get the snapshots of the old one`() =
-        runTest {
-            val oidc = LoginMethod.Oidc(issuer = "https://auth.lab", clientId = "app")
-            val logins = listOf(LoginMethod.Password, LoginMethod.ServiceAccount, oidc)
-            val profiles = logins.mapIndexed { index, login -> SAMPLE_PROFILE.copy(ProfileId("$index"), login = login) }
-            profiles.forEach { profile ->
-                files.profiles.save(profile)
-                files.snapshots.write(profile.id, snapshot(uid = "node", title = "Node"))
-            }
-
-            profiles.forEach { files.profiles.save(it.copy(name = "Renamed")) }
-            assertEquals(listOf(1, 1, 1), profiles.map { files.snapshots.list(it.id).size })
-
-            profiles.drop(1).forEach { files.profiles.save(it.copy(grafanaUrl = "https://other.example.org")) }
-            assertEquals(listOf(1, 0, 0), profiles.map { files.snapshots.list(it.id).size })
-            files.profiles.save(profiles.first().copy(grafanaUrl = "https://other.example.org"))
-            assertEquals(emptyList<Any>(), files.snapshots.list(profiles.first().id))
-        }
-
-    @Test
-    fun `another Grafana leaves no value of the old one for the widgets`() =
-        runTest {
-            files.profiles.save(SAMPLE_PROFILE)
-            files.surfaces.update { it.copy(alerts = mapOf(SAMPLE_PROFILE.id to COUNTS)) }
-
-            files.profiles.save(SAMPLE_PROFILE.copy(name = "Renamed"))
-            assertEquals(true, "CRITICAL" in stored("surfaces.json"))
+            suspend fun hasChoices(profile: Profile) = files.choices.read(profile, "node") != null
+            stores = setOf(files.kept, files.queryLogs, files.notifications, files.choices)
+            fill()
+            val hasFirst = hasChoices(SAMPLE_PROFILE)
             files.profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org"))
+            assertEquals(listOf(0, 0, 1), sizes(home))
+            files.profiles.save(SAMPLE_PROFILE)
+            assertEquals(true to false, hasFirst to hasChoices(SAMPLE_PROFILE))
 
-            assertEquals("{}", stored("surfaces.json"))
+            fill()
+            files.profiles.delete(home)
+            files.profiles.save(SAMPLE_PROFILE)
+            assertEquals(listOf(0, 0, 0) to false, sizes(home) to hasChoices(SAMPLE_PROFILE))
+        }
+
+    /** With OIDC the login stays, so nothing else refuses the answer that is still on its way. */
+    @Test
+    fun `an answer of the Grafana before is not kept after a change of the address`() =
+        runTest {
+            val moved = SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org")
+            files.profiles.save(SAMPLE_PROFILE)
+            files.profiles.save(moved)
+
+            files.kept.write(SAMPLE_PROFILE, keptText("late"))
+            assertEquals(null, files.kept.read(moved, KEPT_TEXT, "a"))
+
+            files.kept.write(moved, keptText("current"))
+            files.kept.write(SAMPLE_PROFILE, keptText("later"))
+            assertEquals("current", files.kept.read(moved, KEPT_TEXT, "a")?.value)
         }
 
     @Test
-    fun `another Grafana and a delete take the alerts of the profile away`() =
+    fun `the switch of the offline data stops the writer`() =
         runTest {
             files.profiles.save(SAMPLE_PROFILE)
-            files.profiles.save(SAMPLE_PROFILE.copy(name = "Renamed"))
-            assertEquals(emptyList<ProfileId>(), forgotten)
+            files.offline.setEnabled(false)
+            files.keptWriter.save(SAMPLE_PROFILE, keptText("unwanted"))
+            files.keptWriter.flush()
+            assertEquals(null, files.kept.read(SAMPLE_PROFILE, KEPT_TEXT, "a"))
 
-            files.profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org"))
-            assertEquals("before and after the change", List(2) { SAMPLE_PROFILE.id }, forgotten)
-
-            files.profiles.delete(SAMPLE_PROFILE.id)
-            assertEquals("before and after the delete", List(4) { SAMPLE_PROFILE.id }, forgotten)
+            files.offline.setEnabled(true)
+            files.keptWriter.save(SAMPLE_PROFILE, keptText("wanted"))
+            files.keptWriter.flush()
+            assertEquals("wanted", files.kept.read(SAMPLE_PROFILE, KEPT_TEXT, "a")?.value)
         }
 
-    private fun stored(name: String) = File(application.filesDir, "settings/$name").readText()
+    @Test
+    fun `nothing reads what is left of the data while the switch is off`() =
+        runTest {
+            files.profiles.save(SAMPLE_PROFILE)
+            files.kept.write(SAMPLE_PROFILE, keptText("left"))
+            files.offline.setEnabled(false)
+
+            assertEquals(null, files.kept.read(SAMPLE_PROFILE, KEPT_TEXT, "a"))
+            assertEquals(emptyList<KeptHeader>(), files.kept.headers(SAMPLE_PROFILE, KEPT_TEXT))
+        }
+
+    /** The process can end between the choice of the user and the deletion. */
+    @Test
+    fun `the start of the app deletes what is left of the data while the switch is off`() =
+        assertEquals(emptySet<String>(), leftAfterStart(isOn = false))
+
+    @Test
+    fun `the start of the app keeps the data while the switch is on`() =
+        assertEquals(setOf("profile/entry"), leftAfterStart(isOn = true))
+
+    private fun leftAfterStart(isOn: Boolean): Set<String> {
+        File(keptFiles, "profile").mkdirs()
+        File(keptFiles, "profile/entry").writeText("left")
+        File(application.filesDir, "settings").mkdirs()
+        File(application.filesDir, "settings/offline.json").writeText("""{"isOn":$isOn}""")
+        val disk = StandardTestDispatcher()
+        start(disk)
+        disk.scheduler.advanceUntilIdle()
+        return filesIn(keptFiles)
+    }
+
+    private suspend fun sizes(profile: ProfileId): List<Int> =
+        listOf(
+            filesIn(keptFiles),
+            files.queryLogs
+                .log(profile)
+                .first()
+                .saved,
+            files.notifications
+                .state(profile)
+                .first()
+                .receivers,
+        ).map { it.size }
 
     private fun filesIn(directory: File): Set<String> =
         directory

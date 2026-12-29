@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.NAME_LABEL
 import org.dr460nf1r3.dragoneye.core.alerts.SEVERITY_LABEL
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
+import org.dr460nf1r3.dragoneye.core.ui.time.age
 import org.dr460nf1r3.dragoneye.core.ui.time.moment
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 
@@ -35,6 +36,14 @@ internal fun Alert.quietReason(
         AlertState.INHIBITED -> stringResource(R.string.alerts_inhibited_by)
         AlertState.MUTED -> stringResource(R.string.alerts_muted)
     }
+
+/** Nobody knows if an alert of a stale list still fires, so it has a start and no duration. */
+@Composable
+@ReadOnlyComposable
+internal fun Alert.startText(
+    time: ShownTime,
+    isStale: Boolean,
+): String = if (isStale) stringResource(R.string.alerts_started, time.moment(startedAt)) else time.age(startedAt)
 
 @Composable
 @ReadOnlyComposable

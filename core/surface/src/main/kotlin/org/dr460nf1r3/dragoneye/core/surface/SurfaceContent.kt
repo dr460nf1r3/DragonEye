@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.surface
 
-import java.time.Duration
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
+import org.dr460nf1r3.dragoneye.core.model.isCurrentAt
 import java.time.Instant
 
 /** What a surface shows in the place of its value. Only [Current] can look like the state of the stack now. */
@@ -35,28 +37,15 @@ public sealed interface SurfaceContent<out T> {
         SIGNED_OUT,
         UNREACHABLE,
         GONE,
-        LOG_LINES,
+        CONFIDENTIAL,
+        UNSUPPORTED,
         FAILED,
     }
 }
 
-/**
- * How long a value is current. The refresh comes each 15 minutes and Android can delay it, so a value is stale when two
- * of them did not come.
- */
-internal val FRESH_FOR: Duration = Duration.ofMinutes(30)
-
-// The clock of the phone can go back. A value from the future has an unknown age, so it is not current.
-private val CLOCK_TOLERANCE: Duration = Duration.ofMinutes(1)
-
-internal fun Instant.isFreshAt(
-    now: Instant,
-    limit: Duration = FRESH_FOR,
-): Boolean = isAfter(now - limit) && !isAfter(now + CLOCK_TOLERANCE)
-
 internal fun <T> Reading<T>?.contentAt(now: Instant): SurfaceContent<T> {
     val last = this?.last ?: return SurfaceContent.Missing(this?.problem.reason())
-    return if (problem == null && last.readAt.isFreshAt(now)) {
+    return if (isCurrentAt(now)) {
         SurfaceContent.Current(last.value, last.readAt)
     } else {
         SurfaceContent.Stale(last.value, last.readAt, problem)
@@ -69,6 +58,7 @@ private fun ReadProblem?.reason(): SurfaceContent.Reason =
         ReadProblem.SIGNED_OUT -> SurfaceContent.Reason.SIGNED_OUT
         ReadProblem.UNREACHABLE -> SurfaceContent.Reason.UNREACHABLE
         ReadProblem.GONE -> SurfaceContent.Reason.GONE
-        ReadProblem.LOG_LINES -> SurfaceContent.Reason.LOG_LINES
+        ReadProblem.CONFIDENTIAL -> SurfaceContent.Reason.CONFIDENTIAL
+        ReadProblem.UNSUPPORTED -> SurfaceContent.Reason.UNSUPPORTED
         ReadProblem.FAILED -> SurfaceContent.Reason.FAILED
     }

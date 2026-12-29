@@ -17,7 +17,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -26,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.layout.AddButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.AddButtonHeight
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
@@ -38,6 +38,9 @@ import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
+import org.dr460nf1r3.dragoneye.feature.settings.offline.SavedData
+import org.dr460nf1r3.dragoneye.feature.settings.offline.SavedDataSwitch
+import org.dr460nf1r3.dragoneye.feature.settings.offline.SavedDataViewModel
 import org.dr460nf1r3.dragoneye.feature.settings.update.ChangesSheet
 import org.dr460nf1r3.dragoneye.feature.settings.update.ShownChanges
 import org.dr460nf1r3.dragoneye.feature.settings.update.UpdateActions
@@ -53,37 +56,46 @@ internal fun SettingsRoute(
     onOpenNotifications: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
+    offline: SavedDataViewModel = hiltViewModel(),
     updateModel: UpdateViewModel = hiltViewModel(),
 ) {
+    val savedData by offline.state.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val updates by updateModel.state.collectAsStateWithLifecycle()
     var shown by rememberSaveable { mutableStateOf<ShownChanges?>(null) }
-    val browser = LocalUriHandler.current
+    val opener = addressOpener()
     LifecycleResumeEffect(Unit) {
         viewModel.checkScreenLock()
+        offline.measure()
         onPauseOrDispose {}
     }
     SettingsScreen(
         state = state,
+        savedData = savedData,
         updates = updates,
-        updateActions =
-            UpdateActions(
-                onChoose = updateModel::choose,
-                onCheck = updateModel::check,
-                onOpenChanges = { shown = it },
-                onOpenPage = browser::openUri,
+        actions =
+            SettingsActions(
+                onBack = onBack,
+                onOpenProfile = onOpenProfile,
+                onAddProfile = onAddProfile,
+                onOpenNotifications = onOpenNotifications,
+                onOfflineChange = offline::setOn,
+                onDeleteOffline = offline::delete,
+                onAppLockChange = viewModel::setAppLock,
+                appearance = AppearanceActions(viewModel::setThemeMode, viewModel::setThemeColors),
+                updates =
+                    UpdateActions(
+                        onChoose = updateModel::choose,
+                        onCheck = updateModel::check,
+                        onOpenChanges = { shown = it },
+                        onOpenPage = opener::open,
+                    ),
             ),
-        onBack = onBack,
-        onOpenProfile = onOpenProfile,
-        onAddProfile = onAddProfile,
-        onOpenNotifications = onOpenNotifications,
-        onAppLockChange = viewModel::setAppLock,
-        appearanceActions = AppearanceActions(viewModel::setThemeMode, viewModel::setThemeColors),
         modifier = modifier,
     )
     val changes = if (shown == ShownChanges.NEWEST) updates?.notice?.changes else updateModel.ownChanges
     if (shown != null && changes != null) {
-        ChangesSheet(changes = changes, onDismiss = { shown = null }, onOpenPage = browser::openUri)
+        ChangesSheet(changes = changes, onDismiss = { shown = null }, onOpenPage = opener::open)
     }
 }
 
@@ -91,23 +103,22 @@ internal fun SettingsRoute(
 @Composable
 internal fun SettingsScreen(
     state: SettingsState,
+    savedData: SavedData?,
     updates: UpdatesState?,
-    updateActions: UpdateActions,
-    onBack: () -> Unit,
-    onOpenProfile: (ProfileId) -> Unit,
-    onAddProfile: () -> Unit,
-    onOpenNotifications: () -> Unit,
-    onAppLockChange: (Boolean) -> Unit,
-    appearanceActions: AppearanceActions,
+    actions: SettingsActions,
     modifier: Modifier = Modifier,
 ) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         topBar = {
-            ScreenTopBar(title = stringResource(R.string.settings_title), scrollBehavior = scroll, onBack = onBack)
+            ScreenTopBar(
+                title = stringResource(R.string.settings_title),
+                scrollBehavior = scroll,
+                onBack = actions.onBack,
+            )
         },
         floatingActionButton = {
-            AddButton(stringResource(R.string.settings_add_profile), onAddProfile)
+            AddButton(stringResource(R.string.settings_add_profile), actions.onAddProfile)
         },
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
     ) { insets ->
@@ -119,13 +130,10 @@ internal fun SettingsScreen(
             is SettingsState.Content -> {
                 SettingsList(
                     state = state,
+                    savedData = savedData,
                     updates = updates,
-                    updateActions = updateActions,
                     insets = insets,
-                    onOpenProfile = onOpenProfile,
-                    onOpenNotifications = onOpenNotifications,
-                    onAppLockChange = onAppLockChange,
-                    appearanceActions = appearanceActions,
+                    actions = actions,
                 )
             }
         }
@@ -135,13 +143,10 @@ internal fun SettingsScreen(
 @Composable
 private fun SettingsList(
     state: SettingsState.Content,
+    savedData: SavedData?,
     updates: UpdatesState?,
-    updateActions: UpdateActions,
     insets: PaddingValues,
-    onOpenProfile: (ProfileId) -> Unit,
-    onOpenNotifications: () -> Unit,
-    onAppLockChange: (Boolean) -> Unit,
-    appearanceActions: AppearanceActions,
+    actions: SettingsActions,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
@@ -157,20 +162,24 @@ private fun SettingsList(
                 profile = profile,
                 index = index,
                 count = state.profiles.size,
-                onClick = { onOpenProfile(profile.id) },
+                onClick = { actions.onOpenProfile(profile.id) },
                 modifier = Modifier.gapAbove(index, ListItemDefaults.SegmentedGap),
             )
         }
         item { SectionHeading(stringResource(R.string.settings_notifications), Modifier.headingItem(isFirst = false)) }
-        item { NotificationsRow(onOpenNotifications) }
+        item { NotificationsRow(actions.onOpenNotifications) }
+        if (savedData != null) {
+            item { SectionHeading(stringResource(R.string.settings_offline), Modifier.headingItem(isFirst = false)) }
+            item { SavedDataSwitch(savedData, actions.onOfflineChange, actions.onDeleteOffline) }
+        }
         item { SectionHeading(stringResource(R.string.settings_appearance), Modifier.headingItem(isFirst = false)) }
-        item { AppearanceChoices(state.appearance, appearanceActions) }
+        item { AppearanceChoices(state.appearance, actions.appearance) }
         item { LanguageRow(Modifier.padding(top = MaterialTheme.spacing.partGap)) }
         item { SectionHeading(stringResource(R.string.settings_security), Modifier.headingItem(isFirst = false)) }
-        item { AppLockRow(option = state.appLock, refusal = state.refusal, onChange = onAppLockChange) }
+        item { AppLockRow(option = state.appLock, refusal = state.refusal, onChange = actions.onAppLockChange) }
         updates?.let { known ->
             item { SectionHeading(stringResource(R.string.settings_updates), Modifier.headingItem(isFirst = false)) }
-            item { UpdateSection(known, updateActions) }
+            item { UpdateSection(known, actions.updates) }
         }
     }
 }
@@ -194,14 +203,9 @@ private fun SettingsScreenPreview() {
                         ),
                     appLock = AppLockOption.ON,
                 ),
+            savedData = SavedData(isOn = true, size = 3_400_000),
             updates = UpdatesState(installed = "1.2.0", isOn = true),
-            updateActions = UpdateActions(onChoose = {}, onCheck = {}, onOpenChanges = {}, onOpenPage = {}),
-            onBack = {},
-            onOpenProfile = {},
-            onAddProfile = {},
-            onOpenNotifications = {},
-            onAppLockChange = {},
-            appearanceActions = AppearanceActions(),
+            actions = SettingsActions(),
         )
     }
 }

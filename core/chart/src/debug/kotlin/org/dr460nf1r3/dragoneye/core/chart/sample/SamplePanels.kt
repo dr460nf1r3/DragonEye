@@ -40,7 +40,6 @@ internal fun samplePanel(
     options: FieldOptions = FieldOptions(),
     title: String = "Sample",
     overrides: List<FieldRules.Override> = emptyList(),
-    hasTransformations: Boolean = false,
 ): Panel =
     Panel(
         key = PanelKey("1"),
@@ -52,7 +51,7 @@ internal fun samplePanel(
         fields = FieldRules(options, overrides),
         repeat = null,
         scope = VariableSelection(emptyMap()),
-        hasTransformations = hasTransformations,
+        transformations = emptyList(),
         content = content,
     )
 

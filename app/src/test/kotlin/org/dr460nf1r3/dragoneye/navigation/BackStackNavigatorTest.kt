@@ -1,12 +1,16 @@
 package org.dr460nf1r3.dragoneye.navigation
 
 import androidx.navigation3.runtime.NavKey
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
+import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.link.LinkedScreens
 import org.junit.Assert.assertEquals
 import org.junit.Test
+
+private val HOME = ProfileId("home")
 
 class BackStackNavigatorTest {
     private val backStack = mutableListOf<NavKey>(DashboardListKey)
@@ -41,13 +45,23 @@ class BackStackNavigatorTest {
     }
 
     @Test
+    fun `a reset leaves the first screen`() {
+        navigator.open(ConsoleKey())
+        navigator.open(SettingsKey)
+
+        navigator.reset()
+
+        assertEquals(listOf<NavKey>(DashboardListKey), backStack)
+    }
+
+    @Test
     fun `a link closes the screens that are open`() {
         navigator.open(ProfileKey("home"))
 
-        navigator.follow(LinkedScreens(listOf(DashboardListKey, SettingsKey), isAbove = false))
+        navigator.follow(LinkedScreens(HOME, listOf(DashboardListKey, SettingsKey), isAbove = false))
         assertEquals(listOf(DashboardListKey, SettingsKey), backStack)
 
-        navigator.follow(LinkedScreens(listOf(SettingsKey, ProfileKey("home")), isAbove = false))
+        navigator.follow(LinkedScreens(HOME, listOf(SettingsKey, ProfileKey("home")), isAbove = false))
         assertEquals(listOf(DashboardListKey, SettingsKey, ProfileKey("home")), backStack)
     }
 
@@ -55,7 +69,7 @@ class BackStackNavigatorTest {
     fun `a notification keeps the screens that are open`() {
         navigator.open(ProfileKey("home"))
 
-        repeat(2) { navigator.follow(LinkedScreens(listOf(SettingsKey), isAbove = true)) }
+        repeat(2) { navigator.follow(LinkedScreens(HOME, listOf(SettingsKey), isAbove = true)) }
 
         assertEquals(listOf(DashboardListKey, ProfileKey("home"), SettingsKey), backStack)
     }

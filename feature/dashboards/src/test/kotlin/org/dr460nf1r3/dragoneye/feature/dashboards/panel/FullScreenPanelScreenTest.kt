@@ -3,8 +3,10 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -13,27 +15,42 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
 import androidx.lifecycle.SavedStateHandle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
 import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
+import org.dr460nf1r3.dragoneye.feature.dashboards.LEGEND
+import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.TIMELINE
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
+import org.dr460nf1r3.dragoneye.feature.dashboards.UNSUPPORTED
 import org.dr460nf1r3.dragoneye.feature.dashboards.assertRefreshIsFelt
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.QUIET
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.alerts
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.answer
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.starred
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
-import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogs
+import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.settle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,8 +73,12 @@ class FullScreenPanelScreenTest {
             viewer.panelStates.value = mapOf(key to ready())
         }
     private val opened = mutableListOf<PanelExpression>()
+    private val logs = mutableListOf<PanelLogs>()
     private val haptics = FeltHaptics()
+    private val used = mutableListOf<ListingAction>()
+    private val dashboards = mutableListOf<String>()
     private var backs = 0
+    private val browsed = mutableListOf<String>()
 
     @Test
     fun `two fingers zoom, and the dashboard takes the time`() {
@@ -99,12 +120,25 @@ class FullScreenPanelScreenTest {
     @Test
     fun `a touch on a log line opens its labels`() {
         screens.serve(dashboard(row(panel(key = "cpu", title = "Log", content = PanelContent.Logs()))))
-        screens.viewer.panelStates.value = mapOf(key to PanelState.Ready(sampleLogs(RANGE.end), RANGE))
+        screens.viewer.panelStates.value = mapOf(key to PanelState.Ready(sampleLogs(RANGE.end), RANGE, RANGE.end))
         show()
         compose.onNodeWithText("disk almost full", substring = true).performClick()
         compose.settle()
 
-        compose.onNodeWithText("job: grafana").assertIsDisplayed()
+        compose.onNode(hasText("job") and hasText("grafana")).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a panel with a column for each sample asks for as many as fit`() {
+        screens.serve(dashboard(row(panel(key = "cpu", content = StatusHistoryContent(LEGEND)))))
+        show()
+        val columns =
+            screens.viewer.views
+                .last()
+                .widths
+                .getValue(key)
+
+        assertTrue("$columns", columns in 40..50)
     }
 
     @Test
@@ -154,6 +188,25 @@ class FullScreenPanelScreenTest {
     }
 
     @Test
+    fun `the panel names the queries without the filter of the user`() {
+        screens.viewer.panelStates.value = mapOf(key to ready().copy(unfiltered = listOf("A", "C")))
+        show()
+
+        compose.onNodeWithText("A filter is missing").assertIsDisplayed()
+        compose.onNodeWithText("these queries: A, C.", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the browser opens a panel that the app cannot draw`() {
+        screens.serve(dashboard(row(panel(key = "cpu", title = "Map", content = UNSUPPORTED))))
+        show()
+        compose.onNodeWithText("Open in Grafana").performClick()
+
+        val address = browsed.single()
+        assertTrue(address, "/d/" in address && "viewPanel=panel-cpu&from=now-3h&to=now" in address)
+    }
+
+    @Test
     fun `the description opens on a tap`() {
         show()
         compose.onNodeWithContentDescription("Description of the panel").performClick()
@@ -193,6 +246,75 @@ class FullScreenPanelScreenTest {
         compose.onNodeWithContentDescription("Open in the query console").assertDoesNotExist()
     }
 
+    @Test
+    fun `a list has all of its rows, which can be used`() {
+        screens.serve(dashboard(row(panel(key = "cpu", content = AlertListContent()))))
+        screens.viewer.panelStates.value = mapOf(key to answer(alerts(QUIET)))
+        show()
+
+        compose.onAllNodesWithText("Mar 10", substring = true).assertCountEquals(0)
+        compose.onNodeWithText("CertificateExpires").performClick()
+
+        assertEquals(listOf(ListingAction.OpenRule("CertificateExpires")), used)
+    }
+
+    @Test
+    fun `a link of a list opens another dashboard, or goes back to this one`() {
+        screens.serve(dashboard(row(panel(key = "cpu", content = DashboardListContent()))))
+        screens.viewer.panelStates.value = mapOf(key to answer(starred("disks", UID)))
+        show()
+
+        listOf("disks", UID).forEach { compose.onNodeWithText(it).performClick() }
+
+        assertEquals(listOf("disks"), dashboards)
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun `an error of the whole server is there only once`() {
+        screens.viewer.panelStates.value = mapOf(key to PanelState.Failed(StackError.Unreachable))
+        show()
+
+        compose.onNodeWithText("Server not reachable").assertIsDisplayed()
+        compose.onNodeWithText("Try again").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the menu opens the logs with the time of the zoom`() {
+        screens.viewer.logs = { listOf(PanelLogs.Related("up", it)) }
+        show()
+        pinchOpen()
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Show logs").performClick()
+
+        val zoomed =
+            screens.viewer.views
+                .last()
+                .window
+        assertNotEquals(LAST_3_HOURS, zoomed)
+        assertEquals(listOf<PanelLogs>(PanelLogs.Related("up", zoomed)), logs)
+    }
+
+    @Test
+    fun `the user chooses one of several queries for lines`() {
+        val lines =
+            listOf("A", "B").map {
+                PanelLogs.Lines(refId = it, expression = "{job=\"$it\"}", source = "loki", window = LAST_3_HOURS)
+            }
+        screens.viewer.logs = { lines }
+        show()
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Show logs of query B").performClick()
+
+        assertEquals(listOf<PanelLogs>(lines.last()), logs)
+    }
+
+    @Test
+    fun `a panel that leads to no logs has no menu`() {
+        show()
+        compose.onNodeWithContentDescription("More").assertDoesNotExist()
+    }
+
     private fun chart() = compose.onNodeWithContentDescription("node-1", substring = true)
 
     private fun pinchOpen() {
@@ -208,18 +330,24 @@ class FullScreenPanelScreenTest {
     }
 
     private fun show() {
+        val browser = AddressOpener { browsed += "$it" }
         val viewModel = screens.panel(key.value, saved)
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) {
-                CompositionLocalProvider(LocalHapticFeedback provides haptics) {
-                    FullScreenPanelRoute(
-                        uid = UID,
-                        panel = key.value,
-                        onBack = { backs++ },
-                        onSignIn = {},
-                        onOpenQuery = { opened += it },
-                        viewModel = viewModel,
-                    )
+            Themed {
+                AtTime(NOW) {
+                    CompositionLocalProvider(LocalHapticFeedback provides haptics, LocalUriHandler provides browser) {
+                        FullScreenPanelRoute(
+                            uid = UID,
+                            panel = key.value,
+                            onBack = { backs++ },
+                            onSignIn = {},
+                            onOpenQuery = { opened += it },
+                            onOpenDashboard = { dashboards += it.uid },
+                            onUseList = { used += it },
+                            onOpenLogs = { logs += it },
+                            viewModel = viewModel,
+                        )
+                    }
                 }
             }
         }

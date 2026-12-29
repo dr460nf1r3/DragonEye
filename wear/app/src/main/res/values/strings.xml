@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">DragonEye</string>
+    <string name="watch_alerts">Alerts</string>
+    <string name="watch_read_at">As of %1$s</string>
+    <string name="watch_old">Old, as of %1$s</string>
+    <string name="watch_silenced">Silenced</string>
+    <string name="watch_part">Shows %1$d of %2$d</string>
+    <string name="watch_refresh">Refresh</string>
+    <string name="watch_refreshing">Refreshing</string>
+    <string name="watch_profiles">Profile</string>
+    <string name="watch_profile_number">Profile %1$d</string>
+    <string name="watch_row">%1$s · %2$s</string>
+    <string name="watch_label">%1$s: %2$s</string>
+    <string name="watch_since">Since %1$s</string>
+    <string name="watch_acknowledge">Acknowledge</string>
+    <string name="watch_silence">Silence 1h</string>
+    <string name="watch_open">Open on phone</string>
+    <string name="watch_wait">The last action has no result yet</string>
+    <string name="watch_sending">Phone is working</string>
+    <string name="watch_undoing">Undoing</string>
+    <string name="watch_opening">Opening on the phone</string>
+    <string name="watch_acknowledged">Acknowledged</string>
+    <string name="watch_silenced_hour">Silenced for 1 hour</string>
+    <string name="watch_undo">Undo</string>
+    <plurals name="watch_undo_left">
+        <item quantity="one">%d second left to undo</item>
+        <item quantity="other">%d seconds left to undo</item>
+    </plurals>
+    <string name="watch_close">Close</string>
+    <string name="watch_taken_back">Undone</string>
+    <string name="watch_taken_back_hint">The silence is over.</string>
+    <string name="watch_opened">Look at your phone</string>
+    <string name="watch_opened_hint">DragonEye is open there.</string>
+    <string name="watch_too_late">Too late to undo</string>
+    <string name="watch_too_late_hint">The silence stays. You can end it on the phone.</string>
+    <string name="watch_nothing_to_do">Nothing to do</string>
+    <string name="watch_silenced_before_hint">The alert is silenced already.</string>
+    <string name="watch_confirm">Confirm on the phone</string>
+    <string name="watch_confirm_hint">The silence would match many alerts.</string>
+    <string name="watch_unknown">Answer lost</string>
+    <string name="watch_unknown_hint">The change may be saved or not. Check on the phone.</string>
+    <string name="watch_no_answer">No answer from the phone</string>
+    <string name="watch_not_refreshed_hint">Check that it is near and try again.</string>
+    <string name="watch_no_phone">No phone</string>
+    <string name="watch_no_phone_hint">Connect the phone and install DragonEye there.</string>
+    <string name="watch_not_opened">Not opened</string>
+    <string name="watch_app_locked">App lock is on</string>
+    <string name="watch_app_locked_hint">Do this on the phone.</string>
+    <string name="watch_turned_off">Turned off</string>
+    <string name="watch_turned_off_hint">The settings on the phone do not permit actions of the watch.</string>
+    <string name="watch_locked">Watch is locked</string>
+    <string name="watch_locked_hint">Unlock the watch and try again.</string>
+    <string name="watch_without_lock">No screen lock</string>
+    <string name="watch_without_lock_hint">Set up a screen lock in the settings of the watch.</string>
+    <string name="watch_not_permitted">Not permitted</string>
+    <string name="watch_not_permitted_hint">Your account may not silence alerts.</string>
+    <string name="watch_profile_gone">Profile is gone</string>
+    <string name="watch_profile_gone_hint">Somebody deleted it on the phone.</string>
+    <string name="watch_not_understood">Phone did not understand</string>
+    <string name="watch_not_written">Phone could not send</string>
+    <string name="watch_not_written_hint">The server answered, but the alerts did not get to the watch.</string>
+    <string name="watch_wrong_time">Clocks differ</string>
+    <string name="watch_wrong_time_hint">Set the correct time on both devices, then try again.</string>
+    <string name="watch_not_saved">Phone storage error</string>
+    <string name="watch_not_saved_hint">Nothing was changed. Check the free space of the phone.</string>
+</resources>

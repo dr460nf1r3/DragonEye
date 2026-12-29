@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.feature.alerts.detail
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,17 +14,20 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.SilenceRules
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.address.Address
+import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
+import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.feature.alerts.AlertBench
 import org.dr460nf1r3.dragoneye.feature.alerts.NOW
 import org.dr460nf1r3.dragoneye.feature.alerts.PROFILE
 import org.dr460nf1r3.dragoneye.feature.alerts.alert
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertLinks
 import org.dr460nf1r3.dragoneye.feature.alerts.occurrence
-import org.dr460nf1r3.dragoneye.feature.alerts.settle
 import org.dr460nf1r3.dragoneye.feature.alerts.show
 import org.dr460nf1r3.dragoneye.feature.alerts.silence
 import org.dr460nf1r3.dragoneye.feature.alerts.silencedBy
 import org.dr460nf1r3.dragoneye.feature.alerts.undo
+import org.dr460nf1r3.dragoneye.testing.screens.settle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -48,9 +50,10 @@ class AlertDetailScreenTest {
             silenceRules = SilenceRules(acknowledgementMinutes = 45),
         )
     private val bench = AlertBench(alert, profile = profile)
-    private val openedLinks = mutableListOf<String>()
+    private val opened = mutableListOf<Address>()
     private val openedSilences = mutableListOf<SilenceId>()
     private val rules = mutableListOf<Fingerprint>()
+    private val logs = mutableListOf<Fingerprint>()
     private val histories = mutableListOf<Fingerprint?>()
 
     @Test
@@ -90,12 +93,11 @@ class AlertDetailScreenTest {
         show()
         bench.silences.error = StackError.Forbidden(reason = "Viewer")
 
-        val refusal = compose.onNodeWithText("Nothing changed. Not permitted", substring = true)
-        listOf("Extend by 1 hour", "End now").forEach { action ->
+        mapOf("Extend by 1 hour" to "Not extended", "End now" to "Not ended").forEach { (action, title) ->
             compose.onNodeWithText(action).performClick()
             compose.settle()
 
-            refusal.assertIsDisplayed()
+            compose.onNodeWithText("$title. Not permitted. Nothing was changed.", substring = true).assertIsDisplayed()
             compose.onNodeWithContentDescription("Dismiss").performClick()
             compose.settle()
         }
@@ -150,16 +152,7 @@ class AlertDetailScreenTest {
         compose.onNodeWithText("intent://evil").performClick()
 
         compose.onNodeWithText("Open in Prometheus").assertDoesNotExist()
-        assertEquals(listOf("https://wiki.example.org/down"), openedLinks)
-    }
-
-    @Test
-    fun `a phone without a browser says so`() {
-        show { throw IllegalArgumentException(it) }
-        compose.onNodeWithText("Open in Prometheus").performScrollTo().performClick()
-        compose.settle()
-
-        compose.onNodeWithText("No app can open this link.").assertIsDisplayed()
+        assertEquals(listOf<Address>(ServerAddress("https://wiki.example.org/down")), opened)
     }
 
     @Test
@@ -198,6 +191,14 @@ class AlertDetailScreenTest {
     }
 
     @Test
+    fun `the logs of the alert are one tap away`() {
+        show()
+        compose.onNodeWithText("Show logs").performScrollTo().performClick()
+
+        assertEquals(listOf(alert.fingerprint), logs)
+    }
+
+    @Test
     fun `the rule of the alert is one tap away`() {
         show()
         compose.onNodeWithText("Show the rule").performScrollTo().performClick()
@@ -205,16 +206,9 @@ class AlertDetailScreenTest {
         assertEquals(listOf(alert.fingerprint), rules)
     }
 
-    private fun show(
-        viewModel: AlertDetailViewModel = bench.detail(alert),
-        open: (String) -> Unit = { openedLinks += it },
-    ) {
-        val browser =
-            object : UriHandler {
-                override fun openUri(uri: String) = open(uri)
-            }
+    private fun show(viewModel: AlertDetailViewModel = bench.detail(alert)) {
         compose.show {
-            CompositionLocalProvider(LocalUriHandler provides browser) {
+            CompositionLocalProvider(LocalUriHandler provides AddressOpener { opened += it }) {
                 AlertDetailRoute(
                     fingerprint = alert.fingerprint.value,
                     onBack = {},
@@ -223,6 +217,7 @@ class AlertDetailScreenTest {
                             onOpenSilence = { openedSilences += it },
                             onOpenHistory = { histories += it },
                             onOpenRule = { rules += it.fingerprint },
+                            onShowLogs = { logs += it.fingerprint },
                         ),
                     viewModel = viewModel,
                 )

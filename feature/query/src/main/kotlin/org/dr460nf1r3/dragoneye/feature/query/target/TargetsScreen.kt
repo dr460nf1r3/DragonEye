@@ -20,7 +20,8 @@ import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget.Health
 import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
-import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.core.ui.state.Emptiness
+import org.dr460nf1r3.dragoneye.core.ui.state.EmptyListState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.feature.query.R
@@ -49,7 +50,7 @@ internal fun TargetsScreen(
         modifier = modifier,
     ) { loaded, insets ->
         if (loaded.content.poolNames.isEmpty()) {
-            NoTargets(loaded = loaded, zone = zone, actions = actions, insets = insets)
+            NoTargets(loaded = loaded, actions = actions, insets = insets)
         } else {
             TargetList(loaded = loaded, zone = zone, actions = actions, insets = insets)
         }
@@ -59,22 +60,16 @@ internal fun TargetsScreen(
 @Composable
 private fun NoTargets(
     loaded: FeedState.Loaded<TargetOverview>,
-    zone: ZoneId,
     actions: TargetActions,
     insets: PaddingValues,
 ) {
     TargetColumn(
         loaded = loaded,
-        time = ShownTime(loaded.loadedAt, zone),
         actions = actions,
         insets = insets,
         rows = {
             item(key = "empty") {
-                EmptyState(
-                    title = stringResource(R.string.targets_empty),
-                    explanation = stringResource(R.string.targets_empty_hint),
-                    modifier = Modifier.fillParentMaxHeight(),
-                )
+                EmptyListState(Emptiness.TARGETS, loaded.time, Modifier.fillParentMaxHeight())
             }
         },
     )
@@ -88,11 +83,10 @@ private fun TargetList(
     insets: PaddingValues,
 ) {
     val overview = loaded.content
-    val time = ShownTime(loaded.loadedAt, zone)
+    val time = ShownTime(loaded.time.readAt, zone)
     val text = rememberTextFieldState(overview.filter.search)
     TargetColumn(
         loaded = loaded,
-        time = time,
         actions = actions,
         insets = insets,
         rows = {
@@ -137,7 +131,6 @@ private fun TargetFilterBar(
 @Composable
 private fun TargetColumn(
     loaded: FeedState.Loaded<TargetOverview>,
-    time: ShownTime,
     actions: TargetActions,
     insets: PaddingValues,
     rows: LazyListScope.() -> Unit,
@@ -145,7 +138,6 @@ private fun TargetColumn(
 ) {
     ListingColumn(
         loaded = loaded,
-        time = time,
         actions = actions.list,
         insets = insets,
         rows = rows,

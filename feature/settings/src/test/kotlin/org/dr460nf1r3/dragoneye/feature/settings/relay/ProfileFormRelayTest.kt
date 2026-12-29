@@ -5,13 +5,16 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryPage
+import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.feature.settings.ClosingSessions
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.RELAY_URL
 import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileForm
 import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileFormState
 import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileFormViewModel
+import org.dr460nf1r3.dragoneye.feature.settings.form.save
 import org.dr460nf1r3.dragoneye.feature.settings.form.toForm
 import org.dr460nf1r3.dragoneye.feature.settings.saveChecks
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
@@ -30,6 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 private const val PASTED = "pasted-token"
+private const val NEW = "new-token"
 private const val OTHER_URL = "https://other.example.org"
 
 @RunWith(RobolectricTestRunner::class)
@@ -44,6 +48,7 @@ class ProfileFormRelayTest {
     private val history = FakeAlertHistory { error("The relay has users") }
     private val savedState = SavedStateHandle()
     private var profiles = FakeProfileStore(HOME)
+    private var sessions: Sessions = FakeSessions()
     private val ProfileFormViewModel.editing: ProfileFormState.Editing
         get() = state.value as ProfileFormState.Editing
 
@@ -76,8 +81,7 @@ class ProfileFormRelayTest {
                 ProfileFormState.Editing(
                     form = connected.toForm(),
                     isNew = false,
-                    isRelayTokenSaved = true,
-                    relayAccount = SAMPLE_ACCOUNT,
+                    relay = RelayState.Kept(SAMPLE_ACCOUNT),
                 ),
                 viewModel.state.value,
             )
@@ -91,7 +95,7 @@ class ProfileFormRelayTest {
             val viewModel = open()
 
             viewModel.edit { it.copy(name = "House") }
-            viewModel.save("")
+            viewModel.save()
 
             assertTrue(viewModel.state.value is ProfileFormState.Saved)
             assertEquals(PASTED, tokens.tokenOf(HOME.id))
@@ -105,14 +109,14 @@ class ProfileFormRelayTest {
             val viewModel = open()
 
             viewModel.edit { it.copy(relayUrl = OTHER_URL) }
-            assertFalse(viewModel.editing.isRelayTokenSaved)
+            assertEquals(RelayState.NoToken, viewModel.editing.relay)
             viewModel.edit { it.copy(relayUrl = RELAY_URL) }
-            assertTrue(viewModel.editing.isRelayTokenSaved)
+            assertEquals(RelayState.Kept(SAMPLE_ACCOUNT), viewModel.editing.relay)
 
             viewModel.edit { it.copy(relayUrl = OTHER_URL) }
-            viewModel.save("")
+            viewModel.save()
 
-            assertEquals(RelayProblem.MissingToken, viewModel.editing.relayProblem)
+            assertEquals(RelayProblem.MissingToken, viewModel.editing.relay)
             assertEquals("The old token has no use", null, tokens.tokenOf(HOME.id))
             assertEquals("Only the open form asks for the user", 1, accounts.requests)
         }
@@ -126,7 +130,23 @@ class ProfileFormRelayTest {
 
             viewModel.edit { it.copy(oidc = it.oidc.copy(clientId = "other")) }
 
-            assertFalse(viewModel.editing.isRelayTokenSaved)
+            assertEquals(RelayState.NoToken, viewModel.editing.relay)
+        }
+
+    /** The sign-out comes before the write, so the token is gone although nothing is saved. */
+    @Test
+    fun `a save that fails after the sign-out asks for the token again`() =
+        runTest {
+            connect()
+            sessions = ClosingSessions(sessions) { tokens.delete(HOME.id) }
+            val viewModel = open()
+            viewModel.edit { it.copy(oidc = it.oidc.copy(clientId = "other")) }
+            profiles.error = StackError.StorageFailed
+            viewModel.save()
+
+            viewModel.edit { connected.toForm() }
+
+            assertEquals(RelayState.NoToken, viewModel.editing.relay)
         }
 
     @Test
@@ -155,7 +175,7 @@ class ProfileFormRelayTest {
                 ProfileFormState.Editing(
                     form = connected.toForm(),
                     isNew = false,
-                    relayProblem = RelayProblem.RefusedToken,
+                    relay = RelayProblem.RefusedToken,
                 )
             assertEquals(expected, viewModel.state.value)
             assertEquals(null, tokens.tokenOf(HOME.id))
@@ -172,7 +192,7 @@ class ProfileFormRelayTest {
             val viewModel = open()
 
             viewModel.save("wrong")
-            assertEquals(RelayProblem.RefusedToken, viewModel.editing.relayProblem)
+            assertEquals(RelayProblem.RefusedToken, viewModel.editing.relay)
 
             history.answer = { Outcome.Success(HistoryPage(emptyList(), next = null)) }
             viewModel.save(PASTED)
@@ -188,20 +208,96 @@ class ProfileFormRelayTest {
 
             viewModel.save("two words")
 
-            assertEquals(RelayProblem.NotAToken, viewModel.editing.relayProblem)
+            assertEquals(RelayProblem.NotAToken, viewModel.editing.relay)
             assertEquals(0, accounts.requests)
         }
 
+    /** The old token can work, so its answer says nothing about the new one. */
     @Test
-    fun `a token that cannot be saved is an error`() =
+    fun `a new token that cannot be saved is not mistaken for the old one`() =
         runTest {
-            tokens.error = StackError.StorageFailed
-            profiles = FakeProfileStore(connected)
+            connect()
             val viewModel = open()
+            tokens.error = StackError.StorageFailed
 
-            viewModel.save(PASTED)
+            viewModel.save(NEW)
+            assertEquals(RelayProblem.TokenNotSaved(StackError.StorageFailed), viewModel.editing.relay)
+            assertEquals(PASTED, tokens.tokenOf(HOME.id))
 
-            assertEquals(RelayProblem.Failed(StackError.StorageFailed), viewModel.editing.relayProblem)
+            tokens.error = null
+            viewModel.save(NEW)
+            assertTrue(viewModel.state.value is ProfileFormState.Saved)
+            assertEquals(NEW, tokens.tokenOf(HOME.id))
+        }
+
+    /** A text that is not a token does not make the old one the choice of the user. */
+    @Test
+    fun `an empty field after a token that was not saved needs a new one`() =
+        runTest {
+            connect()
+            val viewModel = open()
+            val errors =
+                mapOf(
+                    StackError.StorageFailed to RelayProblem.TokenNotSaved(StackError.StorageFailed),
+                    StackError.Malformed("The text cannot be a token") to RelayProblem.NotAToken,
+                )
+            errors.forEach { (error, problem) ->
+                tokens.error = error
+                viewModel.save(NEW)
+                assertEquals("It stays for the next try", NEW, viewModel.relayToken.text.toString())
+                tokens.error = null
+
+                viewModel.save("")
+                viewModel.edit { it.copy(name = it.name + "s") }
+                viewModel.save()
+
+                assertEquals(problem, viewModel.editing.relay)
+            }
+            assertEquals("Only the open form asks for the user", 1, accounts.requests)
+        }
+
+    @Test
+    fun `the user chooses the old token and keeps the other changes`() =
+        runTest {
+            connect()
+            val viewModel = open()
+            tokens.error = StackError.StorageFailed
+            viewModel.save(NEW)
+            viewModel.edit { it.copy(name = "House") }
+
+            viewModel.skipRelay()
+
+            assertEquals(ProfileFormState.Saved(connected.copy(name = "House"), isNew = false), viewModel.state.value)
+            assertEquals(PASTED, tokens.tokenOf(HOME.id))
+        }
+
+    /** Another address can be another server, which must not get the token. */
+    @Test
+    fun `a token leaves the field when the relay changes or refuses it`() =
+        runTest {
+            connect()
+            accounts.answer = { Outcome.Failure(StackError.Forbidden("Not the token of the relay")) }
+            val viewModel = open()
+            viewModel.save(NEW)
+            assertEquals("", viewModel.relayToken.text.toString())
+
+            tokens.error = StackError.StorageFailed
+            viewModel.save(NEW)
+            viewModel.edit { it.copy(relayUrl = OTHER_URL) }
+            assertEquals("" to RelayState.NoToken, viewModel.relayToken.text.toString() to viewModel.editing.relay)
+        }
+
+    /** Nothing is stored then, so the token must be there for the next try too. */
+    @Test
+    fun `a token stays in the field when the profile cannot be saved`() =
+        runTest {
+            connect()
+            val viewModel = open()
+            profiles.error = StackError.StorageFailed
+
+            viewModel.save(NEW)
+
+            assertEquals(NEW, viewModel.relayToken.text.toString())
         }
 
     @Test
@@ -211,11 +307,11 @@ class ProfileFormRelayTest {
             tokens.error = StackError.StorageFailed
             val viewModel = open()
             viewModel.edit { it.copy(relayUrl = "") }
-            viewModel.save("")
-            assertEquals(RelayProblem.Failed(StackError.StorageFailed), viewModel.editing.relayProblem)
+            viewModel.save()
+            assertEquals(RelayProblem.TokenNotDeleted(StackError.StorageFailed), viewModel.editing.relay)
 
             tokens.error = null
-            viewModel.save("")
+            viewModel.save()
 
             assertTrue(viewModel.state.value is ProfileFormState.Saved)
             assertEquals(null, tokens.tokenOf(HOME.id))
@@ -228,15 +324,14 @@ class ProfileFormRelayTest {
             val viewModel = open()
             viewModel.edit { it.copy(relayUrl = RELAY_URL) }
             viewModel.save(PASTED)
-            assertEquals(RelayProblem.Failed(StackError.Unreachable), viewModel.editing.relayProblem)
-            assertTrue("The token can be correct", viewModel.editing.isRelayTokenSaved)
+            assertEquals(RelayProblem.Failed(StackError.Unreachable), viewModel.editing.relay)
 
-            viewModel.save("")
+            viewModel.save()
             assertEquals(2, accounts.requests)
             viewModel.edit { it.copy(name = "House") }
-            assertEquals("The answer belongs to the old form", null, viewModel.editing.relayProblem)
+            assertEquals("The answer belongs to the old form", RelayState.Kept(), viewModel.editing.relay)
             accounts.answer = { works }
-            viewModel.save("")
+            viewModel.save()
 
             assertEquals(3, accounts.requests)
             assertEquals(ProfileFormState.Saved(connected.copy(name = "House"), isNew = false), viewModel.state.value)
@@ -264,8 +359,8 @@ class ProfileFormRelayTest {
             profiles = FakeProfileStore()
             val viewModel = open(id = null)
             viewModel.change(connected.toForm())
-            viewModel.save("")
-            assertEquals(RelayProblem.MissingToken, viewModel.editing.relayProblem)
+            viewModel.save()
+            assertEquals(RelayProblem.MissingToken, viewModel.editing.relay)
 
             val restarted = open(id = null)
             restarted.save(PASTED)
@@ -284,7 +379,7 @@ class ProfileFormRelayTest {
         ProfileFormViewModel(
             id = id,
             profiles = profiles,
-            sessions = FakeSessions(),
+            sessions = sessions,
             relay = RelaySetup(tokens, accounts, history),
             checks = saveChecks(),
             savedState = savedState,

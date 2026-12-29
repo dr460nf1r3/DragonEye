@@ -19,13 +19,15 @@ import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
-import org.dr460nf1r3.dragoneye.feature.query.listing.MovedClock
 import org.dr460nf1r3.dragoneye.feature.query.listing.answered
 import org.dr460nf1r3.dragoneye.feature.query.listing.open
 import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRuleSource
+import org.dr460nf1r3.dragoneye.testing.fakes.MovedClock
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -170,9 +172,9 @@ class RulesScreenTest {
             RulesViewModel(
                 key = key,
                 saved = SavedStateHandle(),
-                profiles = FakeProfileStore(SAMPLE_PROFILE),
+                own = FakeProfileStore(SAMPLE_PROFILE).own(),
                 source = source,
-                clock = MovedClock(),
+                conditions = feedConditions(MovedClock()),
             )
         compose.open(restoration) {
             RulesRoute(

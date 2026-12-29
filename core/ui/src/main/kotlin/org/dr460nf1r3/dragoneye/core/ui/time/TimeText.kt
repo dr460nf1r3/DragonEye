@@ -23,6 +23,7 @@ private const val DATE = "yMMMd"
 private const val NEAR_DATE = "EEEMMMd"
 private const val FAR_DATE = "yEEEMMMd"
 private const val MILLISECONDS = "sSSS"
+private const val NANOSECONDS = "sSSSSSSSSS"
 
 /** Writes each time of the app: in the language of the [resources], in the [zone] and with the clock of the phone. */
 @Immutable
@@ -47,8 +48,14 @@ public class TimeText(
     public fun longDate(date: LocalDate): String =
         DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale).format(date)
 
-    /** For example "Dec 27, 2026, 2:30 PM". */
-    public fun moment(time: Instant): String = format(DATE + clock, time)
+    /**
+     * For example "Dec 27, 2026, 2:30 PM". The [smallest] unit is minutes or nanoseconds. With nanoseconds, the clock
+     * is for example "2:30:05.123456789 PM".
+     */
+    public fun moment(
+        time: Instant,
+        smallest: ChronoUnit = ChronoUnit.MINUTES,
+    ): String = format(DATE + clock + if (smallest == ChronoUnit.NANOS) NANOSECONDS else "", time)
 
     /**
      * Only the clock if the [time] is on the day of [now], and for example "Sun, Dec 27, 2:30 PM" on another day. The

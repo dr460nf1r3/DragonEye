@@ -13,7 +13,7 @@ private const val EXCEPTIONS = "architecture-tests/screens-without-image"
 private val EXCEPTION = Regex("""(\w+) # until (\d{4}-\d{2}-\d{2}), .+""")
 
 /**
- * What a user sees as a place of its own: a screen, a sheet or a dialog of a feature or of the app.
+ * What a user sees as a place of its own: a screen, a sheet or a dialog of a feature or of an app.
  *
  * A private composable belongs to the one that calls it. `core:ui` and `core:chart` have the shared parts, whose tests
  * show several of them in one image. An image test cannot draw each window, so an image of its content from the same
@@ -21,7 +21,7 @@ private val EXCEPTION = Regex("""(\w+) # until (\d{4}-\d{2}-\d{2}), .+""")
  */
 class ScreenTest {
     private val composables =
-        (filesIn(":feature:") + filesIn(":app"))
+        (filesIn(":feature:") + filesIn(":app") + filesIn(":wear:app"))
             .flatMap { it.functions() }
             .filter { it.isComposable() && !it.hasPrivateModifier }
             .associateWith { it.calls() }

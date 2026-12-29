@@ -3,7 +3,9 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.variableview.VariableEvent
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventAction
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import kotlin.time.Duration
 
 internal sealed interface DashboardAction {
@@ -19,22 +21,35 @@ internal sealed interface DashboardAction {
         val key: String,
     ) : DashboardAction
 
+    /** What the user chose for the whole dashboard. */
+    sealed interface View : DashboardAction
+
     data class ShowWindow(
         val window: TimeWindow,
-    ) : DashboardAction
+    ) : View
 
     /** Null turns the refresh off. */
     data class RefreshEvery(
         val interval: Duration?,
-    ) : DashboardAction
+    ) : View
 
-    data class ChooseValue(
-        val variable: String,
-        val value: VariableValue,
-    ) : DashboardAction
+    data class ChangeVariables(
+        val event: VariableEvent,
+    ) : View
+
+    /** The [parent] is the key of the row or the tab around the [tab]. */
+    data class ShowTab(
+        val parent: String,
+        val tab: String,
+    ) : View
 
     data class OpenLink(
         val link: ResolvedLink,
+    ) : DashboardAction
+
+    /** For the annotations and the alert states. */
+    data class ChangeEvents(
+        val action: EventAction,
     ) : DashboardAction
 
     /** Closes the choice of a link to several dashboards. */
@@ -44,9 +59,24 @@ internal sealed interface DashboardAction {
         val key: PanelKey,
     ) : DashboardAction
 
-    /** The [width] in pixels is null when the panel leaves the screen. */
+    data class PermitFeed(
+        val host: String,
+    ) : DashboardAction
+
+    data class UseList(
+        val action: ListingAction.Leave,
+    ) : DashboardAction
+
+    /** The [width] is the number of samples that fit next to each other. Null when the panel leaves the screen. */
     data class ShowPanel(
         val key: PanelKey,
         val width: Int?,
     ) : DashboardAction
 }
+
+internal fun ListingAction.toDashboardAction(): DashboardAction =
+    when (this) {
+        is ListingAction.OpenLink -> DashboardAction.OpenLink(link)
+        is ListingAction.PermitFeed -> DashboardAction.PermitFeed(host)
+        is ListingAction.Leave -> DashboardAction.UseList(this)
+    }

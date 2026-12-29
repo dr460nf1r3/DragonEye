@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.ui.layout
 
 import androidx.compose.runtime.Immutable
+import org.dr460nf1r3.dragoneye.core.look.Severity
 
 /** What a [MenuButton] opens. */
 @Immutable
@@ -11,5 +12,13 @@ public data class Menu(
     public data class Entry(
         val label: String,
         val onClick: () -> Unit,
+        val mark: Mark? = null,
+    )
+
+    /** Says that something behind the entry needs a look. The [description] is for TalkBack. */
+    @Immutable
+    public data class Mark(
+        val severity: Severity,
+        val description: String,
     )
 }

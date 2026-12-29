@@ -33,7 +33,6 @@ private val MARK = 64.dp
 @Composable
 internal fun HealthSummary(
     report: StackReport,
-    readAt: String,
     isRefreshing: Boolean,
     actions: StackHealthActions,
     modifier: Modifier = Modifier,
@@ -46,17 +45,14 @@ internal fun HealthSummary(
         modifier = modifier.fillMaxWidth(),
     ) {
         CardColumn {
-            Headline(report, readAt)
+            Headline(report)
             SummaryButtons(report, isRefreshing, actions)
         }
     }
 }
 
 @Composable
-private fun Headline(
-    report: StackReport,
-    readAt: String,
-) {
+private fun Headline(report: StackReport) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
         verticalAlignment = Alignment.CenterVertically,
@@ -66,7 +62,6 @@ private fun Headline(
         Column {
             Text(report.title(), style = MaterialTheme.typography.headlineSmallEmphasized)
             if (!report.isComplete) Text(stringResource(R.string.health_incomplete))
-            Text(stringResource(R.string.health_read_at, readAt))
         }
     }
 }

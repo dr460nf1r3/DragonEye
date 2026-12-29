@@ -15,6 +15,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -26,9 +29,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.core.ui.choice.SearchField
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.MissingSetup
@@ -36,8 +41,8 @@ import org.dr460nf1r3.dragoneye.core.ui.state.Notice
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.SearchField
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.withoutTop
+import java.time.Instant
 
 @Composable
 internal fun DashboardListRoute(
@@ -90,7 +95,11 @@ internal fun DashboardListScreen(
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         topBar = {
-            ScreenTopBar(title = stringResource(R.string.dashboards_title), scrollBehavior = scroll) {
+            ScreenTopBar(
+                title = stringResource(R.string.dashboards_title),
+                scrollBehavior = scroll,
+                time = (state as? DashboardListState.Content)?.time,
+            ) {
                 SettingsButton(actions.onOpenSettings)
             }
         },
@@ -119,16 +128,6 @@ internal fun DashboardListScreen(
                 )
             }
 
-            is DashboardListState.Offline -> {
-                OfflineDashboards(
-                    state = state,
-                    actions = actions,
-                    insets = insets,
-                    sharedElements = sharedElements,
-                    notice = notice,
-                )
-            }
-
             is DashboardListState.Content -> {
                 SearchableGrid(
                     state = state,
@@ -152,8 +151,9 @@ private fun SearchableGrid(
     sharedElements: SharedElements?,
     notice: Notice?,
 ) {
+    var unsaved by rememberSaveable { mutableStateOf<String?>(null) }
     val spacing = MaterialTheme.spacing
-    val hasCard = state.problem != null || notice != null
+    val hasCard = state.hasNotice || notice != null
     val direction = LocalLayoutDirection.current
     val margins = screenPadding(insets)
     Column {
@@ -168,12 +168,27 @@ private fun SearchableGrid(
                     bottom = if (hasCard) 0.dp else spacing.sectionGap - spacing.contentTop,
                 ),
         )
+        val explaining =
+            actions.copy(
+                onOpen = { uid, isRow ->
+                    if (state.savedStateOf(uid) == SavedState.Missing) unsaved = uid else actions.onOpen(uid, isRow)
+                },
+            )
         DashboardGrid(
             state = state,
-            actions = actions,
+            actions = explaining,
             insets = insets.withoutTop(),
             sharedElements = sharedElements,
             notice = notice,
+        )
+    }
+    unsaved?.let { uid ->
+        NotSavedDialog(
+            onOpen = {
+                unsaved = null
+                actions.onOpen(uid, true)
+            },
+            onDismiss = { unsaved = null },
         )
     }
 }
@@ -201,6 +216,7 @@ private fun DashboardListScreenPreview() {
                     isFiltered = false,
                     isRefreshing = false,
                     problem = null,
+                    time = DataTime(Instant.EPOCH),
                 ),
             search = rememberTextFieldState(),
             actions =

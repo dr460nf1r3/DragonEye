@@ -5,20 +5,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.notify.ProfileNotifications
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-abstract class NotificationStoreContract : StorageContract() {
-    protected abstract val store: NotificationStore
-
-    /** The profiles that the [store] knows. */
-    protected val profiles = FakeProfileStore(SAMPLE_PROFILE, SAMPLE_PROFILE.copy(id = ProfileId("work")))
+abstract class NotificationStoreContract :
+    ProfileStatesContract<ProfileNotifications>(ProfileNotifications(), ProfileNotifications(pollingMinutes = 60)) {
+    abstract override val store: NotificationStore
 
     @Test
     fun `a new store has the defaults, and each profile has its own state`() =
@@ -58,21 +54,9 @@ abstract class NotificationStoreContract : StorageContract() {
             assertEquals(OPEN, store.rules.first())
         }
 
-    /** A registration or a refresh can still run when the user deletes the profile. */
-    @Test
-    fun `a write for a deleted profile is refused and leaves nothing`() =
-        runTest {
-            profiles.delete(HOME)
-
-            assertEquals(FAILED, store.updateState(HOME) { it.copy(pollingMinutes = 60) })
-            assertEquals(ProfileNotifications(), store.state(HOME).first())
-            assertEquals(SAVED, store.updateState(ProfileId("work")) { it.copy(pollingMinutes = 60) })
-        }
-
     private companion object {
         val HOME = SAMPLE_PROFILE.id
         val OPEN = NotificationRules(areLockScreenActionsEnabled = true)
         val SAVED = Outcome.Success(Unit)
-        val FAILED = Outcome.Failure(StackError.StorageFailed)
     }
 }

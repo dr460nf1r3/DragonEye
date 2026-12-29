@@ -4,12 +4,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
+import org.dr460nf1r3.dragoneye.core.alerts.kept.KEPT_SILENCES
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.kept.KeptEntry
+import org.dr460nf1r3.dragoneye.core.model.Dated
+import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.silences.EXPIRED
 import org.dr460nf1r3.dragoneye.feature.silences.HOUR
 import org.dr460nf1r3.dragoneye.feature.silences.NOW
@@ -20,6 +26,7 @@ import org.dr460nf1r3.dragoneye.feature.silences.alert
 import org.dr460nf1r3.dragoneye.feature.silences.silence
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
+import org.dr460nf1r3.dragoneye.testing.fakes.signedInAs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -172,7 +179,8 @@ class SilenceListViewModelTest {
             viewModel.expire(first)
             runCurrent()
 
-            assertEquals(SilenceNotice.Failed(StackError.Forbidden(null)), viewModel.content().notice)
+            val notice = SilenceNotice.Failed(StackError.Forbidden(null), RefusedChange.End(first))
+            assertEquals(notice, viewModel.content().notice)
             assertEquals(listOf(first), viewModel.shown())
         }
 
@@ -186,7 +194,8 @@ class SilenceListViewModelTest {
             viewModel.expire(first)
             runCurrent()
 
-            assertEquals(SilenceNotice.Failed(StackError.AnswerLost), viewModel.content().notice)
+            val notice = SilenceNotice.Failed(StackError.AnswerLost, RefusedChange.End(first))
+            assertEquals(notice, viewModel.content().notice)
             assertEquals(listOf(SilenceState.EXPIRED), viewModel.shown().map { it.state })
         }
 
@@ -202,6 +211,64 @@ class SilenceListViewModelTest {
 
             assertEquals(StackError.Unreachable, viewModel.content().problem)
             assertEquals(listOf(first), viewModel.shown())
+        }
+
+    @Test
+    fun `without a server the kept silences have their state from the clock`() =
+        runTest {
+            val readAt = NOW - HOUR.multipliedBy(4)
+            val kept =
+                listOf(
+                    silence("over", start = readAt, end = NOW - HOUR),
+                    silence("started", SilenceState.PENDING, start = NOW - HOUR),
+                    silence("later", SilenceState.PENDING, start = NOW + HOUR),
+                    EXPIRED,
+                )
+            screens.store.write(PROFILE, KeptEntry(KEPT_SILENCES, "alertmanager", Dated(kept, readAt)))
+            silences.error = StackError.Unreachable
+            val content = open().content()
+
+            val expected =
+                listOf(
+                    SilenceState.ACTIVE to listOf("started"),
+                    SilenceState.PENDING to listOf("later"),
+                    SilenceState.EXPIRED to listOf("over", "old"),
+                )
+            assertEquals(expected, content.sections.map { it.state to it.silences.map { silence -> silence.id.value } })
+            assertEquals(setOf(SilenceId("over")), content.assumedEnds)
+            assertEquals(DataTime(readAt, isOutdated = true), content.time)
+        }
+
+    @Test
+    fun `a current list has the states of the server`() =
+        runTest {
+            silences.silences += silence("clock of the phone is wrong", end = NOW - HOUR)
+            val content = open().content()
+
+            assertEquals(listOf(SilenceState.ACTIVE), content.sections.map { it.state })
+            assertEquals(emptySet<SilenceId>(), content.assumedEnds)
+        }
+
+    @Test
+    fun `each refused change can be sent again`() =
+        runTest {
+            silences.silences += first
+            val viewModel = open()
+            val refuse = { change: () -> Unit ->
+                silences.error = StackError.NoNetwork(NetworkState.NONE)
+                change()
+                runCurrent()
+                silences.error = null
+                viewModel.retry()
+                runCurrent()
+            }
+
+            refuse { viewModel.extend(first, SilencePeriod.ONE_HOUR) }
+            assertEquals(listOf(NOW + HOUR.multipliedBy(2)), viewModel.shown().map { it.end })
+            refuse { viewModel.undo() }
+            assertEquals(listOf(first), viewModel.shown())
+            refuse { viewModel.expire(first) }
+            assertEquals(listOf(SilenceState.EXPIRED), viewModel.shown().map { it.state })
         }
 
     @Test
@@ -225,14 +292,15 @@ class SilenceListViewModelTest {
         runTest {
             silences.silences += first
             val viewModel = open()
-            silences.error = StackError.Unreachable
 
             val other = PROFILE.copy(id = ProfileId("work"))
             screens.profiles.save(other)
             screens.profiles.activate(other.id)
+            viewModel.expire(first)
             runCurrent()
 
-            assertEquals(SilenceListState.Failed(StackError.Unreachable), viewModel.state.value)
+            assertEquals(SilenceListState.NoProfile, viewModel.state.value)
+            assertEquals("the other profile keeps its silence", listOf(first), silences.silences)
         }
 
     @Test
@@ -254,7 +322,19 @@ class SilenceListViewModelTest {
             screens.silences.error = null
             screens.profiles.save(PROFILE)
             runCurrent()
-            assertEquals(SilenceListState.Content(emptyList()), viewModel.state.value)
+            assertEquals(SilenceListState.Content(emptyList(), DataTime(NOW)), viewModel.state.value)
+        }
+
+    @Test
+    fun `the next user sees no silence of the user before`() =
+        runTest {
+            silences.silences += first
+            val viewModel = open()
+            silences.error = StackError.Unreachable
+            screens.sessions.setState(PROFILE.id, signedInAs("other"))
+            runCurrent()
+
+            assertEquals(SilenceListState.NoProfile, viewModel.state.value)
         }
 
     private fun TestScope.open(environment: ScreenEnvironment = screens): SilenceListViewModel {

@@ -4,34 +4,30 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
-import org.dr460nf1r3.dragoneye.core.dashboard.SnapshotStore
-import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
-import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
+import org.dr460nf1r3.dragoneye.core.dashboard.ChoiceStore
+import org.dr460nf1r3.dragoneye.core.kept.KeptStore
+import org.dr460nf1r3.dragoneye.core.kept.OfflineStore
+import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
-import org.dr460nf1r3.dragoneye.core.update.UpdateSettings
 
 /** The files of the phone, each one as the contract of the module that needs it. */
 @Module
 @InstallIn(SingletonComponent::class)
 internal object StoreModule {
     @Provides
-    fun sealedStorage(files: DeviceFiles): SealedStorage = files.sealedStorage
+    fun kept(files: DeviceFiles): KeptStore = files.kept
 
     @Provides
-    fun snapshots(files: DeviceFiles): SnapshotStore = files.snapshots
+    fun choices(files: DeviceFiles): ChoiceStore = files.choices
 
     @Provides
     fun profiles(files: DeviceFiles): ProfileStore = files.profiles
 
     @Provides
-    fun appLock(files: DeviceFiles): AppLockSettings = files.appLock
-
-    @Provides
-    fun appearance(files: DeviceFiles): AppearanceSettings = files.appearance
+    fun owners(files: DeviceFiles): ProfileOwners = files.owners
 
     @Provides
     fun queryLogs(files: DeviceFiles): QueryLogStore = files.queryLogs
@@ -40,8 +36,8 @@ internal object StoreModule {
     fun notifications(files: DeviceFiles): NotificationStore = files.notifications
 
     @Provides
-    fun surfaces(files: DeviceFiles): SurfaceStore = files.surfaces
+    fun offline(files: DeviceFiles): OfflineStore = files.offline
 
     @Provides
-    fun updates(files: DeviceFiles): UpdateSettings = files.updates
+    fun surfaces(files: DeviceFiles): SurfaceStore = files.surfaces
 }

@@ -15,6 +15,7 @@ dependencies {
     api(project(":core:model"))
     api(project(":core:ui"))
 
+    implementation(libs.androidx.annotation)
     implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.animation.core)
     implementation(libs.androidx.compose.foundation)

@@ -3,6 +3,8 @@ package org.dr460nf1r3.dragoneye.data.grafana
 import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SERVER_EXPRESSION_SOURCE
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SHARED_PANEL_SOURCE
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SharedPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 
 /**
@@ -33,12 +35,7 @@ internal class TargetParser(
     private fun Target.withSource(
         type: String?,
         isForLines: Boolean,
-    ): Target =
-        when (type) {
-            null -> copy(hasUnknownSource = !isServerExpression)
-            LOKI -> forLoki(isForLines)
-            else -> this
-        }
+    ): Target = copy(sourceType = type).run { if (type == LOKI) forLoki(isForLines) else this }
 
     private fun typeOf(
         target: Target,
@@ -69,14 +66,15 @@ internal class TargetParser(
     ): Target {
         val isInstant = query.flag("instant") == true
         val isExpression = isServerExpression(query[DATA_SOURCE])
+        val source =
+            if (isExpression) {
+                SERVER_EXPRESSION_SOURCE
+            } else {
+                panelSource ?: names.uidOf(query[DATA_SOURCE]) ?: names.default
+            }
         return Target(
             refId = refId,
-            sourceUid =
-                if (isExpression) {
-                    SERVER_EXPRESSION_SOURCE
-                } else {
-                    panelSource ?: names.uidOf(query[DATA_SOURCE]) ?: names.default
-                },
+            sourceUid = source,
             expression = query.text(if (isExpression) "expression" else "expr").orEmpty(),
             legend = query.filledText("legendFormat"),
             isInstant = isInstant,
@@ -85,8 +83,12 @@ internal class TargetParser(
             minStep = query.filledText("interval"),
             model = query,
             resampleWindow = if (isExpression) query.filledText("window") else null,
+            shared = query.sharedPanel().takeIf { source == SHARED_PANEL_SOURCE },
         )
     }
+
+    private fun JsonObject.sharedPanel() =
+        SharedPanel(id = text("panelId").orEmpty(), hasTransformations = flag("withTransforms") == true)
 
     private companion object {
         const val DATA_SOURCE = "datasource"

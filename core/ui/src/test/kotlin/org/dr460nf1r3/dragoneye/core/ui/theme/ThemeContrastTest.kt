@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import org.dr460nf1r3.dragoneye.core.look.ThemeContrast
 import org.dr460nf1r3.dragoneye.core.model.ThemeColors
 import org.junit.Assert.assertEquals
 import org.junit.Rule

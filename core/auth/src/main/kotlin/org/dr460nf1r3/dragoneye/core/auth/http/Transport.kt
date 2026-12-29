@@ -12,6 +12,8 @@ import okhttp3.Request
 import okhttp3.coroutines.executeAsync
 import org.dr460nf1r3.dragoneye.core.auth.LocalNetworkAccess
 import org.dr460nf1r3.dragoneye.core.auth.TransportTrust
+import org.dr460nf1r3.dragoneye.core.model.DeviceNetwork
+import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -24,6 +26,7 @@ import javax.net.ssl.SSLPeerUnverifiedException
 
 /**
  * Connects to a server with HTTPS only, and with the certificates that the profile trusts.
+ * The state of the network explains a failure and refuses a write that has no way out. It never stops a read.
  * It checks the permission for the local network only after a failure, because a VPN can reach a private address
  * without it.
  * OkHttp tries each address of a host, throws the first failure and suppresses the failures of the other addresses.
@@ -33,9 +36,11 @@ public class Transport(
     private val client: OkHttpClient,
     private val trust: TransportTrust,
     private val localNetwork: LocalNetworkAccess,
+    private val network: DeviceNetwork,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val systemClient by lazy { clientFor(includesUserStore = false) }
+    private val networkState get() = network.link.value.state
     private val userClient by lazy { clientFor(includesUserStore = true) }
 
     /**
@@ -47,16 +52,37 @@ public class Transport(
         request: Request,
         isWrite: Boolean = false,
     ): Outcome<Answer> =
+        if (isWrite && networkState == NetworkState.NONE) {
+            Outcome.Failure(StackError.NoNetwork(NetworkState.NONE))
+        } else {
+            send(profile, request, isWrite)
+        }
+
+    private suspend fun send(
+        profile: Profile,
+        request: Request,
+        isWrite: Boolean,
+    ): Outcome<Answer> =
         withContext(dispatcher) {
             val connected = if (profile.areUserCertificatesTrusted) userClient else systemClient
             val call = connected.newCall(request)
             val sent = SentRequest().also(call::addEventListener)
             try {
                 call.executeAsync().use { response ->
-                    if (isWrite && response.code in LOST_BY_A_PROXY) {
-                        Outcome.Failure(StackError.AnswerLost)
-                    } else {
-                        Outcome.Success(Answer(request.url, response.code, response.body.string()))
+                    val limit = request.tag(ByteLimit::class)?.takeIf { response.isSuccessful } ?: ByteLimit.ANSWER
+                    val body = response.body.textWithin(limit)
+                    when {
+                        isWrite && (body == null || response.code in LOST_BY_A_PROXY) -> {
+                            Outcome.Failure(StackError.AnswerLost)
+                        }
+
+                        body == null -> {
+                            Outcome.Failure(StackError.AnswerTooLarge)
+                        }
+
+                        else -> {
+                            Outcome.Success(Answer(request.url, response.code, body))
+                        }
                     }
                 }
             } catch (exception: IOException) {
@@ -89,7 +115,9 @@ public class Transport(
         host: String,
     ): StackError =
         when {
+            networkState == NetworkState.SIGN_IN_PAGE -> StackError.NoNetwork(NetworkState.SIGN_IN_PAGE)
             exception.isAboutCertificate() -> StackError.UntrustedCertificate
+            networkState != NetworkState.CONNECTED -> StackError.NoNetwork(networkState)
             localNetwork.isBlocked(host) -> StackError.LocalNetworkBlocked
             else -> StackError.Unreachable
         }

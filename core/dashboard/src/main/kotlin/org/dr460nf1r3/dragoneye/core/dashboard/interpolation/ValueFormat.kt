@@ -6,69 +6,56 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.selectionText
 private const val QUOTE = "\""
 private const val ALL_TEXT = "All"
 private const val ALL_VALUE = "\$__all"
+private const val EMPTY_IN_LUCENE = "__empty__"
 
 /** How a value becomes a part of a text. The names are the ones that Grafana has after the colon of a reference. */
 internal enum class ValueFormat {
-    /** The default in an expression. The data source of Grafana calculates it in the browser, so the app must do it. */
-    PROMETHEUS {
-        override fun format(value: ReferencedValue): String =
-            value.allText
-                ?: if (value.isPattern) {
-                    alternatives(value.values.map(::escapePrometheusPattern))
-                } else {
-                    value.joined { escapePrometheusString(it) }
-                }
-    },
-
-    /** The default in an expression of Loki, which has the same reason. */
-    LOKI {
-        override fun format(value: ReferencedValue): String = value.allText ?: lokiText(value)
-    },
     REGEX {
         override fun format(value: ReferencedValue): String =
-            value.allText ?: alternatives(value.values.map(::escapePattern))
+            value.fixedText ?: alternatives(value.values.map(::escapePattern))
     },
     PIPE {
-        override fun format(value: ReferencedValue): String = value.allText ?: value.values.joinToString("|")
+        override fun format(value: ReferencedValue): String = value.fixedText ?: value.joined("|")
     },
     CSV {
-        override fun format(value: ReferencedValue): String = value.allText ?: value.joined { it }
+        override fun format(value: ReferencedValue): String = value.fixedText ?: value.joined()
     },
     RAW {
-        override fun format(value: ReferencedValue): String = value.allText ?: value.joined { it }
+        override fun format(value: ReferencedValue): String = value.fixedText ?: value.joined()
     },
     SINGLEQUOTE {
         override fun format(value: ReferencedValue): String =
-            value.allText ?: value.joined { "'" + it.replace("'", newValue = """\'""") + "'" }
+            value.fixedText ?: value.joined { quoted(it, quote = '\'') }
     },
     DOUBLEQUOTE {
         override fun format(value: ReferencedValue): String =
-            value.allText ?: value.joined { QUOTE + it.replace(QUOTE, newValue = """\$QUOTE""") + QUOTE }
+            value.fixedText ?: value.joined { quoted(it, quote = '"') }
     },
     JSON {
         override fun format(value: ReferencedValue): String =
-            value.allText ?: if (value.isList) Json.encodeToString(value.values) else value.joined { it }
+            value.fixedText ?: if (value.isList) Json.encodeToString(value.values) else value.joined()
     },
     GLOB {
-        override fun format(value: ReferencedValue): String = value.allText ?: value.glob()
+        override fun format(value: ReferencedValue): String = value.fixedText ?: value.glob()
     },
     TEXT {
         override fun format(value: ReferencedValue): String =
-            if (value.isAll) ALL_TEXT else value.options.selectionText()
+            if (value.isAll) ALL_TEXT else value.fixedText ?: value.options.selectionText()
     },
     QUERYPARAM {
         override fun format(value: ReferencedValue): String {
-            val values = if (value.isAll) listOf(ALL_VALUE) else value.values
-            return values.joinToString("&") { "var-${value.name}=${encode(it)}" }
+            val values = value.inAddress ?: if (value.isAll) listOf(ALL_VALUE) else value.values.ifEmpty { listOf("") }
+            val name = encode(value.name)
+            return value.joined("&", values) { "var-$name=${encode(it)}" }
         }
     },
     PERCENTENCODE {
         override fun format(value: ReferencedValue): String =
-            encode(value.allText ?: value.glob(isBraced = value.isList))
+            encode(value.fixedText ?: value.glob(isBraced = value.isList))
     },
     URIENCODE {
         override fun format(value: ReferencedValue): String =
-            value.allText ?: encodeLink(value.glob(isBraced = value.isList))
+            value.fixedText ?: encodeLink(value.glob(isBraced = value.isList))
     },
     CUSTOMQUERYPARAM {
         override fun format(value: ReferencedValue): String = format(value, arguments = emptyList())
@@ -79,7 +66,7 @@ internal enum class ValueFormat {
         ): String {
             val name = encode(arguments.firstOrNull()?.ifEmpty { null } ?: value.name)
             val prefix = encode(arguments.getOrNull(1).orEmpty())
-            return value.allText ?: value.values.joinToString("&") { "$name=$prefix${encode(it)}" }
+            return value.fixedText ?: value.joined("&") { "$name=$prefix${encode(it)}" }
         }
     },
     JOIN {
@@ -88,27 +75,35 @@ internal enum class ValueFormat {
         override fun format(
             value: ReferencedValue,
             arguments: List<String>,
-        ): String = value.allText ?: value.values.joinToString(arguments.firstOrNull() ?: ",")
+        ): String = value.fixedText ?: value.joined(arguments.firstOrNull() ?: ",")
     },
     DISTRIBUTED {
-        override fun format(value: ReferencedValue): String =
-            value.allText ?: value.values.joinToString(",${value.name}=")
+        override fun format(value: ReferencedValue): String = value.fixedText ?: value.joined(",${value.name}=")
     },
     HTML {
-        override fun format(value: ReferencedValue): String =
-            value.allText ?: escapeHtml(value.values.joinToString(", "))
+        override fun format(value: ReferencedValue): String = value.fixedText ?: escapeHtml(value.joined(", "))
     },
     LUCENE {
         override fun format(value: ReferencedValue): String =
-            value.allText ?: if (value.isList) {
-                value.values.joinToString(" OR ", prefix = "(", postfix = ")") { QUOTE + escapeLucene(it) + QUOTE }
-            } else {
-                value.joined(::escapeLucene)
+            value.fixedText ?: when {
+                !value.isList -> {
+                    value.joined(change = ::escapeLucene)
+                }
+
+                value.values.isEmpty() -> {
+                    EMPTY_IN_LUCENE
+                }
+
+                else -> {
+                    value.values.joinToString(" OR ", prefix = "(", postfix = ")") {
+                        QUOTE + escapeLucene(it) + QUOTE
+                    }
+                }
             }
     },
     SQLSTRING {
         override fun format(value: ReferencedValue): String =
-            value.allText ?: value.joined { "'" + escapeSql(it) + "'" }
+            value.fixedText ?: value.joined { "'" + escapeSql(it) + "'" }
     },
     ;
 
@@ -122,7 +117,13 @@ internal enum class ValueFormat {
 
     companion object {
         private const val ARGUMENT_SIGN = ':'
-        private val NAMED = entries - setOf(PROMETHEUS, LOKI)
+
+        /** The format with the [name]. Null for a name that Grafana does not know, which has the glob format. */
+        fun named(name: String): ValueFormat? =
+            entries.find { it.name.equals(name.substringBefore(ARGUMENT_SIGN), ignoreCase = true) }
+
+        /** True if the format with the [name] makes a string of a query with all its escapes. */
+        fun isQuoted(name: String): Boolean = named(name) in setOf(SINGLEQUOTE, DOUBLEQUOTE)
 
         /** Formats by the [name] in a reference. Grafana also uses the glob format for a name that it does not know. */
         fun format(
@@ -130,16 +131,34 @@ internal enum class ValueFormat {
             value: ReferencedValue,
         ): String {
             val parts = name.split(ARGUMENT_SIGN)
-            val format = NAMED.find { it.name.equals(parts.first(), true) } ?: GLOB
+            val format = named(name) ?: GLOB
             return format.format(value, arguments = parts.drop(1))
         }
     }
 }
 
-private fun ReferencedValue.joined(change: (String) -> String): String = values.joinToString(",", transform = change)
+/** The text of a value that is already a part of a query, so no format escapes it. */
+internal val ReferencedValue.partOfQuery: String? get() = if (isExpression) values.single() else fixedText
+
+/**
+ * The [values] in one text. It stops after the room of the text, because an author can choose a long [separator], and
+ * the text then has it one time for each value.
+ */
+internal fun ReferencedValue.joined(
+    separator: String = ",",
+    values: List<String> = this.values,
+    change: (String) -> String = { it },
+): String =
+    buildString {
+        for ((index, value) in values.withIndex()) {
+            if (length > room) break
+            if (index > 0) append(separator)
+            append(change(value))
+        }
+    }
 
 private fun ReferencedValue.glob(isBraced: Boolean = values.size > 1): String =
-    if (isBraced) values.joinToString(",", prefix = "{", postfix = "}") else joined { it }
+    if (isBraced) values.joinToString(",", prefix = "{", postfix = "}") else joined()
 
-private fun alternatives(patterns: List<String>): String =
+internal fun alternatives(patterns: List<String>): String =
     patterns.singleOrNull() ?: patterns.joinToString("|", prefix = "(", postfix = ")")

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queryview_run">Ausführen</string>
+    <string name="queryview_stop">Stoppen</string>
+    <string name="queryview_running">Die Abfrage läuft</string>
+    <string name="queryview_old_result">Das Ergebnis unten ist von: %1$s</string>
+    <string name="queryview_save">Abfrage speichern</string>
+    <string name="queryview_save_name">Name</string>
+    <string name="queryview_save_confirm">Speichern</string>
+    <string name="queryview_replace">Gespeicherte Abfrage ersetzen?</string>
+    <string name="queryview_replace_hint">Es gibt schon eine Abfrage mit dem Namen „%1$s“. Ihr Ausdruck geht verloren, wenn du sie ersetzt.</string>
+    <string name="queryview_replace_confirm">Ersetzen</string>
+    <string name="queryview_cancel">Abbrechen</string>
+    <string name="queryview_not_kept">Nicht gespeichert. %1$s</string>
+    <string name="queryview_saved">Als „%1$s“ gespeichert</string>
+    <string name="queryview_open_log">Verlauf und gespeicherte Abfragen</string>
+</resources>

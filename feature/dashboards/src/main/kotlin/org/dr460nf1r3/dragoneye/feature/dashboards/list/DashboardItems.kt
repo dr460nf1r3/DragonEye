@@ -7,16 +7,15 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
@@ -24,10 +23,8 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
 import org.dr460nf1r3.dragoneye.core.ui.navigation.sharedWith
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
-import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StarButton
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.text
 
 private const val TITLE_LINES = 2
 private val CARD_HEIGHT = 156.dp
@@ -38,6 +35,7 @@ private const val LARGEST_SIDE_BY_SIDE = 1.3f
 @Composable
 internal fun StarredCard(
     dashboard: DashboardSummary,
+    savedState: SavedState?,
     onOpen: () -> Unit,
     onStar: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
@@ -45,7 +43,13 @@ internal fun StarredCard(
 ) {
     HeroCard(
         title = dashboard.title,
-        detail = dashboard.folder,
+        detail = {
+            if (savedState != null) {
+                SavedText(savedState)
+            } else {
+                dashboard.folder?.let { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            }
+        },
         onClick = onOpen,
         modifier = modifier.asCard(dashboard.uid, sharedElements),
     ) {
@@ -55,23 +59,6 @@ internal fun StarredCard(
             onStar = onStar,
             modifier = Modifier.iconAtEnd(isAtTop = true),
         )
-    }
-}
-
-@Composable
-internal fun KeptCard(
-    dashboard: KeptDashboard,
-    onOpen: () -> Unit,
-    modifier: Modifier = Modifier,
-    sharedElements: SharedElements? = null,
-) {
-    HeroCard(
-        title = dashboard.title,
-        detail = dashboard.age.text(),
-        onClick = onOpen,
-        modifier = modifier.asCard(dashboard.uid, sharedElements),
-    ) {
-        Icon(painterResource(R.drawable.dashboards_snapshot), contentDescription = null)
     }
 }
 
@@ -86,7 +73,7 @@ private fun Modifier.asCard(
 @Composable
 private fun HeroCard(
     title: String,
-    detail: String?,
+    detail: @Composable () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
@@ -114,14 +101,7 @@ private fun HeroCard(
                     maxLines = TITLE_LINES,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (detail != null) {
-                    Text(
-                        text = detail,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                ProvideTextStyle(MaterialTheme.typography.bodyMedium, detail)
             }
         }
     }
@@ -130,6 +110,7 @@ private fun HeroCard(
 @Composable
 internal fun DashboardRow(
     dashboard: DashboardSummary,
+    savedState: SavedState?,
     index: Int,
     count: Int,
     onOpen: () -> Unit,
@@ -149,14 +130,27 @@ internal fun DashboardRow(
                 modifier = Modifier.iconAtEnd(),
             )
         },
-        supportingContent =
-            if (dashboard.tags.isEmpty()) {
-                null
-            } else {
-                { Text(dashboard.tags.joinToString(separator = " · "), maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            },
+        supportingContent = supportOf(dashboard, savedState),
         modifier = modifier.sharedWith(sharedElements, SharedKey.DashboardItem(dashboard.uid, isRow = true)),
     ) {
         Text(dashboard.title)
     }
 }
+
+private fun supportOf(
+    dashboard: DashboardSummary,
+    savedState: SavedState?,
+): (@Composable () -> Unit)? =
+    when {
+        savedState != null -> {
+            { SavedText(savedState) }
+        }
+
+        dashboard.tags.isEmpty() -> {
+            null
+        }
+
+        else -> {
+            { Text(dashboard.tags.joinToString(separator = " · "), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        }
+    }

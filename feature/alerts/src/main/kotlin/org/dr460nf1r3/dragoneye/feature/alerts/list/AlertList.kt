@@ -22,13 +22,16 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.AlertGroup
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
+import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
 import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
 import org.dr460nf1r3.dragoneye.core.ui.navigation.sharedWith
+import org.dr460nf1r3.dragoneye.core.ui.state.Emptiness
+import org.dr460nf1r3.dragoneye.core.ui.state.EmptyListState
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.ui.state.isStale
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.feature.alerts.ChangeHaptic
@@ -37,7 +40,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
 import org.dr460nf1r3.dragoneye.feature.alerts.action.isRunning
-import org.dr460nf1r3.dragoneye.feature.alerts.component.StaleMessage
+import org.dr460nf1r3.dragoneye.feature.alerts.component.AlertNotice
 import org.dr460nf1r3.dragoneye.feature.alerts.component.isFontLarge
 import org.dr460nf1r3.dragoneye.feature.alerts.component.longest
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
@@ -58,7 +61,9 @@ internal fun AlertList(
     val list = rememberLazyListState()
     ChangeHaptic(loaded, list)
     val hasAlerts = loaded.alerts.isNotEmpty()
+    val hasHeader = loaded.problem != null || hasAlerts
     val itemGap = MaterialTheme.spacing.itemGap
+    StayAtTop(list, hasHeader)
     RefreshList(
         isRefreshing = loaded.isRefreshing,
         onRefresh = actions.onRefresh,
@@ -66,12 +71,11 @@ internal fun AlertList(
         modifier = modifier,
         state = list,
     ) {
-        if (loaded.problem != null || hasAlerts) {
+        if (hasHeader) {
             item(key = "header") {
                 Column(verticalArrangement = Arrangement.spacedBy(itemGap)) {
-                    StaleMessage(
+                    AlertNotice(
                         loaded = loaded,
-                        time = time,
                         onRefresh = actions.onRefresh,
                         onSignIn = actions.links.common.onSignIn,
                     )
@@ -81,7 +85,11 @@ internal fun AlertList(
         }
         if (state.groups.isEmpty()) {
             item(key = "empty") {
-                NoAlerts(isFiltered = hasAlerts, onClear = { actions.onChoose(state.choice.withoutFilters()) })
+                if (hasAlerts) {
+                    NoMatch(onClear = { actions.onChoose(state.choice.withoutFilters()) })
+                } else {
+                    EmptyListState(Emptiness.ALERTS, loaded.time, Modifier.height(EMPTY_HEIGHT))
+                }
             }
         }
         state.groups.forEach { group ->
@@ -138,6 +146,7 @@ private fun LazyListScope.group(
                     index = index,
                     count = group.alerts.size,
                     isRunning = running.isRunning(alert),
+                    isStale = state.loaded.time.isStale,
                 ),
             time = time,
             onOpen = { actions.onOpen(alert.fingerprint) },
@@ -188,25 +197,12 @@ private fun StateFilter(
 }
 
 @Composable
-private fun NoAlerts(
-    isFiltered: Boolean,
-    onClear: () -> Unit,
-) {
-    val modifier = Modifier.height(EMPTY_HEIGHT)
-    if (isFiltered) {
-        EmptyState(
-            title = stringResource(R.string.alerts_no_match),
-            explanation = stringResource(R.string.alerts_no_match_hint),
-            modifier = modifier,
-        ) {
-            Button(onClick = onClear) { Text(stringResource(R.string.alerts_clear_filters)) }
-        }
-    } else {
-        EmptyState(
-            title = stringResource(R.string.alerts_none),
-            explanation = stringResource(R.string.alerts_none_hint),
-            severity = Severity.OK,
-            modifier = modifier,
-        )
+private fun NoMatch(onClear: () -> Unit) {
+    EmptyState(
+        title = stringResource(R.string.alerts_no_match),
+        explanation = stringResource(R.string.alerts_no_match_hint),
+        modifier = Modifier.height(EMPTY_HEIGHT),
+    ) {
+        Button(onClick = onClear) { Text(stringResource(R.string.alerts_clear_filters)) }
     }
 }

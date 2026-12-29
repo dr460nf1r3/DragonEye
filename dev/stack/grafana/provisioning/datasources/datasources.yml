@@ -10,6 +10,14 @@ datasources:
     jsonData:
       # The scrape interval of prometheus.yml. The app must read it, because it is the shortest step of a query.
       timeInterval: 5s
+  # The same server again, for a variable whose value is more than one data source.
+  - name: Prometheus B
+    uid: prometheus-b
+    type: prometheus
+    access: proxy
+    url: http://127.0.0.1:9090
+    jsonData:
+      timeInterval: 5s
   - name: Alertmanager
     uid: alertmanager
     type: alertmanager
@@ -22,3 +30,8 @@ datasources:
     type: loki
     access: proxy
     url: http://127.0.0.1:3100
+  # Part of the package of Grafana. Its scenarios csv_content and predictable_csv_wave give fixed values.
+  - name: TestData
+    uid: testdata
+    type: grafana-testdata-datasource
+    access: proxy

@@ -1,7 +1,10 @@
 package org.dr460nf1r3.dragoneye.surface.widget
 
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel.Refusal
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.surface.StatValue
@@ -31,10 +34,21 @@ class PanelStatSourceTest {
         }
 
     @Test
+    fun `asks with the values that the user chose for the widget`() =
+        runTest {
+            panels.dashboards["nodes"] = listOf(readingOf(panelOf("7", title = "Load"), 1.0))
+            val selection = VariableSelection(mapOf("host" to VariableValue.All))
+
+            source.read(HOME, HOME_CPU.copy(selection = selection))
+
+            assertEquals(listOf(selection), panels.selections)
+        }
+
+    @Test
     fun `a panel with log lines has no values`() =
         runTest {
             panels.dashboards["nodes"] = listOf(readingOf(panelOf("7", title = "Last line"), 1.0))
-            panels.withLogLines += PanelKey("7")
+            panels.refused += PanelKey("7") to Refusal.CONFIDENTIAL
 
             assertEquals(Outcome.Success(null), source.read(HOME, HOME_CPU))
         }

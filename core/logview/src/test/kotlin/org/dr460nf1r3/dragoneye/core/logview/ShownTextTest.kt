@@ -26,6 +26,20 @@ class ShownTextTest {
     }
 
     @Test
+    fun `a line has no colours of a terminal, and a character that turns the text is visible`() {
+        val text = "\u001B[31mERROR\u001B[0m safe\u202Egpj.exe"
+
+        assertEquals("ERROR safe\\u202Egpj.exe", shownText(text, isWrapped = true))
+    }
+
+    @Test
+    fun `the colours of a terminal do not count for the limit`() {
+        val text = "\u001B[31mx\u001B[0m".repeat(400)
+
+        assertEquals("x".repeat(400), shownText(text, isWrapped = true))
+    }
+
+    @Test
     fun `a text with line breaks fits on one line`() {
         listOf("\r\n", "\n", "\r").forEach { lineBreak ->
             val text = "Exception${lineBreak}at a"

@@ -19,15 +19,20 @@ import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertControl
 import org.dr460nf1r3.dragoneye.feature.alerts.detail.AlertDetailViewModel
 import org.dr460nf1r3.dragoneye.feature.alerts.detail.EarlierOccurrences
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
+import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertReader
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.SilenceChanges
 import org.dr460nf1r3.dragoneye.feature.alerts.list.AlertListViewModel
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceUnlock
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
+import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import java.time.Clock
 import java.time.ZoneOffset
 import kotlin.time.Duration
@@ -44,6 +49,8 @@ internal class AlertBench(
     val appLock = FakeAppLockSettings()
     val unlock = FakeDeviceUnlock()
     val sessions = FakeSessions().apply { setState(PROFILE.id, SIGNED_IN) }
+    val store = FakeKeptStore()
+    val network = FakeDeviceNetwork()
     val history = FakeAlertHistory { Outcome.Success(HistoryPage(occurrences = emptyList(), next = null)) }
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
     private val changes = SilenceChanges()
@@ -62,7 +69,7 @@ internal class AlertBench(
     fun detail(alert: Alert) =
         AlertDetailViewModel(
             fingerprint = alert.fingerprint.value,
-            profiles = profiles,
+            own = profiles.own(sessions),
             earlier = EarlierOccurrences(history, clock),
             feed = feed(),
             control = control(silences),
@@ -70,12 +77,10 @@ internal class AlertBench(
 
     private fun feed() =
         AlertFeed(
-            profiles = profiles,
-            sessions = sessions,
-            source = source,
-            silences = silences,
+            own = profiles.own(sessions),
+            reader = AlertReader(source, silences, store),
             changes = changes,
-            clock = clock,
+            conditions = feedConditions(clock, network, sessions),
         )
 
     private fun control(silences: SilenceControl) =

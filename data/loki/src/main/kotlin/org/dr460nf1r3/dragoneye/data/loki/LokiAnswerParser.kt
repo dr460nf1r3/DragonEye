@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.logs.LogLine
 import org.dr460nf1r3.dragoneye.core.logs.LogStream
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.jsonIn
 import java.time.Instant
 
 /** Reads the answers of the HTTP API of Loki. */
@@ -34,7 +35,11 @@ internal object LokiAnswerParser {
 
     /** The names of labels or the values of a label, in the order of the alphabet. */
     fun names(response: ApiResponse): Outcome<List<String>> =
-        read(response, WireNames.serializer()) { Outcome.Success(it.data.sorted()) }
+        read(response, WireNames.serializer()) { Outcome.Success(it.data.distinct().sorted()) }
+
+    /** The values of a field in the lines, in the order of the alphabet. Loki leaves the list out if it is empty. */
+    fun fieldValues(response: ApiResponse): Outcome<List<String>> =
+        read(response, WireFieldValues.serializer()) { Outcome.Success(it.values.sorted()) }
 
     private fun linesOf(element: JsonElement): List<LogLine> {
         val wire = tolerant.decodeFromJsonElement(WireResult.Stream.serializer(), element)
@@ -87,7 +92,7 @@ internal object LokiAnswerParser {
         }
 
     private fun messageIn(body: String): String? {
-        val answer = tolerant.parseToJsonElement(body) as? JsonObject
+        val answer = jsonIn(body) as? JsonObject
         return (answer?.get("message") as? JsonPrimitive)?.contentOrNull
     }
 }

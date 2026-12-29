@@ -5,6 +5,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
 import kotlinx.coroutines.CoroutineScope
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.RelayAccountSource
@@ -14,8 +15,14 @@ import org.dr460nf1r3.dragoneye.core.auth.RelayTokens
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.auth.loginName
 import org.dr460nf1r3.dragoneye.core.auth.userName
+import org.dr460nf1r3.dragoneye.core.model.AllProfileData
 import org.dr460nf1r3.dragoneye.core.model.Logger
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.ProfileData
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
+import org.dr460nf1r3.dragoneye.core.model.ProfileLogins
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.core.notify.AlertNotifier
 import org.dr460nf1r3.dragoneye.core.notify.DeviceRegistry
 import org.dr460nf1r3.dragoneye.core.notify.NotificationActions
@@ -28,10 +35,7 @@ import org.dr460nf1r3.dragoneye.core.notify.PushTransport
 import org.dr460nf1r3.dragoneye.core.notify.RefreshQueue
 import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import org.dr460nf1r3.dragoneye.core.notify.SilenceNotifier
-import org.dr460nf1r3.dragoneye.core.surface.SurfaceLogins
 import org.dr460nf1r3.dragoneye.feature.notifications.PushSettingsListener
-import org.dr460nf1r3.dragoneye.login.KeptData
-import org.dr460nf1r3.dragoneye.login.SessionsWithKeptData
 import java.time.Clock
 import java.time.ZoneId
 import javax.inject.Singleton
@@ -41,6 +45,10 @@ import javax.inject.Singleton
 internal interface PushModule {
     @Binds
     fun settingsListener(sync: PushSync): PushSettingsListener
+
+    @Binds
+    @IntoSet
+    fun notificationData(shown: ShownNotifications): ProfileData
 
     companion object {
         @Provides
@@ -149,19 +157,25 @@ internal interface PushModule {
 
         /** Not from the [sessions], because their sign-out changes the surfaces. */
         @Provides
-        fun surfaceLogins(authentication: Authentication): SurfaceLogins =
-            SurfaceLogins { authentication.sessions.loginName(it) != null }
+        fun profileLogins(authentication: Authentication): ProfileLogins =
+            ProfileLogins { profile ->
+                authentication.sessions.userName(profile).then { Outcome.Success(Unit) }
+            }
 
         @Provides
         fun sessions(
             authentication: Authentication,
             profiles: ProfileStore,
-            keptData: KeptData,
+            data: AllProfileData,
             exit: RelayExit,
         ): Sessions =
-            SessionsWithKeptData(
-                sessions = SessionsWithPush(sessions = authentication.sessions, profiles = profiles, exit = exit),
-                keptData = keptData,
+            SessionsWithPush(
+                sessions =
+                    authentication.sessions { profile, removal ->
+                        data.end(profile, ProfileEnd.SIGNED_OUT, removal)
+                    },
+                profiles = profiles,
+                exit = exit,
             )
 
         @Provides

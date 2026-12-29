@@ -16,6 +16,7 @@ dependencies {
     api(libs.androidx.adaptive.layout)
     api(project(":core:alerts"))
     api(project(":core:auth"))
+    api(project(":core:kept"))
     api(project(":core:model"))
     api(project(":core:ui"))
     api(libs.androidx.compose.animation)
@@ -24,6 +25,7 @@ dependencies {
     api(libs.androidx.compose.runtime)
     api(libs.androidx.lifecycle.viewmodel)
 
+    implementation(project(":core:look"))
     implementation(libs.androidx.adaptive.navigation3)
     implementation(libs.androidx.compose.animation.core)
     implementation(libs.androidx.compose.runtime.annotation)

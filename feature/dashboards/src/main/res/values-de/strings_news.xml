@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboards_news_locked">Feed von %1$s laden?</string>
+    <string name="dashboards_news_locked_hint">Der Server sieht dann die IP-Adresse deines Telefons, aber nicht deine Anmeldedaten.</string>
+    <string name="dashboards_news_locked_local">Diese Adresse liegt in deinem lokalen Netzwerk.</string>
+    <string name="dashboards_news_load">Feed laden</string>
+    <string name="dashboards_news_open">Eintrag öffnen</string>
+    <string name="dashboards_news_empty">Keine Einträge im Feed</string>
+    <string name="dashboards_news_no_title">Ohne Titel</string>
+    <string name="dashboards_news_no_address">Das Panel hat keine Feed-Adresse</string>
+    <string name="dashboards_news_not_encrypted">Die App lädt Feeds nur über eine Adresse mit https</string>
+    <string name="dashboards_news_unreachable">%1$s ist nicht erreichbar</string>
+    <string name="dashboards_news_refused">%1$s hat die Anfrage nach dem Feed abgelehnt</string>
+    <string name="dashboards_news_too_large">Der Feed ist größer als 1 MB</string>
+    <string name="dashboards_news_no_feed">%1$s hat keinen RSS- oder Atom-Feed geliefert</string>
+</resources>

@@ -10,10 +10,8 @@ public enum class AlertSeverity(
     OTHER,
     ;
 
-    internal companion object {
-        fun find(labels: Map<String, String>): AlertSeverity {
-            val name = labels[SEVERITY_LABEL]?.lowercase()
-            return entries.find { name in it.names } ?: OTHER
-        }
+    public companion object {
+        /** The severity that has the [name] as the value of its label. */
+        public fun named(name: String?): AlertSeverity = entries.find { name?.lowercase() in it.names } ?: OTHER
     }
 }

@@ -1,5 +1,6 @@
 plugins {
     id("dragoneye.android.application")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 android {
@@ -19,12 +20,6 @@ android {
             dimension = "distribution"
             applicationIdSuffix = ".foss"
         }
-    }
-
-    androidResources {
-        generateLocaleConfig = true
-        // The libraries of Google have more languages, and a screen would mix them.
-        localeFilters += listOf("en", "de")
     }
 }
 
@@ -55,23 +50,31 @@ dependencies {
     implementation(project(":core:dashboard"))
     implementation(project(":core:device"))
     implementation(project(":core:health"))
+    implementation(project(":core:kept"))
+    implementation(project(":core:logs"))
+    implementation(project(":core:look"))
     implementation(project(":core:model"))
     implementation(project(":core:notify"))
     implementation(project(":core:query"))
+    implementation(project(":core:queryview"))
     implementation(project(":core:surface"))
+    implementation(project(":core:transform"))
     implementation(project(":core:ui"))
     implementation(project(":core:update"))
+    implementation(project(":core:wear"))
     implementation(project(":data:alertmanager"))
     implementation(project(":data:github"))
     implementation(project(":data:grafana"))
     implementation(project(":data:health"))
     implementation(project(":data:loki"))
+    implementation(project(":data:news"))
     implementation(project(":data:prometheus"))
     implementation(project(":data:relay"))
     implementation(project(":feature:alerts"))
     implementation(project(":feature:dashboards"))
     implementation(project(":feature:health"))
     implementation(project(":feature:history"))
+    implementation(project(":feature:logs"))
     implementation(project(":feature:notifications"))
     implementation(project(":feature:query"))
     implementation(project(":feature:settings"))
@@ -79,6 +82,7 @@ dependencies {
     implementation(project(":push:notifications"))
     implementation(project(":push:unifiedpush"))
     implementation(project(":push:work"))
+    implementation(project(":offline"))
     implementation(project(":surface"))
     implementation(project(":update"))
     implementation(libs.androidx.activity.compose)
@@ -114,6 +118,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.core)
 
     "fullImplementation"(project(":push:fcm"))
+    "fullImplementation"(project(":wear:phone"))
 
     baselineProfile(project(":testing:baselineprofile"))
 

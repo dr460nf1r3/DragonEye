@@ -31,11 +31,44 @@ public data class FieldRules(
             val column: ColumnType,
         ) : Matcher
 
+        /** With [isExcluding], it finds each field that has none of the [names]. */
+        @Serializable
+        public data class ByNames(
+            val names: Set<String>,
+            val isExcluding: Boolean = false,
+        ) : Matcher
+
+        @Serializable
+        public data class ByTypes(
+            val columns: Set<ColumnType>,
+        ) : Matcher
+
         @Serializable
         public data class ByFrameRefId(
             val refId: String,
         ) : Matcher
+
+        /** Compares the result of the [calculation] with the [value]. A result of yes or no needs no comparison. */
+        @Serializable
+        public data class ByValue(
+            val calculation: Calculation,
+            val comparison: Comparison,
+            val value: Double?,
+        ) : Matcher
+
+        @Serializable
+        public data class AnyOf(
+            val matchers: List<Matcher>,
+        ) : Matcher
+
+        @Serializable
+        public data object First : Matcher
+
+        @Serializable
+        public data object FirstTime : Matcher
     }
 
-    public enum class ColumnType { TIME, NUMBER, STRING, BOOLEAN }
+    public enum class ColumnType { TIME, NUMBER, STRING, BOOLEAN, NESTED }
+
+    public enum class Comparison { EQUAL, NOT_EQUAL, GREATER, GREATER_OR_EQUAL, LOWER, LOWER_OR_EQUAL }
 }

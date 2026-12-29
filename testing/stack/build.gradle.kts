@@ -7,10 +7,10 @@ dependencies {
     api(project(":core:auth"))
     api(project(":core:model"))
     api(project(":core:notify"))
+    api(project(":testing:fakes"))
     api(libs.kotlinx.coroutines.core)
     api(libs.okhttp)
 
-    implementation(project(":testing:fakes"))
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp.coroutines)
     implementation(libs.okhttp.tls)

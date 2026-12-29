@@ -3,10 +3,11 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.open
 import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.isRefusal
 
 /**
  * What a panel shows. An [answer] together with an [error] is stale: the last refresh failed, and the answer is the one
- * before it.
+ * before it. After a refusal there is no such answer, because the user must not see it or can be another one.
  */
 @Immutable
 internal data class PanelResult(
@@ -20,5 +21,5 @@ internal fun PanelResult.after(state: PanelState): PanelResult =
     when (state) {
         PanelState.Loading -> copy(isLoading = true)
         is PanelState.Ready -> if (state === answer) copy(isLoading = false) else PanelResult(answer = state)
-        is PanelState.Failed -> PanelResult(answer = answer, error = state.error)
+        is PanelState.Failed -> PanelResult(answer = answer.takeUnless { state.error.isRefusal }, error = state.error)
     }

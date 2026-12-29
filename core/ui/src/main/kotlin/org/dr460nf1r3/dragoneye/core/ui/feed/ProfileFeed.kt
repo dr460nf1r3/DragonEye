@@ -5,28 +5,35 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import org.dr460nf1r3.dragoneye.core.kept.FeedConditions
+import org.dr460nf1r3.dragoneye.core.kept.FeedReading
+import org.dr460nf1r3.dragoneye.core.kept.KeptAttempt
+import org.dr460nf1r3.dragoneye.core.kept.KeptFeed
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
-import java.time.Clock
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 
 /** Reads content for the active profile when a screen opens, and again after each [refresh]. */
 public class ProfileFeed<T>(
-    profiles: ProfileStore,
-    private val clock: Clock,
-    private val read: suspend (Profile) -> Outcome<T>,
+    own: OwnProfile,
+    conditions: FeedConditions,
+    read: suspend (Profile) -> Outcome<T>,
 ) {
+    private val feed = KeptFeed(conditions, KeptAttempt(conditions.clock, read = read))
     private val requests = Channel<Unit>(Channel.CONFLATED)
     private var hasProblem = false
-    private var last: Pair<Profile, FeedState.Loaded<T>>? = null
 
     private val states: Flow<FeedState<T>> =
-        profiles.active.distinctUntilChanged().flatMapLatest { profile ->
+        own.profile.flatMapLatest { profile ->
             if (profile == null) flowOf(FeedState.NoProfile) else contents(profile)
         }
 
@@ -54,26 +61,27 @@ public class ProfileFeed<T>(
     private fun <R> Flow<FeedState<R>>.keptIn(scope: CoroutineScope): StateFlow<FeedState<R>> =
         stateIn(scope, KEEP_FOR_ROTATION, FeedState.Loading)
 
-    // The next answer is also the one for a request that came before it.
+    // The first attempt is also the one for a request that came before it.
     private fun contents(profile: Profile): Flow<FeedState<T>> =
         flow {
-            while (true) {
-                val before = last?.takeIf { (owner, _) -> owner == profile }?.second
-                requests.tryReceive()
-                emit(before?.copy(isRefreshing = true) ?: FeedState.Loading)
-                val answer = answer(profile, before)
-                if (answer is FeedState.Loaded) last = profile to answer
-                emit(answer)
-                requests.receive()
-            }
+            requests.tryReceive()
+            emitAll(requests.receiveAsFlow().onStart { emit(Unit) }.flatMapLatest { feed.readings(profile) })
+        }.map { reading ->
+            hasProblem = reading.problem != null && !reading.isLoading
+            reading.toState()
         }
+}
 
-    private suspend fun answer(
-        profile: Profile,
-        before: FeedState.Loaded<T>?,
-    ): FeedState<T> =
-        when (val outcome = read(profile).also { hasProblem = it is Outcome.Failure }) {
-            is Outcome.Success -> FeedState.Loaded(outcome.value, loadedAt = clock.instant())
-            is Outcome.Failure -> before?.copy(problem = outcome.error) ?: FeedState.Failed(outcome.error)
-        }
+internal fun <T> FeedReading<T>.toState(): FeedState<T> {
+    val known = last
+    return if (known != null) {
+        FeedState.Loaded(
+            content = known.value,
+            time = DataTime(known.readAt, isOutdated = problem != null),
+            isRefreshing = isLoading,
+            problem = problem,
+        )
+    } else {
+        problem?.let { FeedState.Failed(it) } ?: FeedState.Loading
+    }
 }

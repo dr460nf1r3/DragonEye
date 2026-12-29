@@ -5,8 +5,11 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.query.MetricMetadata
 import org.dr460nf1r3.dragoneye.core.query.completion.Completion.Kind
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePromqlCatalog
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.signedInAs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -29,7 +32,8 @@ class PromqlCompletionTest {
             labels["job"] = listOf("node-1", """a "b"\c""")
             labels["k8s.pod"] = listOf("x")
         }
-    private val completion = PromqlCompletion(catalog)
+    private val sessions = FakeSessions().apply { setState(SAMPLE_PROFILE.id, signedInAs("dragon")) }
+    private val completion = PromqlCompletion(catalog, FakeProfileOwners(sessions))
     private val history = List(12) { "query_$it" }
 
     @Test
@@ -80,6 +84,10 @@ class PromqlCompletionTest {
             complete("sum(^)")
 
             assertEquals(1, catalog.requests.count { it == "metadata" })
+
+            sessions.setState(SAMPLE_PROFILE.id, signedInAs("other"))
+            complete("sum(^)")
+            assertEquals("Another user can see other metrics", 2, catalog.requests.count { it == "metadata" })
         }
 
     @Test

@@ -32,8 +32,6 @@
     <string name="history_all_times">All times of this alert</string>
     <string name="history_choose">Choose an alert</string>
     <string name="history_choose_hint">Its labels, annotations and times open here.</string>
-    <string name="history_empty">No alerts in this period</string>
-    <string name="history_empty_hint">Choose a longer period or remove a label filter. The history starts with the installation of the relay.</string>
     <string name="history_no_profile">No profile</string>
     <string name="history_no_profile_hint">Add a profile in the settings to see the history of its alerts.</string>
     <string name="history_no_relay">No relay</string>

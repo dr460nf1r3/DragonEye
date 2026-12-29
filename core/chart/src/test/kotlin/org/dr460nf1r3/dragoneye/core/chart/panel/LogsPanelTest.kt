@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -40,6 +41,8 @@ private val NOON = Instant.parse("2026-12-27T12:00:00Z")
 class LogsPanelTest {
     @get:Rule
     val compose = createComposeRule()
+
+    private val jobLabel = hasText("job") and hasText("node")
 
     private val restoration = StateRestorationTester(compose)
     private var data by mutableStateOf(linesUntil(100))
@@ -112,14 +115,14 @@ class LogsPanelTest {
     fun `a touch opens all of a line until the user closes it`() {
         show(PanelContent.Logs(), hasDetails = true)
         compose.onNodeWithText("line 100").performClick()
-        compose.onNodeWithText("job: node").assertIsDisplayed()
+        compose.onNode(jobLabel).assertIsDisplayed()
 
         restoration.emulateSavedInstanceStateRestore()
-        compose.onNodeWithText("job: node").assertIsDisplayed()
+        compose.onNode(jobLabel).assertIsDisplayed()
         data = PanelData(emptyList(), errors = emptyMap())
 
         compose.onNodeWithText("No log lines").assertExists()
-        compose.onNodeWithText("job: node").assertIsDisplayed()
+        compose.onNode(jobLabel).assertIsDisplayed()
     }
 
     @Test
@@ -140,10 +143,10 @@ class LogsPanelTest {
         compose.onNodeWithText("No log lines").assertIsDisplayed()
 
         content = PanelContent.Unsupported("logs", Reason.LOG_SOURCE)
-        compose.onNodeWithText("The app can only show the log lines of a Loki data source").assertIsDisplayed()
+        compose.onNodeWithText("The app can only show the log lines of a Loki data source.").assertIsDisplayed()
 
         content = PanelContent.Unsupported("logs", Reason.NO_LOKI)
-        compose.onNodeWithText("Choose a Loki data source in the profile to see these log lines").assertIsDisplayed()
+        compose.onNodeWithText("Choose a Loki data source in the profile to see these log lines.").assertIsDisplayed()
     }
 
     private fun show(
@@ -174,6 +177,6 @@ private fun Panel(
         modifier = Modifier.size(width = 360.dp, height = 220.dp),
         range = TimeRange(start = NOON, end = NOON.plusSeconds(300)),
         zone = ZoneOffset.UTC,
-        hasDetails = hasDetails,
+        touch = ANY_TOUCH.takeIf { hasDetails },
     )
 }

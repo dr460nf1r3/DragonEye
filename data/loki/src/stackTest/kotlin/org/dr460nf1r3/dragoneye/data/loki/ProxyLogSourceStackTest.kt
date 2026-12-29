@@ -5,9 +5,9 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.logs.LogLine
 import org.dr460nf1r3.dragoneye.core.logs.LogQuery
+import org.dr460nf1r3.dragoneye.core.logs.logql.LineFilter
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.testing.fakes.allPages
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.StackHttp
@@ -19,8 +19,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
-import java.time.Clock
-import java.time.Duration
 
 private const val MISSING = """{job="missing"}"""
 
@@ -30,10 +28,7 @@ class ProxyLogSourceStackTest(
     user: StackUser,
 ) {
     private val source = ProxyLogSource(StackHttp(user), ParserThreads())
-    private val now = Clock.systemUTC().instant()
-
-    // The lines are as old as the stack, which can run for some days.
-    private val range = TimeRange(start = now - Duration.ofDays(7), end = now)
+    private val range = stackPeriod()
 
     @Test
     fun `gives the labels of all streams and of the ones that a selector finds`() =
@@ -97,6 +92,14 @@ class ProxyLogSourceStackTest(
             assertEquals("The query gives samples and no log lines", problem("count_over_time($MISSING[5m])"))
             val error = (labelNames("{job=") as Outcome.Failure).error
             assertTrue("$error", "parse error" in (error as StackError.QueryFailed).message)
+        }
+
+    @Test
+    fun `accepts a regular expression with a brace that has no backslash`() =
+        runTest {
+            val filters = listOf("{", "}", "a{1,").map { LineFilter(it, LineFilter.Operation.MATCHES) }
+
+            filters.forEach { assertTrue("$it", lines("$MISSING $it") is Outcome.Success) }
         }
 
     @Test

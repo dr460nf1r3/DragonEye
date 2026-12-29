@@ -13,7 +13,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 
 internal class PanelParser(
-    names: DataSourceNames,
+    private val names: DataSourceNames,
     private val hasLoki: Boolean,
 ) {
     private val targets = TargetParser(names)
@@ -21,9 +21,14 @@ internal class PanelParser(
     fun parse(
         panel: JsonObject,
         key: PanelKey,
+    ): Panel = panelOf(withNewXyOptions(panel), key)
+
+    private fun panelOf(
+        panel: JsonObject,
+        key: PanelKey,
     ): Panel {
         val targets = targets.parse(panel)
-        val content = PanelContentParser.parse(panel).shownWith(targets)
+        val content = PanelContentParser.parse(panel).withSourceUid(names).shownWith(targets)
         return Panel(
             key = key,
             title = panel.text("title").orEmpty(),
@@ -40,7 +45,7 @@ internal class PanelParser(
             fields = fieldsOf(panel),
             repeat = panel.filledText("repeat"),
             scope = VariableSelection(),
-            hasTransformations = panel.groups("transformations").any { it.flag("disabled") != true },
+            transformations = transformationsOf(panel),
             content = content,
             repeatLayout =
                 RepeatLayout(
@@ -54,6 +59,8 @@ internal class PanelParser(
                     .firstOrNull()
                     ?.takeIf { it.isNotEmpty() }
                     ?.let(::zoneOf),
+            links = dataLinksOf(panel),
+            id = panel.text("id")?.toLongOrNull(),
         )
     }
 
@@ -61,13 +68,14 @@ internal class PanelParser(
     private fun PanelContent.shownWith(targets: List<Target>): PanelContent =
         when {
             this !is PanelContent.Logs -> this
-            targets.any { it.loki == null } -> PanelContent.Unsupported(LOGS, Reason.LOG_SOURCE)
+            targets.any { it.loki == null && it.shared == null } -> PanelContent.Unsupported(LOGS, Reason.LOG_SOURCE)
             !hasLoki -> PanelContent.Unsupported(LOGS, Reason.NO_LOKI)
             else -> this
         }
 
     // Nobody would see the answer, and the snapshot of the dashboard would keep it.
-    private fun PanelContent.isWithoutLogs() = this is PanelContent.Unsupported && reason != Reason.TYPE
+    private fun PanelContent.isWithoutLogs() =
+        this is PanelContent.Unsupported && (reason == Reason.LOG_SOURCE || reason == Reason.NO_LOKI)
 
     private fun fieldsOf(panel: JsonObject): FieldRules {
         val rules = FieldRulesParser.parse(panel.group("fieldConfig"))
@@ -79,12 +87,20 @@ internal class PanelParser(
 private const val DEFAULT_WIDTH = 12
 private const val DEFAULT_HEIGHT = 8
 
-internal fun JsonObject.gridPosition(): GridPosition {
-    val grid = group("gridPos")
-    return GridPosition(
-        x = grid.whole("x") ?: 0,
-        y = grid.whole("y") ?: 0,
-        width = grid.whole("w") ?: DEFAULT_WIDTH,
-        height = grid.whole("h") ?: DEFAULT_HEIGHT,
-    )
-}
+internal fun JsonObject.gridPosition(): GridPosition =
+    group("gridPos").run { positionOf(this, width = whole("w"), height = whole("h")) }
+
+/** The place of a panel in the v2 form. */
+internal fun JsonObject.itemPosition(): GridPosition =
+    positionOf(this, width = whole("width"), height = whole("height"))
+
+private fun positionOf(
+    place: JsonObject,
+    width: Int?,
+    height: Int?,
+) = GridPosition(
+    x = place.whole("x") ?: 0,
+    y = place.whole("y") ?: 0,
+    width = width ?: DEFAULT_WIDTH,
+    height = height ?: DEFAULT_HEIGHT,
+)

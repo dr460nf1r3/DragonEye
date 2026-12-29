@@ -206,6 +206,10 @@ let
     ../scripts/stack-test-lib.sh
     ../scripts/stack-test-push.sh
     ../scripts/stack-test-logs.sh
+    ../scripts/stack-test-outage.sh
+    ../scripts/stack-test-variables.sh
+    ../scripts/stack-test-panels.sh
+    ../scripts/stack-test-annotations.sh
     ../scripts/stack-test.sh
   ];
 

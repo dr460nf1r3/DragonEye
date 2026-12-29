@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.history.timeline
 
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import java.time.Instant
 
 /** The answer to the current filter. */
@@ -24,6 +25,9 @@ internal sealed interface Timeline {
         /** Why the next page did not load. */
         val moreProblem: StackError? = null,
     ) : Timeline {
+        val time: DataTime
+            get() = DataTime(loadedAt, isOutdated = problem != null)
+
         val isReadyForMore: Boolean
             get() = next != null && !isRefreshing && !isLoadingMore && moreProblem == null
     }

@@ -7,8 +7,10 @@ import okhttp3.OkHttpClient
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.dr460nf1r3.dragoneye.testing.fakes.FakePendingEnds
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeTransportTrust
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
@@ -18,18 +20,23 @@ internal class TestApp(
     private val stack: SimulatedStack,
     val trust: TransportTrust = FakeTransportTrust(stack.trustManager),
     val storage: SealedStorage = FakeSealedStorage(),
+    val pending: FakePendingEnds = FakePendingEnds(),
     private val client: OkHttpClient = OkHttpClient(),
 ) {
     val clock = MovableClock().also { stack.clock = it }
     val logger = FakeLogger()
     val localNetwork = FakeLocalNetworkAccess()
+    val network = FakeDeviceNetwork()
     private val authentication = authenticate()
     val sessions = authentication.sessions
+    val loginData = authentication.loginData
     val http = authentication.http
     val relayTokens = authentication.relayTokens
     val relayHttp = authentication.relayHttp
 
-    fun restarted() = TestApp(stack, trust, storage)
+    fun sessionsWith(ending: SessionEnding) = authentication.sessions(ending)
+
+    fun restarted() = TestApp(stack = stack, trust = trust, storage = storage, pending = pending)
 
     suspend fun authorizationUrl(profile: Profile = stack.profile): String =
         sessions.beginLogin(profile).expectSuccess().authorizationUrl
@@ -51,8 +58,14 @@ internal class TestApp(
     ): Outcome<ApiResponse> = http.send(profile, ApiRequest(ApiRequest.Method.GET, path))
 
     private fun authenticate(): Authentication {
-        val transport = Transport(client, trust, localNetwork)
-        return Authentication(transport = transport, storage = storage, clock = clock, logger = logger)
+        val transport = Transport(client = client, trust = trust, localNetwork = localNetwork, network = network)
+        return Authentication(
+            transport = transport,
+            storage = storage,
+            endedLogins = pending,
+            clock = clock,
+            logger = logger,
+        )
     }
 
     /** What the encrypted file has before the encryption. */

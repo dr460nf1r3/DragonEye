@@ -11,18 +11,20 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.query.completion.Completion
 import org.dr460nf1r3.dragoneye.core.query.completion.CompletionList
 import org.dr460nf1r3.dragoneye.core.query.completion.insert
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.query.log.withRun
+import org.dr460nf1r3.dragoneye.core.query.log.withSaved
+import org.dr460nf1r3.dragoneye.core.queryview.KeptQueries
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.query.console.SuggestionSearch.Cause
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
@@ -33,7 +35,7 @@ internal class ConsoleViewModel
     constructor(
         @Assisted key: ConsoleKey,
         saved: SavedStateHandle,
-        profiles: ProfileStore,
+        own: OwnProfile,
         private val kept: KeptQueries,
         private val runs: QueryRuns,
         private val search: SuggestionSearch,
@@ -56,7 +58,7 @@ internal class ConsoleViewModel
             viewModelScope.launch {
                 val repeated = draft.lastRun
                 var first = repeated ?: key.query
-                profiles.active.distinctUntilChanged().collect { profile ->
+                own.profile.collect { profile ->
                     search.close()
                     runs.forget()
                     session.value = Session(profile)
@@ -102,15 +104,19 @@ internal class ConsoleViewModel
             return edit
         }
 
-        /** Runs the query again, but not a text that never ran, because it can be half of a query. */
+        /**
+         * Runs the query again, but not a text that never ran, because it can be half of a query. The history has the
+         * mode of a query but not its period.
+         */
         fun show(
             mode: ConsoleQuery.Mode = draft.query.value.mode,
             window: TimeWindow = draft.query.value.window,
         ) {
-            val changed = draft.query.value.copy(mode = mode, window = window)
-            if (changed == draft.query.value) return
+            val before = draft.query.value
+            val changed = before.copy(mode = mode, window = window)
+            if (changed == before) return
             draft.write(changed)
-            if (draft.lastRun?.expression == changed.expression) run()
+            if (draft.lastRun?.expression == changed.expression) run(isRepeated = mode == before.mode)
         }
 
         fun measure(width: Int) {
@@ -126,7 +132,7 @@ internal class ConsoleViewModel
             if (query.expression.isBlank()) return
             search.close()
             draft.lastRun = query
-            if (!isRepeated) viewModelScope.launch { kept.addRun(profile.id, query) }
+            if (!isRepeated) viewModelScope.launch { kept.addRun(profile.id) { withRun(query, it) } }
             runs.start(scope = viewModelScope, profile = profile, query = query)
         }
 
@@ -137,11 +143,10 @@ internal class ConsoleViewModel
                     ?.query
         }
 
-        /** Replaces a saved query with the same [name], so the screen asks before. */
         fun save(name: String) {
             val profile = profile ?: return
             val query = draft.query.value
-            viewModelScope.launch { kept.save(profile = profile.id, name = name, query = query) }
+            viewModelScope.launch { kept.save(profile.id, name) { withSaved(it, query) } }
         }
 
         fun forgetNotice() {
@@ -155,16 +160,14 @@ internal class ConsoleViewModel
                 flow = draft.query,
                 flow2 = search.suggestions,
                 flow3 = runs.result,
-                flow4 = kept.log(profile.id),
-                flow5 = kept.notice,
-            ) { query, suggestions, result, log, notice ->
+                flow4 = kept.state(profile.id),
+            ) { query, suggestions, result, kept ->
                 ConsoleState.Open(
                     query = query,
                     period = runs.periodOf(query),
                     suggestions = suggestions,
                     result = result,
-                    savedNames = log.saved.map { it.name }.toSet(),
-                    notice = notice,
+                    kept = kept,
                 )
             }
         }

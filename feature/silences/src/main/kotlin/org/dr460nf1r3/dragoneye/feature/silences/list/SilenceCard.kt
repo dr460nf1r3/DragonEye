@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.silences.list
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +38,7 @@ import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 @Composable
 internal fun SilenceCard(
     silence: Silence,
+    isEndAssumed: Boolean,
     zone: ZoneId,
     onOpen: () -> Unit,
     onExtend: (SilencePeriod) -> Unit,
@@ -56,7 +58,7 @@ internal fun SilenceCard(
         modifier = modifier.fillMaxWidth(),
     ) {
         CardColumn {
-            Description(silence, zone)
+            Description(silence, isEndAssumed, zone)
             Actions(isOver, onExtend = onExtend, onExpire = onExpire)
         }
     }
@@ -65,6 +67,7 @@ internal fun SilenceCard(
 @Composable
 private fun Description(
     silence: Silence,
+    isEndAssumed: Boolean,
     zone: ZoneId,
     modifier: Modifier = Modifier,
 ) {
@@ -74,7 +77,7 @@ private fun Description(
             Text(silence.comment, style = MaterialTheme.typography.titleMediumEmphasized)
         }
         Matchers(silence)
-        Text(silence.period(zone), style = MaterialTheme.typography.bodyMedium)
+        Text(silence.period(isEndAssumed, zone), style = MaterialTheme.typography.bodyMedium)
         Text(
             text = stringResource(R.string.silences_by, silence.creator),
             style = MaterialTheme.typography.bodySmall,
@@ -101,15 +104,21 @@ private fun Actions(
 
 @Composable
 @ReadOnlyComposable
-private fun Silence.period(zone: ZoneId): String {
+private fun Silence.period(
+    isEndAssumed: Boolean,
+    zone: ZoneId,
+): String {
     val time = timeText(zone)
     val end = time.moment(end)
     return when (state) {
         SilenceState.ACTIVE -> stringResource(R.string.silences_until, end)
         SilenceState.PENDING -> stringResource(R.string.silences_from_until, time.moment(start), end)
-        SilenceState.EXPIRED -> stringResource(R.string.silences_ended, end)
+        SilenceState.EXPIRED -> stringResource(endText(isEndAssumed), end)
     }
 }
+
+@StringRes
+private fun endText(isAssumed: Boolean) = if (isAssumed) R.string.silences_ended_assumed else R.string.silences_ended
 
 @Composable
 private fun AcknowledgementMark(modifier: Modifier = Modifier) {

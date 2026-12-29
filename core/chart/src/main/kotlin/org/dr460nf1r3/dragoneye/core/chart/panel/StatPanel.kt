@@ -36,8 +36,10 @@ import org.dr460nf1r3.dragoneye.core.chart.theme.animated
 import org.dr460nf1r3.dragoneye.core.chart.theme.gradientBackground
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.chart.theme.statColors
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.ColorMode
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 private const val SPARKLINE_SHARE = 0.4f
 private const val TEXT_SHARE = 0.55f
@@ -57,12 +59,19 @@ internal fun StatPanel(
     values: StableList<ReducedValue>,
     content: PanelContent.Stat,
     window: LongRange?,
+    onPoint: ((DataPoint) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val texts = StableList(values.map { it.shownText() })
     val hasName = content.textMode.hasName(values.size, isNamed = false)
     val nameHeight = if (hasName) NAME_HEIGHT else 0.dp
-    ValueGrid(values = values, orientation = content.orientation, minimum = MINIMUM, modifier = modifier) {
+    ValueGrid(
+        values = values,
+        orientation = content.orientation,
+        minimum = MINIMUM,
+        onPoint = onPoint,
+        modifier = modifier,
+    ) {
         value,
         size,
         ->

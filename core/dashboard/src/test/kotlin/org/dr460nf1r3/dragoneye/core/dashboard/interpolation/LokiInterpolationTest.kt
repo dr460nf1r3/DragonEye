@@ -16,12 +16,42 @@ import org.junit.Test
  * The first three tests are ported from src/datasource.test.ts of the Loki plugin 13.2.5 of Grafana (AGPL-3.0-only).
  */
 class LokiInterpolationTest {
+    /**
+     * The test of the plugin wants each value without a change. Section 16 of `docs/specs/variables.md` decides against
+     * it: a value must not end the string around it, so these signs get an escape for one value too.
+     */
     @Test
-    fun `does not escape a variable with one value`() {
-        val values = listOf("""abc'$^*{}[]+?.()|""", """a\\bc"d""", "hello world")
+    fun `escapes in a variable with one value only the signs that can end a string`() {
+        val expected =
+            mapOf(
+                """abc'$^*{}[]+?.()|""" to """abc\x27$^*{}[]+?.()|""",
+                """a\\bc"d""" to """a\\\\bc\"d""",
+                "hello world" to "hello world",
+                "a`b\nc" to """a\x60b\nc""",
+            )
 
-        assertEquals(values, values.map { resolve(SINGLE, it) })
-        assertEquals("""|= `a.b` |~ "a.b"""", resolve(SINGLE, "a.b", text = $$"""|= `$job` |~ "$job""""))
+        assertEquals(expected, expected.mapValues { (value, _) -> resolve(SINGLE, value) })
+        assertEquals("""|= "a.b" |~ "a.b"""", resolve(SINGLE, "a.b", text = $$"""|= "$job" |~ "$job""""))
+    }
+
+    /** A raw string has no escapes, so a regular expression of the user stays as it is. */
+    @Test
+    fun `a value between backticks only loses its backticks`() {
+        val text = $$"""{a="$job"} |~ `$job` | b="$job""""
+
+        assertEquals("""{a="\\d\"\x60"} |~ `\d"\x60` | b="\\d\"\x60"""", resolve(SINGLE, "\\d\"`", text = text))
+        assertEquals("""|~ `a\\.b"|c\x60`""", resolve(MULTI, "a.b\"", "c`", text = "|~ `\$job`"))
+    }
+
+    /** The first value is the one that a review of the app found. */
+    @Test
+    fun `no value ends its string`() {
+        val values = listOf("""x", foo="""", "a'b", "`", "\n", "\\")
+
+        assertEquals(
+            """{job=~"x\", foo=\"|a\x27b|\x60|\n|\\\\"}""",
+            resolve(MULTI, *values.toTypedArray(), text = $$"""{job=~"$job"}"""),
+        )
     }
 
     @Test

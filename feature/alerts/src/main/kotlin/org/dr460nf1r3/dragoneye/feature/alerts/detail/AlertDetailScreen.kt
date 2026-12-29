@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.alerts.detail
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -13,38 +14,41 @@ import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
+import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
+import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
+import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.ui.state.isStale
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
+import org.dr460nf1r3.dragoneye.core.ui.time.moment
 import org.dr460nf1r3.dragoneye.feature.alerts.ChangeHaptic
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionFeedback
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
 import org.dr460nf1r3.dragoneye.feature.alerts.action.isRunning
-import org.dr460nf1r3.dragoneye.feature.alerts.component.StaleMessage
+import org.dr460nf1r3.dragoneye.feature.alerts.component.AlertNotice
 import org.dr460nf1r3.dragoneye.feature.alerts.component.longest
+import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertLinks
 import java.time.Instant
 import java.time.ZoneId
@@ -84,12 +88,17 @@ internal fun AlertDetailScreen(
 ) {
     val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val snackbars = remember { SnackbarHostState() }
+    val opener = addressOpener()
     val content = state as? AlertDetailState.Content
     val time = ShownTime(now = content?.run { loaded.now } ?: Instant.EPOCH, zone = zone)
     val isNextToList = LocalListDetailSceneScope.current != null
     Scaffold(
         topBar = {
-            SmallTopBar(onBack = onBack.takeUnless { isNextToList }, scrollBehavior = scroll) {
+            SmallTopBar(
+                onBack = onBack.takeUnless { isNextToList },
+                scrollBehavior = scroll,
+                time = content?.run { loaded.time },
+            ) {
                 Text(
                     text = content?.alert?.name ?: stringResource(R.string.alerts_detail),
                     maxLines = 1,
@@ -122,7 +131,7 @@ internal fun AlertDetailScreen(
                     links = links,
                     onRefresh = onRefresh,
                     onEvent = onEvent,
-                    onOpenLink = rememberLinkOpener(snackbars),
+                    onOpenLink = { opener.open(ServerAddress(it)) },
                     insets = insets,
                 )
             }
@@ -136,21 +145,6 @@ internal fun AlertDetailScreen(
         onSignIn = links.common.onSignIn,
         onEditNewSilence = links.onEditNewSilence,
     )
-}
-
-// Android can have no browser, for example in a work profile.
-@Composable
-private fun rememberLinkOpener(snackbars: SnackbarHostState): (String) -> Unit {
-    val browser = LocalUriHandler.current
-    val scope = rememberCoroutineScope()
-    val message = stringResource(R.string.alerts_no_browser)
-    return { url ->
-        try {
-            browser.openUri(url)
-        } catch (_: IllegalArgumentException) {
-            scope.launch { snackbars.showSnackbar(message) }
-        }
-    }
 }
 
 @Composable
@@ -167,25 +161,19 @@ private fun Detail(
     ChangeHaptic(state.alert)
     val spacing = MaterialTheme.spacing
     val section = Modifier.padding(top = spacing.sectionGap)
-    RefreshList(isRefreshing = state.loaded.isRefreshing, onRefresh = onRefresh, insets = insets) {
-        if (state.loaded.problem != null) {
-            item(key = "problem") {
-                StaleMessage(
-                    loaded = state.loaded,
-                    time = time,
-                    onRefresh = onRefresh,
-                    onSignIn = links.common.onSignIn,
-                    modifier = Modifier.padding(bottom = spacing.cardGap),
-                )
-            }
-        }
+    val isStale = state.loaded.time.isStale
+    val list = rememberLazyListState()
+    StayAtTop(list, state.loaded.problem != null)
+    RefreshList(
+        isRefreshing = state.loaded.isRefreshing,
+        onRefresh = onRefresh,
+        insets = insets,
+        state = list,
+    ) {
+        problem(state.loaded, onRefresh = onRefresh, onSignIn = links.common.onSignIn)
         if (state.alert == null) {
             item(key = "gone") {
-                NoticeCard(
-                    severity = Severity.OK,
-                    title = stringResource(R.string.alerts_gone),
-                    explanation = stringResource(R.string.alerts_gone_hint),
-                )
+                Gone(notFiringSince = time.moment(state.loaded.time.readAt).takeIf { isStale })
             }
         } else {
             item(key = "hero") {
@@ -194,6 +182,7 @@ private fun Detail(
                     silence = state.silences.longest(),
                     isRunning = running.isRunning(state.alert),
                     time = time,
+                    isStale = isStale,
                     onEvent = onEvent,
                 )
             }
@@ -209,6 +198,7 @@ private fun Detail(
                 alert = state.alert,
                 onOpenLink = onOpenLink,
                 onOpenRule = { links.onOpenRule(state.alert) },
+                onShowLogs = { links.onShowLogs(state.alert) },
                 modifier = section,
             )
         }
@@ -221,6 +211,34 @@ private fun Detail(
             )
         }
     }
+}
+
+private fun LazyListScope.problem(
+    loaded: AlertFeed.State.Loaded,
+    onRefresh: () -> Unit,
+    onSignIn: () -> Unit,
+) {
+    if (loaded.problem != null) {
+        item(key = "problem") {
+            AlertNotice(
+                loaded = loaded,
+                onRefresh = onRefresh,
+                onSignIn = onSignIn,
+                modifier = Modifier.padding(bottom = MaterialTheme.spacing.cardGap),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Gone(notFiringSince: String?) {
+    NoticeCard(
+        severity = if (notFiringSince == null) Severity.OK else Severity.NEUTRAL,
+        title =
+            notFiringSince?.let { stringResource(R.string.alerts_gone_at, it) }
+                ?: stringResource(R.string.alerts_gone),
+        explanation = stringResource(R.string.alerts_gone_hint),
+    )
 }
 
 private fun LazyListScope.silences(
@@ -252,10 +270,17 @@ private fun LazyListScope.facts(
     alert: Alert,
     onOpenLink: (String) -> Unit,
     onOpenRule: () -> Unit,
+    onShowLogs: () -> Unit,
     modifier: Modifier,
 ) {
     item(key = "annotations") {
-        Annotations(alert = alert, onOpenLink = onOpenLink, onOpenRule = onOpenRule, modifier = modifier)
+        Annotations(
+            alert = alert,
+            onOpenLink = onOpenLink,
+            onOpenRule = onOpenRule,
+            onShowLogs = onShowLogs,
+            modifier = modifier,
+        )
     }
     item(key = "labels") {
         Section(stringResource(R.string.alerts_labels), modifier) { LabelChips(Labels(alert.labels)) }

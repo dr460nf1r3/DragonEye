@@ -2,19 +2,20 @@ package org.dr460nf1r3.dragoneye.data.grafana
 
 import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable.Sort.Order
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 
 internal class VariableParser(
     private val names: DataSourceNames,
 ) {
+    fun parseAll(variables: List<JsonObject>): List<Variable> = withMergedGroups(variables).mapNotNull(::parse)
+
     /** Null if the variable has no name, because then no query can use it. */
     fun parse(variable: JsonObject): Variable? {
         val common = commonOf(variable) ?: return null
         return when (val type = variable.text("type").orEmpty()) {
             QUERY -> {
-                queryOf(variable, common) ?: common.unsupported(type)
+                queryOf(variable, common)
             }
 
             "custom" -> {
@@ -37,25 +38,23 @@ internal class VariableParser(
                 dataSourceOf(variable, common)
             }
 
+            "switch" -> {
+                switchOf(variable, common)
+            }
+
+            "adhoc" -> {
+                filtersOf(variable, common)
+            }
+
             else -> {
                 common.unsupported(type)
             }
         }
     }
 
-    private fun commonOf(variable: JsonObject): Common? =
-        variable.filledText("name")?.let { name ->
-            Common(
-                name = name,
-                label = variable.filledText("label"),
-                isHidden = variable.whole("hide") == HIDDEN,
-                saved = savedValue(variable),
-            )
-        }
-
     private fun customOf(
         variable: JsonObject,
-        common: Common,
+        common: VariableCommon,
     ) = Variable.Custom(
         name = common.name,
         label = common.label,
@@ -63,30 +62,67 @@ internal class VariableParser(
         saved = common.saved,
         options = customOptions(variable),
         choice = choiceOf(variable),
+        traits = common.traits,
     )
 
     private fun queryOf(
         variable: JsonObject,
-        common: Common,
-    ): Variable.Query? {
-        val query = variable.text(QUERY) ?: variable.group(QUERY).text(QUERY) ?: return null
+        common: VariableCommon,
+    ): Variable.Query {
+        val query = variable.group(QUERY)
         return Variable.Query(
             name = common.name,
             label = common.label,
             isHidden = common.isHidden,
             saved = common.saved,
-            sourceUid = names.uidOf(variable["datasource"]) ?: names.default,
-            query = query,
+            sourceUid = names.sourceOf(variable),
+            query = variable.text(QUERY) ?: query.text(QUERY).orEmpty(),
             regex = variable.filledText("regex"),
             sort = sortOf(variable.whole("sort") ?: 0),
             hasTimeRefresh = variable.whole("refresh") == ON_TIME_CHANGE,
             choice = choiceOf(variable),
+            queryFields = query.flatTexts() - setOf(QUERY, "refId"),
+            isTextFiltered = variable.text("regexApplyTo") == "text",
+            fixed = fixedOptions(variable),
+            traits = common.traits,
         )
     }
 
+    private fun switchOf(
+        variable: JsonObject,
+        common: VariableCommon,
+    ): Variable.Switch {
+        val options = variable.groups("options").map { it.text("value") }
+        return Variable.Switch(
+            name = common.name,
+            label = common.label,
+            isHidden = common.isHidden,
+            saved = common.saved,
+            onValue = variable.text("enabledValue") ?: options.firstOrNull() ?: "true",
+            offValue = variable.text("disabledValue") ?: options.getOrNull(1) ?: "false",
+            traits = common.traits,
+        )
+    }
+
+    private fun filtersOf(
+        variable: JsonObject,
+        common: VariableCommon,
+    ) = Variable.Filters(
+        name = common.name,
+        label = common.label,
+        isHidden = common.isHidden,
+        saved = filteredBy(variable),
+        sourceUid = names.sourceOf(variable),
+        base = baseFilters(variable),
+        labels = labelsToFilter(variable),
+        hasGroups = variable.flag("enableGroupBy") == true,
+        oldGroupName = variable.filledText(OLD_GROUP_NAME),
+        traits = common.traits,
+    )
+
     private fun dataSourceOf(
         variable: JsonObject,
-        common: Common,
+        common: VariableCommon,
     ): Variable.DataSource {
         val saved = common.saved
         return Variable.DataSource(
@@ -97,6 +133,7 @@ internal class VariableParser(
             sourceType = variable.text(QUERY).orEmpty(),
             regex = variable.filledText("regex"),
             choice = choiceOf(variable),
+            traits = common.traits,
         )
     }
 
@@ -105,7 +142,7 @@ internal class VariableParser(
 
     private fun intervalOf(
         variable: JsonObject,
-        common: Common,
+        common: VariableCommon,
     ): Variable.Interval {
         val automatic =
             Variable.Interval.Automatic(
@@ -117,69 +154,24 @@ internal class VariableParser(
             label = common.label,
             isHidden = common.isHidden,
             saved = common.saved,
-            options = intervalSteps(variable.text(QUERY) ?: DEFAULT_STEPS),
+            options = intervalSteps(variable.text(QUERY) ?: stepsOf(variable) ?: DEFAULT_STEPS),
             automatic = automatic.takeIf { variable.flag("auto") == true },
+            traits = common.traits,
         )
     }
+
+    private fun DataSourceNames.sourceOf(variable: JsonObject): String = uidOf(variable["datasource"]) ?: default
 
     private fun defaultText(variable: JsonObject): VariableValue? =
         variable.text(QUERY)?.let { VariableValue.Chosen(listOf(VariableOption(text = it, value = it))) }
-
-    private fun choiceOf(variable: JsonObject) =
-        Variable.Choice(
-            isMulti = variable.flag("multi") == true,
-            hasAll = variable.flag("includeAll") == true,
-            allValue = variable.filledText("allValue"),
-        )
-
-    private fun sortOf(code: Int): Variable.Sort {
-        val order = ORDERS.getOrNull((code - 1).floorDiv(2)) ?: Order.NONE
-        return Variable.Sort(order, isDescending = order != Order.NONE && code % 2 == 0)
-    }
-
-    private fun savedValue(variable: JsonObject): VariableValue? {
-        val current = variable.group("current")
-        val values = current.texts("value").filter { it.isNotEmpty() }
-        val texts = current.texts("text").takeIf { it.size == values.size } ?: values
-        return when {
-            values.isEmpty() -> null
-            ALL in values -> VariableValue.All
-            else -> VariableValue.Chosen(texts.zip(values, ::VariableOption))
-        }
-    }
-
-    /** What all types of variables have. */
-    private class Common(
-        val name: String,
-        val label: String?,
-        val isHidden: Boolean,
-        val saved: VariableValue?,
-    ) {
-        fun constant(value: VariableValue?) =
-            Variable.Constant(name = name, label = label, isHidden = isHidden, saved = value ?: saved)
-
-        fun textbox(default: VariableValue?) =
-            Variable.Textbox(name = name, label = label, isHidden = isHidden, saved = saved ?: default)
-
-        fun unsupported(type: String) =
-            Variable.Unsupported(name = name, label = label, isHidden = isHidden, saved = saved, typeName = type)
-    }
 
     private companion object {
         const val QUERY = "query"
         const val DEFAULT_STEPS = "1m,10m,30m,1h,6h,12h,1d,7d,14d,30d"
         const val DEFAULT_AUTOMATIC_STEPS = 30
         const val DEFAULT_AUTOMATIC_MINIMUM = "10s"
-        const val ALL = "\$__all"
-
-        /** The value of `hide` for a variable that is not above the dashboard at all. */
-        const val HIDDEN = 2
 
         /** The value of `refresh` for a variable whose options depend on the time range. */
         const val ON_TIME_CHANGE = 2
-
-        /** The code in the dashboard counts from 1 and has an ascending and a descending number for each. */
-        val ORDERS =
-            listOf(Order.ALPHABETICAL, Order.NUMERICAL, Order.ALPHABETICAL_IGNORE_CASE, Order.NATURAL)
     }
 }

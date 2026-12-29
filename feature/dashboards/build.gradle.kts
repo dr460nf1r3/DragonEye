@@ -16,6 +16,7 @@ kotlin.compilerOptions.optIn.addAll(
 dependencies {
     api(project(":core:auth"))
     api(project(":core:dashboard"))
+    api(project(":core:kept"))
     api(project(":core:model"))
     api(project(":core:ui"))
     api(libs.androidx.adaptive.layout)
@@ -25,7 +26,10 @@ dependencies {
     api(libs.androidx.compose.runtime)
     api(libs.androidx.lifecycle.viewmodel)
 
+    implementation(project(":core:look"))
     implementation(project(":core:chart"))
+    implementation(project(":core:variableview"))
+    implementation(project(":core:diagram"))
     implementation(libs.androidx.adaptive.navigation3)
     implementation(libs.androidx.compose.animation.core)
     implementation(libs.androidx.compose.runtime.annotation)

@@ -44,6 +44,12 @@ If several push messages arrive for one profile, the app handles them in their o
 Once a day the app also registers the phone with the relay again, because the address
 at which a push service reaches the phone can change.
 
+## Data without a connection
+
+Each time the app reads the alerts or the silences in the background, it also keeps them for
+the time [without a connection](offline.md). The app can also refresh the starred dashboards,
+but only if you turn this on in the profile.
+
 ## Silences
 
 The app reads the silences of a profile after it read the alerts, and also after you

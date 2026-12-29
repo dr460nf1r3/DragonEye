@@ -39,16 +39,16 @@ import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.NAME_LABEL
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
+import org.dr460nf1r3.dragoneye.core.look.look
+import org.dr460nf1r3.dragoneye.core.look.title
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
-import org.dr460nf1r3.dragoneye.core.ui.status.look
 import org.dr460nf1r3.dragoneye.core.ui.status.shownAlertName
-import org.dr460nf1r3.dragoneye.core.ui.status.title
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
-import org.dr460nf1r3.dragoneye.core.ui.time.age
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.feature.alerts.component.ownLabels
 import org.dr460nf1r3.dragoneye.feature.alerts.component.quietReason
+import org.dr460nf1r3.dragoneye.feature.alerts.component.startText
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private val MARK_SIZE = 40.dp
@@ -126,6 +126,8 @@ internal data class AlertRowState(
     val index: Int,
     val count: Int,
     val isRunning: Boolean,
+    /** True if nobody knows whether the alert still fires. */
+    val isStale: Boolean = false,
 )
 
 private fun swipeAction(
@@ -195,6 +197,6 @@ private fun Details(
     val labels = row.alert.ownLabels(row.shared)
     Column {
         if (labels.isNotEmpty()) Text(labels, maxLines = LINES, overflow = TextOverflow.Ellipsis)
-        Text(row.alert.quietReason(row.silence, time) ?: time.age(row.alert.startedAt))
+        Text(row.alert.quietReason(row.silence, time) ?: row.alert.startText(time, row.isStale))
     }
 }

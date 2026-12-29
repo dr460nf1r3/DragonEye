@@ -3,10 +3,9 @@ package org.dr460nf1r3.dragoneye.core.dashboard
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
+import org.dr460nf1r3.dragoneye.core.dashboard.kept.KEPT_DASHBOARD
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
@@ -27,12 +26,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Clock
+import java.time.Duration
 
 private const val NODE = "dragoneye-node"
-private const val PANEL_WIDTH = 1_000
 
 /** What a user does with the app, from the login to the look at the saved data on the way home. */
 class LoginToSnapshotStackTest {
+    private val clock = Clock.systemUTC()
     private val app = WiredApp()
 
     @Test
@@ -78,7 +79,6 @@ class LoginToSnapshotStackTest {
         val dashboard = app.open(profile)
         val resolved = app.resolve(profile, dashboard)
         val answers = app.answersOfPanelsWithQuery(profile, resolved)
-        app.setStarred(profile, isStarred = false)
 
         val (instance, top) = listOf("instance", "top").map { resolved.variable(it) }
         assertEquals(VariableValue.All, instance.value)
@@ -87,13 +87,34 @@ class LoginToSnapshotStackTest {
         assertTrue("No panel has a query", answers.isNotEmpty())
         answers.forEach { (key, state) -> assertTrue("$key: $state", state.hasNumbers()) }
 
-        val offline = app.restartedWithoutConnection()
+        app.writer.flush()
+        assertStaysOffline(profile, dashboard, answers.keys)
+    }
+
+    private suspend fun assertStaysOffline(
+        profile: Profile,
+        dashboard: Dashboard,
+        panels: Set<PanelKey>,
+    ) {
+        app.connection.cut()
+        val cutAt = clock.instant()
+        val offline = app.restarted()
         assertEquals(Outcome.Failure(StackError.Unreachable), offline.catalog.search(profile, text = ""))
-        val saved = offline.viewer.open(profile, NODE).value() as OpenDashboard.Snapshot
-        val snapshot: DashboardSnapshot = saved.snapshot
+        val reading = offline.viewer.open(profile, NODE).last()
+
+        val last = checkNotNull(reading.last)
+        val snapshot = (last.value as OpenDashboard.Snapshot).snapshot
+        assertEquals(StackError.Unreachable, reading.problem)
+        assertTrue("The age counts from ${last.readAt}", last.readAt in cutAt - Duration.ofMinutes(1)..cutAt)
         assertEquals(dashboard.title, snapshot.resolved.dashboard.title)
-        assertEquals(answers.keys, snapshot.panels.keys)
-        assertEquals(snapshot, SnapshotFormat.decode(SnapshotFormat.encode(snapshot)))
+        assertEquals(panels, snapshot.panels.keys)
+        assertEquals(snapshot, KEPT_DASHBOARD.decode(KEPT_DASHBOARD.encode(snapshot)))
+
+        val refused = offline.catalog.setStarred(profile, NODE, isStarred = false)
+        assertEquals(Outcome.Failure(StackError.Unreachable), refused)
+        app.connection.repair()
+        offline.open(profile)
+        offline.setStarred(profile, isStarred = false)
     }
 
     private suspend fun WiredApp.setStarred(
@@ -106,10 +127,10 @@ class LoginToSnapshotStackTest {
     }
 
     private suspend fun WiredApp.open(profile: Profile): Dashboard {
-        val live = viewer.open(profile, NODE).value() as OpenDashboard.Live
-        assertTrue(live.dashboard.isStarred)
-        assertFalse(live.dashboard.rows.isEmpty())
-        return live.dashboard
+        val dashboard = openLive(profile, NODE)
+        assertTrue(dashboard.isStarred)
+        assertFalse(dashboard.rows.isEmpty())
+        return dashboard
     }
 
     private suspend fun WiredApp.resolve(
@@ -130,16 +151,8 @@ class LoginToSnapshotStackTest {
         profile: Profile,
         resolved: ResolvedDashboard,
     ): Map<PanelKey, PanelState> {
-        val panels = resolved.rows.flatMap { it.panels }.filter { it.targets.isNotEmpty() }
-        val view =
-            DashboardView(
-                profile = profile,
-                resolved = resolved,
-                window = resolved.dashboard.window,
-                refresh = null,
-                widths = panels.associate { it.key to PANEL_WIDTH },
-            )
-        return viewer.panels(view).last()
+        val withQuery = resolved.panels().filter { it.targets.isNotEmpty() }.mapTo(mutableSetOf()) { it.key }
+        return viewer.panels(viewOf(profile, resolved)).last().filterKeys(withQuery::contains)
     }
 
     private fun ResolvedDashboard.variable(name: String): ResolvedVariable =

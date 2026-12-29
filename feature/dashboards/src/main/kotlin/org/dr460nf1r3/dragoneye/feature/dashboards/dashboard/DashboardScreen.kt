@@ -1,22 +1,27 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -26,7 +31,11 @@ import org.dr460nf1r3.dragoneye.core.chart.time.TimeSheet
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
+import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
+import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
 import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
@@ -36,12 +45,22 @@ import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.variableview.VariableEvent
+import org.dr460nf1r3.dragoneye.core.variableview.VariableLookup
+import org.dr460nf1r3.dragoneye.core.variableview.VariableSheet
+import org.dr460nf1r3.dragoneye.core.variableview.rememberVariablePages
+import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StarButton
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationNoticeEffect
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationsSheet
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventSettings
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.worst
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedSheet
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.leave
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
-import org.dr460nf1r3.dragoneye.feature.dashboards.variable.VariableSheet
 import java.time.Instant
 import java.time.ZoneOffset
 
@@ -54,6 +73,7 @@ internal fun DashboardRoute(
     onOpenPanel: (PanelKey) -> Unit,
     onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit,
     onSignIn: () -> Unit,
+    onUseList: (ListingAction.Leave) -> Unit,
     modifier: Modifier = Modifier,
     sharedElements: SharedElements? = null,
     viewModel: DashboardViewModel =
@@ -61,15 +81,27 @@ internal fun DashboardRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val linked by viewModel.linked.collectAsStateWithLifecycle()
-    val browser = LocalUriHandler.current
+    val notice by viewModel.annotationResults.notice.collectAsStateWithLifecycle()
+    val opener = addressOpener()
+    val snackbars = remember { SnackbarHostState() }
+    AnnotationNoticeEffect(
+        notice = notice,
+        snackbars = snackbars,
+        onUndo = viewModel.annotationResults::undo,
+        onConsume = viewModel.annotationResults::consume,
+    )
     DashboardScreen(
         state = state,
+        lookup = viewModel.variables,
+        files = viewModel.files,
         linked = linked,
+        snackbars = snackbars,
         onBack = onBack,
         onAction = { action ->
             viewModel.handle(action)
             if (action is DashboardAction.OpenPanel) onOpenPanel(action.key)
-            if (action is DashboardAction.OpenLink) action.link.target.open(key.uid, onOpenDashboard, browser)
+            if (action is DashboardAction.OpenLink) action.link.target.leave(key.uid, onOpenDashboard, opener)
+            if (action is DashboardAction.UseList) onUseList(action.action)
             if (action == DashboardAction.SignIn) onSignIn()
         },
         sharedPanel = { original, panel ->
@@ -84,48 +116,60 @@ private fun DashboardViewModel.handle(action: DashboardAction) {
         DashboardAction.Refresh -> refresh()
         is DashboardAction.Star -> setStarred(action.isStarred)
         is DashboardAction.ToggleRow -> toggleRow(action.key)
-        is DashboardAction.ShowWindow -> show(action.window)
-        is DashboardAction.RefreshEvery -> refreshEvery(action.interval)
-        is DashboardAction.ChooseValue -> choose(action.variable, action.value)
+        is DashboardAction.View -> change(action)
         is DashboardAction.ShowPanel -> showPanel(action.key, action.width)
-        is DashboardAction.OpenLink -> follow(action.link)
-        DashboardAction.CloseLink -> follow(null)
-        is DashboardAction.OpenPanel, DashboardAction.SignIn -> Unit
+        is DashboardAction.OpenLink, DashboardAction.CloseLink -> follow((action as? DashboardAction.OpenLink)?.link)
+        is DashboardAction.ChangeEvents -> events.handle(action.action)
+        is DashboardAction.PermitFeed -> permitFeed(action.host)
+        is DashboardAction.OpenPanel, is DashboardAction.UseList, DashboardAction.SignIn -> Unit
     }
 }
 
-// The view model follows the other links itself, because they do not leave the screen.
-private fun ResolvedLink.Target.open(
-    uid: String,
-    onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit,
-    browser: UriHandler,
-) {
-    when (this) {
-        is ResolvedLink.Target.Browser -> browser.openUri(url)
-        is ResolvedLink.Target.OneDashboard -> if (this.uid != uid) onOpenDashboard(this)
-        is ResolvedLink.Target.Dashboards -> Unit
+private fun DashboardViewModel.change(action: DashboardAction.View) {
+    when (action) {
+        is DashboardAction.ShowWindow -> show(action.window)
+        is DashboardAction.RefreshEvery -> refreshEvery(action.interval)
+        is DashboardAction.ShowTab -> showTab(parent = action.parent, tab = action.tab)
+        is DashboardAction.ChangeVariables -> handle(action.event)
+    }
+}
+
+private fun DashboardViewModel.handle(event: VariableEvent) {
+    when (event) {
+        is VariableEvent.Choose -> variables.choose(event.variable, event.value)
+        VariableEvent.Reset -> variables.reset()
+        VariableEvent.Retry -> variables.retry()
     }
 }
 
 @Composable
 internal fun DashboardScreen(
     state: DashboardState,
+    lookup: VariableLookup,
     onBack: () -> Unit,
     onAction: (DashboardAction) -> Unit,
     modifier: Modifier = Modifier,
+    files: PanelFiles = PanelFiles.None,
     linked: LinkedDashboards? = null,
+    snackbars: SnackbarHostState = remember { SnackbarHostState() },
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier = { original, _ -> original },
 ) {
     val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val isNextToList = LocalListDetailSceneScope.current != null
+    var areAnnotationsOpen by rememberSaveable { mutableStateOf(false) }
     Scaffold(
+        snackbarHost = { SnackbarAboveToolbar(snackbars) },
         topBar = {
             SmallTopBar(
                 onBack = onBack.takeUnless { isNextToList },
                 scrollBehavior = scroll,
+                time = (state as? DashboardState.Content)?.time,
                 actions = {
                     if (state is DashboardState.Content) {
                         StarButton(state.title, state.isStarred, onStar = { onAction(DashboardAction.Star(it)) })
+                        state.eventSettings?.let {
+                            DashboardMenu(it, onOpenAnnotations = { areAnnotationsOpen = true })
+                        }
                     }
                 },
                 title = { if (state is DashboardState.Content) Title(state.title) },
@@ -148,17 +192,57 @@ internal fun DashboardScreen(
             }
 
             is DashboardState.Content -> {
-                Dashboard(state = state, onAction = onAction, insets = insets, sharedPanel = sharedPanel)
-                if (linked != null) {
-                    LinkedSheet(
-                        linked = linked,
-                        onOpen = { target -> onAction(DashboardAction.OpenLink(ResolvedLink(linked.title, target))) },
-                        onDismiss = { onAction(DashboardAction.CloseLink) },
+                Dashboard(
+                    state = state,
+                    lookup = lookup,
+                    files = files,
+                    onAction = onAction,
+                    insets = insets,
+                    sharedPanel = sharedPanel,
+                )
+                if (areAnnotationsOpen && state.eventSettings != null) {
+                    AnnotationsSheet(
+                        settings = state.eventSettings,
+                        onAction = { onAction(DashboardAction.ChangeEvents(it)) },
+                        onDismiss = { areAnnotationsOpen = false },
                     )
                 }
+                Linked(linked, onAction)
             }
         }
     }
+}
+
+@Composable
+private fun Linked(
+    linked: LinkedDashboards?,
+    onAction: (DashboardAction) -> Unit,
+) {
+    if (linked != null) {
+        LinkedSheet(
+            linked = linked,
+            onOpen = { target -> onAction(DashboardAction.OpenLink(ResolvedLink(linked.title, target))) },
+            onDismiss = { onAction(DashboardAction.CloseLink) },
+        )
+    }
+}
+
+@Composable
+private fun SnackbarAboveToolbar(snackbars: SnackbarHostState) {
+    Column(Modifier.padding(bottom = MaterialTheme.spacing.screenMargin)) {
+        SnackbarHost(snackbars)
+        Box(Modifier.height(TOOLBAR_HEIGHT))
+    }
+}
+
+@Composable
+private fun DashboardMenu(
+    settings: EventSettings,
+    onOpenAnnotations: () -> Unit,
+) {
+    val description = stringResource(R.string.dashboards_annotations_notice)
+    val mark = settings.notices.worst?.let { Menu.Mark(it, description) }
+    OverflowMenu(Menu(listOf(Menu.Entry(stringResource(R.string.dashboards_annotations), onOpenAnnotations, mark))))
 }
 
 @Composable
@@ -169,12 +253,14 @@ private fun Title(text: String) {
 @Composable
 private fun Dashboard(
     state: DashboardState.Content,
+    lookup: VariableLookup,
+    files: PanelFiles,
     onAction: (DashboardAction) -> Unit,
     insets: PaddingValues,
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier,
 ) {
     var isTimeOpen by rememberSaveable { mutableStateOf(false) }
-    var openVariable by rememberSaveable { mutableStateOf<String?>(null) }
+    val pages = rememberVariablePages()
     RefreshBox(
         isRefreshing = state.isRefreshing,
         onRefresh = { onAction(DashboardAction.Refresh) },
@@ -184,8 +270,9 @@ private fun Dashboard(
         val bottom = insets.calculateBottomPadding()
         DashboardPanels(
             state = state,
+            files = files,
             onAction = onAction,
-            onOpenVariable = { openVariable = it },
+            onOpenVariable = pages::open,
             margins = screenPadding(insets, buttonHeight = TOOLBAR_HEIGHT),
             sharedPanel = sharedPanel,
         )
@@ -211,16 +298,13 @@ private fun Dashboard(
             onDismiss = { isTimeOpen = false },
         )
     }
-    state.variables.find { it.variable.name == openVariable }?.let { variable ->
-        VariableSheet(
-            variable = variable,
-            onChoose = { value ->
-                openVariable = null
-                onAction(DashboardAction.ChooseValue(variable.variable.name, value))
-            },
-            onDismiss = { openVariable = null },
-        )
-    }
+    VariableSheet(
+        pages = pages,
+        source = state.variableSource(),
+        lookup = lookup,
+        onEvent = { onAction(DashboardAction.ChangeVariables(it)) },
+        onSignIn = { onAction(DashboardAction.SignIn) },
+    )
 }
 
 @PreviewLightDark
@@ -241,9 +325,11 @@ private fun DashboardScreenPreview() {
                     rows = listOf(PanelRow(key = "0", title = "CPU", isCollapsed = true, panels = emptyList())),
                     results = emptyMap(),
                     snapshot = null,
+                    time = null,
                     problem = null,
                     isRefreshing = false,
                 ),
+            lookup = VariableLookup.None,
             onBack = {},
             onAction = {},
         )

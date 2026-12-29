@@ -12,6 +12,9 @@ class ParserThreadsTest {
             catalog.search(SAMPLE_PROFILE, text = "")
             catalog.dataSources(SAMPLE_PROFILE)
         }
-        assertParsedApart { http, threads -> GrafanaDashboardCatalog(http, threads).load(SAMPLE_PROFILE, uid = "node") }
+        val lists = setOf("/api/user/stars", "/api/datasources")
+        assertParsedApart(body = { if (it in lists) "[]" else "{}" }) { http, threads ->
+            GrafanaDashboardCatalog(http, threads).load(SAMPLE_PROFILE, uid = "node")
+        }
     }
 }

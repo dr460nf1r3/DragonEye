@@ -11,6 +11,7 @@ kotlin.compilerOptions.optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
 
 dependencies {
     api(project(":core:health"))
+    api(project(":core:kept"))
     api(project(":core:model"))
     api(project(":core:ui"))
     api(libs.androidx.compose.foundation)
@@ -18,6 +19,7 @@ dependencies {
     api(libs.androidx.compose.runtime)
     api(libs.androidx.lifecycle.viewmodel)
 
+    implementation(project(":core:look"))
     implementation(project(":core:alerts"))
     implementation(libs.androidx.compose.runtime.annotation)
     implementation(libs.androidx.compose.ui)
@@ -30,6 +32,7 @@ dependencies {
 
     debugRuntimeOnly(libs.androidx.compose.ui.test.manifest)
 
+    testImplementation(project(":core:auth"))
     testImplementation(project(":testing:fakes"))
     testImplementation(project(":testing:screens"))
     testImplementation(libs.androidx.compose.ui.test.junit4)

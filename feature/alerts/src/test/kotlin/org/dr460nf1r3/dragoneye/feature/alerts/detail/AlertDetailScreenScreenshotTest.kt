@@ -6,10 +6,14 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.alerts.ALERTS
 import org.dr460nf1r3.dragoneye.feature.alerts.NOW
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
+import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
+import org.dr460nf1r3.dragoneye.feature.alerts.keptAlerts
 import org.dr460nf1r3.dragoneye.feature.alerts.loaded
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertLinks
 import org.dr460nf1r3.dragoneye.feature.alerts.occurrence
 import org.dr460nf1r3.dragoneye.feature.alerts.silence
+import org.dr460nf1r3.dragoneye.testing.screens.AtTime
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -60,6 +64,10 @@ class AlertDetailScreenScreenshotTest {
     fun wide() = screen("Detail_wide", content())
 
     @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun german() = screen("Detail_german", content())
+
+    @Test
     fun acknowledged() = screen("Detail_acknowledged", content(ALERTS[1]))
 
     @Test
@@ -70,29 +78,44 @@ class AlertDetailScreenScreenshotTest {
     fun ended() = screen("Detail_ended", content(alert = null))
 
     @Test
+    fun kept() = screen("Detail_kept", content(loaded = keptAlerts()))
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK)
+    fun keptInGerman() = screen("Detail_kept_german_dark", content(ALERTS[1], keptAlerts()))
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun endedInKeptList() = screen("Detail_kept_ended_german", content(alert = null, loaded = keptAlerts()))
+
+    @Test
     fun error() = screen("Detail_error", AlertDetailState.Failed(StackError.Unreachable))
 
-    private fun content(alert: Alert? = FIRING) =
-        AlertDetailState.Content(
-            fingerprint = FIRING.fingerprint,
-            loaded = loaded(),
-            alert = alert,
-            silences = if (alert?.state == AlertState.SILENCED) listOf(silence()) else emptyList(),
-            occurrences = OCCURRENCES,
-        )
+    private fun content(
+        alert: Alert? = FIRING,
+        loaded: AlertFeed.State.Loaded = loaded(),
+    ) = AlertDetailState.Content(
+        fingerprint = FIRING.fingerprint,
+        loaded = loaded,
+        alert = alert,
+        silences = if (alert?.state == AlertState.SILENCED) listOf(silence()) else emptyList(),
+        occurrences = OCCURRENCES,
+    )
 
     private fun screen(
         name: String,
         state: AlertDetailState,
     ) = picture(name) {
-        AlertDetailScreen(
-            state = state,
-            running = ActionState(),
-            onBack = {},
-            links = AlertLinks(),
-            onRefresh = {},
-            onEvent = {},
-            zone = ZoneOffset.UTC,
-        )
+        AtTime(NOW) {
+            AlertDetailScreen(
+                state = state,
+                running = ActionState(),
+                onBack = {},
+                links = AlertLinks(),
+                onRefresh = {},
+                onEvent = {},
+                zone = ZoneOffset.UTC,
+            )
+        }
     }
 }

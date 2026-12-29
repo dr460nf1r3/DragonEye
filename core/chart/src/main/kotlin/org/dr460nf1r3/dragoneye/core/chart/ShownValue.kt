@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart
 
+import org.dr460nf1r3.dragoneye.core.chart.data.RefusedExpressions
 import org.dr460nf1r3.dragoneye.core.chart.data.hasName
 import org.dr460nf1r3.dragoneye.core.chart.data.hasValue
 import org.dr460nf1r3.dragoneye.core.chart.data.panelFields
@@ -10,7 +11,9 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.severity
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.ColorMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelReading
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import java.util.Locale
 
 /**
@@ -23,10 +26,30 @@ public data class ShownValue(
     val severity: Severity?,
 )
 
-/** The values of a stat panel for a place that cannot draw it. Another panel has none. */
-public fun PanelReading.shownValues(locale: Locale = Locale.getDefault()): List<ShownValue> {
-    val content = panel.content as? PanelContent.Stat ?: return emptyList()
-    val values = reducedValues(panelFields(panel, data, Region(locale, zone)), content.reduce)
+/**
+ * The values of a stat panel for a place that cannot draw it. Another panel has none. Such a place has no notices, so a
+ * missing transformation and a regular expression without an effect are errors.
+ */
+public fun PanelReading.shownValues(locale: Locale = Locale.getDefault()): Outcome<List<ShownValue>> {
+    val missing = data.unsupportedTransformations
+    if (missing.isNotEmpty()) return Outcome.Failure(StackError.TransformationsMissing(missing))
+    val refused = RefusedExpressions(data.refusedRegexes)
+    val values = (panel.content as? PanelContent.Stat)?.let { valuesOf(it, Region(locale, zone), refused) }.orEmpty()
+    val problem = refused.all.firstOrNull()
+    return if (problem == null) {
+        Outcome.Success(values)
+    } else {
+        Outcome.Failure(StackError.RegexRefused(problem.expression, problem.isSlow))
+    }
+}
+
+private fun PanelReading.valuesOf(
+    content: PanelContent.Stat,
+    region: Region,
+    refused: RefusedExpressions,
+): List<ShownValue> {
+    val values =
+        reducedValues(panelFields(panel = panel, data = data, region = region, refused = refused), content.reduce)
     val hasName = content.textMode.hasName(values.size, isNamed = false)
     return values.map { value ->
         ShownValue(

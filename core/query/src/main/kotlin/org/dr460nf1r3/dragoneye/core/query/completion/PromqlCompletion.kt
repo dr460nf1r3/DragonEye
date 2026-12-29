@@ -2,7 +2,8 @@ package org.dr460nf1r3.dragoneye.core.query.completion
 
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
+import org.dr460nf1r3.dragoneye.core.model.ownerOf
 import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.core.query.MetricMetadata
 import org.dr460nf1r3.dragoneye.core.query.PromqlCatalog
@@ -24,8 +25,9 @@ import java.util.concurrent.ConcurrentHashMap
  */
 public class PromqlCompletion(
     private val catalog: PromqlCatalog,
+    private val owners: ProfileOwners,
 ) {
-    private val metadata = ConcurrentHashMap<ProfileId, Map<String, MetricMetadata>>()
+    private val metadata = ConcurrentHashMap<String, Map<String, MetricMetadata>>()
 
     /** The entries that have the typed text in them, and first those that start with it. */
     public suspend fun complete(
@@ -118,12 +120,14 @@ public class PromqlCompletion(
     }
 
     // A list without descriptions is still useful, so an error is not one of the list.
-    private suspend fun descriptions(profile: Profile): Map<String, MetricMetadata> =
-        metadata[profile.id]
+    private suspend fun descriptions(profile: Profile): Map<String, MetricMetadata> {
+        val owner = owners.ownerOf(profile) ?: return emptyMap()
+        return metadata[owner]
             ?: when (val loaded = catalog.metadata(profile)) {
-                is Outcome.Success -> loaded.value.also { metadata[profile.id] = it }
+                is Outcome.Success -> loaded.value.also { metadata[owner] = it }
                 is Outcome.Failure -> emptyMap()
             }
+    }
 
     private companion object {
         const val MAX_HISTORY = 10

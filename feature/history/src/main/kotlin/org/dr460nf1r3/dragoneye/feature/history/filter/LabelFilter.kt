@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.feature.history.filter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -11,8 +10,6 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -26,13 +23,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.toLabelMatcher
+import org.dr460nf1r3.dragoneye.core.ui.label.RemovableChip
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.history.R
-import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun LabelFilter(
@@ -45,7 +41,13 @@ internal fun LabelFilter(
         MatcherField(onAdd)
         if (filter.matchers.isNotEmpty()) {
             ChipRow {
-                filter.matchers.forEach { matcher -> MatcherChip(matcher, onRemove = { onRemove(matcher) }) }
+                filter.matchers.forEach { matcher ->
+                    RemovableChip(
+                        text = matcher.toString(),
+                        description = stringResource(R.string.history_label_remove, matcher.toString()),
+                        onRemove = { onRemove(matcher) },
+                    )
+                }
             }
         }
     }
@@ -97,27 +99,5 @@ private fun MatcherField(
         onKeyboardAction = { add() },
         shape = CircleShape,
         modifier = modifier.fillMaxWidth(),
-    )
-}
-
-@Composable
-private fun MatcherChip(
-    matcher: LabelMatcher,
-    onRemove: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    InputChip(
-        selected = true,
-        onClick = onRemove,
-        label = { Text(matcher.toString(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        trailingIcon = {
-            Icon(
-                painter = painterResource(Icons.drawable.ui_clear),
-                contentDescription = stringResource(R.string.history_label_remove, matcher.toString()),
-                modifier = Modifier.size(InputChipDefaults.IconSize),
-            )
-        },
-        shape = CircleShape,
-        modifier = modifier,
     )
 }

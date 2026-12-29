@@ -38,6 +38,8 @@ USER
 	user dragon 'Dragon Admin' admins
 	user editor 'Dragon Editor' editors
 	user viewer 'Dragon Viewer' viewers
+	# Only for tests of the first login. They delete the user in Grafana before.
+	user newcomer 'Dragon Newcomer' viewers
 } >"$state/authelia/users.yml"
 
 export AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE=$state/authelia/jwt
@@ -69,7 +71,8 @@ DragonEye test stack
   Alertmanager  https://alertmanager.$DRAGONEYE_DOMAIN:8443
   Relay         https://relay.$DRAGONEYE_DOMAIN:8443
   ntfy          https://ntfy.$DRAGONEYE_DOMAIN:8443
-  Users         dragon (group admins), editor (group editors), viewer (group viewers). Password: dragoneye
+  Feed          https://feed.$DRAGONEYE_DOMAIN:8443/feed.xml
+  Users         dragon (group admins), editor (group editors), viewer and newcomer (group viewers). Password: dragoneye
   Local user    local (Grafana role Editor). Password: dragon:eye
   Token         $state/grafana-viewer-token (Grafana service account with the role Viewer)
   Relay token   $state/relay/access-token

@@ -13,8 +13,10 @@ import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
+import org.dr460nf1r3.dragoneye.testing.fakes.FakePendingEnds
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeTransportTrust
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
@@ -48,8 +50,15 @@ class ProfileCredentialsTest {
     private val trusted = HandshakeCertificates.Builder().addTrustedCertificate(certificate.certificate).build()
     private val login =
         Authentication(
-            transport = Transport(OkHttpClient(), FakeTransportTrust(trusted.trustManager), FakeLocalNetworkAccess()),
+            transport =
+                Transport(
+                    client = OkHttpClient(),
+                    trust = FakeTransportTrust(trusted.trustManager),
+                    localNetwork = FakeLocalNetworkAccess(),
+                    network = FakeDeviceNetwork(),
+                ),
             storage = FakeSealedStorage(),
+            endedLogins = FakePendingEnds(),
             clock = Clock.systemUTC(),
             logger = FakeLogger(),
         )

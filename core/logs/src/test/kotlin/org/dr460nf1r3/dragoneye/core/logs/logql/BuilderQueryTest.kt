@@ -144,5 +144,18 @@ class BuilderQueryTest {
         assertEquals(true, runnable.copy(lineFilters = listOf(LineFilter("("))).isRunnable)
     }
 
+    /** The user copies such a text from a line with JSON. The regular expressions of Android refuse it. */
+    @Test
+    fun `a brace in a line filter needs no backslash, as in Loki`() {
+        val valid =
+            listOf("{", "}", """{"level":"error"}""", "a{1,", """\{""").map {
+                LineFilter(it, LineFilter.Operation.MATCHES)
+            }
+        val refused = listOf("(", "[", "a{2,1}", "*").map { LineFilter(it, LineFilter.Operation.MATCHES) }
+
+        assertEquals(emptyList<LineFilter>(), valid.filterNot { it.isValid })
+        assertEquals(emptyList<LineFilter>(), refused.filter { it.isValid })
+    }
+
     private fun matcher(text: String) = checkNotNull(text.toLabelMatcher())
 }

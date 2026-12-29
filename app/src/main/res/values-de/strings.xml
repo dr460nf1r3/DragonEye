@@ -3,10 +3,12 @@
     <string name="app_alerts">Alerts</string>
     <string name="app_dashboards">Dashboards</string>
     <string name="app_query">Abfrage</string>
-    <string name="app_no_browser">Keine App auf diesem Gerät kann den Link öffnen</string>
+    <string name="app_logs">Logs</string>
     <string name="app_locked">DragonEye ist gesperrt</string>
     <string name="app_locked_hint">Deine Dashboards sind verborgen, bis du die App entsperrst.</string>
     <string name="app_unlock">Entsperren</string>
     <string name="app_no_screen_lock">Das Gerät hat keine Displaysperre, deshalb kann die App nicht prüfen, ob du es bist. Richte in den Android-Einstellungen eine ein.</string>
     <string name="app_security_settings">Sicherheitseinstellungen öffnen</string>
+    <string name="app_data_left">Noch nicht alles gelöscht</string>
+    <string name="app_data_left_hint">Die App zeigt die übrigen Daten nicht mehr an und versucht jede Minute, sie zu löschen. Freier Speicherplatz kann helfen.</string>
 </resources>

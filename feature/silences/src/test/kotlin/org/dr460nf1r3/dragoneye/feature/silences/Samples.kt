@@ -12,7 +12,8 @@ import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
 import java.time.Duration
 import java.time.Instant
 
-internal val NOW: Instant = Instant.parse("2026-12-27T06:00:00Z")
+/** The picker for a date marks the real current day, so this month is over. */
+internal val NOW: Instant = Instant.parse("2026-03-15T06:00:00Z")
 internal val HOUR: Duration = Duration.ofHours(1)
 internal val SIGNED_IN = SessionState.SignedIn(UserIdentity(login = "dragon", displayName = "Dragon", email = null))
 internal val DISK = LabelMatcher(name = "alertname", value = "DiskFull")

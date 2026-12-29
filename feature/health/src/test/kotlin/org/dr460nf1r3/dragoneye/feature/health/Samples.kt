@@ -13,6 +13,9 @@ import org.dr460nf1r3.dragoneye.core.health.PrometheusHealth.Share
 import org.dr460nf1r3.dragoneye.core.health.Reading
 import org.dr460nf1r3.dragoneye.core.health.RelayStatus
 import org.dr460nf1r3.dragoneye.core.health.StackHealth
+import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
+import org.dr460nf1r3.dragoneye.feature.health.stack.ProfileHealth
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePrometheusHealthSource
 import java.time.Duration
 import java.time.Instant
@@ -107,3 +110,5 @@ internal fun allAre(reading: Reading<Nothing>) =
 
 internal fun <T> Reading<T>.change(change: (T) -> T): Reading<T> =
     if (this is Reading.Known) Reading.Known(change(value)) else this
+
+internal fun loaded(health: StackHealth) = FeedState.Loaded(ProfileHealth("Home", health), DataTime(NOW))

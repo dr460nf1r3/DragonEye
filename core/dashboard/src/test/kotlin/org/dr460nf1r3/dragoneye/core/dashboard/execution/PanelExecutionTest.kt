@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -30,6 +31,7 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
@@ -56,8 +58,12 @@ class PanelExecutionTest {
 
             val states = bench.viewer.panels(viewOf(bench.resolvedWith("a", "b"), "a", "b")).last()
 
-            val ready = PanelState.Ready(result(1.0), periodOf(start = START.minusSeconds(3_600), end = START))
-            assertEquals(mapOf(key("a") to PanelState.Failed(error), key("b") to ready), states)
+            assertEquals(setOf(key("a"), key("b")), states.keys)
+            assertEquals(PanelState.Failed(error), states[key("a")])
+            val ready = states.getValue(key("b")) as PanelState.Ready
+            assertEquals(result(1.0), ready.data)
+            assertEquals(periodOf(start = START.minusSeconds(3_600), end = START), ready.range)
+            assertEquals(START, ready.readAt)
         }
 
     @Test
@@ -99,13 +105,14 @@ class PanelExecutionTest {
     fun `a panel without a query is ready at once`() =
         runTest {
             val bench = EngineBench(this)
+            val notes = panel("notes").copy(content = AnnotationListContent)
             val resolved =
                 bench
                     .resolve(
-                        dashboard(rowOf(panel("text").copy(targets = emptyList()), panel("blank", expression = " "))),
+                        dashboard(rowOf(panel("empty").copy(targets = emptyList()), notes)),
                     )
 
-            val states = bench.viewer.panels(viewOf(resolved, "text", "blank")).toList()
+            val states = bench.viewer.panels(viewOf(resolved, "empty", "notes")).toList()
 
             val empty = PanelData(frames = emptyList(), errors = emptyMap())
             assertEquals(listOf(empty, empty), states.single().values.map { (it as PanelState.Ready).data })
@@ -222,6 +229,7 @@ class PanelExecutionTest {
             assertEquals(listOf("a", "a"), bench.expressions())
         }
 
+    /** The clock of the phone goes back, so it cannot say how old the result is. */
     @Test
     fun `queries a panel again when its result is old, has other values or another width`() =
         runTest {
@@ -229,6 +237,7 @@ class PanelExecutionTest {
             val resolved = bench.resolvedWith("a", "b")
             bench.viewer.panels(viewOf(resolved, "a")).last()
 
+            bench.clock.offset = Duration.ofHours(-1)
             advanceTimeBy(5.minutes)
             bench.viewer.panels(viewOf(resolved, "a", "b")).last()
             assertEquals(listOf("a", "a", "b"), bench.expressions())

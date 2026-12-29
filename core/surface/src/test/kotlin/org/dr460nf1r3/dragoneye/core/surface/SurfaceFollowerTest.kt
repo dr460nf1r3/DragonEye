@@ -4,6 +4,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -24,7 +25,10 @@ class SurfaceFollowerTest {
                 store.update { it.remove(1).copy(hasTile = true) }
                 assertEquals(true, work.isRepeated)
 
-                store.update { it.copy(hasTile = false) }
+                store.update { it.copy(hasTile = false, hasWatch = true) }
+                assertEquals(true, work.isRepeated)
+
+                store.update { it.copy(hasWatch = false) }
                 assertEquals(false, work.isRepeated)
             }
         }
@@ -60,13 +64,13 @@ class SurfaceFollowerTest {
         runTest(UnconfinedTestDispatcher()) {
             with(following()) {
                 dashboards
-                    .onDashboards(HOME.id, listOf(summary("Nodes"), summary("Mail", isStarred = false)))
+                    .onDashboards(HOME, listOf(summary("Nodes"), summary("Mail", isStarred = false)))
                 assertEquals(listOf("Nodes"), titles())
 
-                dashboards.onStar(HOME.id, "mail", isStarred = true)
+                dashboards.onStar(HOME, "mail", isStarred = true)
                 assertEquals(listOf("Mail", "Nodes"), titles())
 
-                dashboards.onStar(HOME.id, "nodes", isStarred = false)
+                dashboards.onStar(HOME, "nodes", isStarred = false)
                 assertEquals(listOf("Mail"), titles())
 
                 profiles.activate(OFFICE.id)
@@ -80,7 +84,7 @@ class SurfaceFollowerTest {
             with(following()) {
                 shelf.shortcuts = OF_LAST_PROCESS
 
-                dashboards.onStar(HOME.id, "mail", isStarred = true)
+                dashboards.onStar(HOME, "mail", isStarred = true)
 
                 assertEquals(listOf("Nodes"), titles())
             }
@@ -92,7 +96,7 @@ class SurfaceFollowerTest {
             with(following()) {
                 shelf.shortcuts = OF_LAST_PROCESS
 
-                dashboards.onSignOut(HOME.id)
+                dashboards.forget(HOME.id, ProfileEnd.SIGNED_OUT)
 
                 assertEquals(emptyList<String>(), titles())
             }

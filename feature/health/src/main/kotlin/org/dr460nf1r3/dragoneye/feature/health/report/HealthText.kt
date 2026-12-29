@@ -33,6 +33,4 @@ internal class HealthText(
     fun age(time: Instant): String = times.age(time, now)
 
     fun uptime(startedAt: Instant): String = times.duration(Duration.between(startedAt, now))
-
-    fun readAt(): String = times.clock(now)
 }

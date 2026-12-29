@@ -1,13 +1,16 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.list
 
 import androidx.compose.foundation.text.input.TextFieldState
+import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.core.ui.state.Notice
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
-import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefusedStar
+import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -22,18 +25,13 @@ import java.time.Duration
 private val NOTHING = LIST_CONTENT.copy(starred = emptyList(), folders = emptyList())
 
 private val OFFLINE =
-    DashboardListState.Offline(
-        error = StackError.Unreachable,
-        dashboards =
-            listOf(2L, 300L).map { minutes ->
-                KeptDashboard(
-                    uid = "$minutes",
-                    title = "Dashboard $minutes",
-                    age = SnapshotAge(takenAt = NOW - Duration.ofMinutes(minutes), now = NOW),
-                )
-            },
-        isRefreshing = false,
+    LIST_CONTENT.copy(
+        problem = StackError.NoNetwork(NetworkState.NONE),
+        time = DataTime(NOW - Duration.ofHours(3), isOutdated = true),
+        saved = mapOf("node" to NOW - Duration.ofMinutes(20), "postgres" to NOW - Duration.ofDays(3)),
     )
+private val REFUSED =
+    OFFLINE.copy(refusedStar = RefusedStar("home", isStarred = true, StackError.NoNetwork(NetworkState.NONE)))
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -62,6 +60,9 @@ class DashboardListScreenScreenshotTest {
     fun empty() = screen("List_empty", NOTHING)
 
     @Test
+    fun offlineAndEmpty() = screen("List_offline_empty", OFFLINE.copy(starred = emptyList(), folders = emptyList()))
+
+    @Test
     fun noProfile() = screen("List_no_profile", DashboardListState.NoProfile)
 
     @Test
@@ -73,6 +74,18 @@ class DashboardListScreenScreenshotTest {
 
     @Test
     fun offline() = screen("List_offline", OFFLINE)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK)
+    fun offlineGermanDark() = screen("List_offline_german_dark", OFFLINE)
+
+    @Test
+    @Config(fontScale = 2f)
+    fun offlineLargeFont() = screen("List_offline_large_font", OFFLINE)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun refusedStar() = screen("List_refused_star", REFUSED)
 
     @Test
     fun notice() =
@@ -90,11 +103,8 @@ class DashboardListScreenScreenshotTest {
         state: DashboardListState,
         notice: Notice? = null,
     ) = picture(name) {
-        DashboardListScreen(
-            state = state,
-            search = TextFieldState(),
-            actions = listActions(),
-            notice = notice,
-        )
+        AtTime(NOW) {
+            DashboardListScreen(state = state, search = TextFieldState(), actions = listActions(), notice = notice)
+        }
     }
 }

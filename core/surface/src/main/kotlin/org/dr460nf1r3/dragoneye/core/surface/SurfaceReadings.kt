@@ -4,13 +4,19 @@ import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertObserver
 import org.dr460nf1r3.dragoneye.core.alerts.activeBySeverity
+import org.dr460nf1r3.dragoneye.core.model.FRESH_FOR
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileData
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.isRepetitionOf
+import org.dr460nf1r3.dragoneye.core.model.next
+import org.dr460nf1r3.dragoneye.core.model.then
+import java.io.IOException
 import java.time.Clock
 import java.time.Duration
-import java.time.Instant
 import javax.inject.Inject
 
 /**
@@ -24,7 +30,8 @@ public class SurfaceReadings
         private val display: SurfaceDisplay,
         private val work: SurfaceWork,
         private val clock: Clock,
-    ) : AlertObserver {
+    ) : AlertObserver,
+        ProfileData {
         override suspend fun onAlerts(
             profile: Profile,
             answer: Outcome<List<Alert>>,
@@ -34,7 +41,7 @@ public class SurfaceReadings
             changeFor(profile, answer) { state, valid ->
                 val old = state.alerts[profile.id]
                 val new = old.next(valid, now) { AlertCounts(it.activeBySeverity()) }
-                if (profile.id !in state.alertProfiles(active) || new.isRepetitionOf(old)) {
+                if (!state.needsAlertsOf(profile.id, active) || new.isRepetitionOf(old, within = SAME_COUNTS_FOR)) {
                     state
                 } else {
                     state.copy(alerts = state.alerts + (profile.id to new))
@@ -62,9 +69,20 @@ public class SurfaceReadings
             change { it.copy(stats = emptyMap()) }
         }
 
-        /** The file is not encrypted, so it must not keep a value of a user who left. */
-        public suspend fun onSignOut(profile: ProfileId) {
-            change { it.signOut(profile) }
+        /** The widgets lose the value also if the file cannot be written, because the pending end hides it. */
+        override suspend fun forget(
+            profile: ProfileId,
+            end: ProfileEnd,
+        ): Outcome<Unit> {
+            val deleted =
+                try {
+                    sources.store.update { it.after(profile, end) }
+                    Outcome.Success(Unit)
+                } catch (_: IOException) {
+                    Outcome.Failure(StackError.StorageFailed)
+                }
+            display.redraw()
+            return deleted
         }
 
         // The user can sign out or choose another Grafana while the answer is on its way. The store runs the change
@@ -75,10 +93,10 @@ public class SurfaceReadings
             change: (SurfaceState, Outcome<A>) -> SurfaceState,
         ) {
             change { state ->
-                when {
-                    !sources.isCurrent(profile) -> state
-                    sources.logins.isSignedIn(profile.id) -> change(state, answer)
-                    else -> change(state, Outcome.Failure(StackError.SignedOut))
+                if (sources.isCurrent(profile)) {
+                    change(state, sources.logins.check(profile.id).then { answer })
+                } else {
+                    state
                 }
             }
         }
@@ -90,39 +108,6 @@ public class SurfaceReadings
             sources.store.update(change)
             display.redraw()
             if (old.widgets.isNotEmpty()) work.redrawAfter(FRESH_FOR)
-        }
-
-        private fun <A, T> Reading<T>?.next(
-            answer: Outcome<A>,
-            now: Instant,
-            value: (A) -> T?,
-        ): Reading<T> =
-            when (answer) {
-                is Outcome.Failure -> {
-                    Reading(last = lastAfter(answer.error), problem = answer.error.toProblem())
-                }
-
-                is Outcome.Success -> {
-                    val read = value(answer.value)
-                    Reading(
-                        last = read?.let { Dated(it, now) },
-                        problem = ReadProblem.LOG_LINES.takeIf { read == null },
-                    )
-                }
-            }
-
-        // Without a session nobody knows whose value it is. A login page in between leaves the session as it is.
-        private fun <T> Reading<T>?.lastAfter(error: StackError): Dated<T>? =
-            if (error == StackError.SignedOut) null else this?.last
-
-        // The open alert list reads often. The same counts again are only worth a write when the shown time is old.
-        private fun <T> Reading<T>.isRepetitionOf(old: Reading<T>?): Boolean {
-            val shown = old?.last
-            val new = last
-            if (shown == null || new == null) return this == old
-            return problem == old.problem &&
-                new.value == shown.value &&
-                Duration.between(shown.readAt, new.readAt) in Duration.ZERO..SAME_COUNTS_FOR
         }
 
         private companion object {

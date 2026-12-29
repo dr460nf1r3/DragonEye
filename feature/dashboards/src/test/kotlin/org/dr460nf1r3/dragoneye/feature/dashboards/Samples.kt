@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards
 import kotlinx.serialization.json.JsonObject
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
+import org.dr460nf1r3.dragoneye.core.dashboard.kept.KEPT_DASHBOARD
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Calculation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
@@ -25,14 +26,16 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.kept.KeptEntry
+import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.junit.Assert.assertEquals
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneId
@@ -73,6 +76,7 @@ internal val TIMELINE =
         valueVisibility = PanelContent.StateTimeline.ValueVisibility.AUTO,
         legend = LEGEND,
     )
+internal val UNSUPPORTED = PanelContent.Unsupported("acme-map", PanelContent.Unsupported.Reason.EXTERNAL_PLUGIN)
 internal val PERCENT =
     FieldOptions(
         unit = "percent",
@@ -119,7 +123,7 @@ internal fun panel(
     fields = FieldRules(defaults = options, overrides = emptyList()),
     repeat = null,
     scope = VariableSelection(),
-    hasTransformations = false,
+    transformations = emptyList(),
     content = content,
 )
 
@@ -127,7 +131,14 @@ internal fun row(
     vararg panels: Panel,
     title: String? = null,
     isCollapsed: Boolean = false,
-) = Row(title = title, isCollapsed = isCollapsed, repeat = null, panels = panels.toList())
+    key: String = title.orEmpty(),
+) = Row(
+    title = title,
+    isCollapsed = isCollapsed,
+    repeat = null,
+    panels = panels.toList(),
+    key = SectionKey(key),
+)
 
 internal fun dashboard(
     vararg rows: Row,
@@ -161,7 +172,24 @@ internal fun snapshot(
     dashboard: Dashboard,
     panels: Map<PanelKey, PanelData> = emptyMap(),
     takenAt: Instant = NOW,
-) = DashboardSnapshot(takenAt = takenAt, resolved = resolved(dashboard), range = RANGE, panels = panels)
+) = DashboardSnapshot(
+    takenAt = takenAt,
+    resolved = resolved(dashboard),
+    window = dashboard.window,
+    range = RANGE,
+    panels = panels.mapValues { (_, data) -> SnapshotPanel(data, RANGE, takenAt) },
+)
+
+/** What the phone has of a dashboard, at the time [readAt]. */
+internal fun keptDashboard(
+    uid: String,
+    readAt: Instant,
+) = KeptEntry(
+    kind = KEPT_DASHBOARD,
+    id = uid,
+    value = Dated(snapshot(dashboard()), readAt),
+    title = uid,
+)
 
 /** One series with a sample each three minutes. */
 internal fun data(
@@ -182,25 +210,10 @@ internal fun ready(
     name: String = "node-1",
     middle: Double = 50.0,
     range: TimeRange = RANGE,
-) = PanelState.Ready(data(name, middle), range)
+) = PanelState.Ready(data(name, middle), range, readAt = range.end)
 
-internal fun customVariable(
-    name: String,
-    options: List<String>,
-    chosen: List<String> = options.take(1),
-    isMulti: Boolean = false,
-    label: String? = null,
-): ResolvedVariable {
-    val variable =
-        Variable.Custom(
-            name = name,
-            label = label,
-            isHidden = false,
-            saved = null,
-            options = options.map(::option),
-            choice = Variable.Choice(isMulti = isMulti, hasAll = isMulti, allValue = null),
-        )
-    return ResolvedVariable(variable, variable.options, VariableValue.Chosen(chosen.map(::option)))
-}
-
-internal fun option(text: String) = VariableOption(text = text, value = text)
+/** Compares the values, because a state is only equal to itself. */
+internal fun assertShows(
+    expected: PanelState.Ready,
+    answer: PanelState.Ready?,
+) = assertEquals(expected.data to expected.range, answer?.run { data to range })

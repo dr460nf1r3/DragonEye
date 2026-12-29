@@ -14,8 +14,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.model.isRefusal
 import org.dr460nf1r3.dragoneye.core.query.console.Console
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.queryview.QueryPeriods
 import javax.inject.Inject
 
 /** Runs one query at a time. */
@@ -23,7 +25,7 @@ internal class QueryRuns
     @Inject
     constructor(
         private val console: Console,
-        private val periods: ConsolePeriods,
+        private val periods: QueryPeriods,
     ) {
         private val current = MutableStateFlow(ConsoleResult())
         private val width = MutableStateFlow(0)
@@ -72,7 +74,7 @@ internal fun ConsoleResult.after(
 ): ConsoleResult =
     when (state) {
         PanelState.Loading -> copy(isRunning = true, problem = null)
-        is PanelState.Failed -> copy(isRunning = false, problem = state.error)
+        is PanelState.Failed -> ConsoleResult(answer.takeUnless { state.error.isRefusal }, problem = state.error)
         is PanelState.Ready -> ConsoleResult(answer(state, query, panel))
     }
 
@@ -82,7 +84,13 @@ private fun answer(
     panel: Panel,
 ): ConsoleResult.Answer {
     val data = if (query.mode == ConsoleQuery.Mode.TABLE) state.data.withValuesFirst() else state.data
-    return ConsoleResult.Answer(query = query, panel = panel, data = data, range = state.range)
+    return ConsoleResult.Answer(
+        query = query,
+        panel = panel,
+        data = data,
+        range = state.range,
+        readAt = state.readAt,
+    )
 }
 
 // Prometheus gives the time first and the value last, but a phone only shows the first columns without a scroll.

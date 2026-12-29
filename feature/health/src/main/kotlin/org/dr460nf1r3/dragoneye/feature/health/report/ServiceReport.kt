@@ -2,8 +2,8 @@ package org.dr460nf1r3.dragoneye.feature.health.report
 
 import org.dr460nf1r3.dragoneye.core.health.HealthProblem
 import org.dr460nf1r3.dragoneye.core.health.Reading
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 
 internal data class ServiceReport(
     val service: Service,

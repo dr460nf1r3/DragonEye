@@ -21,4 +21,6 @@ public data class Profile(
     val lokiUid: String? = null,
     /** The user chose to have no Loki data source, so the app does not propose one again. */
     val isLokiDeclined: Boolean = false,
+    /** The servers of news feeds that the user permitted. They are not a part of the stack. */
+    val feedHosts: Set<String> = emptySet(),
 )

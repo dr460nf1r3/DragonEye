@@ -1,40 +1,81 @@
 package org.dr460nf1r3.dragoneye.core.auth.session
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
+import org.dr460nf1r3.dragoneye.core.model.EndedLogins
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.then
 import java.io.IOException
+import kotlin.time.Duration.Companion.seconds
 
-/** The encrypted file with the logins. A device without free storage gives an error and does not crash the app. */
+private val PAUSE = 5.seconds
+
+/**
+ * The encrypted file with the logins. A device without free storage gives an error and does not crash the app.
+ *
+ * Nobody gets an [ended] login, because its sign-out is only not in the file yet. Each write also deletes these logins.
+ */
 internal class SessionVault(
     storage: SealedStorage,
+    private val ended: EndedLogins,
     private val logger: Logger,
 ) {
     private val file = storage.open("sessions", JsonDataSerializer(serializer<StoredLogins>(), StoredLogins()))
 
-    val logins: Flow<StoredLogins> =
-        file.data.catch { cause ->
-            if (cause !is IOException) throw cause
-            logger.warn("The logins cannot be read", cause)
-            emit(StoredLogins())
-        }
+    private val turn = Mutex()
 
-    suspend fun read(): StoredLogins = logins.first()
+    /** Null while the file cannot be read, for example because the Android Keystore is busy. */
+    val logins: Flow<StoredLogins?> =
+        combine<_, _, StoredLogins?>(file.data, ended.profiles) { saved, ended -> saved.without(ended) }
+            .retryWhen { cause, attempt -> (cause is IOException).also { if (it) waitAfter(cause, attempt) } }
+            .distinctUntilChanged()
+
+    private suspend fun FlowCollector<StoredLogins?>.waitAfter(
+        cause: Throwable,
+        attempt: Long,
+    ) {
+        if (attempt == 0L) logger.warn("The logins cannot be read", cause)
+        emit(null)
+        delay(PAUSE)
+    }
+
+    suspend fun read(): Outcome<StoredLogins> =
+        logins.first()?.let { Outcome.Success(it) } ?: Outcome.Failure(StackError.StorageFailed)
 
     /** Gives what is in the file after the change. */
     suspend fun update(change: (StoredLogins) -> StoredLogins): Outcome<StoredLogins> =
-        try {
-            Outcome.Success(file.updateData { change(it) })
-        } catch (exception: IOException) {
-            logger.warn("The logins cannot be saved", exception)
-            Outcome.Failure(StackError.StorageFailed)
+        turn.withLock {
+            try {
+                val left = ended.profiles.first()
+                val saved = file.updateData { change(it.without(left)) }
+                if (left.isNotEmpty()) ended.onDeleted(left)
+                Outcome.Success(saved)
+            } catch (exception: IOException) {
+                logger.warn("The logins cannot be saved", exception)
+                Outcome.Failure(StackError.StorageFailed)
+            }
         }
+
+    /** Deletes the login, a login that waits for the browser, and the token of the relay. */
+    suspend fun delete(profile: ProfileId): Outcome<Unit> =
+        update { it.without(setOf(profile)) }.then { Outcome.Success(Unit) }
+
+    /** Deletes each login that an earlier sign-out could not delete. */
+    suspend fun deleteEnded(): Outcome<Unit> =
+        if (ended.profiles.first().isEmpty()) Outcome.Success(Unit) else update { it }.then { Outcome.Success(Unit) }
 
     /** Drops a login of the same profile that waits for the browser, or its redirect replaces the [session]. */
     suspend fun add(session: StoredSession): Outcome<StoredLogins> {
@@ -62,3 +103,10 @@ internal class SessionVault(
         }
     }
 }
+
+private fun StoredLogins.without(profiles: Set<ProfileId>): StoredLogins =
+    copy(
+        sessions = sessions - profiles,
+        pending = pending?.takeIf { it.profile.id !in profiles },
+        relays = relays - profiles,
+    )

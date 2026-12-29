@@ -14,13 +14,18 @@ import org.dr460nf1r3.dragoneye.core.query.completion.PromqlCompletion
 import org.dr460nf1r3.dragoneye.core.query.console.Console
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
+import org.dr460nf1r3.dragoneye.core.queryview.KeptQueries
+import org.dr460nf1r3.dragoneye.core.queryview.QueryPeriods
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePromqlCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeQueryLogStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
@@ -32,7 +37,8 @@ internal const val CONSOLE_WIDTH = 700
 /** The view model on top of the fakes. The panel engine answers when the test calls [answer]. */
 internal class ConsoleEnvironment {
     private val clock = Clock.fixed(CONSOLE_NOW, ZoneOffset.UTC)
-    private val periods = ConsolePeriods(clock, FakeDeviceZone(ZoneOffset.UTC))
+    private val periods = QueryPeriods(clock, FakeDeviceZone(ZoneOffset.UTC))
+    val sessions = FakeSessions()
     val profiles = FakeProfileStore(SAMPLE_PROFILE)
     val viewer = FakeDashboardViewer()
     val logs = FakeQueryLogStore()
@@ -50,10 +56,10 @@ internal class ConsoleEnvironment {
     ) = ConsoleViewModel(
         key = ConsoleKey(query),
         saved = saved,
-        profiles = profiles,
+        own = profiles.own(sessions),
         kept = KeptQueries(logs, clock),
         runs = QueryRuns(Console(viewer), periods),
-        search = SuggestionSearch(PromqlCompletion(names), logs, periods),
+        search = SuggestionSearch(PromqlCompletion(names, FakeProfileOwners()), logs, periods),
     )
 
     fun answer(state: PanelState) {
@@ -69,7 +75,8 @@ internal class ConsoleEnvironment {
     }
 }
 
-internal fun ready(vararg frames: Frame) = PanelState.Ready(PanelData(frames.toList(), emptyMap()), CONSOLE_RANGE)
+internal fun ready(vararg frames: Frame) =
+    PanelState.Ready(PanelData(frames.toList(), emptyMap()), CONSOLE_RANGE, readAt = CONSOLE_RANGE.end)
 
 /** The answer of an instant query: one row for each series. */
 internal val CONSOLE_TABLE =

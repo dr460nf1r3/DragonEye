@@ -1,6 +1,6 @@
 # DragonEye
 
-DragonEye is an Android app for a self-hosted Prometheus, Grafana and Alertmanager stack. As of December 2026 it signs in to Grafana, shows dashboards with native panels, acknowledges and silences alerts, runs PromQL queries, and notifies of new alerts through FCM, UnifiedPush or polling. It has widgets, a Quick Settings tile and app shortcuts. There is no release yet, so you must build the app yourself.
+DragonEye is an Android app for a self-hosted Prometheus, Grafana and Alertmanager stack. As of December 2026 it signs in to Grafana, shows dashboards with native panels, acknowledges and silences alerts, runs PromQL queries, and notifies of new alerts through FCM, UnifiedPush or polling. It has widgets, a Quick Settings tile and app shortcuts. See [Install and update](docs/src/install.md) to get the app.
 
 This repository contains the app, the specification, the development environment and a local test stack.
 

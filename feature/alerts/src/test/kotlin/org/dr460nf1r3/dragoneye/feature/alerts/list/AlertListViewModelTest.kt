@@ -1,27 +1,39 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.list
 
 import androidx.lifecycle.SavedStateHandle
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.NAME_LABEL
+import org.dr460nf1r3.dragoneye.core.alerts.kept.KEPT_ALERTS
+import org.dr460nf1r3.dragoneye.core.alerts.kept.KEPT_SILENCES
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.kept.KeptEntry
+import org.dr460nf1r3.dragoneye.core.model.Dated
+import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.alerts.AlertBench
+import org.dr460nf1r3.dragoneye.feature.alerts.NOW
 import org.dr460nf1r3.dragoneye.feature.alerts.PROFILE
 import org.dr460nf1r3.dragoneye.feature.alerts.SIGNED_IN
 import org.dr460nf1r3.dragoneye.feature.alerts.alert
 import org.dr460nf1r3.dragoneye.feature.alerts.matcher
 import org.dr460nf1r3.dragoneye.feature.alerts.settle
 import org.dr460nf1r3.dragoneye.feature.alerts.show
+import org.dr460nf1r3.dragoneye.feature.alerts.silence
+import org.dr460nf1r3.dragoneye.feature.alerts.silencedBy
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.signedInAs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
 class AlertListViewModelTest {
@@ -112,6 +124,51 @@ class AlertListViewModelTest {
         }
 
     @Test
+    fun `without a server the kept alerts come with their time and their silences`() =
+        runTest {
+            val readAt = NOW - Duration.ofHours(4)
+            val alerts = listOf(alert().silencedBy(silence()))
+            bench.store.write(PROFILE, KeptEntry(KEPT_ALERTS, "alertmanager", Dated(alerts, readAt)))
+            bench.store.write(PROFILE, KeptEntry(KEPT_SILENCES, "alertmanager", Dated(listOf(silence()), readAt)))
+            bench.source.error = StackError.Unreachable
+            bench.silences.error = StackError.Unreachable
+
+            val loaded = open().content().loaded
+            assertEquals(alerts, loaded.alerts)
+            assertEquals(mapOf(silence().id to silence()), loaded.silences)
+            assertEquals(DataTime(readAt, isOutdated = true), loaded.time)
+            assertEquals(StackError.Unreachable, loaded.problem)
+        }
+
+    @Test
+    fun `the message of an outage stays while the list loads again`() =
+        runTest {
+            val viewModel = open()
+            bench.source.error = StackError.Unreachable
+            settle(30.seconds)
+            val problems = mutableListOf<StackError?>()
+            backgroundScope.launch {
+                viewModel.state.collect { problems += (it as AlertListState.Content).loaded.problem }
+            }
+            settle(90.seconds)
+
+            assertEquals(setOf<StackError?>(StackError.Unreachable), problems.toSet())
+        }
+
+    @Test
+    fun `another network loads the list at once`() =
+        runTest {
+            val viewModel = open()
+            bench.source.error = StackError.Unreachable
+            settle(30.seconds)
+            bench.source.error = null
+            bench.network.change(NetworkState.CONNECTED)
+            settle(2.seconds)
+
+            assertEquals(null, viewModel.content().loaded.problem)
+        }
+
+    @Test
     fun `alerts without their silences are still shown`() =
         runTest {
             bench.silences.error = StackError.Server(status = 500, message = null)
@@ -119,6 +176,7 @@ class AlertListViewModelTest {
 
             assertEquals(3, content.groups.size)
             assertEquals(StackError.Server(status = 500, message = null), content.loaded.problem)
+            assertEquals("the alerts are current", DataTime(NOW), content.loaded.time)
         }
 
     @Test
@@ -134,6 +192,21 @@ class AlertListViewModelTest {
             bench.sessions.setState(PROFILE.id, SIGNED_IN)
             settle()
             assertEquals(3, viewModel.content().groups.size)
+        }
+
+    @Test
+    fun `the next user sees no alert and no silence of the user before`() =
+        runTest {
+            bench.silences.silences += silence()
+            val viewModel = open()
+            bench.sessions.setState(PROFILE.id, signedInAs("other"))
+            settle()
+            viewModel.refresh()
+            settle()
+            assertEquals(AlertListState.NoProfile, viewModel.state.value)
+
+            bench.silences.error = StackError.Unreachable
+            assertEquals(emptyMap<Any, Any>(), open().content().loaded.silences)
         }
 
     @Test

@@ -47,6 +47,10 @@ internal fun columnOf(
     column: Column,
 ) = Field(name = name, labels = emptyMap(), displayName = null, column = column)
 
+/** The answer of a query that has a table. */
+internal fun tableOf(vararg columns: Pair<String, Column>) =
+    Frame(refId = "A", name = null, fields = columns.map { (name, column) -> columnOf(name, column) })
+
 internal fun fieldsOf(
     vararg frames: Frame,
     panel: Panel = panelOf(),
@@ -58,3 +62,5 @@ internal fun reduceWith(
     limit: Int? = null,
     fields: String? = null,
 ) = ReduceOptions(calculation = calculation, isShowingAllValues = isShowingAllValues, limit = limit, fields = fields)
+
+internal fun frameOf(vararg columns: Field) = Frame(refId = "A", name = null, fields = columns.toList())

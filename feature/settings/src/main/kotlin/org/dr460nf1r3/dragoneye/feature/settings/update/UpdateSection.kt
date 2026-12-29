@@ -17,12 +17,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeButton
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.core.update.CheckFailure
@@ -83,7 +83,7 @@ private fun NewVersion(
     NoticeCard(
         severity = Severity.INFO,
         title = stringResource(R.string.settings_updates_available, notice.version),
-        explanation = stringResource(R.string.settings_updates_file, notice.file),
+        explanation = stringResource(R.string.settings_updates_file, notice.file).withWatch(notice.watchFile),
         modifier = modifier,
     ) {
         ChipRow(Modifier.fillMaxWidth()) {
@@ -97,6 +97,12 @@ private fun NewVersion(
         }
     }
 }
+
+/** The phone cannot install the watch app, so the user has to know that there is a second file. */
+@Composable
+@ReadOnlyComposable
+internal fun String.withWatch(file: String?): String =
+    if (file == null) this else "$this\n\n" + stringResource(R.string.settings_updates_watch, file)
 
 @Composable
 @ReadOnlyComposable

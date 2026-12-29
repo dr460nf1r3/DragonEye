@@ -45,7 +45,7 @@ public class Console(
             fields = FieldRules(FieldOptions(), overrides = emptyList()),
             repeat = null,
             scope = VariableSelection(),
-            hasTransformations = false,
+            transformations = emptyList(),
             content =
                 when (query.mode) {
                     ConsoleQuery.Mode.TABLE -> PanelContent.Table(hasHeader = true, sort = emptyList())

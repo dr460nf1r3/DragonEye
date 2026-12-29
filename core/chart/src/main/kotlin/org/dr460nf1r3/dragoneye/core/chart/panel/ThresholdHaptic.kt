@@ -9,7 +9,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** One tick if a refresh takes at least one of the [values] over a threshold while the panel is visible. */
 @Composable

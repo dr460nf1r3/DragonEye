@@ -35,7 +35,13 @@ public fun <T> FeedScaffold(
     Scaffold(
         modifier = modifier.nestedScroll(behavior.nestedScrollConnection),
         topBar = {
-            ScreenTopBar(title = title, scrollBehavior = behavior, subtitle = subtitle, onBack = onBack)
+            ScreenTopBar(
+                title = title,
+                scrollBehavior = behavior,
+                subtitle = subtitle,
+                time = (state as? FeedState.Loaded)?.time,
+                onBack = onBack,
+            )
         },
     ) { insets ->
         when (state) {

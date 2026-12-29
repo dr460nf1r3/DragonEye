@@ -44,7 +44,7 @@ endpoint GET "$GRAFANA_URL" /api/health 200 '.version | length > 0'
 endpoint GET "$GRAFANA_URL" /api/frontend/settings 200 \
 	'(.buildInfo.version | length > 0) and .datasources.Prometheus.uid == "prometheus" and .datasources.Prometheus.jsonData.timeInterval == "5s"'
 endpoint GET "$GRAFANA_URL" /api/datasources 200 \
-	'map({(.uid): .type}) | add == {prometheus: "prometheus", alertmanager: "alertmanager", loki: "loki"}'
+	'map({(.uid): .type}) | add == {prometheus: "prometheus", "prometheus-b": "prometheus", alertmanager: "alertmanager", loki: "loki", testdata: "grafana-testdata-datasource"}'
 endpoint GET "$GRAFANA_URL" /api/datasources/uid/prometheus 200 '.type == "prometheus"'
 endpoint GET "$GRAFANA_URL" '/api/search?type=dash-db' 200 'any(.[]; .uid == "dragoneye-node")'
 endpoint GET "$GRAFANA_URL" /api/dashboards/uid/dragoneye-node 200 '.dashboard.panels | length > 0'
@@ -121,6 +121,9 @@ check "proxy: alertmanager: dragon creates and expires a silence, viewer only re
 	silence_cycle "$admin" "$proxy/alertmanager" "$viewer"
 
 logs_checks "$proxy"
+variables_checks
+panel_checks
+annotation_checks "$proxy"
 
 # Alertmanager sends each alert to the relay. The relay knows only its two secrets and no login of Grafana.
 relay_webhook=$RELAY_URL/api/v1/webhook/alertmanager
@@ -175,5 +178,7 @@ check "refresh: Grafana accepts the new token" \
 	json '.login == "dragon"' api "$(token dragon2 access_token)" "$GRAFANA_URL/api/user"
 check "refresh: dragoneye-api gets a new access token" refresh api2 api dragoneye-api
 check "refresh: Prometheus accepts the new token" has_samples "$(token api2 access_token)" "$PROMETHEUS_URL"
+
+outage_checks "$(token dragon2 access_token)"
 
 summary

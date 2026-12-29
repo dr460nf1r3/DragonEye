@@ -3,26 +3,36 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.list
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.dashboard.kept.DASHBOARD_LIST
+import org.dr460nf1r3.dragoneye.core.dashboard.kept.KEPT_DASHBOARD_LIST
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.core.kept.KeptEntry
+import org.dr460nf1r3.dragoneye.core.model.Dated
+import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.SIGNED_IN
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
-import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
+import org.dr460nf1r3.dragoneye.feature.dashboards.keptDashboard
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefusedStar
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.feature.dashboards.show
-import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
 import org.dr460nf1r3.dragoneye.feature.dashboards.summary
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.signedInAs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import java.time.Duration
+import java.time.Instant
 
 class DashboardListViewModelTest {
     @get:Rule
@@ -87,7 +97,9 @@ class DashboardListViewModelTest {
             viewModel.setStarred("h", isStarred = false)
             settle()
             assertTrue(viewModel.content().starred.any { it.uid == "h" })
-            assertEquals(StackError.Forbidden(null), viewModel.content().problem)
+            val refused = RefusedStar("h", isStarred = false, StackError.Forbidden(null))
+            assertEquals(refused, viewModel.content().refusedStar)
+            assertNull("The list itself is current", viewModel.content().problem)
         }
 
     @Test
@@ -105,83 +117,87 @@ class DashboardListViewModelTest {
         }
 
     @Test
-    fun `without a connection the starred dashboards with a snapshot stay`() =
+    fun `a start without a connection shows the kept list and what the phone has of each dashboard`() =
         runTest {
-            val takenAt = NOW - Duration.ofHours(2)
-            screens.snapshots.write(SAMPLE_PROFILE.id, snapshot(dashboard(), takenAt = takenAt))
+            val listTime = NOW - Duration.ofHours(2)
+            val nodeTime = NOW - Duration.ofHours(3)
+            keepList(screens.catalog.summaries, listTime)
+            keepDashboard(UID, nodeTime)
+            screens.catalog.error = StackError.Unreachable
+
             val viewModel = open()
-            screens.catalog.error = StackError.Server(502, null)
+            val content = viewModel.content()
 
-            viewModel.refresh()
+            assertEquals(StackError.Unreachable, content.problem)
+            assertEquals(DataTime(listTime, isOutdated = true), content.time)
+            assertEquals(listOf("arango", NODE), content.starred.map { it.title })
+            assertEquals(SavedState.At(nodeTime), content.savedStateOf(UID))
+            assertEquals(SavedState.Missing, content.savedStateOf("a"))
+
+            viewModel.search("zoo")
             settle()
-
-            val kept =
-                KeptDashboard(
-                    uid = UID,
-                    title = NODE,
-                    age = SnapshotAge(takenAt = takenAt, now = NOW),
-                )
             assertEquals(
-                DashboardListState.Offline(StackError.Server(502, null), listOf(kept), isRefreshing = false),
-                viewModel.state.value,
+                listOf("z"),
+                viewModel
+                    .content()
+                    .folders
+                    .flatMap { it.dashboards }
+                    .map { it.uid },
             )
         }
 
     @Test
-    fun `a start without a connection shows the snapshots by their title`() =
+    fun `an answer of the server replaces the kept list`() =
         runTest {
-            listOf("s" to "Stack", "n" to "node", "d" to "Databases").forEach { (uid, title) ->
-                val source = dashboard().copy(uid = uid, title = title)
-                screens.snapshots.write(SAMPLE_PROFILE.id, snapshot(source))
-            }
-            screens.catalog.error = StackError.Unreachable
+            keepList(listOf(summary("old")), NOW - Duration.ofHours(2))
+            val content = open().content()
 
-            val offline = open().state.value as DashboardListState.Offline
-
-            assertEquals(listOf("Databases", "node", "Stack"), offline.dashboards.map { it.title })
+            assertEquals(DataTime(NOW), content.time)
+            assertNull(content.savedStateOf(UID))
+            assertEquals(2, content.starred.size)
         }
 
     @Test
-    fun `a dashboard without a star has no snapshot`() =
+    fun `a user without the right sees no kept list`() =
         runTest {
-            listOf(UID, "a", "h", "deleted on the server").forEach { uid ->
-                screens.snapshots.write(SAMPLE_PROFILE.id, snapshot(dashboard().copy(uid = uid)))
-            }
+            keepList(screens.catalog.summaries, NOW)
+            screens.catalog.error = StackError.Forbidden(null)
 
+            assertEquals(DashboardListState.Failed(StackError.Forbidden(null)), open().state.value)
+        }
+
+    @Test
+    fun `another network gives the list again`() =
+        runTest {
+            keepList(listOf(summary("old")), NOW - Duration.ofHours(2))
+            screens.network.change(NetworkState.NONE)
+            screens.catalog.error = StackError.NoNetwork(NetworkState.NONE)
             val viewModel = open()
-            assertEquals(setOf(UID, "a"), screens.keptUids())
+            assertEquals(StackError.NoNetwork(NetworkState.NONE), viewModel.content().problem)
 
-            viewModel.setStarred("a", isStarred = false)
+            screens.catalog.error = null
+            screens.network.change(NetworkState.CONNECTED)
             settle()
-            assertEquals(setOf(UID), screens.keptUids())
+            assertNull(viewModel.content().problem)
         }
 
     @Test
-    fun `a star that the server keeps also keeps the snapshot`() =
+    fun `the list of another profile stays hidden`() =
         runTest {
-            screens.snapshots.write(SAMPLE_PROFILE.id, snapshot(dashboard()))
-            val viewModel = open()
-            screens.catalog.error = StackError.Unreachable
-
-            viewModel.setStarred(UID, isStarred = false)
-            settle()
-
-            assertEquals(setOf(UID), screens.keptUids())
-        }
-
-    @Test
-    fun `the snapshots of another profile stay hidden`() =
-        runTest {
-            screens.snapshots.write(SAMPLE_PROFILE.id, snapshot(dashboard()))
             val work = SAMPLE_PROFILE.copy(id = ProfileId("work"))
             val viewModel = open()
             screens.catalog.error = StackError.Unreachable
-
             screens.profiles.save(work)
             screens.profiles.activate(work.id)
+            viewModel.setStarred(UID, isStarred = false)
             settle()
 
-            assertEquals(DashboardListState.Failed(StackError.Unreachable), viewModel.state.value)
+            assertEquals(DashboardListState.NoProfile, viewModel.state.value)
+            assertTrue(
+                screens.catalog.summaries
+                    .single { it.uid == UID }
+                    .isStarred,
+            )
         }
 
     @Test
@@ -221,9 +237,33 @@ class DashboardListViewModelTest {
             assertEquals(DashboardListState.NoProfile, viewModel.state.value)
         }
 
+    @Test
+    fun `the next user sees no dashboard and no star of the user before`() =
+        runTest {
+            val viewModel = open()
+            screens.catalog.error = StackError.Unreachable
+            screens.sessions.setState(SAMPLE_PROFILE.id, signedInAs("other"))
+            settle()
+
+            assertEquals(DashboardListState.NoProfile, viewModel.state.value)
+        }
+
     private fun TestScope.open(): DashboardListViewModel = screens.list().also { show(it.state) }
 
-    private suspend fun ScreenEnvironment.keptUids() = snapshots.list(SAMPLE_PROFILE.id).map { it.uid }.toSet()
+    private suspend fun keepList(
+        dashboards: List<DashboardSummary>,
+        readAt: Instant,
+    ) {
+        val entry = KeptEntry(KEPT_DASHBOARD_LIST, DASHBOARD_LIST, Dated(dashboards.toList(), readAt))
+        screens.kept.write(SAMPLE_PROFILE, entry)
+    }
+
+    private suspend fun keepDashboard(
+        uid: String,
+        readAt: Instant,
+    ) {
+        screens.kept.write(SAMPLE_PROFILE, keptDashboard(uid, readAt))
+    }
 
     private fun DashboardListViewModel.content() = state.value as DashboardListState.Content
 

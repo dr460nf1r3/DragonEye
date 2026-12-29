@@ -10,40 +10,36 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
-import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.SIGNED_IN
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
-import org.dr460nf1r3.dragoneye.feature.dashboards.customVariable
+import org.dr460nf1r3.dragoneye.feature.dashboards.assertShows
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
-import org.dr460nf1r3.dragoneye.feature.dashboards.data
 import org.dr460nf1r3.dragoneye.feature.dashboards.lastDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
-import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
-import org.dr460nf1r3.dragoneye.feature.dashboards.option
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.resolved
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.feature.dashboards.show
-import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.customVariable
+import org.dr460nf1r3.dragoneye.testing.fakes.option
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.time.Duration
 import java.time.ZoneId
 import kotlin.time.Duration.Companion.seconds
 
@@ -82,7 +78,7 @@ class DashboardViewModelTest {
             viewer.panelStates.value = emptyMap()
             settle()
 
-            assertEquals(ready(), viewModel.content().results[CPU]?.answer)
+            assertShows(expected = ready(), answer = viewModel.content().results[CPU]?.answer)
         }
 
     @Test
@@ -93,9 +89,19 @@ class DashboardViewModelTest {
             settle()
 
             val result = viewModel.content().results.getValue(CPU)
-            assertEquals(ready(), result.answer)
+            assertShows(expected = ready(), answer = result.answer)
             assertEquals(StackError.Server(500, null), result.error)
             assertNull(viewModel.content().problem)
+        }
+
+    @Test
+    fun `a refused refresh hides the last result`() =
+        runTest {
+            val viewModel = openWithData()
+            viewer.panelStates.value = mapOf(CPU to PanelState.Failed(StackError.Forbidden(null)))
+            settle()
+
+            assertEquals(PanelResult(error = StackError.Forbidden(null)), viewModel.content().results.getValue(CPU))
         }
 
     @Test
@@ -197,8 +203,8 @@ class DashboardViewModelTest {
                 Outcome.Success(resolved(dashboard, customVariable("instance", names)))
             }
             val viewModel = open()
-            viewModel.choose("instance", VariableValue.All)
-            viewModel.choose("job", VariableValue.Chosen(listOf(option("mysql"))))
+            viewModel.variables.choose(VariableKey("instance"), VariableValue.All)
+            viewModel.variables.choose(VariableKey("job"), VariableValue.Chosen(listOf(option("mysql"))))
             settle()
 
             assertEquals(
@@ -267,7 +273,7 @@ class DashboardViewModelTest {
             val before = open(saved)
             before.show(YESTERDAY)
             before.refreshEvery(5.seconds)
-            before.choose("job", VariableValue.All)
+            before.variables.choose(VariableKey("job"), VariableValue.All)
             before.toggleRow(
                 before
                     .content()
@@ -289,31 +295,6 @@ class DashboardViewModelTest {
             assertEquals(5.seconds, content.refresh)
             assertEquals(VariableValue.All, selected)
             assertFalse(content.rows.last().isCollapsed)
-        }
-
-    @Test
-    fun `a dashboard without a connection shows the snapshot and its age`() =
-        runTest {
-            val takenAt = NOW - Duration.ofMinutes(20)
-            val snapshot = snapshot(source, panels = mapOf(CPU to data()), takenAt = takenAt)
-            viewer.opened = Outcome.Success(OpenDashboard.Snapshot(snapshot))
-            val viewModel = open()
-
-            val content = viewModel.content()
-            assertEquals(SnapshotAge(takenAt = takenAt, now = NOW), content.snapshot)
-            assertEquals(
-                data(),
-                content.results
-                    .getValue(CPU)
-                    .answer
-                    ?.data,
-            )
-            assertTrue("A snapshot has no queries", viewer.views.isEmpty())
-
-            screens.serve(source)
-            viewModel.refresh()
-            settle()
-            assertNull(viewModel.content().snapshot)
         }
 
     @Test
@@ -348,7 +329,7 @@ class DashboardViewModelTest {
             viewModel.setStarred(false)
             settle()
             assertTrue(viewModel.content().isStarred)
-            assertEquals(StackError.Forbidden(null), viewModel.content().problem)
+            assertEquals(StackError.Forbidden(null), viewModel.content().refusedStar?.error)
         }
 
     @Test
@@ -370,7 +351,7 @@ class DashboardViewModelTest {
             settle()
 
             val result = viewModel.content().results.getValue(CPU)
-            assertEquals(ready(), result.answer)
+            assertShows(expected = ready(), answer = result.answer)
             assertTrue(result.isLoading)
         }
 

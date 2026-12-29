@@ -4,9 +4,9 @@ import org.dr460nf1r3.dragoneye.core.health.HealthProblem
 import org.dr460nf1r3.dragoneye.core.health.Reading
 import org.dr460nf1r3.dragoneye.core.health.StackHealth
 import org.dr460nf1r3.dragoneye.core.health.problems
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.state.severity
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.feature.health.report.ServiceReport.Gap
 
 private val SOLVABLE = listOf(StackError.SignedOut, StackError.LocalNetworkBlocked)

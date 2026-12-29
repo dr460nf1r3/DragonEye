@@ -1,6 +1,13 @@
 [changelog]
+# scripts/publish-release.sh puts the HTML above the changes of a release, and the app leaves it out.
 header = """
 # Changelog
+
+<p align="center">
+<img src="https://raw.githubusercontent.com/dr460nf1r3/dragoneye/main/app/src/test/screenshots/LauncherIcon.png" alt="The logo of DragonEye" width="128">
+<br>
+<a href="https://dr460nf1r3.github.io/dragoneye/">User documentation</a>
+</p>
 
 All notable changes to DragonEye.
 

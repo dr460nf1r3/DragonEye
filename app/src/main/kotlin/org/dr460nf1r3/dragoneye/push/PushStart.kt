@@ -16,13 +16,13 @@ internal class PushStart
         private val channels: NotificationChannels,
         private val schedule: WorkSchedule,
         private val sync: PushSync,
-        private val sessionEnds: SessionEnds,
+        private val ends: SessionEnds,
         @param:AppScope private val scope: CoroutineScope,
     ) {
         fun start() {
             scope.launch { profiles.profiles.collect(channels::replaceProfiles) }
-            scope.launch { sessionEnds.follow() }
             schedule.start(scope)
             sync.start()
+            ends.follow(scope)
         }
     }

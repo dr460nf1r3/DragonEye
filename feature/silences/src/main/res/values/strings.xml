@@ -9,8 +9,6 @@
     <string name="silences_no_profile_hint">Add a profile in the settings to connect the app to your stack.</string>
     <string name="silences_no_alertmanager">No Alertmanager</string>
     <string name="silences_no_alertmanager_hint">Alertmanager keeps the silences. Choose its data source in the profile.</string>
-    <string name="silences_empty">No silences</string>
-    <string name="silences_empty_hint">Alertmanager sends the notifications of all alerts.</string>
 
     <string name="silences_active">Active</string>
     <string name="silences_pending">Pending</string>
@@ -19,6 +17,7 @@
     <string name="silences_until">Until %1$s</string>
     <string name="silences_from_until">From %1$s until %2$s</string>
     <string name="silences_ended">Ended %1$s</string>
+    <string name="silences_ended_assumed">Ended %1$s, if nobody changed it</string>
     <string name="silences_by">By %1$s</string>
     <string name="silences_extend">Extend</string>
     <string name="silences_repeat">Silence again</string>
@@ -30,7 +29,11 @@
     <string name="silences_extended">Silenced until %1$s</string>
     <string name="silences_was_ended">Silence ended</string>
     <string name="silences_undo">Undo</string>
-    <string name="silences_failed" translatable="false">%1$s. %2$s</string>
+    <string name="silences_retry">Try again</string>
+    <string name="silences_not_extended">Not extended</string>
+    <string name="silences_not_ended">Not ended</string>
+    <string name="silences_not_undone">Not undone. %1$s. %2$s</string>
+    <string name="silences_not_saved">Not saved</string>
 
     <string name="silences_silence">Silence</string>
 

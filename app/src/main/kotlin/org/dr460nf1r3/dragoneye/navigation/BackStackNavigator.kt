@@ -24,6 +24,9 @@ internal class BackStackNavigator(
         open(key)
     }
 
+    /** Closes all screens above the first one. */
+    fun reset() = switchTo(backStack.first())
+
     /** Shows the last screen of the [link]. Back then leads through the others. */
     fun follow(link: LinkedScreens) {
         if (!link.isAbove) switchTo(link.screens.first())

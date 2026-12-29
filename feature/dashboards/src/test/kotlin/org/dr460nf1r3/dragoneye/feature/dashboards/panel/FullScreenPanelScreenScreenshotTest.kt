@@ -1,12 +1,26 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performSemanticsAction
+import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.dashboards.CPU_CHART
 import org.dr460nf1r3.dragoneye.feature.dashboards.GAUGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
@@ -18,14 +32,21 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.STAT
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.TIMELINE
 import org.dr460nf1r3.dragoneye.feature.dashboards.UTC
+import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
+import org.dr460nf1r3.dragoneye.feature.dashboards.data
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
-import org.dr460nf1r3.dragoneye.feature.dashboards.open.SnapshotAge
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
+import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
 import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogs
+import org.dr460nf1r3.dragoneye.testing.screens.AtTime
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.dr460nf1r3.dragoneye.testing.screens.picture
+import org.dr460nf1r3.dragoneye.testing.screens.windowPicture
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -43,7 +64,9 @@ private val CONTENT =
         zone = UTC,
         snapshot = null,
         problem = null,
+        time = DataTime(NOW),
         queries = listOf(PanelExpression(refId = "A", expression = "up", isGraph = true, window = LAST_3_HOURS)),
+        logs = listOf(PanelLogs.Related(promql = "up", window = LAST_3_HOURS)),
     )
 
 private val ZOOMED =
@@ -53,12 +76,29 @@ private val ZOOMED =
         isRangeApplicable = true,
     )
 
+private val LINKS = listOf(DataLink(title = "Host", url = "/d/host"))
+
+private val WITHOUT_DRAWING =
+    CONTENT.copy(
+        panel =
+            panel(
+                key = "map",
+                title = "Sites",
+                content = PanelContent.Unsupported("grafana-worldmap-panel", Reason.EXTERNAL_PLUGIN),
+            ),
+        queries = emptyList(),
+        address = "https://stack.example/d/a?viewPanel=panel-4",
+    )
+
 private val STALE = ready() to StackError.Unreachable
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = PHONE)
 class FullScreenPanelScreenScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
     @Test
     fun phone() = screen("Panel_phone", CONTENT)
 
@@ -103,11 +143,14 @@ class FullScreenPanelScreenScreenshotTest {
     }
 
     @Test
-    fun logs() {
-        val lines = PanelResult(PanelState.Ready(sampleLogs(RANGE.end), RANGE))
-        val logs = panel(key = "logs", title = "Grafana log", content = PanelContent.Logs(hasTime = true))
-        screen("Panel_logs", CONTENT.copy(panel = logs, result = lines, queries = emptyList()))
-    }
+    fun logs() = screen("Panel_logs", linesOf("A"))
+
+    @Test
+    fun logsMenu() = openMenu(name = "Panel_logs_menu", button = "More")
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK)
+    fun logsMenuGerman() = openMenu(name = "Panel_logs_menu_german", button = "Mehr")
 
     @Test
     fun severalValues() {
@@ -120,20 +163,114 @@ class FullScreenPanelScreenScreenshotTest {
     @Test
     fun staleData() {
         val (answer, error) = STALE
-        screen("Panel_stale", CONTENT.copy(result = PanelResult(answer, error), problem = error))
+        val result = PanelResult(answer, error)
+        val time = DataTime(NOW, isOutdated = true)
+        screen("Panel_stale", CONTENT.copy(result = result, problem = error, time = time))
     }
 
     @Test
     fun snapshot() {
-        val age = SnapshotAge(takenAt = NOW - Duration.ofDays(1), now = NOW)
-        screen("Panel_snapshot", CONTENT.copy(snapshot = age))
+        val saved = snapshot(dashboard(), panels = mapOf(CPU_CHART.key to data()))
+        val time = DataTime(NOW - Duration.ofDays(1), isOutdated = true)
+        screen("Panel_snapshot", CONTENT.copy(snapshot = saved, time = time, problem = StackError.Unreachable))
     }
+
+    @Test
+    fun links() = screen("Panel_links", linked())
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK)
+    fun linksGerman() = screen("Panel_links_german", linked())
+
+    @Test
+    fun linkedValues() {
+        val stat = panel(key = "load", title = "Load", content = STAT, options = PERCENT.copy(links = LINKS))
+        val frames = listOf("node-1", "node-2").flatMap { ready(it, middle = 80.0).data.frames }
+        val answer = ready().copy(data = PanelData(frames, errors = emptyMap()))
+        screen("Panel_linked_values", CONTENT.copy(panel = stat, result = PanelResult(answer)))
+    }
+
+    // The chart has a link for its values and the panel has one of its own. A filter is missing in the query.
+    private fun linked(): FullScreenPanelState.Content {
+        val chart = CPU_CHART.copy(fields = CPU_CHART.fields.copy(defaults = PERCENT.copy(links = LINKS)))
+        return CONTENT.copy(
+            panel = chart,
+            result = PanelResult(ready().copy(unfiltered = listOf("A"))),
+            links = listOf(ResolvedLink("Runbook", ResolvedLink.Target.Browser("https://docs.example/runbook"))),
+        )
+    }
+
+    @Test
+    fun transformations() {
+        val load = FieldOptions(unit = "percent", min = 0.0, max = 100.0)
+        val background =
+            load.copy(
+                cell = CellStyle(look = CellStyle.Look.ColoredBackground()),
+                color = FieldColor("continuous-GrYlRd", fixed = null),
+            )
+        val table =
+            panel(
+                key = "places",
+                title = "Load of each site",
+                content = PanelContent.Table(hasHeader = true, sort = emptyList()),
+            )
+        val fields =
+            listOf(
+                Field(
+                    name = "Site",
+                    labels = emptyMap(),
+                    displayName = null,
+                    column = Column.Texts(listOf("Berlin", "Madrid", "Oslo", "Paris")),
+                ),
+                Field(
+                    name = "Load",
+                    labels = emptyMap(),
+                    displayName = null,
+                    column = Column.Numbers(listOf(12.0, 48.0, 71.0, 96.0)),
+                    options = background,
+                ),
+            )
+        val data =
+            PanelData(
+                frames = listOf(Frame(refId = "A", name = null, fields = fields)),
+                errors = emptyMap(),
+                unsupportedTransformations = listOf("spatial"),
+            )
+        val answer = PanelResult(ready().copy(data = data))
+        screen("Panel_transformations", CONTENT.copy(panel = table, result = answer))
+    }
+
+    @Test
+    fun withoutDrawing() = screen("Panel_without_drawing", WITHOUT_DRAWING)
+
+    @Test
+    @Config(qualifiers = PHONE_ON_ITS_SIDE, fontScale = 2f)
+    fun withoutDrawingAndLittleSpace() = screen("Panel_without_drawing_large_font", WITHOUT_DRAWING)
 
     @Test
     fun missing() = screen("Panel_missing", FullScreenPanelState.Failed(StackError.NotFound))
 
+    private fun linesOf(vararg queries: String): FullScreenPanelState.Content {
+        val lines = PanelResult(PanelState.Ready(sampleLogs(RANGE.end), RANGE, NOW))
+        val logs = panel(key = "logs", title = "Grafana log", content = PanelContent.Logs(hasTime = true))
+        val links =
+            queries.map {
+                PanelLogs.Lines(refId = it, expression = "{job=\"grafana\"}", source = "loki", window = LAST_3_HOURS)
+            }
+        return CONTENT.copy(panel = logs, result = lines, queries = emptyList(), logs = links)
+    }
+
+    private fun openMenu(
+        name: String,
+        button: String,
+    ) {
+        compose.setContent { Themed { AtTime(NOW) { FullScreenPanelScreen(linesOf("A", "B"), onAction = {}) } } }
+        compose.onNodeWithContentDescription(button).performSemanticsAction(SemanticsActions.OnClick)
+        compose.windowPicture(name)
+    }
+
     private fun screen(
         name: String,
         state: FullScreenPanelState,
-    ) = picture(name) { FullScreenPanelScreen(state, onAction = {}) }
+    ) = picture(name) { AtTime(NOW) { FullScreenPanelScreen(state, onAction = {}) } }
 }

@@ -16,11 +16,11 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
@@ -28,11 +28,14 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
 import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
+import org.dr460nf1r3.dragoneye.core.ui.state.Emptiness
+import org.dr460nf1r3.dragoneye.core.ui.state.EmptyListState
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
-import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.state.KeptNotice
 import org.dr460nf1r3.dragoneye.core.ui.state.Notice
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.RefusedStarNotice
 
 private val CARD_WIDTH = 160.dp
 private val EMPTY_HEIGHT = 360.dp
@@ -53,35 +56,57 @@ internal fun DashboardGrid(
         insets = insets,
         modifier = modifier,
     ) {
-        notice?.let { notice(it) }
-        state.problem?.let { problem -> problem(problem, actions, isFirst = notice == null) }
-        if (state.isEmpty) wideItem(key = "empty") { NoDashboards(state.isFiltered) }
+        notices(state, actions, notice)
+        if (state.isEmpty) wideItem(key = "empty") { NoDashboards(state) }
         starred(state = state, actions = actions, isFirst = !hasCard, sharedElements = sharedElements)
         state.folders.forEachIndexed { index, folder ->
             val isFirst = index == 0 && state.starred.isEmpty() && !hasCard
-            folder(folder = folder, actions = actions, isFirst = isFirst, sharedElements = sharedElements)
+            folder(
+                folder = folder,
+                state = state,
+                actions = actions,
+                isFirst = isFirst,
+                sharedElements = sharedElements,
+            )
         }
     }
 }
 
-private fun LazyGridScope.notice(notice: Notice) {
-    wideItem(key = "notice") { Box(Modifier.itemMotion(this)) { notice.card() } }
-}
-
-private fun LazyGridScope.problem(
-    error: StackError,
+private fun LazyGridScope.notices(
+    state: DashboardListState.Content,
     actions: DashboardListActions,
-    isFirst: Boolean,
+    notice: Notice?,
 ) {
-    wideItem(key = "problem") {
-        ErrorCard(
-            error = error,
-            onRetry = actions.onRefresh,
-            onSignIn = actions.onSignIn,
-            modifier = Modifier.padding(top = if (isFirst) 0.dp else MaterialTheme.spacing.cardGap),
-        )
+    notice?.let {
+        wideItem(key = "notice") { Box(Modifier.itemMotion(this).gapBelow(state.hasNotice)) { it.card() } }
+    }
+    state.refusedStar?.let { refused ->
+        wideItem(key = "star") {
+            RefusedStarNotice(
+                refused = refused,
+                onRetry = { actions.onStar(refused.uid, refused.isStarred) },
+                onSignIn = actions.onSignIn,
+                modifier = Modifier.itemMotion(this).gapBelow(state.problem != null),
+            )
+        }
+    }
+    state.problem?.let { problem ->
+        wideItem(key = "problem") {
+            KeptNotice(
+                error = problem,
+                readAt = state.time.readAt,
+                onRetry = actions.onRefresh,
+                onSignIn = actions.onSignIn,
+                modifier = Modifier.itemMotion(this),
+            )
+        }
     }
 }
+
+@Composable
+@ReadOnlyComposable
+private fun Modifier.gapBelow(isNeeded: Boolean) =
+    if (isNeeded) padding(bottom = MaterialTheme.spacing.cardGap) else this
 
 private fun LazyGridScope.starred(
     state: DashboardListState.Content,
@@ -96,6 +121,7 @@ private fun LazyGridScope.starred(
         items(state.starred, key = { "starred/${it.uid}" }, contentType = { "card" }) { dashboard ->
             StarredCard(
                 dashboard = dashboard,
+                savedState = state.savedStateOf(dashboard.uid),
                 onOpen = { actions.onOpen(dashboard.uid, false) },
                 onStar = { actions.onStar(dashboard.uid, it) },
                 sharedElements = sharedElements,
@@ -107,6 +133,7 @@ private fun LazyGridScope.starred(
 
 private fun LazyGridScope.folder(
     folder: DashboardFolder,
+    state: DashboardListState.Content,
     actions: DashboardListActions,
     isFirst: Boolean,
     sharedElements: SharedElements?,
@@ -123,6 +150,7 @@ private fun LazyGridScope.folder(
     ) { index, dashboard ->
         DashboardRow(
             dashboard = dashboard,
+            savedState = state.savedStateOf(dashboard.uid),
             index = index,
             count = folder.dashboards.size,
             onOpen = { actions.onOpen(dashboard.uid, true) },
@@ -130,31 +158,6 @@ private fun LazyGridScope.folder(
             sharedElements = sharedElements,
             modifier = Modifier.itemMotion(this).gapAbove(index, ListItemDefaults.SegmentedGap),
         )
-    }
-}
-
-/** The dashboards that the phone has, with the age of their data. */
-@Composable
-internal fun OfflineDashboards(
-    state: DashboardListState.Offline,
-    actions: DashboardListActions,
-    sharedElements: SharedElements?,
-    insets: PaddingValues,
-    modifier: Modifier = Modifier,
-    notice: Notice? = null,
-) {
-    RefreshableGrid(
-        onRefresh = actions.onRefresh,
-        isRefreshing = state.isRefreshing,
-        insets = insets,
-        modifier = modifier,
-    ) {
-        notice?.let { notice(it) }
-        problem(state.error, actions, isFirst = notice == null)
-        wideItem(key = "offline") { CardsHeading(stringResource(R.string.dashboards_offline), isFirst = false) }
-        items(state.dashboards, key = { it.uid }) { dashboard ->
-            KeptCard(dashboard, onOpen = { actions.onOpen(dashboard.uid, false) }, sharedElements = sharedElements)
-        }
     }
 }
 
@@ -195,11 +198,15 @@ private fun LazyGridScope.wideItem(
 }
 
 @Composable
-private fun NoDashboards(isFiltered: Boolean) {
-    EmptyState(
-        title = stringResource(if (isFiltered) R.string.dashboards_no_match else R.string.dashboards_empty),
-        explanation =
-            stringResource(if (isFiltered) R.string.dashboards_no_match_hint else R.string.dashboards_empty_hint),
-        modifier = Modifier.height(EMPTY_HEIGHT),
-    )
+private fun NoDashboards(state: DashboardListState.Content) {
+    val modifier = Modifier.height(EMPTY_HEIGHT)
+    if (state.isFiltered) {
+        EmptyState(
+            title = stringResource(R.string.dashboards_no_match),
+            explanation = stringResource(R.string.dashboards_no_match_hint),
+            modifier = modifier,
+        )
+    } else {
+        EmptyListState(Emptiness.DASHBOARDS, state.time, modifier)
+    }
 }

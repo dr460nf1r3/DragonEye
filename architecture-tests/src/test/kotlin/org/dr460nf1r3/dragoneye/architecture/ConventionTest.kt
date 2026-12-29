@@ -38,11 +38,20 @@ class ConventionTest {
             }
     }
 
+    @Test
+    fun `a helper of the tests waits longer than the default of Compose`() {
+        filesIn(":testing:")
+            .assertNone("Give waitUntil the limit LONGEST_WAIT_MILLIS, because one second is too short") {
+                WAIT_WITHOUT_LIMIT.containsMatchIn(it.text)
+            }
+    }
+
     private fun KoFunctionDeclaration.hidesError(): Boolean =
         annotations.any { it.name == "Throws" } || returnType?.text.orEmpty().startsWith("Result<")
 
     private companion object {
         val WAIT_OF_COMPOSE = Regex("""\bwaitUntil\s*[({]""")
+        val WAIT_WITHOUT_LIMIT = Regex("""\bwaitUntil\s*\{""")
         val MUTABLE_FLOW =
             Regex("""\b(MutableStateFlow|MutableSharedFlow|getMutableStateFlow)\b(?!.*\.as(State|Shared)Flow)""")
     }

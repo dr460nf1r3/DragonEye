@@ -201,7 +201,7 @@ class HistoryScreenTest {
     fun `the history of one alert has its name and no label filter`() {
         environment.history.answer = { page(occurrence(id = 2, name = NODE)) }
         show(HistoryKey(NODE))
-        compose.onNodeWithText(NODE).assertIsDisplayed()
+        compose.onNodeWithText("$NODE ·\u00A0").assertIsDisplayed()
         compose.onNode(hasSetTextAction()).assertDoesNotExist()
         compose.onNodeWithText("Resolved after", substring = true).performClick()
 

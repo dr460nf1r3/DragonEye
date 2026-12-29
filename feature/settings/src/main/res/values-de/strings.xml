@@ -7,6 +7,7 @@
     <string name="settings_active">Aktiv</string>
     <string name="settings_signed_in_as">Angemeldet als %1$s</string>
     <string name="settings_signed_out">Abgemeldet</string>
+    <string name="settings_login_unreadable">Die Anmeldung lässt sich gerade nicht lesen. Die App versucht es erneut. Wenn diese Meldung nach einem Neustart des Geräts bleibt, öffne in Android die Einstellungen der App, tippe auf „Speicher“ und dann auf „Speicherinhalt löschen“ und richte deine Profile neu ein.</string>
     <string name="settings_notifications">Benachrichtigungen</string>
     <string name="settings_alerts">Alerts auf diesem Gerät</string>
     <string name="settings_alerts_hint">Wie neue Alerts dich erreichen, welche einen Ton haben, und die Ruhezeiten</string>
@@ -26,6 +27,45 @@
     <string name="settings_app_lock_failed">Noch an. Das Entsperren hat nicht funktioniert: %1$s</string>
     <string name="settings_app_lock_unavailable">Richte zuerst eine Displaysperre in den Android-Einstellungen ein</string>
 
+    <string name="settings_offline">Ohne Verbindung</string>
+    <string name="settings_offline_data">Daten für die Offline-Nutzung</string>
+    <string name="settings_offline_on">Dieses Gerät speichert die letzten Alerts, Stummschaltungen und Dashboards mit Stern verschlüsselt</string>
+    <string name="settings_offline_off">Dieses Gerät speichert keine Daten deines Stacks</string>
+    <!-- The size of the data, for example 3.4 MB. -->
+    <string name="settings_offline_not_deleted">Ein Teil der gespeicherten Daten wurde nicht gelöscht. Versuche es erneut.</string>
+    <string name="settings_offline_old_data">Auf diesem Gerät liegen noch Daten einer beendeten Anmeldung. Die App zeigt sie nicht an und versucht jede Minute, sie zu löschen. Wenn diese Meldung bleibt, gib Speicherplatz frei.</string>
+    <string name="settings_offline_delete">Gespeicherte Daten löschen (%1$s)</string>
+
+    <string name="settings_refresh">Im Hintergrund aktualisieren</string>
+    <string name="settings_refresh_dashboards">Dashboards mit Stern aktualisieren</string>
+    <string name="settings_refresh_minimum">Die App aktualisiert dabei auch die Alerts und die Stummschaltungen. Android kann später damit anfangen, zum Beispiel um Akku zu sparen.</string>
+    <string name="settings_refresh_off">Aus</string>
+    <plurals name="settings_every_minutes">
+        <item quantity="one">Jede Minute</item>
+        <item quantity="other">Alle %1$d Minuten</item>
+    </plurals>
+    <plurals name="settings_every_hours">
+        <item quantity="one">Jede Stunde</item>
+        <item quantity="other">Alle %1$d Stunden</item>
+    </plurals>
+    <string name="settings_refresh_unmetered">Nur ohne Datenlimit</string>
+    <string name="settings_refresh_unmetered_hint">Die meisten WLANs haben kein Datenlimit, Mobilfunknetze schon</string>
+    <string name="settings_refresh_charging">Nur beim Laden</string>
+    <string name="settings_refresh_charging_hint">Das Aktualisieren verbraucht dann nie Akku</string>
+    <string name="settings_refresh_impossible">Schalte zuerst in den Einstellungen die Daten für die Offline-Nutzung ein.</string>
+    <string name="settings_refresh_no_star">Noch hat kein Dashboard einen Stern, deshalb gibt es nichts zu aktualisieren.</string>
+    <string name="settings_refresh_no_run">Noch nicht aktualisiert.</string>
+    <!-- The time, the saved dashboards and the reason of an early end, which can be empty. -->
+    <string name="settings_run">Zuletzt aktualisiert: %1$s. %2$s %3$s</string>
+    <plurals name="settings_run_saved">
+        <item quantity="one">%1$d Dashboard gespeichert.</item>
+        <item quantity="other">%1$d Dashboards gespeichert.</item>
+    </plurals>
+    <string name="settings_run_too_long">Nach 2 Minuten hat die App abgebrochen.</string>
+    <string name="settings_run_signed_out">Danach wollte Grafana eine neue Anmeldung.</string>
+    <string name="settings_run_unreachable">Danach war der Server nicht erreichbar.</string>
+    <string name="settings_run_failed">Danach hatte ein Server einen Fehler.</string>
+
     <string name="settings_updates">Updates</string>
     <string name="settings_updates_check">Nach Updates suchen</string>
     <string name="settings_updates_hint">Einmal am Tag bei GitHub nach einer neuen Version fragen. GitHub sieht deine IP-Adresse und die Uhrzeit.</string>
@@ -42,6 +82,7 @@
     <string name="settings_updates_installed">DragonEye %1$s</string>
     <string name="settings_updates_available">DragonEye %1$s ist verfügbar</string>
     <string name="settings_updates_file">Die Datei für dieses Gerät heißt %1$s. Ein F-Droid-Client bietet das Update von selbst an.</string>
+    <string name="settings_updates_watch">Die Uhr braucht %1$s. Installiere die Datei mit einem Computer, denn dieses Gerät kann das nicht.</string>
     <string name="settings_updates_page">Release-Seite öffnen</string>
     <string name="settings_updates_news">Was ist neu?</string>
     <string name="settings_updates_news_in">Neu in %1$s</string>
@@ -101,6 +142,8 @@
     <string name="settings_alertmanager">Alertmanager-Datenquelle</string>
     <string name="settings_loki">Loki-Datenquelle</string>
     <string name="settings_no_source">Keine</string>
+    <string name="settings_feeds">Feeds der News-Panels</string>
+    <string name="settings_forbid_feed">Keine Feeds mehr von %1$s laden</string>
 
     <string name="settings_name">Name</string>
     <string name="settings_name_hint">Steht in der Liste der Profile</string>
@@ -144,6 +187,9 @@
     <string name="settings_relay_token_missing">Gib dein Token für das Relay ein</string>
     <string name="settings_relay_token_refused">Das Relay hat dieses Token abgelehnt. Der Betreiber hat vielleicht deinen Benutzer entfernt oder ein neues Token erstellt.</string>
     <string name="settings_relay_token_wrong">Dieser Text kann kein Token sein. Ein Token hat keine Leerzeichen.</string>
+    <string name="settings_relay_token_not_saved">Dieses Token ist noch nicht gespeichert</string>
+    <string name="settings_relay_token_again">Gib das Token noch einmal ein</string>
+    <string name="settings_relay_token_failed_hint">Das Profil ist gespeichert, aber das Token des Relays nicht. %1$s</string>
     <string name="settings_relay_not_ready">Relay nicht bereit</string>
     <string name="settings_relay_not_ready_hint">Das Profil ist gespeichert, aber ohne gültiges Token kann die App den Verlauf der Alerts nicht lesen.</string>
     <string name="settings_relay_failed_hint">Das Profil ist gespeichert, aber die Prüfung des Relays ist fehlgeschlagen. %1$s</string>

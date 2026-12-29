@@ -1,8 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
+import org.dr460nf1r3.dragoneye.core.chart.format.ENGLISH_UTC
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
@@ -10,10 +11,12 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
+import org.dr460nf1r3.dragoneye.core.dashboard.model.RefusedRegex
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds.Mode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds.Step
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -59,6 +62,20 @@ class PanelFieldsTest {
             fieldsOf(seriesOf("a", listOf(20.0)), panel = percent).last().range,
         )
         assertEquals(Bounds(min = 0.5, max = 1.0), fieldsOf(seriesOf("a", listOf(0.7)), panel = share).last().range)
+    }
+
+    @Test(timeout = 5_000)
+    fun `does not run an expression that is refused`() {
+        val slow = "/(x+x+)+y/"
+        val mappings = listOf(slow, "/x/").map { ValueMapping.Pattern(it, ValueMapping.Display(it, null)) }
+        val override = FieldRules.Override(FieldRules.Matcher.ByRegexp(slow), FieldOptions(unit = "ms"))
+        val panel = panelOf(options = FieldOptions(mappings = mappings), overrides = listOf(override))
+        val data = dataOf(*Array(100) { seriesOf("x".repeat(100), listOf(1.0)) })
+
+        val fields =
+            panelFields(panel, data.copy(refusedRegexes = listOf(RefusedRegex(slow, isSlow = true))), ENGLISH_UTC)
+
+        assertEquals(listOf(mappings.drop(1) to null), fields.map { it.options.mappings to it.options.unit }.distinct())
     }
 
     @Test
@@ -114,6 +131,26 @@ class PanelFieldsTest {
             Bounds(min = 0.0, max = 2.0),
             fieldsOf(seriesOf("a", listOf(1.0, 2.0)), seriesOf("b", listOf(0.0, 0.0))).last().range,
         )
+    }
+
+    @Test
+    fun `a field can have the range of its own values`() {
+        val name = FieldRules.Matcher.ByName("second")
+        val panel = panelOf(overrides = listOf(FieldRules.Override(name, FieldOptions(hasOwnRange = true))))
+        val table =
+            Frame(
+                refId = "A",
+                name = null,
+                fields =
+                    listOf(
+                        columnOf("first", Column.Numbers(listOf(-1.0, -2.0))),
+                        columnOf("second", Column.Numbers(listOf(1.0, null, 2.0))),
+                        columnOf("third", Column.Numbers(listOf(1000.0, 2000.0))),
+                    ),
+            )
+        val all = Bounds(min = -2.0, max = 2000.0)
+
+        assertEquals(listOf(all, Bounds(min = 1.0, max = 2.0), all), fieldsOf(table, panel = panel).map { it.range })
     }
 
     @Test

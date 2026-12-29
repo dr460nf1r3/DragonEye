@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.link
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
@@ -20,6 +19,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.UID
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardViewModel
+import org.dr460nf1r3.dragoneye.feature.dashboards.open
 import org.dr460nf1r3.dragoneye.feature.dashboards.resolved
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.feature.dashboards.show
@@ -54,7 +54,7 @@ class DashboardLinkTest {
     @Test
     fun `starts with the time and the values of the link and asks only once`() =
         runTest {
-            val viewModel = open(start = ONE_JOB)
+            val viewModel = screens.open(start = ONE_JOB)
 
             assertEquals(YESTERDAY, viewModel.content().window)
             assertEquals(listOf(ONE_JOB.selection), selections)
@@ -64,17 +64,17 @@ class DashboardLinkTest {
     fun `the later choice of the user survives the end of the process`() =
         runTest {
             val saved = SavedStateHandle()
-            open(saved, ONE_JOB).show(LAST_3_HOURS)
+            screens.open(saved, ONE_JOB).show(LAST_3_HOURS)
             settle()
             screens.endProcess()
 
-            assertEquals(LAST_3_HOURS, open(saved, ONE_JOB).content().window)
+            assertEquals(LAST_3_HOURS, screens.open(saved, ONE_JOB).content().window)
         }
 
     @Test
     fun `a link to the same dashboard changes only what it says`() =
         runTest {
-            val viewModel = open(start = ONE_JOB)
+            val viewModel = screens.open(start = ONE_JOB)
             val other = DashboardStart(selection = VariableSelection(mapOf("site" to VariableValue.All)))
 
             viewModel.follow(ResolvedLink("Other values", OneDashboard(UID, other)))
@@ -87,9 +87,9 @@ class DashboardLinkTest {
     @Test
     fun `the way back from a second visit keeps the choices for the panels`() =
         runTest {
-            val first = open(start = ONE_JOB)
+            val first = screens.open(start = ONE_JOB)
             val window = TimeWindow(from = "now-2h", to = "now")
-            val second = open(start = DashboardStart(window))
+            val second = screens.open(start = DashboardStart(window))
             ViewModelStore().apply { put("second", second) }.clear()
 
             val panel = screens.panel("cpu")
@@ -109,7 +109,7 @@ class DashboardLinkTest {
                     summary("network", title = "network", tags = listOf("os", "test")),
                     summary("disks", title = "Disks", tags = listOf("test", "more", "os")),
                 )
-            val viewModel = open()
+            val viewModel = screens.open()
 
             viewModel.follow(ResolvedLink("Linux", Dashboards(listOf("os", "test"), ONE_JOB)))
             assertEquals(LinkedDashboards.Loading("Linux"), viewModel.linked.value)
@@ -123,7 +123,7 @@ class DashboardLinkTest {
     @Test
     fun `a closed choice does not open again when the answer comes`() =
         runTest {
-            val viewModel = open()
+            val viewModel = screens.open()
             viewModel.follow(ResolvedLink("Linux", Dashboards(emptyList(), DashboardStart())))
             viewModel.follow(null)
             settle()
@@ -134,7 +134,7 @@ class DashboardLinkTest {
     @Test
     fun `the choice shows why there are no dashboards`() =
         runTest {
-            val viewModel = open()
+            val viewModel = screens.open()
             screens.catalog.error = StackError.Unreachable
 
             viewModel.follow(ResolvedLink("Linux", Dashboards(emptyList(), DashboardStart())))
@@ -142,11 +142,6 @@ class DashboardLinkTest {
 
             assertEquals(LinkedDashboards.Failed("Linux", StackError.Unreachable), viewModel.linked.value)
         }
-
-    private fun TestScope.open(
-        saved: SavedStateHandle = SavedStateHandle(),
-        start: DashboardStart = DashboardStart(),
-    ): DashboardViewModel = screens.dashboard(saved, start).also { show(it.state) }
 
     private fun DashboardViewModel.content() = state.value as DashboardState.Content
 }

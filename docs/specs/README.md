@@ -3,7 +3,7 @@
 [../spec.md](../spec.md) is the base specification. Each file here adds one feature to it. The rules of
 sections 8 and 9 of the base specification apply to all of them.
 
-A follow-up is built in this order.
+A follow-up is built in this order. As of December 2026, the follow-ups 1, 5, 7 and 8 exist.
 
 | Order | Follow-up                                             | File                                   |
 | ----- | ----------------------------------------------------- | -------------------------------------- |
@@ -16,5 +16,7 @@ A follow-up is built in this order.
 | 7     | Relay for more than one user                          | [relay-users.md](relay-users.md)       |
 | 8     | Update channel                                        | [update-channel.md](update-channel.md) |
 | 9     | The remaining items of section 13                     | [later.md](later.md)                   |
+
+[open-issues.md](open-issues.md) has the known issues of the follow-ups that are already merged.
 
 To add a follow-up, copy the headings of `loki-logs.md` and list the file in this table.

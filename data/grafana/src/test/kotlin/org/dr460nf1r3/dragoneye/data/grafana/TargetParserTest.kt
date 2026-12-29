@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SharedPanel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -84,6 +85,21 @@ class TargetParserTest {
         )
     }
 
+    @Test
+    fun `reads the panel whose result the data source of the dashboard gives`() {
+        val query = """{"refId": "A", "panelId": 4, "withTransforms": true}, {"refId": "B", "panelId": 5}"""
+        val panel = """{"datasource": {"type": "datasource", "uid": "-- Dashboard --"}, "targets": [$query]}"""
+
+        assertEquals(
+            listOf(SharedPanel("4", hasTransformations = true), SharedPanel("5", hasTransformations = false)),
+            parse(panel).map { it.shared },
+        )
+        assertEquals(
+            listOf(null),
+            parse("""{"targets": [{"refId": "A", "expr": "up", "panelId": 4}]}""").map { it.shared },
+        )
+    }
+
     /** An exported dashboard has the name of an input as the UID, and very old ones have a number or a name. */
     @Test
     fun `finds an expression in each form of its data source`() {
@@ -123,21 +139,21 @@ class TargetParserTest {
 
     /** A user without the right to list the data sources sees only what the dashboard has. */
     @Test
-    fun `knows that the type of a data source is not known`() {
+    fun `knows the type of a data source, or that nothing gives it`() {
         val queries =
             listOf(
-                "\"Logs\"" to true,
-                """{"uid": "logs"}""" to true,
-                """{"uid": "logs", "type": "loki"}""" to false,
-                """{"uid": "__expr__"}""" to false,
+                "\"Logs\"" to null,
+                """{"uid": "logs"}""" to null,
+                """{"uid": "logs", "type": "loki"}""" to "loki",
+                """{"uid": "traces", "type": "tempo"}""" to "tempo",
             )
 
-        queries.forEach { (source, isUnknown) ->
+        queries.forEach { (source, type) ->
             val panel = json("""{"targets": [{"refId": "A", "datasource": $source, "expr": "x"}]}""")
             val target = TargetParser(DataSourceNames(emptyList())).parse(panel).single()
-            assertEquals(source, isUnknown, target.hasUnknownSource)
+            assertEquals(source, type, target.sourceType)
         }
-        assertEquals(false, parse("""{"targets": [{"refId": "A", "expr": "x"}]}""").single().hasUnknownSource)
+        assertEquals("prometheus", parse("""{"targets": [{"refId": "A", "expr": "x"}]}""").single().sourceType)
     }
 
     private fun sources(

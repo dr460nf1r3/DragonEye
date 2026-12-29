@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.settings.profile
 import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.StackError
 
 @Immutable
 sealed interface ProfileState {
@@ -16,5 +17,6 @@ sealed interface ProfileState {
         val isActive: Boolean,
         val session: SessionState,
         val sources: SourcesState,
+        val problem: StackError? = null,
     ) : ProfileState
 }

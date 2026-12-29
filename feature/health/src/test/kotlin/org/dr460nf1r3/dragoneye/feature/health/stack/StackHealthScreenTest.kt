@@ -25,6 +25,8 @@ import org.dr460nf1r3.dragoneye.feature.health.refused
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeStackHealthSource
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -49,7 +51,7 @@ class StackHealthScreenTest {
     @Test
     fun `a healthy stack shows its values and has nothing to open`() {
         show(HEALTHY)
-        see("No problems found", "Read at", "13.4.0", "3.16.0", "12 days, 5 hr", "None of 5 down", "None of 2 fail")
+        see("No problems found", "13.4.0", "3.16.0", "12 days, 5 hr", "None of 5 down", "None of 2 fail")
         see("15d", "3.4 GB", "Loaded 3 days ago", "0.34.0", "Ready, 2 members", "Failed notifications in 24 hours")
         see("0.3.0", "2 hr, 5 min", "4 minutes ago")
         doNotSee("Show targets", "Show rules", "Not permitted", "Not available", "Damaged storage", "Devices")
@@ -197,7 +199,12 @@ class StackHealthScreenTest {
         profiles: FakeProfileStore = FakeProfileStore(SAMPLE_PROFILE),
     ) {
         source.health = health
-        val viewModel = StackHealthViewModel(profiles, source, Clock.fixed(NOW, ZoneOffset.UTC))
+        val viewModel =
+            StackHealthViewModel(
+                own = profiles.own(),
+                source = source,
+                conditions = feedConditions(Clock.fixed(NOW, ZoneOffset.UTC)),
+            )
         compose.setContent {
             Themed {
                 StackHealthRoute(

@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import org.dr460nf1r3.dragoneye.core.auth.LoginRequest
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
+import org.dr460nf1r3.dragoneye.core.auth.SessionEnding
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.auth.credential.OidcTokens
@@ -23,13 +24,11 @@ internal class VaultSessions(
     private val server: OidcServer,
     private val browserLogin: BrowserLogin,
     private val directLogin: DirectLogin,
+    private val ending: SessionEnding,
     private val logger: Logger,
 ) : Sessions {
     override fun state(profile: ProfileId): Flow<SessionState> =
-        vault.logins
-            .map { it.sessions[profile] }
-            .map { session -> session?.let { SessionState.SignedIn(it.user) } ?: SessionState.SignedOut }
-            .distinctUntilChanged()
+        vault.logins.map { it.stateOf(profile) }.distinctUntilChanged()
 
     override suspend fun beginLogin(profile: Profile): Outcome<LoginRequest> = browserLogin.begin(profile)
 
@@ -49,19 +48,25 @@ internal class VaultSessions(
     ): LoginResult =
         ServiceAccountToken.parse(token)?.let { directLogin.signIn(profile, it) } ?: LoginResult.WrongCredentials
 
-    override suspend fun signOut(profile: ProfileId) {
-        val session = vault.read().sessions[profile]
-        vault.update { logins ->
-            logins.copy(
-                sessions = logins.sessions - profile,
-                pending = logins.pending?.takeIf { it.profile.id != profile },
-                relays = logins.relays - profile,
-            )
-        }
-        val tokens = session?.credential as? OidcTokens
+    override suspend fun signOut(profile: ProfileId): Outcome<Unit> {
+        val session = (vault.read() as? Outcome.Success)?.run { value.sessions[profile] }
+        val end = ending.end(profile) { vault.delete(profile) }
+        session?.let { revoke(it) }
+        return end
+    }
+
+    private suspend fun revoke(session: StoredSession) {
+        val tokens = session.credential as? OidcTokens
         val revocation = tokens?.let { server.revoke(session.profile, it) }
         if (revocation is Outcome.Failure) {
             logger.warn("The server did not revoke the session: ${revocation.error}")
         }
     }
 }
+
+private fun StoredLogins?.stateOf(profile: ProfileId): SessionState =
+    if (this == null) {
+        SessionState.Unreadable
+    } else {
+        sessions[profile]?.let { SessionState.SignedIn(it.user) } ?: SessionState.SignedOut
+    }

@@ -24,7 +24,7 @@ Alertmanager, and the settings.
 The list loads again every 30 seconds while it is on the screen. To load it at
 once, pull it down. The phone vibrates shortly when the pull starts the refresh, and
 when an alert on the screen starts, ends or is silenced. If a refresh fails, the old alerts stay and a message above
-them says how old they are.
+them says how old they are. See [Without a connection](offline.md).
 
 ### Grouping and filters
 
@@ -118,12 +118,17 @@ the unlock fails, nothing is saved, and the app asks again and says why.
 
 Tap an alert to see its labels, its annotations, its receivers and the time since
 when it fires. On a wide screen it opens next to the list. An annotation with a web
-address, for example `runbook_url`, is a link.
+address, for example `runbook_url`, is a link. The app
+[shows the complete address](dashboards.md#addresses-from-the-server) before it opens in the browser.
 
 _Show the rule_ opens the expression of the rule in the
 [query console](query-console.md). Prometheus sends the expression with the alert. If
 another program made the alert, the expression is missing, and the app opens the rules
 and searches for the name of the alert instead.
+
+_Show logs_ opens the [log screen](logs.md#from-an-alert-or-a-panel) with the labels
+of the alert, from one hour before the alert started to 15 minutes after that. The
+[profile](profiles.md) needs a Loki data source for this.
 
 _Open in Prometheus_ opens the page
 of the rule in the browser. The address comes from Prometheus, so it only works if
@@ -146,7 +151,7 @@ for example because the alert was silenced at that time.
 - _Not permitted_: your account has the role Viewer in Grafana. Creating a silence
   needs the role Editor or Admin. The buttons stay visible, because the app does
   not know the permissions before Grafana refuses.
-- _Server not reachable_: nothing is saved. The app does not keep the action for
+- _No network_ or _Server not reachable_: nothing is saved. The app does not keep the action for
   later, so tap _Try again_ when the connection works.
 - _No answer. The change may be saved or not_: the connection ended after the app sent
   the change. The app does not send it again and reads the alerts and silences again.

@@ -82,6 +82,9 @@ trust_test_stack() {
 	adb shell "chown -R system:system $directory && chmod 755 $directory && chmod 644 $directory/$name"
 }
 
+# The host names of the stack are 127.0.0.1, which is the phone itself without this.
+connect_stack() { adb reverse tcp:8443 tcp:8443 >/dev/null; }
+
 prepare_android() {
 	trust_test_stack
 	use_english wait_for_boot
@@ -89,8 +92,7 @@ prepare_android() {
 	adb shell svc power stayon true
 	adb shell input keyevent KEYCODE_WAKEUP
 	adb shell wm dismiss-keyguard
-	# The host names of the stack are 127.0.0.1, which is the phone itself without this.
-	adb reverse tcp:8443 tcp:8443 >/dev/null
+	connect_stack
 	# A snackbar with a button stays for 10 seconds, and a checked tap can need longer. This is the Android setting
 	# "Time to take action", which the snackbar follows.
 	adb shell settings put secure accessibility_interactive_ui_timeout_ms 60000
@@ -174,6 +176,26 @@ allow_notifications() {
 		see "Checked every 15 minutes"
 }
 
+# Android keeps the loopback addresses in airplane mode, so the test also removes the way to the stack. The step ends
+# with the network, also after a failure, because the next flavor needs it.
+start_offline() {
+	local status=0
+	adb shell cmd connectivity airplane-mode enable
+	adb reverse --remove tcp:8443
+	{ wait_for_no_network && see_offline; } || status=$?
+	connect_stack
+	adb shell cmd connectivity airplane-mode disable
+	return "$status"
+}
+
+see_offline() {
+	open_app &&
+		tap "Alerts" &&
+		see "No network" &&
+		find_on_screen '//node[starts-with(@text, "Saved ")]' stay >/dev/null &&
+		find_on_screen '//node[@text="AlwaysFiring"]' swipe >/dev/null
+}
+
 save_evidence() {
 	local service
 	adb exec-out screencap -p >"$evidence/$1.png" || true
@@ -204,7 +226,7 @@ install_apks() {
 test_flavor() {
 	local flavor=$1 step
 	app=$(application_id "$flavor")
-	for step in sign_in open_dashboard run_query acknowledge_alert create_silence allow_notifications; do
+	for step in sign_in open_dashboard run_query acknowledge_alert create_silence allow_notifications start_offline; do
 		record "$flavor" "$step" || {
 			on_screen >&2
 			save_evidence "$flavor"

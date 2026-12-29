@@ -29,7 +29,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = PHONE)
 class LogsDashboardScreenshotTest {
-    private val lines = PanelResult(PanelState.Ready(sampleLogs(RANGE.end), RANGE))
+    private val lines = PanelResult(PanelState.Ready(sampleLogs(RANGE.end), RANGE, RANGE.end))
 
     @Test
     fun phone() = screen("Dashboard_logs", lines)
@@ -53,7 +53,7 @@ class LogsDashboardScreenshotTest {
     @Test
     fun `no lines`() {
         val nothing = PanelData(frames = emptyList(), errors = emptyMap())
-        screen("Dashboard_logs_empty", PanelResult(PanelState.Ready(nothing, RANGE)))
+        screen("Dashboard_logs_empty", PanelResult(PanelState.Ready(nothing, RANGE, RANGE.end)))
     }
 
     @Test
@@ -89,10 +89,8 @@ class LogsDashboardScreenshotTest {
                 panels = listOf(logs, CPU_CHART.copy(grid = CPU_CHART.grid.copy(y = 8, width = 24))),
             )
         val results = mapOf(logs.key to result, PanelKey("cpu") to PanelResult(ready("web-1", middle = 30.0)))
-        DashboardScreen(
-            state = WORKING.copy(title = "Grafana", variables = emptyList(), rows = listOf(row), results = results),
-            onBack = {},
-            onAction = {},
+        DashboardAtNow(
+            WORKING.copy(title = "Grafana", variables = emptyList(), rows = listOf(row), results = results),
         )
     }
 }

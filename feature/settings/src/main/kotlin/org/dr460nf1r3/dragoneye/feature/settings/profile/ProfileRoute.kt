@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.feature.settings.login.Credentials
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginState
 import org.dr460nf1r3.dragoneye.feature.settings.login.about
+import org.dr460nf1r3.dragoneye.feature.settings.offline.BackgroundRefreshViewModel
 
 @Composable
 internal fun ProfileRoute(
@@ -28,7 +29,10 @@ internal fun ProfileRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = hiltViewModel<ProfileViewModel, ProfileViewModel.Factory> { it.create(id) },
+    background: BackgroundRefreshViewModel =
+        hiltViewModel<BackgroundRefreshViewModel, BackgroundRefreshViewModel.Factory> { it.create(id) },
 ) {
+    val refresh by background.state.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val profile = (state as? ProfileState.Content)?.profile
     val ownLogin = login.about(ProfileId(id))
@@ -37,6 +41,8 @@ internal fun ProfileRoute(
     ProfileScreen(
         state = state,
         login = ownLogin,
+        refresh = refresh,
+        onRefreshChange = background::change,
         onAction = { action ->
             when (action) {
                 ProfileAction.SignIn -> profile?.let(onSignIn)
@@ -46,9 +52,7 @@ internal fun ProfileRoute(
                 ProfileAction.Edit -> onEdit()
                 ProfileAction.Delete -> viewModel.delete()
                 ProfileAction.ReloadSources -> viewModel.reloadSources()
-                is ProfileAction.ChoosePrometheus -> viewModel.choosePrometheus(action.uid)
-                is ProfileAction.ChooseAlertmanager -> viewModel.chooseAlertmanager(action.uid)
-                is ProfileAction.ChooseLoki -> viewModel.chooseLoki(action.uid)
+                is ProfileAction.Change -> viewModel.change(action)
             }
         },
         onBack = onBack.takeIf { LocalListDetailSceneScope.current == null },

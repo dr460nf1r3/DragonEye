@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.auth.pathSegment
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
@@ -36,6 +37,7 @@ public class GrafanaDashboardCatalog
                     folder = hit.folderTitle,
                     tags = hit.tags,
                     isStarred = hit.isStarred,
+                    folderUid = hit.folderUid,
                 )
             }
         }
@@ -49,11 +51,11 @@ public class GrafanaDashboardCatalog
                 val stars = async { readList<String, _>(profile, ApiRequest(Method.GET, "/api/user/stars")) { it } }
                 val sources = async { readableSources(profile) }
                 val answer = DashboardAnswers(http, parserThreads).read(profile, uid)
-                answer.then { text ->
+                answer.then { found ->
                     stars.await().then { starred ->
                         sources.await().then { readable ->
                             parse(
-                                answer = text,
+                                answer = found,
                                 sources = readable,
                                 isStarred = uid in starred,
                                 hasLoki = profile.lokiUid != null,
@@ -94,7 +96,7 @@ public class GrafanaDashboardCatalog
         }
 
         private suspend fun parse(
-            answer: String,
+            answer: DashboardAnswer,
             sources: List<DataSource>,
             isStarred: Boolean,
             hasLoki: Boolean,
@@ -118,6 +120,7 @@ public class GrafanaDashboardCatalog
             val uid: String,
             val title: String,
             val folderTitle: String? = null,
+            val folderUid: String? = null,
             val tags: List<String> = emptyList(),
             val isStarred: Boolean = false,
         )

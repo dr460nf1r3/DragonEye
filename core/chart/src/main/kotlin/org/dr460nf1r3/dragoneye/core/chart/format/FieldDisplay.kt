@@ -1,11 +1,14 @@
 package org.dr460nf1r3.dragoneye.core.chart.format
 
+import org.dr460nf1r3.dragoneye.core.chart.data.RefusedExpressions
 import org.dr460nf1r3.dragoneye.core.chart.math.Bounds
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
+import org.dr460nf1r3.dragoneye.core.look.Severity
+import java.time.ZoneId
 
 internal const val THRESHOLD_COLORS = "thresholds"
-private const val CONTINUOUS_COLORS = "continuous-"
 private const val CURRENCY = "currency"
 private const val LOCALE = "locale"
 private const val TEXT_UNIT = "string"
@@ -20,8 +23,20 @@ internal class FieldDisplay(
     val range: Bounds,
     private val region: Region,
     private val hasMilliseconds: Boolean = false,
+    val refused: RefusedExpressions = RefusedExpressions(),
 ) {
     private val unit = options.unit.orEmpty()
+    private val ramp = options.color?.run { rampStyleOf(mode) }
+
+    /** Whether the colour of a value shows its place between the lowest and the highest one. */
+    val isRamp: Boolean get() = ramp != null
+
+    val zone: ZoneId get() = region.zone
+
+    /** Whether two values can have different colours. */
+    val hasColors: Boolean =
+        isRamp || options.run { color == null || color?.mode == THRESHOLD_COLORS || !mappings.isNullOrEmpty() }
+
     private val format = unitFormatOf(options.unit, region)
 
     /** The number of decimals of an axis tick is a hint, which the options of the dashboard overrule. */
@@ -30,23 +45,34 @@ internal class FieldDisplay(
         tickDecimals: Int? = null,
     ): DisplayText {
         val number = numberOf(cell)
-        val mapped = options.mappings.orEmpty().displayOf(cell)
+        val mapped = mappingOf(cell)
         val color = mapped?.color
         val share = range.shareOf(number)
         return DisplayText(
             value = mapped?.text?.let { FormattedValue(it) } ?: valueOf(cell, number, tickDecimals),
             severity = if (color != null) severityOf(color) else ownSeverity(cell, number, share),
             share = share,
+            ramp = ramp.takeIf { color == null && !number.isNaN() },
+            number = number,
         )
     }
 
+    /** What the dashboard shows instead of the value. */
+    fun mappingOf(cell: CellValue): ValueMapping.Display? = options.mappings.orEmpty().displayOf(cell, refused)
+
     /** The same options with another unit, for a number that a calculation gives. */
-    fun withUnit(unit: String): FieldDisplay =
+    fun withUnit(unit: String): FieldDisplay = withOptions(options.copy(unit = unit))
+
+    fun withOptions(
+        options: FieldOptions,
+        range: Bounds = this.range,
+    ): FieldDisplay =
         FieldDisplay(
-            options = options.copy(unit = unit),
+            options = options,
             range = range,
             region = region,
             hasMilliseconds = hasMilliseconds,
+            refused = refused,
         )
 
     private fun numberOf(cell: CellValue): Double =
@@ -55,7 +81,7 @@ internal class FieldDisplay(
             is CellValue.Time -> cell.epochMilliseconds.toDouble()
             is CellValue.Flag -> if (cell.isTrue) 1.0 else 0.0
             is CellValue.Text -> if (unit.isEmpty() || unit == TEXT_UNIT) Double.NaN else cell.value.numberOrNaN()
-            CellValue.Missing -> Double.NaN
+            is CellValue.Several, is CellValue.Nested, CellValue.Missing -> Double.NaN
         }
 
     private fun valueOf(
@@ -68,7 +94,8 @@ internal class FieldDisplay(
             is CellValue.Time -> timeValue(cell)
             is CellValue.Text -> if (number.isNaN()) cell.asText() else format.format(number, options.decimals)
             is CellValue.Flag -> FormattedValue(cell.isTrue.toString())
-            CellValue.Missing -> FormattedValue(options.noValue.orEmpty())
+            is CellValue.Several -> FormattedValue(cell.values.joinToString(", ") { show(it).text })
+            is CellValue.Nested, CellValue.Missing -> FormattedValue(options.noValue.orEmpty())
         }
 
     private fun CellValue.Text.asText() = FormattedValue(value.ifEmpty { options.noValue.orEmpty() })
@@ -105,7 +132,7 @@ internal class FieldDisplay(
         return when {
             cell == CellValue.Missing || cell.isNotANumber() -> null
             mode == THRESHOLD_COLORS -> options.thresholds?.activeStep(value, share)?.let { severityOf(it.color) }
-            mode.startsWith(CONTINUOUS_COLORS) || cell !is CellValue.Flag -> null
+            ramp != null || cell !is CellValue.Flag -> null
             else -> if (cell.isTrue) Severity.OK else Severity.CRITICAL
         }
     }

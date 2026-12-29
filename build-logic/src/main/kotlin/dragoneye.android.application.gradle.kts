@@ -1,18 +1,15 @@
 import com.android.build.api.artifact.SingleArtifact
+import dev.detekt.gradle.Detekt
 import org.dr460nf1r3.dragoneye.buildlogic.ChangelogResource
 import org.dr460nf1r3.dragoneye.buildlogic.FlavorsSideBySide
 import org.dr460nf1r3.dragoneye.buildlogic.GoogleFreeTask
+import org.dr460nf1r3.dragoneye.buildlogic.PHONE_MANIFEST
 import org.dr460nf1r3.dragoneye.buildlogic.StaticShortcuts
-import org.dr460nf1r3.dragoneye.buildlogic.TARGET_SDK
-import org.dr460nf1r3.dragoneye.buildlogic.configureAndroid
 import org.dr460nf1r3.dragoneye.buildlogic.librariesOf
-import org.dr460nf1r3.dragoneye.buildlogic.versionCodeOf
 
 plugins {
-    id("com.android.application")
-    id("dragoneye.quality")
+    id("dragoneye.application.base")
     id("dragoneye.android.compose")
-    id("dragoneye.hilt")
     id("androidx.baselineprofile")
 }
 
@@ -22,26 +19,12 @@ baselineProfile {
     warnings.disabledVariants = false
 }
 
-android {
-    configureAndroid()
-    defaultConfig.targetSdk = TARGET_SDK
-    // R8 and resource shrinking. There is no signing configuration, because scripts/sign-release.sh signs the APKs and
-    // no code of a Gradle plugin thus runs next to the signing key.
-    buildTypes.named("release") { optimization.enable = true }
-    // AGP encrypts this list of the dependencies for Google Play, so nobody else can read what is in the APK.
-    dependenciesInfo {
-        includeInApk = false
-        includeInBundle = false
-    }
-}
-
 val checkFlavorsSideBySide = tasks.register<FlavorsSideBySide>("checkFlavorsSideBySide")
 tasks.named("check") { dependsOn(checkFlavorsSideBySide) }
 
+val phoneManifest = configurations.consumable(PHONE_MANIFEST)
+
 androidComponents {
-    finalizeDsl { android ->
-        android.defaultConfig.versionCode = versionCodeOf(android.defaultConfig.versionName.orEmpty())
-    }
     // The plugin adds this build type for benchmarks, and the project has none.
     beforeVariants(selector().withBuildType("benchmarkRelease")) { it.enable = false }
     onVariants { variant ->
@@ -63,6 +46,9 @@ androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
         checkFlavorsSideBySide.configure { manifests.add(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)) }
     }
+    onVariants(selector().withName("fullRelease")) { variant ->
+        phoneManifest.configure { outgoing.artifact(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST)) }
+    }
     onVariants(selector().withFlavor("distribution" to "foss")) { variant ->
         val check =
             tasks.register<GoogleFreeTask>("check${variant.name.replaceFirstChar(Char::uppercase)}IsGoogleFree") {
@@ -70,4 +56,9 @@ androidComponents {
             }
         tasks.named("check") { dependsOn(check) }
     }
+}
+
+// These also have the tests of one flavor.
+tasks.withType<Detekt>().named { it.endsWith("UnitTest") }.configureEach {
+    config.from(isolated.rootProject.projectDirectory.file("config/detekt/other-tests.yml"))
 }

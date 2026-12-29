@@ -7,13 +7,13 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.look.ThemeContrast
 import org.dr460nf1r3.dragoneye.core.ui.theme.BRAND_SCHEMES
 import org.dr460nf1r3.dragoneye.core.ui.theme.GRAPHIC
 import org.dr460nf1r3.dragoneye.core.ui.theme.TEXT
-import org.dr460nf1r3.dragoneye.core.ui.theme.ThemeContrast
 import org.dr460nf1r3.dragoneye.core.ui.theme.assertContrast
 import org.dr460nf1r3.dragoneye.core.ui.theme.contrast
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -101,22 +101,11 @@ class SeverityColorTest {
         }
     }
 
-    @Test
-    fun `a colour only turns towards the wallpaper and keeps its lightness`() {
-        val amber = Color(red = 0.7f, green = 0.45f, blue = 0f)
-
-        assertEquals(amber.lightness(), amber.harmonizedWith(Color.Blue).lightness(), 0.01f)
-        assertTrue(amber.distanceTo(amber.harmonizedWith(amber)) < 0.01f)
-        assertTrue(amber.harmonizedWith(Color.Green).distanceTo(Color.Green) < amber.distanceTo(Color.Green))
-    }
-
     private fun forEachSeverity(check: (String, ColorScheme, Severity) -> Unit) {
         schemes.forEach { (name, scheme) ->
             Severity.entries.forEach { severity -> check("$name $severity", scheme, severity) }
         }
     }
-
-    private fun Color.lightness(): Float = convert(ColorSpaces.Oklab).component1()
 
     private fun Color.distanceTo(other: Color): Float {
         val (l, a, b) = convert(ColorSpaces.Oklab)

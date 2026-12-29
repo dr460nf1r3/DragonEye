@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
+import org.dr460nf1r3.dragoneye.core.logs.LogSettings
 import org.dr460nf1r3.dragoneye.core.model.Appearance
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceState
@@ -44,14 +45,6 @@ internal class SettingsFiles(
             unreadable = Appearance(),
         )
 
-    fun queries(): DataStore<StoredQueries> =
-        open(
-            name = "queries.json",
-            format = serializer<StoredQueries>(),
-            initial = StoredQueries(),
-            unreadable = StoredQueries(),
-        )
-
     fun notifications(): DataStore<StoredNotifications> =
         open(
             name = "notifications.json",
@@ -60,12 +53,37 @@ internal class SettingsFiles(
             unreadable = StoredNotifications(),
         )
 
+    /** A user who turned the offline data off has the file. If it is damaged, the phone must not keep data again. */
+    fun offline(): DataStore<StoredOffline> =
+        open(
+            name = "offline.json",
+            format = serializer<StoredOffline>(),
+            initial = StoredOffline(),
+            unreadable = StoredOffline(isOn = false),
+        )
+
+    fun pendingEnds(): DataStore<StoredPendingEnds> =
+        open(
+            name = "pending-ends.json",
+            format = serializer<StoredPendingEnds>(),
+            initial = StoredPendingEnds(),
+            unreadable = StoredPendingEnds(),
+        )
+
     fun surfaces(): DataStore<SurfaceState> =
         open(
             name = "surfaces.json",
             format = serializer<SurfaceState>(),
             initial = SurfaceState(),
             unreadable = SurfaceState(),
+        )
+
+    fun logs(): DataStore<LogSettings> =
+        open(
+            name = "logs.json",
+            format = serializer<LogSettings>(),
+            initial = LogSettings(),
+            unreadable = LogSettings(),
         )
 
     fun updates(): DataStore<UpdateState> =

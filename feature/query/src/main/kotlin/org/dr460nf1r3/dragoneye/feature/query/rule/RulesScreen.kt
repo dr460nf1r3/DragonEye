@@ -38,7 +38,7 @@ internal fun RulesScreen(
     ) { loaded, insets ->
         RulePanes(
             loaded = loaded,
-            time = ShownTime(loaded.loadedAt, zone),
+            time = ShownTime(loaded.time.readAt, zone),
             chosen = chosen,
             onChoose = { chosen = it },
             actions = actions,

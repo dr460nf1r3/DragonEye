@@ -6,17 +6,20 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.alerts.ACKNOWLEDGED
 import org.dr460nf1r3.dragoneye.feature.alerts.ALERTS
 import org.dr460nf1r3.dragoneye.feature.alerts.NOW
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionNotice
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
+import org.dr460nf1r3.dragoneye.feature.alerts.keptAlerts
 import org.dr460nf1r3.dragoneye.feature.alerts.listState
 import org.dr460nf1r3.dragoneye.feature.alerts.loaded
 import org.dr460nf1r3.dragoneye.feature.alerts.matcher
 import org.dr460nf1r3.dragoneye.feature.alerts.screenPicture
 import org.dr460nf1r3.dragoneye.feature.alerts.show
+import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -30,8 +33,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.Duration
 import java.time.ZoneOffset
+
+private val KEPT = listState(keptAlerts())
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -93,10 +97,41 @@ class AlertListScreenScreenshotTest {
     fun noAlertmanager() = screen("List_no_alertmanager", AlertListState.NoAlertmanager)
 
     @Test
-    fun staleData() =
-        screen(
-            name = "List_stale",
-            state = listState(loaded().copy(problem = StackError.Unreachable, updatedAt = NOW - Duration.ofMinutes(4))),
+    fun kept() = screen("List_kept", KEPT)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK)
+    fun keptInGerman() = screen("List_kept_german_dark", KEPT)
+
+    @Test
+    fun keptAndEmpty() = screen("List_kept_empty", listState(keptAlerts(emptyList())))
+
+    @Test
+    @Config(qualifiers = "w400dp-h1600dp-xhdpi", fontScale = 2f)
+    fun keptWithLargeFont() = screen("List_kept_large_font", KEPT)
+
+    @Test
+    fun keptAndSilenced() = screen("List_kept_all_silenced", listState(keptAlerts(ALERTS.slice(listOf(1)))))
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK, fontScale = 2f)
+    fun keptAndSilencedInGerman() =
+        screen("List_kept_all_silenced_german_dark", listState(keptAlerts(ALERTS.slice(listOf(1)))))
+
+    @Test
+    fun withoutSilences() =
+        screen("List_no_silences", listState(loaded().copy(silences = emptyMap(), problem = StackError.Unreachable)))
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun refusedWithoutNetwork() =
+        window(
+            name = "List_refused_german",
+            running =
+                ActionState(
+                    notice =
+                        ActionNotice.Failed(ACKNOWLEDGED.attempt, StackError.NoNetwork(NetworkState.NONE)),
+                ),
         )
 
     @Test
@@ -167,10 +202,12 @@ private fun Content(
     state: AlertListState = listState(),
     running: ActionState = ActionState(),
 ) {
-    AlertListScreen(
-        state = state,
-        running = running,
-        actions = AlertListActions(),
-        zone = ZoneOffset.UTC,
-    )
+    AtTime(NOW) {
+        AlertListScreen(
+            state = state,
+            running = running,
+            actions = AlertListActions(),
+            zone = ZoneOffset.UTC,
+        )
+    }
 }

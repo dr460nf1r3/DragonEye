@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.ui.layout.ListWithDetail
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.MissingSetup
@@ -44,6 +45,7 @@ internal fun HistoryScreen(
                 title = stringResource(R.string.history_title),
                 scrollBehavior = scroll,
                 subtitle = alertName,
+                time = state.time,
                 onBack = actions.onBack,
             )
         },
@@ -81,6 +83,9 @@ internal fun HistoryScreen(
 
 private val HistoryState.alertName: String?
     get() = entries.firstOrNull()?.run { occurrence.name }
+
+private val HistoryState.time: DataTime?
+    get() = ((this as? HistoryState.Open)?.timeline as? Timeline.Content)?.time
 
 private val HistoryState.entries: List<HistoryEntry>
     get() = ((this as? HistoryState.Open)?.timeline as? Timeline.Content)?.entries.orEmpty()

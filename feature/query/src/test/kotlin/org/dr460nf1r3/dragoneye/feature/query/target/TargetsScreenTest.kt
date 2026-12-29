@@ -24,13 +24,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget.Health
-import org.dr460nf1r3.dragoneye.feature.query.listing.MovedClock
 import org.dr460nf1r3.dragoneye.feature.query.listing.answered
 import org.dr460nf1r3.dragoneye.feature.query.listing.open
 import org.dr460nf1r3.dragoneye.feature.query.navigation.TargetsKey
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeTargetSource
+import org.dr460nf1r3.dragoneye.testing.fakes.MovedClock
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -115,13 +117,20 @@ class TargetsScreenTest {
     @Test
     fun `an error on a refresh stands above the old list`() {
         show()
-        source.error = StackError.SignedOut
+        source.error = StackError.Unreachable
         compose.onNodeWithText("web-2:9100").performTouchInput { swipeDown(endY = bottom + 1500f) }
         compose.answered()
 
-        compose.onNodeWithText("Signed out").assertIsDisplayed()
-        compose.onNodeWithText("The list is from", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Server not reachable").assertIsDisplayed()
+        compose.onAllNodesWithText("Saved", substring = true).assertCountEquals(2)
         compose.onNodeWithText("web-2:9100").assertIsDisplayed()
+    }
+
+    @Test
+    fun `an ended session leads to the login`() {
+        source.error = StackError.SignedOut
+        show()
+
         compose.onNodeWithText("Sign in").performClick()
         assertEquals(1, signIns)
     }
@@ -163,9 +172,9 @@ class TargetsScreenTest {
     ) = TargetsViewModel(
         key = key,
         saved = saved,
-        profiles = FakeProfileStore(SAMPLE_PROFILE),
+        own = FakeProfileStore(SAMPLE_PROFILE).own(),
         source = source,
-        clock = MovedClock(),
+        conditions = feedConditions(MovedClock()),
     )
 
     private fun show(

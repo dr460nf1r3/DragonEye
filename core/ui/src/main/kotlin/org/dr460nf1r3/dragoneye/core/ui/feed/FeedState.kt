@@ -2,7 +2,7 @@ package org.dr460nf1r3.dragoneye.core.ui.feed
 
 import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import java.time.Instant
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 
 /** What a screen knows about content that a service gives as a whole. */
 @Immutable
@@ -18,8 +18,8 @@ public sealed interface FeedState<out T> {
 
     public data class Loaded<T>(
         public val content: T,
-        /** The time of the [content], also after a refresh that failed. */
-        public val loadedAt: Instant,
+        /** Of the [content], also after a refresh that failed. */
+        public val time: DataTime,
         public val isRefreshing: Boolean = false,
         /** Why the last refresh failed. */
         public val problem: StackError? = null,
@@ -43,7 +43,7 @@ public inline fun <T, R> FeedState<T>.map(change: (T) -> R): FeedState<R> =
         is FeedState.Loaded -> {
             FeedState.Loaded(
                 content = change(content),
-                loadedAt = loadedAt,
+                time = time,
                 isRefreshing = isRefreshing,
                 problem = problem,
             )

@@ -7,27 +7,38 @@ import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget
+import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.health.navigation.StackHealthKey
 import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogSearch
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.RelatedSearch
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
+import org.dr460nf1r3.dragoneye.feature.query.navigation.QueryLogKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.TargetsKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceListKey
+import org.dr460nf1r3.dragoneye.link.Link
+import org.dr460nf1r3.dragoneye.link.toScreens
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
 class FeatureLinksTest {
     private val alert = Fingerprint("a1")
+    private var login = 0
 
     @Test
     fun `each link of the alerts opens its screen`() {
@@ -88,6 +99,64 @@ class FeatureLinksTest {
         assertEquals(AlertListKey(matchers), opened { openAlertsOf(matchers) })
         assertEquals(TargetsKey(ScrapeTarget.Health.DOWN), opened { openTargetsThatAreDown() })
         assertEquals(RulesKey(health = Rule.Health.ERROR), opened { openRulesThatFail() })
+    }
+
+    @Test
+    fun `a row of an alert list opens the alerts with its labels, or its rule`() {
+        val labels = mapOf("alertname" to "InstanceDown", "job" to "node")
+        val matchers = labels.map { (name, value) -> LabelMatcher(name, value) }
+
+        assertEquals(AlertListKey(matchers), opened { dashboardLinks(CommonLinks()).onOpenAlerts(labels) })
+        assertEquals(
+            RulesKey(search = "InstanceDown"),
+            opened { dashboardLinks(CommonLinks()).onOpenRule("InstanceDown") },
+        )
+    }
+
+    @Test
+    fun `the logs lead to the query log and to the profile, and the query log back to the logs`() {
+        val common = CommonLinks(onSignIn = { login++ })
+
+        assertEquals(QueryLogKey, opened { logsLinks(common).onOpenLog() })
+        assertEquals(AlertListKey(), opened { logsLinks(common).onOpenProfile() })
+        assertEquals(1, login)
+        assertEquals(LogsKey(LogSearch("""{job="node"}""")), opened { openLogs("""{job="node"}""") })
+    }
+
+    @Test
+    fun `an alert opens the logs of its labels around its start`() {
+        val alert = alertOf(generatorUrl = null).run { copy(labels = labels + ("job" to "node")) }
+        val window = TimeWindow(from = "-3600000", to = "900000")
+
+        val expected = LogsKey(RelatedSearch(listOf(LabelMatcher(name = "job", value = "node")), window))
+        assertEquals(expected, opened { alertLinks(CommonLinks()).onShowLogs(alert) })
+    }
+
+    @Test
+    fun `an alert that a notification opens has its logs one step away, and back leads to the alert`() {
+        val home = ProfileId("home")
+        val group = Link.Group(home, mapOf("job" to "node")).toScreens(home).screens
+        val backStack = group.toMutableList()
+        val navigator = BackStackNavigator(backStack)
+
+        navigator.openAlert(alert)
+        navigator.alertLinks(CommonLinks()).onShowLogs(alertOf(generatorUrl = null))
+
+        assertEquals(group + AlertKey("a1"), backStack.dropLast(1))
+        assertTrue(backStack.last() is LogsKey)
+        navigator.back()
+        assertEquals(group + AlertKey("a1"), backStack)
+    }
+
+    @Test
+    fun `a panel opens its lines with its data source, or the logs of the labels of its query`() {
+        val window = TimeWindow(from = "now-7d", to = "now-1d")
+        val lines = PanelLogs.Lines(refId = "A", expression = "{job=\"node\"}", source = "loki-2", window = window)
+        val related = PanelLogs.Related(promql = "rate(up{job=~\"node|app\"}[5m])", window = window)
+
+        assertEquals(LogsKey(LogSearch("{job=\"node\"}", window, "loki-2")), opened { openLogs(lines) })
+        val matchers = listOf(LabelMatcher(name = "job", value = "node|app", LabelMatcher.Operation.MATCHES))
+        assertEquals(LogsKey(RelatedSearch(matchers, window)), opened { openLogs(related) })
     }
 
     @Test

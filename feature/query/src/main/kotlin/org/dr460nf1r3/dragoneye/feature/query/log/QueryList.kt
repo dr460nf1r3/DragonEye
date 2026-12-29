@@ -12,11 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
 import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.layout.readableWidth
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
-import org.dr460nf1r3.dragoneye.feature.query.listing.StayAtTop
 import java.time.ZoneId
 
 @Composable
@@ -50,7 +50,7 @@ internal fun QueryList(
                     refusal = state.refusal,
                     zone = zone,
                     shapes = ListItemDefaults.segmentedShapes(index = index, count = queries.size),
-                    onOpen = { actions.onOpen(query.query) },
+                    onOpen = { actions.onOpen(query) },
                     onDelete = { actions.onDelete(query) },
                     modifier = Modifier.itemMotion(this),
                 )

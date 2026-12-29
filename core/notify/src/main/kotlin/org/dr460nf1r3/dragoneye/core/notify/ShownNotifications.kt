@@ -5,6 +5,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.ProfileData
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 
@@ -18,30 +20,31 @@ public class ShownNotifications(
     internal val display: NotificationDisplay,
     private val profiles: ProfileStore,
     private val isSignedIn: suspend (ProfileId) -> Boolean,
-) {
+) : ProfileData {
     private val turn = Mutex()
 
-    /** Call it before and after a sign-out, a delete or another Grafana. The choices of the user stay. */
-    public suspend fun forget(profile: ProfileId) {
-        turn.withLock {
-            display.removeAll(profile)
-            store.updateState(profile, ProfileNotifications::withoutAlerts)
-        }
-    }
-
     /**
-     * Keeps the notification that the app cannot read an alert, because it can be the one that says that the session
-     * is over. Safe to call again.
+     * The choices of the user stay. The end of a session keeps the notification that the app cannot read an alert,
+     * because it can be the one that says that the session is over.
      */
-    public suspend fun endSession(profile: ProfileId) {
+    override suspend fun forget(
+        profile: ProfileId,
+        end: ProfileEnd,
+    ): Outcome<Unit> =
         turn.withLock {
-            display.removeAlerts(profile)
-            store.updateState(profile, ProfileNotifications::withoutAlerts)
+            val change =
+                if (end == ProfileEnd.SESSION_ENDED) {
+                    display.removeAlerts(profile)
+                    ProfileNotifications::hidden
+                } else {
+                    display.removeAll(profile)
+                    ProfileNotifications::withoutAlerts
+                }
+            if (hasState(profile)) store.updateState(profile, change) else Outcome.Success(Unit)
         }
-    }
 
     /** Runs the [change] unless the answer is from a session that ended or from another Grafana. */
-    internal suspend fun change(
+    public suspend fun change(
         profile: Profile,
         change: suspend () -> Unit,
     ) {
@@ -76,6 +79,9 @@ public class ShownNotifications(
             if (isExpected && isCurrent(profile)) report()
         }
     }
+
+    // The state of a removed profile goes with the store.
+    private suspend fun hasState(profile: ProfileId) = profiles.profiles.first().any { it.id == profile }
 
     private suspend fun isCurrent(profile: Profile) =
         profiles.profiles.first().any { it.id == profile.id && it.grafanaUrl == profile.grafanaUrl }

@@ -3,9 +3,11 @@ package org.dr460nf1r3.dragoneye.link
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import androidx.core.net.toUri
 import org.dr460nf1r3.dragoneye.MainActivity
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
+import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
 
 private const val ACTIONS = "org.dr460nf1r3.dragoneye.link"
 private const val ALERTS = "$ACTIONS.ALERTS"
@@ -18,7 +20,7 @@ private const val PROFILE = "$ACTIONS.profile"
 private const val UID = "$ACTIONS.uid"
 private const val LABELS = "$ACTIONS.labels"
 
-/** What a touch outside of the app opens. */
+/** What a touch outside of the app opens. A web page can open the one of the watch too, so no link may change data. */
 internal sealed interface Link {
     /** Null means the profile that is active at the time of the touch. */
     val profile: ProfileId?
@@ -35,6 +37,13 @@ internal sealed interface Link {
         override val profile: ProfileId,
         val labels: Map<String, String>,
     ) : Link
+
+    /** "Open on phone" of the watch. */
+    data class Watch(
+        val target: PhoneTarget,
+    ) : Link {
+        override val profile: ProfileId get() = target.profile
+    }
 
     /** The notification of a silence that ends soon. */
     data class Silences(
@@ -55,6 +64,7 @@ internal fun Link.toIntent(context: Context): Intent {
         is Link.Problem -> intent.action = PROBLEM
         is Link.Silences -> intent.action = SILENCES
         is Link.Surface -> intent.describe(destination)
+        is Link.Watch -> intent.setAction(Intent.ACTION_VIEW).data = target.toUri().toUri()
     }
     return intent.setIdentifier(toString()).putExtra(PROFILE, profile?.value)
 }
@@ -77,6 +87,7 @@ internal fun Intent.link(): Link? {
     val profile = getStringExtra(PROFILE)?.let(::ProfileId)
     return when {
         flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 -> null
+        action == Intent.ACTION_VIEW -> dataString?.let(PhoneTarget::parse)?.let(Link::Watch)
         action == ALERTS -> Link.Surface(SurfaceDestination.Alerts(profile))
         action == NEW_SILENCE -> Link.Surface(SurfaceDestination.NewSilence)
         profile == null -> null

@@ -64,10 +64,15 @@ adb() {
 	"shell input text"*) ! arrives text || sed --in-place "s/text=\"\" focused/text=\"${shown:-${4//\'/}}\" focused/" "$work/screen-0.xml" ;;
 	"shell cmd statusbar collapse") ! arrives collapse || sed --in-place "/Shade/,/isVisible/s/true/false/" "$work/windows" ;;
 	"shell dumpsys window") cat "$work/windows" ;;
-	"shell pidof"*) echo "${process:-1234}" ;;
+	"shell dumpsys connectivity") arrives network && echo "Active default network: none" || echo "Active default network: 100" ;;
+	"shell pidof"*) arrives process && echo "${process:-1234}" || echo ended ;;
 	"shell am get-config") cat "$work/config" ;;
-	"shell ime list -s") cat "$work/keyboards" ;;
-	"shell ime disable"*) [[ ${keyboards:-} = stay ]] || sed --in-place "\\|^$4\$|d" "$work/keyboards" ;;
+	"shell ime list -s")
+		cat "$work/keyboards"
+		# An input method can appear after the others are gone.
+		[[ -s $work/keyboards || ! -f $work/late-keyboards ]] || mv "$work/late-keyboards" "$work/keyboards"
+		;;
+	"shell pm disable-user --user 0"*) [[ ${keyboards:-} = stay ]] || sed --in-place "\\|^$6/|d" "$work/keyboards" ;;
 	"shell start") sed --in-place "s/de-rDE/${new_language:-en-rUS}/" "$work/config" ;;
 	esac
 }
@@ -160,7 +165,10 @@ prints "e2e: does not tap a switch that is on" "=0=" times "shell input tap 200 
 phone 0 tap 0
 printf '%s\n' com.example.keys/.Keyboard com.example.voice/.Typing >"$work/keyboards"
 passes "e2e: leaves the phone without a keyboard" no_keyboard
-passes "e2e: disables each input method" called "shell ime disable com.example.voice/.Typing"
+passes "e2e: disables the app of each input method" called "shell pm disable-user --user 0 com.example.voice"
+echo com.example.late/.Keyboard >"$work/late-keyboards"
+passes "e2e: waits for a keyboard that appears late" no_keyboard
+passes "e2e: disables the app of the late keyboard" called "shell pm disable-user --user 0 com.example.late"
 printf '%s\n' com.example.keys/.Keyboard >"$work/keyboards"
 keyboards=stay refuses "e2e: names an input method that stays" "still enabled: com.example.keys/.Keyboard" no_keyboard
 phone 0 tap 0
@@ -187,6 +195,16 @@ phone 0 collapse 2
 shade true
 passes "e2e: waits until System UI has closed the shade" wait_for_input
 prints "e2e: asks again when System UI did not close the shade" "=3=" times "shell cmd statusbar collapse"
+phone 0 process 2
+echo 1 >"$work/lost-collapse"
+shade true
+passes "e2e: waits for an app that Android has not started yet" wait_for_input
+process=ended refuses "e2e: names an app that does not start" "has no process after 2 seconds" wait_for_input
+phone 0 network 2
+passes "e2e: waits until Android has no network" wait_for_no_network
+prints "e2e: asks for the network until it is gone" "=3=" times "shell dumpsys connectivity"
+phone 0 network 999999
+refuses "e2e: names a network that stays" "still has a network after 2 seconds" wait_for_no_network
 phone 0 collapse 999999
 shade true
 refuses "e2e: names an open shade" "not ready for a tap after 2 seconds: the notification shade covers the app" wait_for_input

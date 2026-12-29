@@ -5,7 +5,8 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.ui.state.message
+import org.dr460nf1r3.dragoneye.core.ui.state.isWriteRepeatable
+import org.dr460nf1r3.dragoneye.core.ui.state.refusedText
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.moment
 import org.dr460nf1r3.dragoneye.feature.alerts.R
@@ -14,8 +15,8 @@ import org.dr460nf1r3.dragoneye.feature.alerts.R
 internal fun ActionNotice.text(time: ShownTime): String =
     when (this) {
         is ActionNotice.Done -> text(time)
-        is ActionNotice.Failed -> error.text(R.string.alerts_failed)
-        is ActionNotice.UndoFailed -> error.text(R.string.alerts_undo_failed)
+        is ActionNotice.Failed -> error.refusedText(stringResource(attempt.action.refusal))
+        is ActionNotice.UndoFailed -> error.refusedText(stringResource(R.string.alerts_undo_failed))
         is ActionNotice.Refused -> stringResource(reason.text)
         ActionNotice.Undone -> stringResource(R.string.alerts_undone)
     }
@@ -50,13 +51,14 @@ private val ActionNotice.Reason.text: Int
             ActionNotice.Reason.ENDS_TOO_EARLY -> R.string.alerts_ends_too_early
         }
 
-@Composable
-@ReadOnlyComposable
-private fun StackError.text(result: Int): String {
-    val message = message()
-    val sentence = if (this == StackError.AnswerLost) R.string.alerts_answer_lost else result
-    return stringResource(sentence, message.title, message.explanation)
-}
+private val AlertAction.refusal: Int
+    get() =
+        when (this) {
+            is AlertAction.Acknowledge -> R.string.alerts_not_acknowledged
+            is AlertAction.SilenceAlerts -> R.string.alerts_not_silenced
+            is AlertAction.Extend -> R.string.alerts_not_extended
+            is AlertAction.EndSilence -> R.string.alerts_not_ended
+        }
 
 /** The button of the notice. Null if the user can do nothing about it. */
 @Composable
@@ -69,11 +71,10 @@ internal fun ActionNotice.button(): String? =
         is ActionNotice.Refused, ActionNotice.Undone -> null
     }?.let { stringResource(it) }
 
-// Another attempt cannot give the user a role, and it can add a second silence after a lost answer.
 private val StackError.solution: Int?
     get() =
         if (this == StackError.SignedOut) {
             R.string.alerts_sign_in
         } else {
-            R.string.alerts_retry.takeIf { this != StackError.AnswerLost && this !is StackError.Forbidden }
+            R.string.alerts_retry.takeIf { isWriteRepeatable }
         }

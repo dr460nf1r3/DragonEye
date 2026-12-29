@@ -1,91 +1,127 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.interpolation
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PointNames
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
-import org.dr460nf1r3.dragoneye.core.dashboard.model.offeredChoice
-import org.dr460nf1r3.dragoneye.core.dashboard.time.AUTOMATIC_OPTION
-import org.dr460nf1r3.dragoneye.core.dashboard.time.automaticIntervalOf
-
-private const val ALL = "All"
-private const val NONE = "None"
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
+import java.time.ZoneId
 
 /**
  * Puts the values of the variables into the texts of a dashboard. A name that is neither a variable nor one of the
  * [globals] stays in the text, because the data source replaces macros such as `$__rate_interval` itself.
  */
 internal class Interpolation(
-    variables: List<ResolvedVariable>,
+    val variables: CurrentValues,
     private val globals: Globals,
-    private val scope: VariableSelection = VariableSelection(),
+    private val point: PointNames? = null,
+    /** What the values can add to all texts of this object and of the ones that it makes. */
+    val budget: TextBudget = TextBudget(),
 ) {
-    private val variables = variables.associateBy { it.variable.name }
+    val zone: ZoneId get() = globals.zone
 
-    /** For a PromQL or a LogQL expression. */
-    fun expression(
+    constructor(
+        variables: List<ResolvedVariable>,
+        globals: Globals,
+        scope: VariableSelection = VariableSelection(),
+        budget: TextBudget = TextBudget(),
+    ) : this(CurrentValues(variables, scope), globals, budget = budget)
+
+    /** For the text that the variable [name] has for "All", which must not use the variable again. */
+    fun without(name: String): Interpolation = copied(variables = variables.without(name))
+
+    fun within(scope: VariableSelection): Interpolation = copied(variables = variables.within(scope))
+
+    fun within(budget: TextBudget): Interpolation = copied(budget = budget)
+
+    /** Also with the names that only a [point] of a panel has. */
+    fun withPoint(point: PointNames): Interpolation = copied(point = point)
+
+    fun with(more: Map<String, String>): Interpolation = copied(globals = globals.with(more))
+
+    /** The [text] as a query in the [language]. No free value changes its structure. */
+    fun query(
         text: String,
-        isLogQl: Boolean = false,
-    ): String = replace(text, if (isLogQl) ValueFormat.LOKI else ValueFormat.PROMETHEUS)
+        language: QueryLanguage,
+    ): Outcome<String> {
+        val writer = QueryWriter(language, zone)
+        return when {
+            !write(text, writer) -> Outcome.Failure(StackError.TextTooLong)
+            writer.refused.isNotEmpty() -> Outcome.Failure(StackError.ValueRefused(writer.refused))
+            else -> Outcome.Success(writer.toString())
+        }
+    }
 
-    /** For the other texts of a query, which have no default format of the data source. */
-    fun plain(text: String): String = replace(text, ValueFormat.GLOB)
+    /** What the variable of the [reference] has now. Null if there is no such variable. */
+    fun valueOf(reference: Reference): ReferencedValue? = variables.valueOf(reference, globals)
 
-    /** For a text that the user reads. */
-    fun label(text: String): String = replace(text, ValueFormat.TEXT)
-
-    /** For a regular expression of the dashboard itself. */
-    fun regex(text: String): String = replace(text, ValueFormat.REGEX)
-
-    /** For the UID of a data source. A query has one data source, so the first one of a list counts. */
-    fun source(text: String): String =
-        replaceReferences(text) { reference -> valueOf(reference)?.run { values.firstOrNull() } }
-
-    fun within(scope: VariableSelection): Interpolation = Interpolation(variables.values.toList(), globals, scope)
-
-    fun with(more: Map<String, String>): Interpolation =
-        Interpolation(variables.values.toList(), globals.with(more), scope)
-
-    /**
-     * The options that the value of [name] stands for, or null if there is no such variable. A variable without a value
-     * has one option without a value, so a repeated panel does not disappear.
-     */
-    fun choicesOf(name: String): List<VariableOption>? =
-        variables[name]?.let { variable ->
-            variable.optionsOf(currentValue(variable)).ifEmpty {
-                val text = if (variable.variable.offeredChoice.hasAll) ALL else NONE
-                listOf(VariableOption(text = text, value = ""))
+    /** False if the values make the text too long. */
+    fun write(
+        text: String,
+        writer: TextWriter,
+    ): Boolean {
+        readParts(text) { part, reference ->
+            if (reference == null) {
+                writer.write(part)
+            } else if (!write(part, reference, writer)) {
+                return false
             }
         }
+        return true
+    }
 
-    private fun replace(
-        text: String,
-        default: ValueFormat,
-    ): String =
-        replaceReferences(text) { reference ->
-            val value = valueOf(reference)
-            when {
-                value == null -> globals.textOf(reference)
-                reference.format == null -> default.format(value)
-                else -> ValueFormat.format(name = reference.format, value = value)
+    // Only the author of the dashboard writes the text for "All", so it can have references to other variables.
+    private fun write(
+        part: String,
+        reference: Reference,
+        writer: TextWriter,
+    ): Boolean {
+        val variable = variables.find(reference.name)
+        val room = budget.left
+        val value = (valueOf(reference) ?: globalOf(reference))?.copy(room = room)
+        val text =
+            value?.let { writer.textOf(it, reference) }
+                ?: globals.pageText(reference, variables, room)?.let { writer.addressOf(it, reference) }
+        return when {
+            text == null -> {
+                writer.write(part)
+                true
+            }
+
+            !budget.take(text) -> {
+                false
+            }
+
+            variable != null && value?.isAll == true && value.fixedText != null -> {
+                without(value.name).write(text, writer)
+            }
+
+            else -> {
+                writer.write(text)
+                true
             }
         }
+    }
 
-    private fun valueOf(reference: Reference): ReferencedValue? =
-        variables[reference.name]
-            ?.takeIf { reference.path == null }
-            ?.let { it.withInterval(it.reference(currentValue(it)), globals) }
+    private fun globalOf(reference: Reference): ReferencedValue? =
+        point?.textOf(reference.name, reference.path?.parts.orEmpty())?.let {
+            ReferencedValue.single(reference.name, value = it)
+        }
+            ?: globals.valueOf(reference)
 
-    private fun currentValue(variable: ResolvedVariable) = scope.values[variable.variable.name] ?: variable.value
+    private fun copied(
+        variables: CurrentValues = this.variables,
+        globals: Globals = this.globals,
+        point: PointNames? = this.point,
+        budget: TextBudget = this.budget,
+    ) = Interpolation(variables = variables, globals = globals, point = point, budget = budget)
 }
 
-private fun ResolvedVariable.withInterval(
-    value: ReferencedValue,
-    globals: Globals,
-): ReferencedValue =
-    if (variable is Variable.Interval && value.values == listOf(AUTOMATIC_OPTION.value)) {
-        val interval = globals.valueOf(automaticIntervalOf(variable))
-        value.copy(options = value.options.map { it.copy(value = interval ?: it.value) })
-    } else {
-        value
-    }
+/** The [text] with the values, or null if they make it too long. */
+internal fun Interpolation.replaceOrNull(
+    text: String,
+    default: ValueFormat,
+): String? {
+    val writer = TextWriter(default::format, zone)
+    return if (write(text, writer)) writer.toString() else null
+}

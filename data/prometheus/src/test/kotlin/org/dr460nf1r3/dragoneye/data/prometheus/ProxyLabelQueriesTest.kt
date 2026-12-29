@@ -33,7 +33,7 @@ class ProxyLabelQueriesTest {
                         profile = SAMPLE_PROFILE,
                         source = "prom/1",
                         label = "job",
-                        match = """up{a="b"}""",
+                        matches = listOf("""up{a="b"}"""),
                         range = range,
                     )
 
@@ -45,7 +45,7 @@ class ProxyLabelQueriesTest {
     @Test
     fun `asks for the names of the labels`() =
         runTest {
-            assertEquals(Outcome.Success(jobs), names(match = null))
+            assertEquals(Outcome.Success(jobs), names(matches = emptyList()))
 
             assertEquals(ApiRequest(Method.GET, "$API/labels", period), http.requests.single())
         }
@@ -96,7 +96,7 @@ class ProxyLabelQueriesTest {
             val message = "invalid parameter \"query\": 1:5: parse error: unclosed left parenthesis"
             val expected = Outcome.Failure(StackError.Server(400, message))
             assertEquals(expected, result("sum("))
-            assertEquals(expected, names(match = "up{"))
+            assertEquals(expected, names(matches = listOf("up{")))
 
             http.answer = { Outcome.Failure(StackError.NotFound) }
             assertEquals(
@@ -105,8 +105,8 @@ class ProxyLabelQueriesTest {
             )
         }
 
-    private suspend fun names(match: String?) =
-        queries.names(profile = SAMPLE_PROFILE, source = SOURCE, match = match, range = range)
+    private suspend fun names(matches: List<String>) =
+        queries.names(profile = SAMPLE_PROFILE, source = SOURCE, matches = matches, range = range)
 
     private suspend fun metrics(
         source: String,

@@ -37,6 +37,7 @@ private const val ERROR_OF_SERVER = 500
 internal fun StackError.toPushProblem(): PushProblem =
     when (this) {
         StackError.Unreachable,
+        is StackError.NoNetwork,
         StackError.AnswerLost,
         StackError.LocalNetworkBlocked,
         -> PushProblem.RELAY_UNREACHABLE
@@ -48,8 +49,9 @@ internal fun StackError.toPushProblem(): PushProblem =
         is StackError.RedirectedToLogin,
         is StackError.Forbidden,
         StackError.NotFound,
-        is StackError.QueryFailed,
+        is StackError.NoResult,
         StackError.StorageFailed,
+        StackError.AnswerTooLarge,
         is StackError.Malformed,
         -> PushProblem.RELAY_REFUSED
     }

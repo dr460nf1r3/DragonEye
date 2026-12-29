@@ -36,6 +36,14 @@ class UpdateScreenshotTest {
     fun noticeInGerman() = section("Updates_notice_german", on.copy(notice = NOTICE))
 
     @Test
+    fun noticeWithWatch() = section("Updates_watch_light", on.copy(notice = NOTICE.copy(watchFile = WATCH_FILE)))
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK)
+    fun noticeWithWatchInGerman() =
+        section("Updates_watch_german", on.copy(notice = NOTICE.copy(watchFile = WATCH_FILE)))
+
+    @Test
     fun failedCheck() =
         section("Updates_failed_light", on.copy(progress = UpdateProgress(failure = CheckFailure.LIMIT_REACHED)))
 
@@ -81,10 +89,20 @@ class UpdateScreenshotTest {
     @Config(qualifiers = PHONE_DARK)
     fun updatedCard() = framed("Start_updated_dark") { UpdatedCard(changes = OWN_CHANGES, onClose = {}) }
 
+    @Test
+    fun updatedCardWithWatch() = updatedWithWatch("Start_updated_watch_light")
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK)
+    fun updatedCardWithWatchInGerman() = updatedWithWatch("Start_updated_watch_german")
+
+    private fun updatedWithWatch(name: String) =
+        framed(name) { UpdatedCard(changes = OWN_CHANGES, onClose = {}, watchFile = "dragoneye-1.2.0-wear.apk") }
+
     private fun section(
         name: String,
         state: UpdatesState,
-    ) = framed(name) { UpdateSection(state, NO_ACTIONS) }
+    ) = framed(name) { UpdateSection(state, UpdateActions()) }
 
     private fun sheet(
         name: String,

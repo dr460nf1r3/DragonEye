@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.query.console.Console
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -167,9 +168,6 @@ class ConsoleScreenScreenshotTest {
     @Config(qualifiers = WIDE)
     fun noResultWide() = screen("No_result_wide", nothing)
 
-    @Test
-    fun save() = picture("Console_Save") { SaveDialog(isKnown = { false }, onSave = {}, onDismiss = {}) }
-
     private fun open(
         query: ConsoleQuery,
         result: ConsoleResult = ConsoleResult(),
@@ -198,7 +196,13 @@ class ConsoleScreenScreenshotTest {
                 }
             }
         val panel = Console(FakeDashboardViewer()).panel(SAMPLE_PROFILE, query)
-        return ConsoleResult.Answer(query = query, panel = panel, data = state.data, range = state.range)
+        return ConsoleResult.Answer(
+            query = query,
+            panel = panel,
+            data = state.data,
+            range = state.range,
+            readAt = CONSOLE_NOW,
+        )
     }
 
     private fun screen(
@@ -206,11 +210,13 @@ class ConsoleScreenScreenshotTest {
         state: ConsoleState.Open,
         cursor: Int = 0,
     ) = picture("Console_$name") {
-        ConsoleScreen(
-            state = state,
-            text = TextFieldState(state.query.expression, TextRange(cursor)),
-            zone = ZoneOffset.UTC,
-            actions = ConsoleActions(),
-        )
+        AtTime(CONSOLE_NOW) {
+            ConsoleScreen(
+                state = state,
+                text = TextFieldState(state.query.expression, TextRange(cursor)),
+                zone = ZoneOffset.UTC,
+                actions = ConsoleActions(),
+            )
+        }
     }
 }

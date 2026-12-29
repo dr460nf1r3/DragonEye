@@ -8,12 +8,15 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.rules.ExternalResource
 
-/** Gives a view model a main thread with virtual time. A `runTest` in the same test shares the time. */
+/**
+ * Gives a view model a main thread with virtual time. A `runTest` in the same test shares the time. Declare it before
+ * the other fields, because a view model without a main thread runs in the background.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainDispatcher(
-    private val dispatcher: TestDispatcher = StandardTestDispatcher(),
+    dispatcher: TestDispatcher = StandardTestDispatcher(),
 ) : ExternalResource() {
-    override fun before() {
+    init {
         Dispatchers.setMain(dispatcher)
     }
 

@@ -9,12 +9,14 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleFilter
 import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
-import org.dr460nf1r3.dragoneye.feature.query.listing.MovedClock
 import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRuleSource
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
+import org.dr460nf1r3.dragoneye.testing.fakes.MovedClock
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.Rule as TestRule
@@ -110,9 +112,9 @@ class RulesViewModelTest {
             RulesViewModel(
                 key = key,
                 saved = saved,
-                profiles = FakeProfileStore(SAMPLE_PROFILE),
+                own = FakeProfileStore(SAMPLE_PROFILE).own(),
                 source = source,
-                clock = MovedClock(),
+                conditions = feedConditions(MovedClock()),
             )
         backgroundScope.launch { viewModel.state.collect {} }
         runCurrent()

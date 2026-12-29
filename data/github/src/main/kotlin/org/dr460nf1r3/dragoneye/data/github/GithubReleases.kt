@@ -12,6 +12,7 @@ import okhttp3.Request
 import okhttp3.Response
 import okhttp3.coroutines.executeAsync
 import org.dr460nf1r3.dragoneye.core.update.CheckFailure
+import org.dr460nf1r3.dragoneye.core.update.PROJECT
 import org.dr460nf1r3.dragoneye.core.update.Release
 import org.dr460nf1r3.dragoneye.core.update.ReleaseAnswer
 import org.dr460nf1r3.dragoneye.core.update.ReleaseSource
@@ -23,7 +24,6 @@ import java.net.HttpURLConnection.HTTP_NOT_FOUND
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 
-private const val PROJECT = "dr460nf1r3/dragoneye"
 private const val MAX_BYTES = 1_048_576L
 private const val HTTP_TOO_MANY_REQUESTS = 429
 internal val LATEST_RELEASE: HttpUrl = "https://api.github.com/repos/$PROJECT/releases/latest".toHttpUrl()
@@ -54,8 +54,6 @@ internal class GithubReleases(
                 ReleaseAnswer.Failed(CheckFailure.UNREACHABLE)
             }
         }
-
-    override fun pageOf(version: ReleaseVersion): String = "https://github.com/$PROJECT/releases/tag/$version"
 
     private fun request(): Request =
         Request

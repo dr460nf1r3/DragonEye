@@ -3,6 +3,10 @@ package org.dr460nf1r3.dragoneye.core.surface
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -64,8 +68,22 @@ class SurfaceReadingsTest {
 
             assertTrue("Another attempt has the same result", bench.refresh.refresh())
 
-            assertEquals(mapOf(1 to Reading<StatValues>(problem = ReadProblem.LOG_LINES)), bench.state.stats)
+            assertEquals(mapOf(1 to Reading<StatValues>(problem = ReadProblem.CONFIDENTIAL)), bench.state.stats)
             assertFalse("disk almost full" in Json.encodeToString(bench.state))
+        }
+
+    /** The value before can be from a time when the app calculated without the transformation. */
+    @Test
+    fun `a panel that the app cannot calculate leaves no value`() =
+        runTest {
+            val old = readAt(StatValues(title = "CPU", values = emptyList()))
+            val bench = SurfaceBench(SurfaceState(widgets = mapOf(1 to HOME_CPU), stats = mapOf(1 to old)))
+            bench.pass(minutes = 15)
+            bench.panels.error = StackError.TransformationsMissing(listOf("spatial"))
+
+            assertTrue("Another attempt has the same result", bench.refresh.refresh())
+
+            assertEquals(mapOf(1 to Reading<StatValues>(problem = ReadProblem.UNSUPPORTED)), bench.state.stats)
         }
 
     @Test
@@ -91,12 +109,42 @@ class SurfaceReadingsTest {
                 )
             val signedIn = SurfaceBench(old)
 
-            signedIn.readings.onSignOut(HOME.id)
+            signedIn.readings.forget(HOME.id, ProfileEnd.SIGNED_OUT)
 
             val expected =
                 old.copy(alerts = old.alerts + (HOME.id to SIGNED_OUT), stats = old.stats + (1 to SIGNED_OUT))
             assertEquals(expected, signedIn.state)
             assertEquals(1, signedIn.display.redraws)
+        }
+
+    /** The store hides the value of the user who left, so the widget must be drawn again. */
+    @Test
+    fun `a full storage is a failure, and the widgets are drawn all the same`() =
+        runTest {
+            val bench = SurfaceBench(SurfaceState(alerts = mapOf(HOME.id to readAt(TWO_CRITICAL))))
+            bench.store.isFull = true
+
+            val deleted = bench.readings.forget(HOME.id, ProfileEnd.SIGNED_OUT)
+
+            assertEquals(Outcome.Failure(StackError.StorageFailed) to 1, deleted to bench.display.redraws)
+        }
+
+    @Test
+    fun `a removed profile and another Grafana leave no value`() =
+        runTest {
+            listOf(ProfileEnd.DELETED, ProfileEnd.MOVED).forEach { end ->
+                val old =
+                    SurfaceState(
+                        widgets = mapOf(1 to HOME_CPU),
+                        alerts = mapOf(HOME.id to readAt(TWO_CRITICAL), OFFICE.id to readAt(TWO_CRITICAL)),
+                        stats = mapOf(1 to readAt(CPU)),
+                    )
+                val moved = SurfaceBench(old)
+
+                moved.readings.forget(HOME.id, end)
+
+                assertEquals(old.copy(alerts = old.alerts - HOME.id, stats = emptyMap()), moved.state)
+            }
         }
 
     @Test

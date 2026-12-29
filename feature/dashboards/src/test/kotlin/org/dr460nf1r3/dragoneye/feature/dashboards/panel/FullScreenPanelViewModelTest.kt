@@ -1,10 +1,11 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import androidx.lifecycle.SavedStateHandle
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
-import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
@@ -15,13 +16,17 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
+import org.dr460nf1r3.dragoneye.feature.dashboards.assertShows
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.feature.dashboards.data
 import org.dr460nf1r3.dragoneye.feature.dashboards.lastDashboard
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
+import org.dr460nf1r3.dragoneye.feature.dashboards.resolved
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
+import org.dr460nf1r3.dragoneye.feature.dashboards.serveOnlyKept
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.feature.dashboards.show
 import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
@@ -63,7 +68,7 @@ class FullScreenPanelViewModelTest {
             val first = screens.panel("cpu").state.value as FullScreenPanelState.Content
 
             assertEquals(cpu, first.panel)
-            assertEquals(ready(), first.result.answer)
+            assertShows(expected = ready(), answer = first.result.answer)
             assertEquals(RANGE, first.viewport)
         }
 
@@ -82,6 +87,27 @@ class FullScreenPanelViewModelTest {
         }
 
     @Test
+    fun `a panel that waits for its variables loads, and is only missing at the end`() =
+        runTest {
+            val rest = Channel<Unit>()
+            val empty = resolved(source).copy(rows = emptyList())
+            viewer.steps =
+                flow {
+                    emit(empty)
+                    rest.receive()
+                }
+            viewer.resolution = { _, _ -> Outcome.Success(empty) }
+            val viewModel = screens.panel("cpu")
+            show(viewModel.state)
+            assertEquals(FullScreenPanelState.Loading, viewModel.state.value)
+
+            rest.send(Unit)
+            settle()
+
+            assertEquals(FullScreenPanelState.Failed(StackError.NotFound), viewModel.state.value)
+        }
+
+    @Test
     fun `a zoom shows the old result at once and then queries once for its end`() =
         runTest {
             val viewModel = open()
@@ -92,13 +118,25 @@ class FullScreenPanelViewModelTest {
             }
             testScheduler.runCurrent()
             assertEquals(LAST_HOUR, viewModel.content().viewport)
-            assertEquals(ready(), viewModel.content().result.answer)
+            assertShows(expected = ready(), answer = viewModel.content().result.answer)
             settle()
 
             assertEquals(views + 1, viewer.views.size)
             assertEquals(LAST_HOUR_WINDOW, viewer.views.last().window)
             assertNull("A fixed time never has new data", viewer.views.last().refresh)
-            assertEquals(ready(), viewModel.content().result.answer)
+            assertShows(expected = ready(), answer = viewModel.content().result.answer)
+        }
+
+    @Test
+    fun `without a session the chart is gone, because the next user can be another one`() =
+        runTest {
+            val viewModel = open()
+            assertShows(expected = ready(), answer = viewModel.content().result.answer)
+
+            viewer.panelStates.value = mapOf(CPU to PanelState.Failed(StackError.SignedOut))
+            settle()
+
+            assertEquals(PanelResult(error = StackError.SignedOut), viewModel.content().result)
         }
 
     @Test
@@ -170,8 +208,7 @@ class FullScreenPanelViewModelTest {
     @Test
     fun `a snapshot can be zoomed but has no query`() =
         runTest {
-            val snapshot = snapshot(source, panels = mapOf(CPU to data()))
-            viewer.opened = Outcome.Success(OpenDashboard.Snapshot(snapshot))
+            viewer.serveOnlyKept(snapshot(source, panels = mapOf(CPU to data())))
             val viewModel = open()
             viewModel.zoomTo(LAST_HOUR)
             settle()
@@ -204,7 +241,7 @@ class FullScreenPanelViewModelTest {
         viewer.panelStates.value = mapOf<PanelKey, PanelState>(CPU to ready())
         val viewModel = screens.panel("cpu", saved)
         show(viewModel.state)
-        viewModel.measure(pixels = 1000)
+        viewModel.measure(samples = 1000, width = 300)
         settle()
         return viewModel
     }

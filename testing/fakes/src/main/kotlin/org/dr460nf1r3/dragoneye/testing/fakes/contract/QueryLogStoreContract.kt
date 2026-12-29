@@ -23,7 +23,7 @@ abstract class QueryLogStoreContract {
     protected val work = ProfileId("work")
     protected abstract val store: QueryLogStore
 
-    /** Each write fails until [repairWrites]. */
+    /** The next write fails. */
     protected abstract fun breakWrites()
 
     protected abstract fun repairWrites()

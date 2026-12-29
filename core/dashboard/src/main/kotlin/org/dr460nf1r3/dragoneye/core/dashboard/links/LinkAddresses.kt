@@ -1,51 +1,42 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.links
 
+import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.decode
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.encode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LinkBase
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.model.isWebAddress
 import java.net.URI
 import java.net.URISyntaxException
-import java.net.URLDecoder
 
-private const val DASHBOARD_PATH = "/d/"
+internal const val DASHBOARD_PATH = "/d/"
 private const val VARIABLE_PREFIX = "var-"
 
 // A browser also encodes these signs, for example the space in the value of a variable, and keeps all others.
 private val REFUSED_IN_ADDRESS = Regex("""[^!-~]|["<>\\^`\{|\}]""")
 private val DEFAULT_PORTS = mapOf("https" to 443, "http" to 80)
 
-// Old addresses have the text of the choice in them.
-private val ALL_VALUES = setOf("\$__all", "All")
-
 /** Tells the addresses of dashboards in the Grafana at [grafanaUrl] from all others. */
 internal class LinkAddresses(
     grafanaUrl: String,
-    /** The dashboard that has the links. */
-    private val uid: String,
+    uid: String,
 ) {
-    private val base = grafanaUrl.trimEnd('/')
-    private val grafana = parse(base)
+    /** The dashboard that has the links. */
+    val base: LinkBase = LinkBase(grafanaUrl = grafanaUrl.trimEnd('/'), uid = uid)
+    private val grafana = parse(base.grafanaUrl)
 
-    /** Null if a browser cannot open the [url]. Other schemes can start any app on the device, so they are refused. */
-    fun targetOf(url: String): ResolvedLink.Target? {
-        val address = parse(absolute(url))?.takeIf { it.scheme.lowercase() in DEFAULT_PORTS && it.host != null }
-        return address?.let { dashboardAt(it) ?: ResolvedLink.Target.Browser(it.toString()) }
+    /** Other schemes than the ones of the web can start any app on the device, so they are refused. */
+    fun targetOf(url: String): ResolvedLink.Target {
+        val address = parse(base.absolute(url))?.takeIf { it.scheme.lowercase() in DEFAULT_PORTS && it.host != null }
+        return address?.let { dashboardAt(it) ?: pageAt(it.toString()) }
+            ?: ResolvedLink.Target.Refused(url)
     }
 
-    private fun absolute(url: String): String {
-        val path = grafana?.rawPath.orEmpty()
-        return when {
-            url.startsWith("?") -> "$base$DASHBOARD_PATH$uid$url"
-            url.startsWith("/") -> base + if (url.isInside(path)) url.removePrefix(path) else url
-            else -> url
-        }
-    }
-
-    private fun String.isInside(path: String) = this == path || startsWith("$path/")
+    private fun pageAt(address: String) = ResolvedLink.Target.Browser(address).takeIf { isWebAddress(address) }
 
     private fun dashboardAt(address: URI): ResolvedLink.Target.OneDashboard? {
         val prefix = grafana?.rawPath.orEmpty() + DASHBOARD_PATH
@@ -71,16 +62,26 @@ internal class LinkAddresses(
                 .associate { (name, values) -> name.removePrefix(VARIABLE_PREFIX) to valueOf(values) }
         return DashboardStart(
             window = if (from.isNullOrEmpty() || to.isNullOrEmpty()) null else TimeWindow(from = from, to = to),
-            selection = VariableSelection(values),
+            selection = VariableSelection(values, fromLink = values.keys),
         )
     }
 
+    // A selection without a value is `var-job=` in an address. Only the variable knows if a name means all options.
     private fun valueOf(values: List<String>): VariableValue =
-        if (values.any { it in ALL_VALUES }) {
-            VariableValue.All
-        } else {
-            VariableValue.Chosen(values.map { VariableOption(text = it, value = it) })
-        }
+        VariableValue.Chosen(
+            values.filter { it.isNotEmpty() || values.size > 1 }.map { VariableOption(text = it, value = it) },
+        )
+}
+
+/** The [url] with the address of Grafana before it, if it has only a path. */
+internal fun LinkBase.absolute(url: String): String {
+    val path = parse(grafanaUrl)?.rawPath.orEmpty()
+    val isInside = url == path || url.startsWith("$path/")
+    return when {
+        url.startsWith("?") -> "$grafanaUrl$DASHBOARD_PATH$uid$url"
+        url.startsWith("/") -> grafanaUrl + if (isInside) url.removePrefix(path) else url
+        else -> url
+    }
 }
 
 // Two addresses with an equal origin lead to the same server.
@@ -88,13 +89,6 @@ private val URI.origin: List<Any?>
     get() {
         val name = scheme?.lowercase()
         return listOf(name, host?.lowercase(), port.takeIf { it >= 0 } ?: DEFAULT_PORTS[name])
-    }
-
-private fun decode(text: String): String =
-    try {
-        URLDecoder.decode(text, Charsets.UTF_8)
-    } catch (_: IllegalArgumentException) {
-        text
     }
 
 private fun parse(address: String): URI? =

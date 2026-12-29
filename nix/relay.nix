@@ -10,6 +10,7 @@ let
     ../relay
     ../core/alerts
     ../core/health
+    ../core/kept
     ../core/model
     ../core/notify
   ];

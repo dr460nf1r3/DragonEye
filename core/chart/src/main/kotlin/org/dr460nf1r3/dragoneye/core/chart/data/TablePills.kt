@@ -1,16 +1,14 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import org.dr460nf1r3.dragoneye.core.chart.data.TableCell.Pill
-import org.dr460nf1r3.dragoneye.core.chart.format.CellValue
-import org.dr460nf1r3.dragoneye.core.chart.format.displayOf
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.theme.SERIES_COLORS
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
+import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
+import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.model.jsonIn
 
 /**
  * A text can be a list with commas or a list of JSON. Equal texts have equal colours, unless the value has a meaning.
@@ -34,11 +32,7 @@ private fun PanelField.meaningOf(
     part: CellValue,
     severity: Severity?,
 ): Severity? {
-    val isMapped =
-        part is CellValue.Number || options.mappings
-            .orEmpty()
-            .displayOf(part)
-            ?.color != null
+    val isMapped = part is CellValue.Number || display.mappingOf(part)?.color != null
     return severity.takeIf { isMapped }
 }
 
@@ -47,9 +41,6 @@ private fun elementsOf(text: String): List<String> =
         ?: text.split(",").map { it.trim() }.filter { it.isNotEmpty() }
 
 private fun jsonElements(text: String): List<String>? =
-    try {
-        val elements = (Json.parseToJsonElement(text) as? JsonArray)?.filter { it != JsonNull }
-        elements?.map { (it as? JsonPrimitive)?.content ?: it.toString() }
-    } catch (_: SerializationException) {
-        null
+    (jsonIn(text) as? JsonArray)?.run {
+        filter { it != JsonNull }.map { (it as? JsonPrimitive)?.content ?: it.toString() }
     }

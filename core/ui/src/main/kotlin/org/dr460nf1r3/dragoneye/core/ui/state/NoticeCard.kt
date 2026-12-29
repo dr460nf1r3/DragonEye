@@ -15,15 +15,18 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
-import org.dr460nf1r3.dragoneye.core.ui.status.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
-/** One message above or between other content. The [content] is what the user can do about it. */
+/**
+ * One message above or between other content. A screen reader speaks only the message when it changes. The [content] is
+ * what the user can do about it.
+ */
 @Composable
 public fun NoticeCard(
     severity: Severity,
@@ -39,7 +42,7 @@ public fun NoticeCard(
         color = container.color,
         contentColor = container.onColor,
         shape = MaterialTheme.shapes.large,
-        modifier = modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = modifier.fillMaxWidth(),
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(spacing.markGap),
@@ -62,7 +65,7 @@ private fun Message(
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap),
-        modifier = Modifier.semantics(mergeDescendants = true) {},
+        modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
     ) {
         Text(title, style = MaterialTheme.typography.titleMediumEmphasized)
         Text(

@@ -22,7 +22,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.matcher.MatcherFields
 import org.dr460nf1r3.dragoneye.core.ui.matcher.Matchers
-import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.state.RefusedWriteNotice
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.silences.R
 import java.time.ZoneId
@@ -74,7 +74,14 @@ internal fun SilenceFields(
                 problem = R.string.silences_no_creator.takeIf { SilenceProblem.NO_CREATOR in state.problems },
                 onChange = { actions.onChange(form.copy(creator = it)) },
             )
-            state.error?.let { ErrorCard(error = it, onRetry = null, onSignIn = actions.onSignIn) }
+            state.error?.let { error ->
+                RefusedWriteNotice(
+                    title = stringResource(R.string.silences_not_saved),
+                    error = error,
+                    onRetry = null,
+                    onSignIn = actions.onSignIn,
+                )
+            }
             SaveButton(state, actions.onSave)
         }
     }

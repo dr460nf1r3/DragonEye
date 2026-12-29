@@ -29,6 +29,18 @@ class ModuleBorderTest {
         }
     }
 
+    /** One APK must not have the Material library of the phone and the one of the watch. */
+    @Test
+    fun `the watch and what it shares with the phone do not use the Material library of the phone`() {
+        val shared = filesIn(":core:look") + filesIn(":core:wear") + filesIn(":wear:")
+        shared.assertNone("Give the colours as values of core:look, as SeverityPalette does") {
+            it.importsAnyOf("androidx.compose.material3.", "org.dr460nf1r3.dragoneye.core.ui.")
+        }
+        filesIn(":core:look").assertNone("Use the Material library of the watch in wear:app") {
+            it.importsAnyOf("androidx.wear.")
+        }
+    }
+
     /** The usual colour of this button has too little contrast on an area with a meaning. */
     @Test
     fun `a file with an area that has a meaning uses the button for it`() {
@@ -68,6 +80,18 @@ class ModuleBorderTest {
         }
     }
 
+    /** A write that waits for the connection would change the stack at a time that the user does not expect. */
+    @Test
+    fun `no work in the background changes a silence`() {
+        val appFiles = productionFiles.filterNot { it.gradlePath.startsWith(":testing:") }
+        val classes = appFiles.flatMap { it.classesAndInterfaces() }
+        val works = classes.filter { it.name.endsWith("Worker") || it.hasAnnotationWithName("EntryPoint") }
+        assertTrue("Konsist found no work", works.any { it.name.endsWith("Worker") })
+        works.assertNone("Refuse the write and tell the user, because no write waits for the connection") { work ->
+            WRITERS.any(work.text::contains)
+        }
+    }
+
     @Test
     fun `the app does not depend on a testing module`() {
         val appFiles = productionFiles.filterNot { it.gradlePath.startsWith(":testing:") }
@@ -89,6 +113,7 @@ class ModuleBorderTest {
     private companion object {
         const val CORE_UI = "org.dr460nf1r3.dragoneye.core.ui"
         const val FEATURES = "org.dr460nf1r3.dragoneye.feature."
+        val WRITERS = listOf("RemoteControl", "SilenceControl", "SilenceRestore")
         val CHART_LOGIC = listOf("math", "format").map { "org.dr460nf1r3.dragoneye.core.chart.$it" }
         val LOGIN_MODULES = setOf(":core:auth", RELAY, TEST_STACK)
     }

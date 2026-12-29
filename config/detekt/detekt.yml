@@ -17,7 +17,10 @@ comments:
 Compose:
   CompositionLocalAllowlist:
     # The clock of the phone is a setting like the locale, which each text reads from the composition too.
-    allowedCompositionLocals: ["LocalDeviceClock"]
+    # A calculation of a panel is deep below the border that shows its failure, and only the app has a log.
+    # The same two are in lint.xml.
+    allowedCompositionLocals:
+      ["LocalDeviceClock", "LocalPanelFailure", "LocalPanelLogger"]
 
 complexity:
   CyclomaticComplexMethod:
@@ -35,6 +38,8 @@ coroutines:
     excludes: ["**/relay/Isolated.kt"] # It checks its caller instead, because a cancellation of the work is a failure.
 
 dragoneye:
+  AllocationInDraw:
+    excludes: ["**/testing/screens/**"] # It looks at a picture of a test, which has a single frame.
   CommentInFunctionBody:
     excludes: ["**/*.kts"] # All code of a build script is in function bodies.
   ConsoleOutput:
@@ -42,7 +47,9 @@ dragoneye:
       - "**/core/device/**/AndroidLogger.kt" # The project logger itself writes to the Android log.
       - "**/relay/CommandOutput.kt" # The answer of a command goes to the terminal of the operator and not to the log.
   HardcodedColor:
-    excludes: ["**/core/ui/**"] # The theme module defines the colours.
+    excludes:
+      - "**/core/ui/**" # The theme module defines the colours.
+      - "**/core/look/**" # This module defines the colours of the severities.
   HardcodedSpacing:
     excludes:
       - "**/test/**" # The space around the picture of a component is not a part of the app.
@@ -80,6 +87,8 @@ naming:
     excludes: ["**/test/**", "**/testing/fakes/contract/**"] # See FunctionNaming.
 
 potential-bugs:
+  Deprecation:
+    excludes: ["**/FakeKeystore.kt"] # The compiler does not find the newer constructor of Provider.
   LateinitUsage:
     ignoreAnnotated: ["Inject"] # Hilt sets the fields of an activity after its constructor.
 
@@ -117,7 +126,7 @@ style:
     excludes: ["**/*.kts", "**/test/**", "**/testing/fakes/contract/**"] # The number is the sample of a test or a build setting.
     ignoreAnnotated: ["Preview", "PreviewLightDark"] # A preview shows sample values.
   UnusedPrivateFunction:
-    ignoreAnnotated: ["PreviewLightDark"] # The IDE calls a preview.
+    ignoreAnnotated: ["Preview", "PreviewLightDark"] # The IDE calls a preview.
 
 standard-library:
   MultilineRawStringIndentation:

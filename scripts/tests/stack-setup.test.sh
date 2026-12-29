@@ -41,7 +41,7 @@ passes "stack-setup: has no secret two times" test -z "$(cd "$DRAGONEYE_STATE" &
 passes "stack-setup: gives Grafana the public part of the key" \
 	diff <(sed 's/^/public /' "$DRAGONEYE_STATE/authelia/oidc.key") "$DRAGONEYE_STATE/authelia/oidc.pub"
 passes "stack-setup: writes the hash of the password for each user" \
-	test "$(grep --count "password: 'hash of dragoneye'" "$DRAGONEYE_STATE/authelia/users.yml")" = 3
+	test "$(grep --count "password: 'hash of dragoneye'" "$DRAGONEYE_STATE/authelia/users.yml")" = 4
 
 # Authelia cannot read its database with another key, and the relay forgets no device.
 state_of >"$work/before"

@@ -7,8 +7,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
+import org.dr460nf1r3.dragoneye.core.dashboard.model.NodeGraphContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
@@ -26,7 +26,7 @@ internal fun rowOf(
     repeat: String? = null,
 ): Row = Row(title = title, isCollapsed = false, repeat = repeat, panels = panels.toList())
 
-/** The text type needs no other option, and the engine must not look at the type. */
+/** The type of the content only has to be one that shows a result. */
 internal fun panel(
     key: String,
     expression: String = key,
@@ -45,8 +45,8 @@ internal fun panel(
         fields = FieldRules(FieldOptions(), overrides = emptyList()),
         repeat = repeat,
         scope = VariableSelection(),
-        hasTransformations = false,
-        content = PanelContent.Unsupported("sample"),
+        transformations = emptyList(),
+        content = NodeGraphContent(),
     )
 
 internal fun target(expression: String): Target =
@@ -60,6 +60,7 @@ internal fun target(expression: String): Target =
         format = "time_series",
         minStep = null,
         model = JsonObject(emptyMap()),
+        sourceType = "prometheus",
     )
 
 internal fun result(value: Double): PanelData {

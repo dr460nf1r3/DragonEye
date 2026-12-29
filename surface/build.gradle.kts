@@ -29,6 +29,8 @@ dependencies {
     implementation(project(":core:alerts"))
     implementation(project(":core:chart"))
     implementation(project(":core:ui"))
+    implementation(project(":core:look"))
+    implementation(project(":core:variableview"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.collection)
@@ -50,6 +52,7 @@ dependencies {
 
     debugRuntimeOnly(libs.androidx.compose.ui.test.manifest)
 
+    testImplementation(project(":core:auth"))
     testImplementation(project(":testing:fakes"))
     testImplementation(project(":testing:screens"))
     testImplementation(libs.androidx.compose.ui.test.junit4)

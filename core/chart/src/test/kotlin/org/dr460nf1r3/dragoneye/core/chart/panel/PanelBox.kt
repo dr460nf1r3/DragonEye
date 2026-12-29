@@ -17,7 +17,8 @@ import org.dr460nf1r3.dragoneye.core.chart.data.reduceWith
 import org.dr460nf1r3.dragoneye.core.chart.data.reducedValues
 import org.dr460nf1r3.dragoneye.core.chart.data.seriesOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 
 /** One value for each of the [series], as a panel gets it. */
 internal fun valuesOf(
@@ -33,7 +34,7 @@ internal fun ComposeContentTestRule.setPanel(
     size: DpSize,
     content: @Composable (Modifier) -> Unit,
 ) {
-    setContent { DragonEyeTheme(isMotionRemoved = true) { Box { content(Modifier.size(size)) } } }
+    setContent { Themed { Box { content(Modifier.size(size)) } } }
 }
 
 /** The place of the element with exactly this [text]. */

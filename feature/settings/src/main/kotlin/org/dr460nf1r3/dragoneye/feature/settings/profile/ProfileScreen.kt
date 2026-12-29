@@ -17,22 +17,29 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
+import org.dr460nf1r3.dragoneye.core.kept.ProfileOffline
+import org.dr460nf1r3.dragoneye.core.kept.RefreshInterval
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
+import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginState
+import org.dr460nf1r3.dragoneye.feature.settings.offline.BackgroundRefresh
+import org.dr460nf1r3.dragoneye.feature.settings.offline.RefreshSection
 
 /** The [onBack] is null when the list of the profiles is next to this screen. */
 @Composable
 internal fun ProfileScreen(
     state: ProfileState,
     login: LoginState,
+    refresh: BackgroundRefresh?,
+    onRefreshChange: ((ProfileOffline) -> ProfileOffline) -> Unit,
     onAction: (ProfileAction) -> Unit,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
@@ -56,7 +63,14 @@ internal fun ProfileScreen(
             }
 
             is ProfileState.Content -> {
-                ProfileContent(state = state, login = login, onAction = onAction, insets = insets)
+                ProfileContent(
+                    state = state,
+                    login = login,
+                    refresh = refresh,
+                    onRefreshChange = onRefreshChange,
+                    onAction = onAction,
+                    insets = insets,
+                )
             }
         }
     }
@@ -76,6 +90,8 @@ internal fun ProfileScreen(
 private fun ProfileContent(
     state: ProfileState.Content,
     login: LoginState,
+    refresh: BackgroundRefresh?,
+    onRefreshChange: ((ProfileOffline) -> ProfileOffline) -> Unit,
     onAction: (ProfileAction) -> Unit,
     insets: PaddingValues,
     modifier: Modifier = Modifier,
@@ -87,6 +103,7 @@ private fun ProfileContent(
             onSignIn = { onAction(ProfileAction.SignIn) },
             onSubmit = { onAction(ProfileAction.Submit(it)) },
         )
+        state.problem?.let { ErrorCard(error = it, onRetry = null, onSignIn = {}) }
         LoginEndCard(login, state.profile.login, onSignIn = { onAction(ProfileAction.SignIn) })
         SourcesSection(
             sources = state.sources,
@@ -97,13 +114,17 @@ private fun ProfileContent(
             onReload = { onAction(ProfileAction.ReloadSources) },
             onSignIn = { onAction(ProfileAction.SignIn) },
         )
+        FeedsSection(state.profile, onForbid = { onAction(ProfileAction.ForbidFeed(it)) })
+        if (refresh != null && state.session is SessionState.SignedIn) {
+            RefreshSection(refresh, onRefreshChange)
+        }
         ChipRow {
             if (!state.isActive) {
                 OutlinedButton(onClick = { onAction(ProfileAction.Activate) }) {
                     Text(stringResource(R.string.settings_activate))
                 }
             }
-            if (state.session is SessionState.SignedIn) {
+            if (state.session !is SessionState.SignedOut) {
                 OutlinedButton(onClick = { onAction(ProfileAction.SignOut) }) {
                     Text(stringResource(R.string.settings_sign_out))
                 }
@@ -143,6 +164,8 @@ private fun ProfileScreenPreview() {
                         ),
                 ),
             login = LoginState.Idle,
+            refresh = BackgroundRefresh(isPossible = true, choices = ProfileOffline(RefreshInterval.HOUR)),
+            onRefreshChange = {},
             onAction = {},
             onBack = {},
         )

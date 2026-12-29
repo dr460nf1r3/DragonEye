@@ -29,6 +29,7 @@ prefix, so its acknowledgements also have the mark.
 
 Pull the list down to load it again. The app does not load it on its own while it
 is on the screen, so a silence that ended a minute ago can still be shown as active.
+[Without a connection](offline.md) the app shows the last list and its age.
 
 ### Extend, end or repeat a silence
 
@@ -122,5 +123,6 @@ another one. The old silence is then in the list as expired.
 | _Not found_            | The Alertmanager data source of the profile was deleted in Grafana. Choose one in the [profile](profiles.md). |
 | _No Alertmanager_      | The profile has no Alertmanager data source. Tap _Open settings_ and choose one in the profile.               |
 | _No longer available_  | The alert of the form does not fire any more, or Alertmanager deleted the silence.                            |
+| _No network_           | The phone has no network. The form keeps your text, so you can save again.                                    |
 | _Server not reachable_ | The phone has no connection to Grafana. The form keeps your text, so you can save again.                      |
 | _No answer_            | The connection ended after the app sent the change. Look for the silence in the list before you save again.   |

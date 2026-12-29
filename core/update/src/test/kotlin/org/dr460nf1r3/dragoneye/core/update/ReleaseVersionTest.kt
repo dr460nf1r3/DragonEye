@@ -47,4 +47,11 @@ class ReleaseVersionTest {
             assertFalse(it, versionOf(it).isNextAfter(installed))
         }
     }
+
+    @Test
+    fun `the page of a version belongs to this project`() {
+        val version = ReleaseVersion(major = 1, minor = 3, patch = 0)
+
+        assertEquals("https://github.com/dr460nf1r3/dragoneye/releases/tag/1.3.0", version.page)
+    }
 }

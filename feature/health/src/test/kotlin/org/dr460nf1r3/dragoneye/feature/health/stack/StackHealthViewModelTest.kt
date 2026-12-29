@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.health.StackHealthSource
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.health.HEALTHY
 import org.dr460nf1r3.dragoneye.feature.health.NOW
 import org.dr460nf1r3.dragoneye.feature.health.PROBLEMS
@@ -20,6 +21,8 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeStackHealthSource
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
+import org.dr460nf1r3.dragoneye.testing.fakes.own
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -83,17 +86,14 @@ class StackHealthViewModelTest {
         }
 
     @Test
-    fun `another profile never shows the values of the one before`() =
+    fun `another profile never shows the values of the one before and reads nothing`() =
         runTest {
             val viewModel = shown()
-            gate = CompletableDeferred()
             profiles.activate(office.id)
             runCurrent()
-            assertEquals(FeedState.Loading, viewModel.state.value)
 
-            gate.complete(Unit)
-            runCurrent()
-            assertEquals(loaded(office, HEALTHY), viewModel.state.value)
+            assertEquals(FeedState.NoProfile, viewModel.state.value)
+            assertEquals(1, fake.reads)
         }
 
     @Test
@@ -110,7 +110,7 @@ class StackHealthViewModelTest {
     private fun loaded(
         profile: Profile,
         health: StackHealth,
-    ) = FeedState.Loaded(ProfileHealth(profile.name, health), loadedAt = NOW)
+    ) = FeedState.Loaded(ProfileHealth(profile.name, health), DataTime(NOW))
 
     private fun TestScope.leaveFor(time: Duration) {
         visible.value = false
@@ -120,7 +120,12 @@ class StackHealthViewModelTest {
     }
 
     private fun TestScope.shown(store: FakeProfileStore = profiles): StackHealthViewModel {
-        val viewModel = StackHealthViewModel(store, source, Clock.fixed(NOW, ZoneOffset.UTC))
+        val viewModel =
+            StackHealthViewModel(
+                own = store.own(),
+                source = source,
+                conditions = feedConditions(Clock.fixed(NOW, ZoneOffset.UTC)),
+            )
         backgroundScope.launch { visible.collectLatest { if (it) viewModel.state.collect {} } }
         runCurrent()
         return viewModel
