@@ -52,11 +52,26 @@ crash_report() {
 	' "$evidence/logcat.txt" | redact
 }
 
+# app_process prints the ID of the process of the app, or "ended" if there is none.
+app_process() { adb shell "pidof ${app:?} || echo ended" | tr -d '\r'; }
+
+# wait_for_start waits for the process of the app. `am start -W` can return before Android has made it. A crash ends the
+# wait, because app_ended reports it.
+wait_for_start() {
+	local deadline=$((SECONDS + ui_timeout))
+	while ((SECONDS < deadline)); do
+		[[ $(app_process) = ended && -z $(crash_report) ]] || return 0
+		sleep 1
+	done
+	echo "e2e: ${app:?} has no process after $ui_timeout seconds" >&2
+	return 1
+}
+
 # app_ended <what the test looks for> succeeds and prints the reason if the app does not run any more. A dialog can keep
 # the process after a crash, and Android can start it again, so the process alone does not show it.
 app_ended() {
 	local report process
-	process=$(adb shell "pidof ${app:?} || echo ended" | tr -d '\r')
+	process=$(app_process)
 	# The log arrives a moment after the process ended.
 	[[ $process != ended ]] || sleep 2
 	report=$(crash_report)
@@ -110,6 +125,7 @@ input_blocker() {
 
 # wait_for_input waits until a tap reaches the app. System UI can lose the order to close the shade while it starts.
 wait_for_input() {
+	wait_for_start || return
 	local deadline=$((SECONDS + ui_timeout)) blocker=''
 	while ((SECONDS < deadline)); do
 		adb shell cmd statusbar collapse
