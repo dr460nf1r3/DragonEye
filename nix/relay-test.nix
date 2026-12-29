@@ -8,13 +8,13 @@ let
     start:
     let
       blocks = lib.filter lib.isString (
-        builtins.split "\n```[a-z]*\n" (builtins.readFile ../docs/src/relay.md)
+        builtins.split "\n```[a-z]*\n" (builtins.readFile ../docs/src/content/docs/relay.md)
       );
       matches = lib.filter (lib.hasPrefix start) blocks;
     in
     assert lib.assertMsg (
       lib.length matches == 1
-    ) "docs/src/relay.md must have one block with ${start}";
+    ) "docs/src/content/docs/relay.md must have one block with ${start}";
     lib.head matches;
 
   # What the start script of the relay needs, which another distribution has in its usual path.
@@ -48,15 +48,14 @@ let
     lib.unique (
       lib.concatLists (
         lib.filter lib.isList (
-          builtins.split "(DRAGONEYE_RELAY_[A-Z_]+)" (builtins.readFile ../docs/src/relay.md)
+          builtins.split "(DRAGONEYE_RELAY_[A-Z_]+)" (builtins.readFile ../docs/src/content/docs/relay.md)
         )
       )
     )
   );
 in
-assert lib.assertMsg (
-  missing == [ ]
-) "nix/relay-module.nix needs an option for ${toString missing}, which docs/src/relay.md describes";
+assert lib.assertMsg (missing == [ ])
+  "nix/relay-module.nix needs an option for ${toString missing}, which docs/src/content/docs/relay.md describes";
 pkgs.testers.runNixOSTest {
   name = "relay";
   # Without KVM, for example in a cloud container, QEMU emulates the processor and the test takes some minutes.

@@ -33,7 +33,7 @@ pkgs.mkShell {
     pkgs.statix
     pkgs.deadnix
     pkgs.git-cliff
-    pkgs.mdbook
+    pkgs.nodejs
     pkgs.actionlint
     pkgs.curl
     pkgs.fdroidserver

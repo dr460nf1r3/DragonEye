@@ -1,7 +1,7 @@
 name: Website
 
-# The book and the F-Droid repository of the latest release. The pipeline calls this workflow after each release. A
-# manual start publishes a correction of the book.
+# The documentation and the F-Droid repository of the latest release. The pipeline calls this workflow after each release. A
+# manual start publishes a correction of the documentation.
 on:
   workflow_dispatch:
   workflow_call:
@@ -23,14 +23,14 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-nix
-      - name: Build the book
+      - name: Build the documentation
         run: |
           site=$(nix build --no-link --print-out-paths --print-build-logs .#checks.x86_64-linux.docs)
-          cp -r "$site" book
+          cp -r "$site" documentation
       - name: Get the F-Droid repository of the latest release
         run: nix develop --accept-flake-config .#ci -c scripts/fetch-fdroid-repo.sh fdroid-release
       - name: Check the F-Droid repository and add it
-        run: nix develop --accept-flake-config .#ci -c scripts/build-site.sh book fdroid-release site
+        run: nix develop --accept-flake-config .#ci -c scripts/build-site.sh documentation fdroid-release site
       - name: Upload the website
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

@@ -14,7 +14,7 @@ Users get each release through an own F-Droid repository, and the app can tell t
   `foss` (section 3).
 - The repository has its own signing key. It is not the key of the APKs.
 - `fdroidserver` from nixpkgs writes and signs the index. The project has no index code of its own.
-- One Pages site has the book and the repository. Each release publishes both. The book is the one of the release,
+- One Pages site has the documentation and the repository. Each release publishes both. The documentation is the one of the release,
   because the one of `main` can describe unreleased features.
 - The app opens a fixed page for a new version. Android checks the signature of the APK.
 - The app shows the changes of a new version in the notice, and the changes of the installed version after an update.
@@ -123,10 +123,10 @@ Step 5 is necessary. `fdroid update` ends with success and an empty index when i
 
 ## 5. Pipeline and website
 
-- `docs.yml` is the workflow of the website. It builds the book, puts the directory `repo` of the latest release below
-  `fdroid/`, and deploys the result. If there is no release, it deploys the book alone.
+- `docs.yml` is the workflow of the website. It builds the documentation, puts the directory `repo` of the latest release below
+  `fdroid/`, and deploys the result. If there is no release, it deploys the documentation alone.
 - The job `Website` of `ci.yml` calls `docs.yml` for a tag, after the job `Release`. A maintainer can also start
-  `docs.yml` by hand, for a correction of the book.
+  `docs.yml` by hand, for a correction of the documentation.
 - A GitHub release that a workflow creates starts no other workflow. The call is thus explicit.
 - The website is made only from a commit and from the latest release. No branch has APKs, and no job without the
   environment `release` can write a valid index.
@@ -295,7 +295,7 @@ Scripts, in `scripts/tests/` and the flake check `scripts`, which has no network
 - The download step: status 404 starts empty, and each other error stops the release.
 - `scripts/check-pipeline.sh` refuses a workflow where another step reads the secrets, where another job deploys the
   website, or where the website does not wait for the release.
-- `scripts/build-site.sh` puts a test repository next to a book, and refuses a symbolic link and a wrong signature. The
+- `scripts/build-site.sh` puts a test repository next to the documentation, and refuses a symbolic link and a wrong signature. The
   flake check `scripts` has this test, because it already has the tools of the repository.
 
 App:

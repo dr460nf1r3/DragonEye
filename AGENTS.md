@@ -42,7 +42,7 @@ your task before you start.
   - `checks.nix`: the flake checks `formatting`, `file-size`, `duplication`,
     `secrets`, `renovate`, `pipeline`, `scripts`, `docs` and `relay`, which starts the module in a VM.
   - `duplication.nix`, `secrets.nix`: the jscpd and trufflehog scans of the hooks and the checks.
-  - `java.nix`, `stack.nix`: JDK and Gradle, the processes of the test stack (Linux only).
+  - `docs.nix`, `java.nix`, `stack.nix`: the website, JDK and Gradle, the processes of the test stack (Linux only).
   - `relay.nix`, `relay-module.nix`: the package and the NixOS module of the relay. After an update of a
     library, `scripts/update-relay-lock.sh` writes `relay-deps.json`.
 - `dev/stack/`: configuration of the test stack. `authelia.yml` is a Go template, not plain YAML.
@@ -50,9 +50,9 @@ your task before you start.
   reads. `scripts/tests/` has their tests, which the flake check `scripts` runs.
 - `.jscpd.json`: the limits and excludes of the duplication scan. Its key `//` has the reasons.
 - `fdroid/`: the metadata of the F-Droid repository, which `scripts/build-fdroid-repo.sh` builds.
-- `docs/`: `spec.md`, `specs/`, and an mdBook project in `docs/src/` with the user documentation.
+- `docs/`: `spec.md`, `specs/`, and a Starlight project with the user documentation in `docs/src/content/docs/`.
 - `.github/workflows/`: `ci.yml` is the pipeline of section 7.6, from the flake checks
-  to the signed release. `docs.yml` publishes the book and the F-Droid repository.
+  to the signed release. `docs.yml` publishes the documentation and the F-Droid repository.
   `.github/enable-triggers.patch` has the triggers of `ci.yml`, which are applied.
 
 ### New modules
@@ -72,7 +72,7 @@ architecture test reads. Apply `dragoneye.android.library`, `dragoneye.android.f
 ```sh
 nix develop             # JDK, Gradle, Android SDK, linters, installs the git hooks
 nix fmt                 # treefmt: nix, kotlin, shell, actions, prettier
-nix flake check         # formatting, file sizes, duplicated code, secrets, Renovate, book
+nix flake check         # formatting, file sizes, duplicated code, secrets, Renovate, documentation
 gradle check            # compiler, detekt, ktlint, Android Lint, tests, coverage, dependencies
 gradle :app:assembleFullDebug :app:assembleFossDebug
 gradle recordRoborazziFullDebug     # accept screenshots of app, recordRoborazziDebug for a library
@@ -123,8 +123,8 @@ See [section 9.4](docs/spec.md#94-skills) of the specification.
 - Keep coverage high, but do not add tests of no value. A test has value when it
   can fail for a defect that a user or an operator can meet.
 - Do not skip, disable or weaken a test to make a check pass.
-- A user-visible feature is not done without a user docs page under `docs/src/`
-  that is listed in `SUMMARY.md`, with a linked screenshot (section 9.3). Describe only what exists.
+- A user-visible feature is not done without a user docs page in `docs/src/content/docs/`
+  that is listed in `docs/sidebar.mjs`, with a linked screenshot (section 9.3). Describe only what exists.
 
 ## Rules for every change
 

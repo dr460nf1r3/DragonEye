@@ -4,8 +4,9 @@ set -euo pipefail
 shopt -s globstar nullglob
 
 cd "${1:-.}"
-pages=docs/src
+pages=docs/src/content/docs
 exceptions=docs/pages-without-image
+sidebar=docs/sidebar.mjs
 image_link='!\[([^]]*)\]\(([^) ]+)\)'
 failed=0
 count=0
@@ -48,7 +49,9 @@ check_image() {
 }
 
 for page in "$pages"/**/*.md; do
-	[ "$page" = "$pages/SUMMARY.md" ] && continue
+	slug=$(basename "$page" .md)
+	grep --quiet --fixed-strings "\"$slug\"" "$sidebar" ||
+		fail "not in the sidebar: $page. Add \"$slug\" to $sidebar, because a reader cannot find the page otherwise"
 	text=$(tr '\n' ' ' <"$page")
 	before=$count
 	while [[ $text =~ $image_link ]]; do

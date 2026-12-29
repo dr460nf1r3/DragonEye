@@ -14,7 +14,7 @@ prepare_copy() {
 	fi
 	cd "$OLDPWD" || return
 }
-changed() { defect "$1" "$2" .github docs/src scripts; }
+changed() { defect "$1" "$2" .github docs/src/content/docs scripts; }
 # broken <file> <sed expression> gives the check a copy of the repository with one defect.
 broken() {
 	changed "$@" || return
@@ -47,7 +47,7 @@ refuses "check-pipeline: refuses a defect after the switch" "may read secrets" \
 
 refuses "check-pipeline: refuses an early trigger" "ci.yml must start only manually" \
 	broken "$ci" 's/^  workflow_dispatch:/&\n  push:/'
-refuses "check-pipeline: refuses an early trigger of the book" "docs.yml must start only manually" \
+refuses "check-pipeline: refuses an early trigger of the documentation" "docs.yml must start only manually" \
 	broken "$docs" 's/^  workflow_dispatch:/&\n  push:/'
 refuses "check-pipeline: refuses a patch with another trigger" "must add the triggers" \
 	broken "$patch" 's/pull_request:/pull_request_target:/'
@@ -133,7 +133,7 @@ refuses "check-pipeline: refuses a job whose failure counts as a success" "$hidd
 	broken "$ci" 's/^    name: Gradle check/&\n    continue-on-error: true/'
 refuses "check-pipeline: refuses a step whose failure counts as a success" "$hidden" \
 	broken "$ci" 's/^      - name: Integration tests/&\n        continue-on-error: true/'
-refuses "check-pipeline: refuses such a step in the book" "$hidden" \
+refuses "check-pipeline: refuses such a step in the documentation" "$hidden" \
 	broken "$docs" '0,/^      - name: .*/ s//&\n        continue-on-error: true/'
 refuses "check-pipeline: refuses such a step in a composite action" "$hidden" \
 	broken .github/actions/setup-nix/action.yml '0,/^    - / s//    - continue-on-error: true\n      /'

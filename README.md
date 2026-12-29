@@ -8,10 +8,10 @@ Your self-hosted Prometheus, Grafana and Alertmanager stack on your phone.
 
 [![Pipeline](https://github.com/dr460nf1r3/dragoneye/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dr460nf1r3/dragoneye/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/dr460nf1r3/dragoneye?label=Release)](https://github.com/dr460nf1r3/dragoneye/releases/latest)
-[![Android 16 or later](https://img.shields.io/badge/Android-16%2B-3ddc84?logo=android&logoColor=white)](docs/src/install.md)
+[![Android 16 or later](https://img.shields.io/badge/Android-16%2B-3ddc84?logo=android&logoColor=white)](docs/src/content/docs/install.md)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue)](LICENSE)
 
-[Install](docs/src/install.md) · [Documentation](https://dr460nf1r3.github.io/dragoneye/) · [Changelog](CHANGELOG.md)
+[Install](docs/src/content/docs/install.md) · [Documentation](https://dr460nf1r3.github.io/dragoneye/) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -30,7 +30,7 @@ DragonEye shows and operates the stack from an Android phone. It needs Android 1
 - Show alerts and panel values in widgets, and the alerts in a Quick Settings tile and on a watch with Wear OS.
 - Lock the app with the fingerprint, the face or the screen lock of the phone.
 
-Prometheus, Alertmanager and Loki are read through the data sources of Grafana, so the app needs only the address and the login of Grafana. The push notifications and the alert history need the [relay](docs/src/relay.md), a small service that receives the alerts from Alertmanager.
+Prometheus, Alertmanager and Loki are read through the data sources of Grafana, so the app needs only the address and the login of Grafana. The push notifications and the alert history need the [relay](docs/src/content/docs/relay.md), a small service that receives the alerts from Alertmanager.
 
 The app has two flavors. `full` can use FCM and the watch. `foss` contains no Google libraries.
 
@@ -55,24 +55,24 @@ Run `gradle` in the development shell. There is no Gradle wrapper.
 
 The other commands do not need the development shell:
 
-| Command                | Purpose                                                                                                                            |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `nix fmt`              | Format all files.                                                                                                                  |
-| `nix flake check`      | Check formatting, file sizes, duplicated code, secrets and the Renovate configuration, build the book, and test the relay in a VM. |
-| `nix run .#stack`      | Start the test stack.                                                                                                              |
-| `nix run .#stack-test` | Start the test stack, run the smoke test and stop the test stack.                                                                  |
-| `nix run .#emulator`   | Start Android in the emulator.                                                                                                     |
-| `nix build .#relay`    | Build the relay as a Nix package. The flake also has a NixOS module for it.                                                        |
+| Command                | Purpose                                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nix fmt`              | Format all files.                                                                                                                           |
+| `nix flake check`      | Check formatting, file sizes, duplicated code, secrets and the Renovate configuration, build the documentation, and test the relay in a VM. |
+| `nix run .#stack`      | Start the test stack.                                                                                                                       |
+| `nix run .#stack-test` | Start the test stack, run the smoke test and stop the test stack.                                                                           |
+| `nix run .#emulator`   | Start Android in the emulator.                                                                                                              |
+| `nix build .#relay`    | Build the relay as a Nix package. The flake also has a NixOS module for it.                                                                 |
 
-The test stack runs on Linux only. To run the integration tests against it, use `with-stack gradle stackTest` in the development shell. See [Development environment and test stack](docs/src/development.md) for the service URLs and the test users.
+The test stack runs on Linux only. To run the integration tests against it, use `with-stack gradle stackTest` in the development shell. See [Development environment and test stack](docs/src/content/docs/development.md) for the service URLs and the test users.
 
 Renovate reads `renovate.json` and `gradle/libs.versions.toml` and proposes updates for the versions in the catalog. The pipeline starts for each pull request, for each push to `main` and for each version tag.
 
 ## Documentation
 
 - [Specification](docs/spec.md)
-- [User documentation](docs/src/SUMMARY.md), an mdBook project
-- [Install and update](docs/src/install.md)
+- [User documentation](docs/src/content/docs/index.md), a Starlight project
+- [Install and update](docs/src/content/docs/install.md)
 - [Notes for agents](AGENTS.md)
 
 ## License

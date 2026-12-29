@@ -6,7 +6,7 @@ set -euo pipefail
 source "$(dirname "$0")/release-lib.sh"
 
 cd "${1:-.}"
-page=docs/src/install.md
+page=docs/src/content/docs/install.md
 certificate=.github/fdroid-certificate.sha256
 address=$(sed -n 's/^repo_url: //p' fdroid/config.yml)
 [ -n "$address" ] || fail "fdroid/config.yml has no repo_url"
@@ -34,6 +34,6 @@ for flavor in full foss; do
 	found=$(printf '%s\n' "${names[@]}" | grep --count --extended-regexp -e "$filter" || true)
 	((found == 1)) || fail "the filter $filter of $page finds $found files of a release, not 1. Correct the filter or the name in scripts/publish-release.sh"
 done
-grep --quiet --fixed-strings -- "dragoneye-<version>-wear.apk" docs/src/watch.md ||
-	fail "docs/src/watch.md does not have the file dragoneye-<version>-wear.apk of a release"
+grep --quiet --fixed-strings -- "dragoneye-<version>-wear.apk" docs/src/content/docs/watch.md ||
+	fail "docs/src/content/docs/watch.md does not have the file dragoneye-<version>-wear.apk of a release"
 echo "install page ok"

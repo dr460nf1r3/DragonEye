@@ -474,11 +474,11 @@ The operator of an own relay also needs an own Firebase project for FCM, because
 
 The relay needs a JRE 21 and no other service. There are three ways to get it:
 
-- `gradle :relay:distTar` makes an archive with a start script and all libraries. A release has this archive as `dragoneye-relay-<version>.tar.gz`, next to the APKs. `docs/src/relay.md` has a systemd unit for it.
+- `gradle :relay:distTar` makes an archive with a start script and all libraries. A release has this archive as `dragoneye-relay-<version>.tar.gz`, next to the APKs. `docs/src/content/docs/relay.md` has a systemd unit for it.
 - `packages.relay` of the flake is the relay with its own JRE 21. Nix builds it from the source, with the lock of section 7.5.
 - `nixosModules.relay` runs the package as a systemd service. It has an option for each `DRAGONEYE_RELAY_*` variable, the command `dragoneye-relay-user` for the operator, a user and a state directory of its own, and the options of systemd that take away the rights that the relay does not need. A secret is only the path of a file on the server. systemd gives the file to the service with `LoadCredential`, and an evaluation fails for a path in the Nix store.
 
-The flake check `relay` starts the module in a virtual machine with Alertmanager and Caddy. It adds, limits and removes users, and opens a database from before the users. It then runs the unit, the Caddy example, the script and the commands for the users, the commands for the secret and the restore commands of `docs/src/relay.md`, which it reads from the page. An error in the page thus fails the check, and so does a variable of the page that the module does not set.
+The flake check `relay` starts the module in a virtual machine with Alertmanager and Caddy. It adds, limits and removes users, and opens a database from before the users. It then runs the unit, the Caddy example, the script and the commands for the users, the commands for the secret and the restore commands of `docs/src/content/docs/relay.md`, which it reads from the page. An error in the page thus fails the check, and so does a variable of the page that the module does not set.
 
 The test stack runs the relay that Gradle builds from the checkout, because Gradle builds only what changed. The variable `DRAGONEYE_RELAY` can name another installation, for example the package.
 
@@ -1008,7 +1008,7 @@ The shell hook of the development shell installs the hooks. direnv loads the she
 
 ### 7.5 Checks
 
-`nix flake check` runs the checks that need no Gradle: formatting, file sizes, duplicated code, secrets, the Renovate configuration, the pipeline, the scripts, the relay in a virtual machine (section 4.6) and the book. `gradle check` runs all checks of section 8. Section 7.6 has the pipeline.
+`nix flake check` runs the checks that need no Gradle: formatting, file sizes, duplicated code, secrets, the Renovate configuration, the pipeline, the scripts, the relay in a virtual machine (section 4.6) and the documentation. `gradle check` runs all checks of section 8. Section 7.6 has the pipeline.
 
 `gradle check` does not run in the Nix sandbox. A lock of all Gradle dependencies for Nix must be generated again at each dependency update, and Renovate cannot do that. Gradle runs in the development shell, on a development machine and in the pipeline. Gradle dependency verification (`gradle/verification-metadata.xml`) is not used for the same reason. The rules for Renovate below reduce the risk of this.
 
@@ -1055,7 +1055,7 @@ The jobs download the libraries of Gradle from the mirror of Maven Central that 
 | Pipeline result | One result for all jobs above                                                                                                                                         | All events |
 | Sign            | Signed APKs of both flavors and of the watch app, the F-Droid repository and checksums, after the approval                                                            | Tags only  |
 | Release         | A build provenance attestation and a GitHub release with the signed files, the relay archive and the checksums                                                        | Tags only  |
-| Website         | The book and the F-Droid repository on GitHub Pages, through the workflow `docs.yml`                                                                                  | Tags only  |
+| Website         | The documentation and the F-Droid repository on GitHub Pages, through the workflow `docs.yml`                                                                         | Tags only  |
 
 Rules for all jobs:
 
@@ -1272,14 +1272,15 @@ Work from a subagent or a contributor is accepted only when all of these are tru
 
 ### 9.3 Documentation
 
-- User documentation is an mdBook project in `docs/`. The pages are in `docs/src/` and `SUMMARY.md` lists each page.
+- User documentation is an Astro project with Starlight in `docs/`. The pages are in `docs/src/content/docs/`, and `docs/sidebar.mjs` lists each page.
+- A page links to the file of another page, for example `alerts.md`, because this link also works on GitHub. `docs/plugins/page-links.mjs` turns it into the address on the website.
 - A user-visible feature is not done without a user docs page. The page describes what the feature does, how to use it, its limits and what to do when it fails.
 - The docs describe only what exists. A planned feature has no page.
 - Before an agent writes or edits documentation prose, it must invoke the `technical-voice:technical-voice` skill. This applies to `README.md`, `AGENTS.md` and all files in `docs/`.
 - A page about a feature with a screen shows at least one image of this screen, in the light theme and with the width of a phone. A page has a dark or a wide image only where its text is about that. An image is next to the text that it explains, and not in a gallery at the end of the page. The alt text says what the image shows. Pages about the setup of a server or of the development environment need no image.
-- An image of the docs is a reference image of a screenshot test, so it always shows the screen as it is. `docs/src/images/<page>/` has relative symbolic links to the files in `src/test/screenshots/` of the modules, and mdBook copies the files into the book. An image is never made by hand and never copied. If no test records the state that a page needs, the scene is added to the screenshot test of the feature.
-- `docs/images.css` limits the width of the images. The name of a link to a wide image ends in `-wide.png`.
-- A flake check builds the book. A broken link in `SUMMARY.md` fails the check. It also runs `scripts/check-docs-images.sh`, which fails if a page has no image, if an image has no alt text, or if an image is not a link to an existing reference image. `docs/pages-without-image` lists the pages that need no image, each with its reason. A new page thus needs an image by default. `scripts/check-install-page.sh` compares the page "Install and update" with the key and the address of the F-Droid repository and with the names of the APKs.
+- An image of the docs is a reference image of a screenshot test, so it always shows the screen as it is. `docs/src/content/docs/images/<page>/` has relative symbolic links to the files in `src/test/screenshots/` of the modules, and the build copies the files into the website. An image is never made by hand and never copied. If no test records the state that a page needs, the scene is added to the screenshot test of the feature.
+- `docs/src/styles/images.css` limits the width of the images. The name of a link to a wide image ends in `-wide.png`.
+- A flake check builds the website. A link to a page or a heading that does not exist fails the check. Nix gets the npm packages with the checksums of `docs/package-lock.json`, so an update needs no other lock. The check also runs `scripts/check-docs-images.sh`, which fails if the sidebar does not have a page, if a page has no image, if an image has no alt text, or if an image is not a link to an existing reference image. `docs/pages-without-image` lists the pages that need no image, each with its reason. A new page thus needs an image by default. `scripts/check-install-page.sh` compares the page "Install and update" with the key and the address of the F-Droid repository and with the names of the APKs.
 
 ### 9.4 Skills
 

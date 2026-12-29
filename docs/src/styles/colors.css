@@ -1,0 +1,30 @@
+/* The brown, the amber and the orange of logo.svg. Amber on white is not legible, so the light theme has a dark orange. */
+:root {
+  --sl-color-accent-low: #4a2a08;
+  --sl-color-accent: #f4511e;
+  --sl-color-accent-high: #ffb300;
+  --sl-color-white: #fff8f0;
+  --sl-color-gray-1: #f3e8dc;
+  --sl-color-gray-2: #d6c5b5;
+  --sl-color-gray-3: #a89483;
+  --sl-color-gray-4: #6b5544;
+  --sl-color-gray-5: #45301f;
+  --sl-color-gray-6: #2a1608;
+  --sl-color-black: #1a0e05;
+  --starlight-image-zoom-backdrop-bg: var(--sl-color-black);
+}
+
+:root[data-theme="light"] {
+  --sl-color-accent-low: #ffe3b8;
+  --sl-color-accent: #b0380f;
+  --sl-color-accent-high: #5c1d08;
+  --sl-color-white: #2a1608;
+  --sl-color-gray-1: #38230f;
+  --sl-color-gray-2: #4a3422;
+  --sl-color-gray-3: #6b5544;
+  --sl-color-gray-4: #9c8877;
+  --sl-color-gray-5: #d6c5b5;
+  --sl-color-gray-6: #f3e8dc;
+  --sl-color-gray-7: #faf4ec;
+  --sl-color-black: #ffffff;
+}

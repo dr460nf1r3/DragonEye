@@ -6,17 +6,17 @@ source "$(dirname "$0")/test-lib.sh"
 
 root=$(cd "$scripts/.." && pwd)
 check=$scripts/check-install-page.sh
-page=$work/docs/src/install.md
+page=$work/docs/src/content/docs/install.md
 certificate=$work/.github/fdroid-certificate.sha256
 address=https://apps.example/fdroid/repo
 fingerprint=$(printf 'ab%.0s' {1..32})
 
 new_page() {
-	mkdir -p "$work/docs/src" "$work/.github" "$work/fdroid" "$work/scripts"
+	mkdir -p "$work/docs/src/content/docs" "$work/.github" "$work/fdroid" "$work/scripts"
 	cp "$scripts/publish-release.sh" "$work/scripts/"
 	echo "repo_url: $address" >"$work/fdroid/config.yml"
 	printf 'Use `-full\\.apk$` or `-foss\\.apk$`.\n' >"$page"
-	echo 'Install `dragoneye-<version>-wear.apk`.' >"$work/docs/src/watch.md"
+	echo 'Install `dragoneye-<version>-wear.apk`.' >"$work/docs/src/content/docs/watch.md"
 	rm -f "$certificate"
 }
 
@@ -57,7 +57,7 @@ sed -i 's/dragoneye-$tag-foss/dragoneye-foss-$tag/' "$work/scripts/publish-relea
 refuses "a filter that finds no file of a release" "finds 0 files" "$check" "$work"
 
 new_page
-echo "Install dragoneye.apk on the watch." >"$work/docs/src/watch.md"
+echo "Install dragoneye.apk on the watch." >"$work/docs/src/content/docs/watch.md"
 refuses "a watch page without the file of the release" "dragoneye-<version>-wear.apk" "$check" "$work"
 
 passes "the page of this repository" "$check" "$root"
