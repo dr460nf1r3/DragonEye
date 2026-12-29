@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.feature.notifications.matcher
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,12 +11,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.isPermitted
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
-import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.matcher.MatcherFields
 import org.dr460nf1r3.dragoneye.core.ui.matcher.Matchers
 import org.dr460nf1r3.dragoneye.feature.notifications.R
@@ -44,13 +41,8 @@ internal fun MatcherSheet(
     var draft by rememberSaveable(stateSaver = SAVER) { mutableStateOf(matchers.items) }
     var isRefused by rememberSaveable { mutableStateOf(false) }
     val hasInvalid = draft.any { !it.isValid }
-    ChoiceSheet(onClose) {
-        SheetColumn {
-            Text(
-                text = stringResource(R.string.notifications_matchers),
-                style = MaterialTheme.typography.headlineSmallEmphasized,
-                modifier = Modifier.semantics { heading() },
-            )
+    ChoiceSheet(onDismiss = onClose) { close ->
+        ChoiceForm(title = stringResource(R.string.notifications_matchers), onClose = close) {
             Text(stringResource(R.string.notifications_matchers_explanation))
             MatcherFields(
                 matchers = Matchers(draft),

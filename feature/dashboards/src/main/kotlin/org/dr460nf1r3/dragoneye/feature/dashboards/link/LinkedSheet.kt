@@ -17,7 +17,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
-import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
+import org.dr460nf1r3.dragoneye.core.ui.state.AwaitedContent
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
@@ -28,8 +28,8 @@ internal fun LinkedSheet(
     onOpen: (ResolvedLink.Target.OneDashboard) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ChoiceSheet(onDismiss) {
-        LinkedChoice(linked, onOpen)
+    ChoiceSheet(onDismiss) { onClose ->
+        LinkedChoice(linked, onOpen, onClose)
     }
 }
 
@@ -37,13 +37,16 @@ internal fun LinkedSheet(
 internal fun LinkedChoice(
     linked: LinkedDashboards,
     onOpen: (ResolvedLink.Target.OneDashboard) -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ChoicePage(title = linked.title, modifier = modifier) {
-        when (linked) {
-            is LinkedDashboards.Loading -> LoadingState()
-            is LinkedDashboards.Failed -> Problem(linked)
-            is LinkedDashboards.Found -> DashboardRows(linked, onOpen)
+    ChoicePage(title = linked.title, onClose = onClose, modifier = modifier) {
+        AwaitedContent(isLoading = linked is LinkedDashboards.Loading, Modifier.weight(1f, fill = false)) {
+            when (linked) {
+                is LinkedDashboards.Loading -> Unit
+                is LinkedDashboards.Failed -> Problem(linked)
+                is LinkedDashboards.Found -> DashboardRows(linked, onOpen)
+            }
         }
     }
 }
@@ -86,6 +89,6 @@ private fun LinkedChoicePreview() {
             DashboardSummary(uid = title, title = title, folder = "Linux", tags = listOf("os"), isStarred = false)
         }
     DragonEyeTheme(isMotionRemoved = false) {
-        LinkedChoice(LinkedDashboards.Found("Hosts", dashboards, DashboardStart()), onOpen = {})
+        LinkedChoice(LinkedDashboards.Found("Hosts", dashboards, DashboardStart()), onOpen = {}, onClose = {})
     }
 }

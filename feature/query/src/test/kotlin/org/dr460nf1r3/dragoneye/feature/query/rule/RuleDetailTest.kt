@@ -58,6 +58,7 @@ class RuleDetailTest {
                     item = RuleOverview.Item(id = "1", rule = rule, group = group),
                     time = ShownTime(LISTED_AT, ZoneOffset.UTC),
                     actions = RuleActions(),
+                    onClose = {},
                 )
             }
         }

@@ -1,8 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.ui.address
 
 import android.content.ClipData
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -18,14 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
-import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /** Shows where the [address] leads, or why the app does not open it. */
@@ -39,9 +35,14 @@ internal fun AddressSheet(
     val shown = page?.address ?: address
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    ChoiceSheet(onDismiss) {
-        SheetColumn(gap = MaterialTheme.spacing.sectionGap) {
-            if (page == null) Refusal() else Destination(page)
+    ChoiceSheet(onDismiss) { onClose ->
+        ChoiceForm(
+            title = stringResource(if (page == null) R.string.ui_page_refused else R.string.ui_open_page),
+            onClose = onClose,
+            explanation = if (page == null) stringResource(R.string.ui_page_refused_hint) else null,
+            gap = MaterialTheme.spacing.sectionGap,
+        ) {
+            page?.let { Destination(it) }
             CompleteAddress(shown)
             ChipRow {
                 if (page != null) Button(onClick = { onOpen(page.address) }) { Text(stringResource(R.string.ui_open)) }
@@ -62,35 +63,8 @@ internal fun AddressSheet(
 
 @Composable
 private fun Destination(page: WebPage) {
-    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap)) {
-        Text(
-            text = stringResource(R.string.ui_open_page),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Text(
-            text = page.writtenHost,
-            style = MaterialTheme.typography.headlineSmallEmphasized,
-            modifier = Modifier.semantics { heading() },
-        )
-    }
+    Text(page.writtenHost, style = MaterialTheme.typography.titleLargeEmphasized)
     AddressWarnings(page)
-}
-
-@Composable
-private fun Refusal() {
-    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap)) {
-        Text(
-            text = stringResource(R.string.ui_page_refused),
-            style = MaterialTheme.typography.headlineSmallEmphasized,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(
-            text = stringResource(R.string.ui_page_refused_hint),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
 }
 
 @Composable

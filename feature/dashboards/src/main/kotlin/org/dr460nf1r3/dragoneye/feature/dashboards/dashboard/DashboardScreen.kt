@@ -9,7 +9,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
 import androidx.compose.runtime.Composable
@@ -22,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -37,7 +35,7 @@ import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
-import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
 import org.dr460nf1r3.dragoneye.core.ui.navigation.sharedWith
@@ -160,20 +158,19 @@ internal fun DashboardScreen(
     Scaffold(
         snackbarHost = { SnackbarAboveToolbar(snackbars) },
         topBar = {
-            SmallTopBar(
-                onBack = onBack.takeUnless { isNextToList },
+            ScreenTopBar(
+                title = (state as? DashboardState.Content)?.title,
                 scrollBehavior = scroll,
                 time = (state as? DashboardState.Content)?.time,
-                actions = {
-                    if (state is DashboardState.Content) {
-                        StarButton(state.title, state.isStarred, onStar = { onAction(DashboardAction.Star(it)) })
-                        state.eventSettings?.let {
-                            DashboardMenu(it, onOpenAnnotations = { areAnnotationsOpen = true })
-                        }
+                onBack = onBack.takeUnless { isNextToList },
+            ) {
+                if (state is DashboardState.Content) {
+                    StarButton(state.title, state.isStarred, onStar = { onAction(DashboardAction.Star(it)) })
+                    state.eventSettings?.let {
+                        DashboardMenu(it, onOpenAnnotations = { areAnnotationsOpen = true })
                     }
-                },
-                title = { if (state is DashboardState.Content) Title(state.title) },
-            )
+                }
+            }
         },
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
     ) { insets ->
@@ -250,11 +247,6 @@ private fun DashboardMenu(
             icon = R.drawable.dashboards_annotations,
         )
     OverflowMenu(Menu(listOf(annotations)))
-}
-
-@Composable
-private fun Title(text: String) {
-    Text(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable

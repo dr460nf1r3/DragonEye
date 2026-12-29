@@ -15,12 +15,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import org.dr460nf1r3.dragoneye.core.chart.time.MomentField
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
-import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.state.message
@@ -36,18 +34,12 @@ internal fun AnnotationForm(
     zone: ZoneId,
     onSignIn: () -> Unit,
     onAction: (AnnotationAction) -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val input = rememberAnnotationInput(form)
-    SheetColumn(modifier) {
-        Text(
-            text =
-                stringResource(
-                    if (form.id == null) R.string.dashboards_annotation_new else R.string.dashboards_annotation_edit,
-                ),
-            style = MaterialTheme.typography.headlineSmallEmphasized,
-            modifier = Modifier.semantics { heading() },
-        )
+    val title = if (form.id == null) R.string.dashboards_annotation_new else R.string.dashboards_annotation_edit
+    ChoiceForm(title = stringResource(title), onClose = onClose, modifier = modifier) {
         OutlinedTextField(
             state = input.text,
             label = { Text(stringResource(R.string.dashboards_annotation_text)) },

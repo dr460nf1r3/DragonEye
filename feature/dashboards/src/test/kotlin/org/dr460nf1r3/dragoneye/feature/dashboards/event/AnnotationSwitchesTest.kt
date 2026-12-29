@@ -39,7 +39,7 @@ class AnnotationSwitchesTest {
                         EventNotice.Failed(NAME, StackError.Unreachable),
                     ),
             )
-        compose.setContent { Themed { AnnotationSwitches(settings, onAction = { actions += it }) } }
+        compose.setContent { Themed { AnnotationSwitches(settings, onAction = { actions += it }, onClose = {}) } }
 
         compose.onAllNodesWithText("\u202E", substring = true).assertCountEquals(0)
         compose.onAllNodesWithText("Deploy", substring = true).assertCountEquals(4)

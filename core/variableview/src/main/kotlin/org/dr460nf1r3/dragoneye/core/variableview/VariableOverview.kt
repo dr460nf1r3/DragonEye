@@ -16,10 +16,11 @@ internal fun VariableOverview(
     section: SectionKey?,
     isResettable: Boolean,
     onOpen: (VariablePage) -> Unit,
+    onClose: () -> Unit,
     onEvent: (VariableEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ChoicePage(title = title, modifier = modifier) {
+    ChoicePage(title = title, onClose = onClose, modifier = modifier) {
         LazyColumn(Modifier.weight(1f, fill = false)) {
             variableRows(variables = variables, onOpen = onOpen, onEvent = onEvent, section = section)
         }

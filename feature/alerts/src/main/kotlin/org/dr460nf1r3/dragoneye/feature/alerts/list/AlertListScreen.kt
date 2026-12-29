@@ -93,7 +93,7 @@ internal fun AlertListScreen(
     sharedElements: SharedElements? = null,
     zone: ZoneId = deviceZone(),
 ) {
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     val snackbars = remember { SnackbarHostState() }
     val content = state as? AlertListState.Content
     val time = ShownTime(now = content?.run { loaded.now } ?: Instant.EPOCH, zone = zone)

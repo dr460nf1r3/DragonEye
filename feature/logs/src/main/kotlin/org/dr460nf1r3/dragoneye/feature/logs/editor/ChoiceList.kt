@@ -2,12 +2,9 @@ package org.dr460nf1r3.dragoneye.feature.logs.editor
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -16,19 +13,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.model.visibleName
 import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
-import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
+import org.dr460nf1r3.dragoneye.core.ui.state.AwaitedContent
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.logs.R
@@ -36,35 +32,32 @@ import org.dr460nf1r3.dragoneye.feature.logs.R
 /** The entries of the [choices] that have the [search] in them, below the [content]. A label can have many values. */
 @Composable
 internal fun ChoiceList(
+    title: String,
     choices: LabelChoices,
     search: String,
     @StringRes emptyHint: Int,
     onChoose: (String) -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
     /** What the user wrote, if it can be an entry too. */
     own: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val spacing = MaterialTheme.spacing
-    val margin = spacing.sheetMargin
     val shown =
         remember(choices, search) { choices.entries?.filter { it.contains(search.trim(), ignoreCase = true) } }
     val rows = shown.orEmpty() + listOfNotNull(own)
-    LazyColumn(
-        contentPadding = PaddingValues(start = margin, end = margin, bottom = margin),
-        modifier = modifier.fillMaxWidth().imePadding(),
-    ) {
-        item {
-            VisibleSizes {
+    ChoicePage(title = title, onClose = onClose, modifier = modifier) {
+        LazyColumn(Modifier.weight(1f, fill = false)) {
+            item {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(spacing.partGap),
-                    modifier = Modifier.padding(bottom = spacing.partGap),
+                    verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap),
+                    modifier = Modifier.padding(bottom = MaterialTheme.spacing.partGap),
                     content = content,
                 )
             }
+            rows(rows, own, onChoose)
+            notice(choices, emptyHint.takeIf { rows.isEmpty() && search.isEmpty() })
         }
-        rows(rows, own, onChoose)
-        notice(choices, emptyHint.takeIf { rows.isEmpty() && search.isEmpty() })
     }
 }
 
@@ -90,17 +83,13 @@ private fun LazyListScope.notice(
     choices: LabelChoices,
     @StringRes emptyHint: Int?,
 ) {
+    val isLoading = choices.entries == null
+    if (!isLoading && choices.error == null && emptyHint == null) return
     item {
-        when {
-            choices.entries == null -> {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) { LoadingIndicator() }
-            }
-
-            choices.error != null -> {
+        AwaitedContent(isLoading) {
+            if (choices.error != null) {
                 Text(stringResource(R.string.logs_names_missing, choices.error.message().explanation))
-            }
-
-            emptyHint != null -> {
+            } else if (emptyHint != null) {
                 Text(stringResource(emptyHint))
             }
         }

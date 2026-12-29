@@ -2,18 +2,16 @@ package org.dr460nf1r3.dragoneye.feature.settings.update
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performSemanticsAction
 import kotlinx.coroutines.MainScope
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceState
@@ -95,9 +93,8 @@ class UpdateFlowTest {
         compose.onNodeWithText("What is new").performClick()
         compose.onNodeWithText("Old").assertIsDisplayed()
         assertEquals(OLDER, bench.settings.state.value.known)
-        compose
-            .onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.Dismiss))
-            .performSemanticsAction(SemanticsActions.Dismiss)
+        compose.onNodeWithContentDescription("Close").performClick()
+        compose.waitForIdle()
 
         compose.onNodeWithText("Updated to 1.2.0").assertDoesNotExist()
         assertEquals(INSTALLED, bench.settings.state.value.known)

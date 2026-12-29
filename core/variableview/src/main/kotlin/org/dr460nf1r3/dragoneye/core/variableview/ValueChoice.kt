@@ -52,11 +52,17 @@ internal fun ValueChoice(
     onChoose: (VariableValue) -> Unit,
     onRetry: () -> Unit,
     onSignIn: () -> Unit,
+    onClose: () -> Unit,
     onSearch: suspend (String) -> Outcome<List<VariableOption>>,
     modifier: Modifier = Modifier,
 ) {
     val kind = variable.variable
-    ChoicePage(title = kind.title, modifier = modifier, explanation = kind.traits.description) {
+    ChoicePage(
+        title = kind.title,
+        onClose = onClose,
+        modifier = modifier,
+        explanation = kind.traits.description,
+    ) {
         variable.problem?.let { VariableProblemCard(it, onRetry, onSignIn) }
         if (kind is Variable.Textbox) TypedValue(variable, onChoose) else ListedValue(variable, onChoose, onSearch)
     }
@@ -151,6 +157,7 @@ private fun ValueChoicePreview() {
             onChoose = {},
             onRetry = {},
             onSignIn = {},
+            onClose = {},
             onSearch = { Outcome.Success(options) },
         )
     }

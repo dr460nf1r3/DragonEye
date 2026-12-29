@@ -30,10 +30,12 @@ class ServerValueTest {
         compose.setContent {
             Themed {
                 ChoiceList(
+                    title = "Values",
                     choices = LabelChoices(label = "host", entries = listOf(turned, long)),
                     search = "",
                     emptyHint = 0,
                     onChoose = { chosen += it },
+                    onClose = {},
                 ) {}
             }
         }
@@ -51,10 +53,12 @@ class ServerValueTest {
         compose.setContent {
             Themed {
                 ChoiceList(
+                    title = "Values",
                     choices = LabelChoices(label = "host", entries = values),
                     search = "",
                     emptyHint = 0,
                     onChoose = { chosen += it },
+                    onClose = {},
                 ) {}
             }
         }

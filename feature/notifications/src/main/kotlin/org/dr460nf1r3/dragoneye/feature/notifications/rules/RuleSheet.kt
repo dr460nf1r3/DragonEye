@@ -1,12 +1,8 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.rules
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.look.title
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
@@ -14,9 +10,9 @@ import org.dr460nf1r3.dragoneye.core.notify.SeverityRule
 import org.dr460nf1r3.dragoneye.core.ui.choice.Choice
 import org.dr460nf1r3.dragoneye.core.ui.choice.Choices
 import org.dr460nf1r3.dragoneye.core.ui.choice.Options
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
-import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.notifications.R
 
@@ -28,13 +24,12 @@ internal fun RuleSheet(
     onChange: ((SeverityRule) -> SeverityRule) -> Unit,
     onClose: () -> Unit,
 ) {
-    ChoiceSheet(onClose) {
-        SheetColumn(gap = MaterialTheme.spacing.sectionGap) {
-            Text(
-                text = stringResource(severity.title),
-                style = MaterialTheme.typography.headlineSmallEmphasized,
-                modifier = Modifier.semantics { heading() },
-            )
+    ChoiceSheet(onDismiss = onClose) { close ->
+        ChoiceForm(
+            title = stringResource(severity.title),
+            onClose = close,
+            gap = MaterialTheme.spacing.sectionGap,
+        ) {
             DeliverySection(
                 title = stringResource(R.string.notifications_usual),
                 chosen = rule.usual,

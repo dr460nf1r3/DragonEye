@@ -16,10 +16,12 @@ internal fun GroupChoice(
     lookup: VariableLookup,
     onChoose: (List<String>) -> Unit,
     onSignIn: () -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     ChoicePage(
         title = stringResource(R.string.variableview_group_by),
+        onClose = onClose,
         modifier = modifier,
         explanation = variable.variable.traits.description,
     ) {

@@ -46,7 +46,7 @@ class SilenceSheetScreenshotTest {
     @Config(qualifiers = "w400dp-h1300dp-xhdpi", fontScale = 2f)
     fun largeFont() =
         picture("Sheet_large_font") {
-            SilenceForm(choice = one, zone = ZoneOffset.UTC, onSilence = { _, _ -> }, onEdit = {})
+            SilenceForm(choice = one, zone = ZoneOffset.UTC, onSilence = { _, _ -> }, onEdit = {}, onClose = {})
         }
 
     @Test

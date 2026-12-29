@@ -90,6 +90,6 @@ class DashboardScreenScreenshotTest {
         picture("Link_several") {
             val dashboards =
                 listOf(summary("disks", title = "Disks", folder = "Linux"), summary("network", title = "Network"))
-            LinkedChoice(LinkedDashboards.Found("Linux", dashboards, DashboardStart()), onOpen = {})
+            LinkedChoice(LinkedDashboards.Found("Linux", dashboards, DashboardStart()), onOpen = {}, onClose = {})
         }
 }

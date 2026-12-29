@@ -23,7 +23,7 @@ public fun VariableSheet(
     val shown = StableList(pages.stack.takeWhile(source::has))
     if (shown.isEmpty()) return
     val goBack = { pages.stack = shown.dropLast(1) }
-    ChoiceSheet(onDismiss = { pages.stack = emptyList() }) {
+    ChoiceSheet(onDismiss = { pages.stack = emptyList() }) { onClose ->
         PageStack(shown, goBack) { page ->
             Page(
                 page = page,
@@ -31,6 +31,7 @@ public fun VariableSheet(
                 lookup = lookup,
                 onOpen = { pages.stack = shown + it },
                 onSignIn = onSignIn,
+                onClose = onClose,
                 onEvent = { event ->
                     onEvent(event)
                     val isDone = event is VariableEvent.Choose && page !is VariablePage.Overview
@@ -48,6 +49,7 @@ private fun Page(
     lookup: VariableLookup,
     onOpen: (VariablePage) -> Unit,
     onSignIn: () -> Unit,
+    onClose: () -> Unit,
     onEvent: (VariableEvent) -> Unit,
 ) {
     val variables = source.variablesIn(page.section)
@@ -58,6 +60,7 @@ private fun Page(
                 variables = StableList(variables),
                 isChanged = source.isChanged,
                 onOpen = onOpen,
+                onClose = onClose,
                 onEvent = onEvent,
             )
         }
@@ -69,6 +72,7 @@ private fun Page(
                     variable = variable,
                     lookup = lookup,
                     onSignIn = onSignIn,
+                    onClose = onClose,
                     onEvent = onEvent,
                 )
             }
@@ -82,6 +86,7 @@ private fun OverviewPage(
     variables: StableList<ResolvedVariable>,
     isChanged: Boolean,
     onOpen: (VariablePage) -> Unit,
+    onClose: () -> Unit,
     onEvent: (VariableEvent) -> Unit,
 ) {
     val title = if (page.isMenu) R.string.variableview_more_variables else R.string.variableview_all_variables
@@ -91,6 +96,7 @@ private fun OverviewPage(
         section = page.section,
         isResettable = isChanged && page.section == null && !page.isMenu,
         onOpen = onOpen,
+        onClose = onClose,
         onEvent = onEvent,
     )
 }
@@ -101,6 +107,7 @@ private fun EditPage(
     variable: ResolvedVariable,
     lookup: VariableLookup,
     onSignIn: () -> Unit,
+    onClose: () -> Unit,
     onEvent: (VariableEvent) -> Unit,
 ) {
     val key = page.key
@@ -112,6 +119,7 @@ private fun EditPage(
                 onChoose = choose,
                 onRetry = { onEvent(VariableEvent.Retry) },
                 onSignIn = onSignIn,
+                onClose = onClose,
                 onSearch = { lookup.search(key, it) },
             )
         }
@@ -124,6 +132,7 @@ private fun EditPage(
                 lookup = lookup,
                 onDone = { choose(variable.filtered.with(page.index, it)) },
                 onSignIn = onSignIn,
+                onClose = onClose,
             )
         }
 
@@ -134,6 +143,7 @@ private fun EditPage(
                 lookup = lookup,
                 onChoose = { choose(variable.filtered.copy(groups = it)) },
                 onSignIn = onSignIn,
+                onClose = onClose,
             )
         }
     }

@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.event
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -37,8 +38,8 @@ import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
-import org.dr460nf1r3.dragoneye.core.ui.layout.SheetList
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
@@ -54,17 +55,35 @@ internal fun EventDetails(
     zone: ZoneId,
     onSignIn: () -> Unit,
     onAction: (AnnotationAction) -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SheetList(modifier, gap = MaterialTheme.spacing.sectionGap) {
-        details.error?.let { error ->
-            item { ErrorCard(error = error, onRetry = null, onSignIn = onSignIn) }
-        }
-        items(details.events) { shown ->
-            EventPart(shown = shown, zone = zone, isEnabled = !details.isBusy, onAction = onAction)
-        }
-        if (details.hidden > 0) {
-            item { HiddenEvents(details.hidden) }
+    val only = details.events.singleOrNull()?.event
+    ChoicePage(
+        title = only?.shownName() ?: stringResource(R.string.dashboards_events),
+        onClose = onClose,
+        modifier = modifier,
+        mark = only?.let { { EventIcon(it) } },
+    ) {
+        LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sectionGap),
+            modifier = Modifier.weight(1f, fill = false),
+        ) {
+            details.error?.let { error ->
+                item { ErrorCard(error = error, onRetry = null, onSignIn = onSignIn) }
+            }
+            items(details.events) { shown ->
+                EventPart(
+                    shown = shown,
+                    zone = zone,
+                    hasHeading = only == null,
+                    isEnabled = !details.isBusy,
+                    onAction = onAction,
+                )
+            }
+            if (details.hidden > 0) {
+                item { HiddenEvents(details.hidden) }
+            }
         }
     }
 }
@@ -77,11 +96,12 @@ private fun HiddenEvents(count: Int) =
 private fun EventPart(
     shown: ShownEvent,
     zone: ZoneId,
+    hasHeading: Boolean,
     isEnabled: Boolean,
     onAction: (AnnotationAction) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap)) {
-        EventHeading(shown.event)
+        if (hasHeading) EventHeading(shown.event)
         when (val event = shown.event) {
             is ChartEvent.Annotation -> {
                 AnnotationFacts(event, zone)
@@ -97,23 +117,25 @@ private fun EventPart(
 
 @Composable
 private fun EventHeading(event: ChartEvent) {
-    val name =
-        when (event) {
-            is ChartEvent.Annotation -> event.title?.let(::serverLine) ?: stringResource(R.string.dashboards_annotation)
-            is ChartEvent.AlertState -> event.name()
-        }
     Row(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         EventIcon(event)
         Text(
-            text = name,
-            style = MaterialTheme.typography.headlineSmallEmphasized,
+            text = event.shownName(),
+            style = MaterialTheme.typography.titleLargeEmphasized,
             modifier = Modifier.semantics { heading() },
         )
     }
 }
+
+@Composable
+private fun ChartEvent.shownName(): String =
+    when (this) {
+        is ChartEvent.Annotation -> title?.let(::serverLine) ?: stringResource(R.string.dashboards_annotation)
+        is ChartEvent.AlertState -> name()
+    }
 
 @Composable
 private fun AnnotationFacts(

@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.event
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -92,7 +93,7 @@ class AnnotationFormTest {
         val restoration = StateRestorationTester(compose)
         var form = EventSheet.Form(id = 1, draft = EMPTY.copy(text = "Restarted", tags = listOf("web")))
         restoration.setContent {
-            Themed { AnnotationForm(form = form, zone = UTC, onSignIn = {}, onAction = { actions += it }) }
+            Themed { Form(form) { actions += it } }
         }
         compose.onNodeWithText("Restarted").performTextInput(" it")
 
@@ -112,7 +113,7 @@ class AnnotationFormTest {
         compose.setContent {
             Themed {
                 val form = EventSheet.Form(id = null, draft = EMPTY, change = 1)
-                AnnotationForm(form = form, zone = UTC, onSignIn = {}, onAction = { actions += it })
+                Form(form) { actions += it }
             }
         }
 
@@ -125,7 +126,7 @@ class AnnotationFormTest {
             EventSheet.Form(id = null, draft = EMPTY.copy(text = "Restarted"), error = StackError.AnswerLost),
         )
         compose.setContent {
-            Themed { AnnotationForm(form = form, zone = UTC, onSignIn = {}, onAction = { actions += it }) }
+            Themed { Form(form) { actions += it } }
         }
         compose.onNodeWithText("Save").assertIsNotEnabled()
         compose.onNodeWithText("before you add it again", substring = true).assertExists()
@@ -142,7 +143,7 @@ class AnnotationFormTest {
     ) {
         val form = EventSheet.Form(id = null, draft = draft, knownTags = knownTags)
         compose.setContent {
-            Themed { AnnotationForm(form = form, zone = UTC, onSignIn = {}, onAction = { actions += it }) }
+            Themed { Form(form) { actions += it } }
         }
     }
 
@@ -152,4 +153,12 @@ class AnnotationFormTest {
     }
 
     private fun saved() = (actions.last() as AnnotationAction.Save).draft
+}
+
+@Composable
+private fun Form(
+    form: EventSheet.Form,
+    onAction: (AnnotationAction) -> Unit,
+) {
+    AnnotationForm(form = form, zone = UTC, onSignIn = {}, onAction = onAction, onClose = {})
 }

@@ -41,12 +41,18 @@ internal fun FilterChoice(
     lookup: VariableLookup,
     onDone: (LabelFilter?) -> Unit,
     onSignIn: () -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var path by rememberPath(filter)
     val go = { next: FilterDraft -> path += next }
     val title = if (filter == null) R.string.variableview_add_filter else R.string.variableview_change_filter
-    ChoicePage(title = stringResource(title), modifier = modifier, explanation = variable.variable.traits.description) {
+    ChoicePage(
+        title = stringResource(title),
+        onClose = onClose,
+        modifier = modifier,
+        explanation = variable.variable.traits.description,
+    ) {
         ChosenParts(path.last(), onChange = go)
         PageStack(
             pages = StableList(path),

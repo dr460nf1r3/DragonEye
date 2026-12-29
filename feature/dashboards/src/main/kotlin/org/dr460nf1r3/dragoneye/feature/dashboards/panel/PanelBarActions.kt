@@ -1,7 +1,5 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
@@ -59,14 +57,8 @@ internal fun RowScope.ZoomActions(
 @Composable
 internal fun RowScope.PanelBarActions(
     state: FullScreenPanelState.Content,
-    hasZoomActions: Boolean,
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
-    if (hasZoomActions) {
-        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap)) {
-            ZoomActions(state, onAction)
-        }
-    }
     state.panel.description
         ?.takeIf { it.isNotBlank() }
         ?.let { DescriptionButton(it) }

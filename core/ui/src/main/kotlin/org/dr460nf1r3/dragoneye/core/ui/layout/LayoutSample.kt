@@ -32,12 +32,18 @@ internal fun LayoutSample(
     hasPane: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val behavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val behavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
-        topBar = { ScreenTopBar(title = "Rules", scrollBehavior = behavior, subtitle = "home", onBack = {}) },
+        topBar = {
+            ScreenTopBar(title = "Rules", scrollBehavior = behavior, subtitle = "home", onBack = {}) {
+                OverflowMenu(Menu())
+            }
+        },
         modifier = modifier,
     ) { insets ->
-        val detail: @Composable () -> Unit = { SheetColumn { Section("Labels") { SampleChips() } } }
+        val detail: @Composable () -> Unit = {
+            ChoiceForm("HostDown", onClose = null) { Section("Labels") { SampleChips() } }
+        }
         ListWithDetail(insets, detail.takeIf { hasPane }) { listInsets ->
             val segment = ListItemDefaults.SegmentedGap
             val heading = Modifier.headingItem(isFirst = false)

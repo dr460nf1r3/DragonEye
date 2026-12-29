@@ -17,7 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,8 +27,8 @@ import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
-import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
@@ -94,17 +93,12 @@ internal fun AlertDetailScreen(
     val isNextToList = LocalListDetailSceneScope.current != null
     Scaffold(
         topBar = {
-            SmallTopBar(
-                onBack = onBack.takeUnless { isNextToList },
+            ScreenTopBar(
+                title = content?.alert?.name ?: stringResource(R.string.alerts_detail),
                 scrollBehavior = scroll,
                 time = content?.run { loaded.time },
-            ) {
-                Text(
-                    text = content?.alert?.name ?: stringResource(R.string.alerts_detail),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+                onBack = onBack.takeUnless { isNextToList },
+            )
         },
         snackbarHost = { SnackbarHost(snackbars) },
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),

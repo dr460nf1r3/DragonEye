@@ -1,8 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.query.rule
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -20,8 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.NAME_LABEL
@@ -33,6 +29,7 @@ import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
@@ -50,12 +47,16 @@ import org.dr460nf1r3.dragoneye.feature.query.listing.text
 import org.dr460nf1r3.dragoneye.feature.query.listing.uniqueIds
 import java.time.temporal.ChronoUnit
 
-/** Everything that Prometheus knows about a rule. A rule can have thousands of alerts, so the list is lazy. */
+/**
+ * Everything that Prometheus knows about a rule. A rule can have thousands of alerts, so the list is lazy. The [onClose]
+ * is null in a pane.
+ */
 @Composable
 internal fun RuleDetail(
     item: RuleOverview.Item,
     time: ShownTime,
     actions: RuleActions,
+    onClose: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val rule = item.rule
@@ -64,48 +65,29 @@ internal fun RuleDetail(
     val spacing = MaterialTheme.spacing
     val part = Modifier.padding(top = spacing.partGap)
     val section = Modifier.padding(top = spacing.sectionGap)
-    LazyColumn(
-        contentPadding =
-            PaddingValues(
-                start = spacing.sheetMargin,
-                end = spacing.sheetMargin,
-                bottom = spacing.sheetMargin,
-            ),
-        modifier = modifier.fillMaxWidth(),
+    ChoicePage(
+        title = rule.name,
+        onClose = onClose,
+        modifier = modifier,
+        explanation = rule.stateText(),
+        mark = { StatusMark(rule.mark, contentDescription = null, size = 56.dp) },
     ) {
-        item { Title(rule) }
-        item { Links(rule, actions, part) }
-        rule.evaluation.lastError?.let { error -> item { EvaluationError(error, part) } }
-        item { Expression(rule.expression, section) }
-        item { EvaluationFacts(item, time, section) }
-        if (rule is Rule.Alerting && rule.annotations.isNotEmpty()) {
-            item {
-                Section(stringResource(R.string.rules_annotations), section) {
-                    rule.annotations.forEach { (name, text) -> Fact(name = name, value = text) }
+        LazyColumn(Modifier.weight(1f, fill = false)) {
+            item { Links(rule, actions) }
+            rule.evaluation.lastError?.let { error -> item { EvaluationError(error, part) } }
+            item { Expression(rule.expression, section) }
+            item { EvaluationFacts(item, time, section) }
+            if (rule is Rule.Alerting && rule.annotations.isNotEmpty()) {
+                item {
+                    Section(stringResource(R.string.rules_annotations), section) {
+                        rule.annotations.forEach { (name, text) -> Fact(name = name, value = text) }
+                    }
                 }
             }
-        }
-        if (rule.labels.isNotEmpty()) {
-            item { Section(stringResource(R.string.rules_labels), section) { LabelChips(Labels(rule.labels)) } }
-        }
-        alerts(alerts = alerts, ids = alertIds, time = time, spacing = spacing)
-    }
-}
-
-@Composable
-private fun Title(rule: Rule) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
-    ) {
-        StatusMark(rule.mark, contentDescription = null, size = 56.dp)
-        Column(Modifier.weight(1f)) {
-            Text(
-                rule.name,
-                modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.headlineSmallEmphasized,
-            )
-            Text(rule.stateText(), style = MaterialTheme.typography.bodyLarge)
+            if (rule.labels.isNotEmpty()) {
+                item { Section(stringResource(R.string.rules_labels), section) { LabelChips(Labels(rule.labels)) } }
+            }
+            alerts(alerts = alerts, ids = alertIds, time = time, spacing = spacing)
         }
     }
 }

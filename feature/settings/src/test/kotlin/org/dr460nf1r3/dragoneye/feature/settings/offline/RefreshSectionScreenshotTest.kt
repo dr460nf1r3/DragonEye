@@ -71,7 +71,7 @@ class RefreshSectionScreenshotTest {
     fun `intervals in German with a large font`() = sheet("Refresh_intervals_german_large_font")
 
     private fun sheet(name: String) =
-        picture(name) { Surface { IntervalChoices(chosen = RefreshInterval.SIX_HOURS, onChoose = {}) } }
+        picture(name) { Surface { IntervalChoices(chosen = RefreshInterval.SIX_HOURS, onChoose = {}, onClose = {}) } }
 
     private fun section(
         name: String,

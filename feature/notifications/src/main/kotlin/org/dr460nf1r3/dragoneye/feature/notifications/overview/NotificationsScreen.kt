@@ -45,7 +45,7 @@ internal fun NotificationsScreen(
     actions: NotificationSettingsActions,
     modifier: Modifier = Modifier,
 ) {
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     val snackbars = remember { SnackbarHostState() }
     Scaffold(
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),

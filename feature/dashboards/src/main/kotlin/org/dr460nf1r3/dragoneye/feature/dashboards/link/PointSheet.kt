@@ -27,8 +27,8 @@ internal fun PointSheet(
     onOpen: (ResolvedLink) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ChoiceSheet(onDismiss) {
-        PointChoice(value, onOpen)
+    ChoiceSheet(onDismiss) { onClose ->
+        PointChoice(value, onOpen, onClose)
     }
 }
 
@@ -36,6 +36,7 @@ internal fun PointSheet(
 internal fun PointChoice(
     value: PointedValue,
     onOpen: (ResolvedLink) -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val title =
@@ -44,7 +45,7 @@ internal fun PointChoice(
         } else {
             stringResource(Icons.string.ui_name_and_value, value.name, value.text)
         }
-    ChoicePage(title = title, modifier = modifier) { Links(StableList(value.links), onOpen) }
+    ChoicePage(title = title, onClose = onClose, modifier = modifier) { Links(StableList(value.links), onOpen) }
 }
 
 @Composable
@@ -76,6 +77,6 @@ private fun ColumnScope.Links(
 private fun PointChoicePreview() {
     val link = ResolvedLink("Host", ResolvedLink.Target.OneDashboard("host", DashboardStart()))
     DragonEyeTheme(isMotionRemoved = false) {
-        PointChoice(PointedValue(name = "web-1", text = "50%", links = listOf(link)), onOpen = {})
+        PointChoice(PointedValue(name = "web-1", text = "50%", links = listOf(link)), onOpen = {}, onClose = {})
     }
 }

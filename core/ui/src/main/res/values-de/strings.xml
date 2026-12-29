@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_back">Zurück</string>
+    <string name="ui_close">Schließen</string>
     <string name="ui_more">Mehr</string>
     <string name="ui_loading">Wird geladen</string>
     <string name="ui_clear_search">Suche löschen</string>

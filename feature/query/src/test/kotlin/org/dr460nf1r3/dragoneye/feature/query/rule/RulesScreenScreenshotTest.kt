@@ -131,6 +131,11 @@ class RulesScreenScreenshotTest {
         rule: Rule,
     ) = picture(name) {
         val item = RuleOverview.Item(id = name, rule = rule, group = groups.first())
-        RuleDetail(item, ShownTime(LISTED_AT, ZoneOffset.UTC), RuleActions())
+        RuleDetail(
+            item = item,
+            time = ShownTime(LISTED_AT, ZoneOffset.UTC),
+            actions = RuleActions(),
+            onClose = {},
+        )
     }
 }

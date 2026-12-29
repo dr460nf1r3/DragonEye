@@ -32,12 +32,12 @@ class LogLineDetailScreenshotTest {
     fun longText() {
         val line = line("0123456789 ".repeat(30_000))
         pictureWithText("Detail_long", text = partsOf(line.text).first()) {
-            LogLineDetail(line = line, zone = ZoneOffset.UTC, onFilter = {})
+            LogLineDetail(line = line, zone = ZoneOffset.UTC, onClose = {}, onFilter = {})
         }
     }
 
     private fun detail(
         name: String,
         line: LogLine,
-    ) = picture(name) { LogLineDetail(line = line, zone = ZoneOffset.UTC, onFilter = {}) }
+    ) = picture(name) { LogLineDetail(line = line, zone = ZoneOffset.UTC, onClose = {}, onFilter = {}) }
 }

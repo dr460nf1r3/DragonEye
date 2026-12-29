@@ -33,6 +33,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -49,14 +50,11 @@ internal fun RowDetails(
     row: TableRow,
     content: PanelContent.Table,
     view: TableView,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val margin = MaterialTheme.spacing.sheetMargin
     val tables = remember(row) { row.columns.flatMap { row.cellOf(it).tables } }
-    Column(
-        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap),
-        modifier = modifier.padding(start = margin, end = margin, bottom = margin),
-    ) {
+    ChoicePage(title = stringResource(R.string.chart_row), onClose = onClose, modifier = modifier) {
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap),
             modifier = if (tables.isEmpty()) Modifier else Modifier.heightAtMost(VALUES_SHARE),

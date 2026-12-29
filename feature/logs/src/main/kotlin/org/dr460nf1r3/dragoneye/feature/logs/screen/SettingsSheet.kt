@@ -6,10 +6,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.logs.LogSettings
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
-import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.logs.R
 
@@ -23,8 +23,12 @@ internal fun SettingsSheet(
     onChange: (change: (LogSettings) -> LogSettings) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ChoiceSheet(onDismiss) {
-        SheetColumn(gap = MaterialTheme.spacing.sectionGap) {
+    ChoiceSheet(onDismiss) { onClose ->
+        ChoiceForm(
+            title = stringResource(R.string.logs_display),
+            onClose = onClose,
+            gap = MaterialTheme.spacing.sectionGap,
+        ) {
             SwitchRow(
                 name = stringResource(R.string.logs_wrap),
                 hint = stringResource(R.string.logs_wrap_hint),

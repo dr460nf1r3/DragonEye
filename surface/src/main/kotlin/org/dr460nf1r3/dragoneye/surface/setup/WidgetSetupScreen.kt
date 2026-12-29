@@ -71,7 +71,7 @@ internal fun WidgetSetupScreen(
     actions: WidgetSetupActions,
     modifier: Modifier = Modifier,
 ) {
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     val words = state.step.words
     Scaffold(
         topBar = {

@@ -110,7 +110,7 @@ class UpdateScreenshotTest {
     ) = picture(name) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             val modifier = Modifier.padding(top = MaterialTheme.spacing.sheetMargin)
-            ChangesContent(changes, onOpenPage = {}, modifier = modifier)
+            ChangesContent(changes = changes, onOpenPage = {}, onClose = {}, modifier = modifier)
         }
     }
 

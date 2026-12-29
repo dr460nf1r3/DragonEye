@@ -31,7 +31,7 @@ public fun <T> FeedScaffold(
     subtitle: String? = null,
     content: @Composable (FeedState.Loaded<T>, PaddingValues) -> Unit,
 ) {
-    val behavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val behavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
         modifier = modifier.nestedScroll(behavior.nestedScrollConnection),
         topBar = {

@@ -23,7 +23,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.HeroMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
@@ -45,7 +45,10 @@ internal fun OnboardingPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val spacing = MaterialTheme.spacing
-    Scaffold(topBar = { SmallTopBar(onBack = onBack, actions = { StepMark(step) }) }, modifier = modifier) { insets ->
+    Scaffold(
+        topBar = { ScreenTopBar(title = null, onBack = onBack, aside = { StepMark(step) }) },
+        modifier = modifier,
+    ) { insets ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(insets)) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

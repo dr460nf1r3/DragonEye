@@ -80,7 +80,8 @@ not need it.
 By default you get _All alerts_. To get fewer notifications, tap the filter and add a
 matcher for a label, for example `team` _is_ `db`. The operators are the ones of a
 [silence](silences.md). If you add more than one matcher, an alert must match all of
-them. The filter is saved when you tap _Save_, and closing the sheet discards your changes.
+them. The filter is saved when you tap _Save_. If you close the sheet with the X, with a swipe
+down or with the gesture for back, your changes are discarded.
 
 ![The sheet with the alert filter, which has one matcher for the label team](images/notification-settings/matchers.png)
 

@@ -166,6 +166,7 @@ class HistoryScreenScreenshotTest {
             text = entryText(ZoneOffset.UTC, NOW),
             isOneAlert = false,
             actions = HistoryActions(),
+            onClose = {},
         )
     }
 }

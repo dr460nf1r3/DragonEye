@@ -76,6 +76,7 @@ class RowDetailsScreenshotTest(
                             row = TableRow(StableList(columns), row),
                             content = content,
                             view = TableView(window = null, touch = ANY_TOUCH, fieldsOf = ::fieldsOf),
+                            onClose = {},
                         )
                     }
                 }

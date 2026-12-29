@@ -6,12 +6,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -23,7 +21,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
-import org.dr460nf1r3.dragoneye.core.ui.layout.SmallTopBar
+import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -170,20 +168,15 @@ internal fun FullScreenPanelScreen(
         Scaffold(
             snackbarHost = { SnackbarHost(snackbars) },
             topBar = {
-                SmallTopBar(
+                val content = state as? FullScreenPanelState.Content
+                ScreenTopBar(
+                    title = content?.run { panel.title },
+                    time = content?.time,
                     onBack = { onAction(FullScreenPanelAction.Back) },
-                    time = (state as? FullScreenPanelState.Content)?.time,
-                    actions = {
-                        if (state is FullScreenPanelState.Content) {
-                            PanelBarActions(
-                                state,
-                                hasZoomActions = isLow,
-                                onAction,
-                            )
-                        }
-                    },
-                    title = { if (state is FullScreenPanelState.Content) PanelTitle(state) },
-                )
+                    aside = { if (isLow && content != null) ZoomActions(content, onAction) },
+                ) {
+                    content?.let { PanelBarActions(it, onAction) }
+                }
             },
         ) { insets ->
             PanelOrState(
@@ -229,11 +222,6 @@ private fun PanelOrState(
             )
         }
     }
-}
-
-@Composable
-private fun PanelTitle(state: FullScreenPanelState.Content) {
-    Text(state.panel.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 @PreviewLightDark

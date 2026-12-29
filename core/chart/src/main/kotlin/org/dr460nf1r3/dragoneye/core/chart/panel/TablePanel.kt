@@ -66,7 +66,11 @@ internal fun TablePanel(
             )
         }
     }
-    open?.let { row -> ChoiceSheet(onDismiss = { open = null }) { RowDetails(row, content, view) } }
+    open?.let { row ->
+        ChoiceSheet(onDismiss = { open = null }) { onClose ->
+            RowDetails(row = row, content = content, view = view, onClose = onClose)
+        }
+    }
 }
 
 // The sort and the footers read whole columns.

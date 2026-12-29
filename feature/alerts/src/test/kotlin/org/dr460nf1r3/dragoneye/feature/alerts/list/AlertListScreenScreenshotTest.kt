@@ -183,7 +183,7 @@ class AlertListScreenScreenshotTest {
     private fun filters(name: String) {
         val choice = ListChoice().withReceiver("on-call").withMatcher(matcher(name = "instance", pattern = "web-.*"))
         val state = listState(choice = choice)
-        picture(name) { FilterForm(state = state as AlertListState.Content, onChoose = {}) }
+        picture(name) { FilterForm(state = state as AlertListState.Content, onChoose = {}, onClose = {}) }
     }
 
     private fun screen(

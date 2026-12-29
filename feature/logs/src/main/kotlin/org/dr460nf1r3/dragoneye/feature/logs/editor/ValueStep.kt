@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -15,8 +14,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.visibleName
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
@@ -35,6 +32,7 @@ internal fun ValueStep(
     choices: LabelChoices,
     onRename: () -> Unit,
     onDone: (LabelMatcher) -> Unit,
+    onClose: () -> Unit,
     onRemove: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
@@ -46,6 +44,7 @@ internal fun ValueStep(
     val search = searchIn(matcher.value, taken = taken, isRegex = isRegex)
     val done = { if (matcher.isValid) onDone(matcher) }
     ChoiceList(
+        title = visibleName(first.name),
         choices = choices,
         search = search,
         emptyHint = R.string.logs_no_values,
@@ -57,13 +56,9 @@ internal fun ValueStep(
                 onDone(matcher.copy(value = value))
             }
         },
+        onClose = onClose,
         modifier = modifier,
     ) {
-        Text(
-            text = visibleName(first.name),
-            style = MaterialTheme.typography.headlineSmallEmphasized,
-            modifier = Modifier.semantics { heading() },
-        )
         ConnectedChoice(
             options = LabelMatcher.Operation.entries,
             chosen = operation,

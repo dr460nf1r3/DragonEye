@@ -123,7 +123,9 @@ class EventScreenTest {
         assertEquals(listOf<Address>(ServerAddress("https://docs.example/runbook")), opened)
     }
 
+    /** The list of the sheet is lazy, so all three alerts need the height for all three. */
     @Test
+    @Config(qualifiers = "w400dp-h1200dp")
     fun `an alert whose start is not known never gets a wrong one`() {
         val unknown = FIRING.copy(isStartKnown = false)
         val ended =

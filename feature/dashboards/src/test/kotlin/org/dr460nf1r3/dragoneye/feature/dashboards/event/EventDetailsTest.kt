@@ -32,6 +32,7 @@ class EventDetailsTest {
                     zone = UTC,
                     onSignIn = {},
                     onAction = {},
+                    onClose = {},
                 )
             }
         }
