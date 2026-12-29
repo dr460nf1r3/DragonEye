@@ -29,7 +29,7 @@ public class Authentication(
     private val grafana = GrafanaServer(transport)
     private val relay = RelayConnection(vault, transport)
 
-    private val browserLogin = BrowserLogin(vault, server, clock)
+    private val browserLogin = BrowserLogin(vault = vault, server = server, grafana = grafana, clock = clock)
 
     /** Their sign-out only removes the login. */
     public val sessions: Sessions = sessions { _, removal -> removal() }

@@ -17,8 +17,8 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLES
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.UTC
-import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardScreen
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
+import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.dashboardPicture
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
@@ -65,7 +65,7 @@ class CategoryPanelsScreenshotTest {
     private fun dashboard(
         name: String,
         content: DashboardState.Content,
-    ) = picture(name) { AtTime(NOW) { DashboardScreen(content, onBack = {}, onAction = {}) } }
+    ) = dashboardPicture(name, content)
 
     private fun screen(
         name: String,

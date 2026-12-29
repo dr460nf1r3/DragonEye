@@ -10,21 +10,21 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
-import org.dr460nf1r3.dragoneye.core.dashboard.PanelReader
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
+import org.dr460nf1r3.dragoneye.core.variableview.VariableEvent
+import org.dr460nf1r3.dragoneye.core.variableview.VariableLookup
 import org.dr460nf1r3.dragoneye.surface.setup.SetupState.Content
 import org.dr460nf1r3.dragoneye.surface.setup.SetupState.Step
 import javax.inject.Inject
 
 /**
- * Asks for the profile, and for a stat widget also for the dashboard and the panel. A tap on a row is the answer, and
- * the last answer saves the choice. A step with one profile is left out.
+ * Asks for the profile, and for a stat widget also for the dashboard, the panel and the values of its variables. A tap
+ * on a row is the answer, and the last answer saves the choice. A step without a choice is left out.
  */
 internal class WidgetSetupViewModel
     @Inject
@@ -32,7 +32,7 @@ internal class WidgetSetupViewModel
         private val profiles: ProfileStore,
         private val lock: AppLockSettings,
         private val catalog: DashboardCatalog,
-        private val panels: PanelReader,
+        private val panels: PanelSetup,
         private val widgets: ChosenWidgets,
     ) : ViewModel() {
         private val mutableState = MutableStateFlow(SetupState())
@@ -43,6 +43,7 @@ internal class WidgetSetupViewModel
         private var loading: Job? = null
 
         val state: StateFlow<SetupState> = mutableState.asStateFlow()
+        val lookup: VariableLookup = panels.lookup
 
         /** A rotation calls it again, and the answers stay. */
         fun start(request: SetupRequest) {
@@ -58,44 +59,48 @@ internal class WidgetSetupViewModel
                 }
 
                 Step.DASHBOARD -> {
-                    load(Step.PANEL) { showPanels(id) }
+                    dashboard = id
+                    load(Step.PANEL) { contentOf(Step.PANEL) }
                 }
 
-                Step.PANEL -> {
+                Step.PANEL,
+                Step.VARIABLES,
+                -> {
                     if (state.value.isChoosable(id)) {
-                        load(Step.PANEL) {
-                            finish(WidgetChoice.Stat(checkNotNull(profile).id, checkNotNull(dashboard), PanelKey(id)))
-                        }
+                        val variables = panels.variablesOf(PanelKey(id))
+                        if (variables == null) save() else load(Step.VARIABLES, variables) { variables }
                     }
                 }
             }
         }
 
+        fun change(event: VariableEvent) {
+            load(Step.VARIABLES, panels.change(event)) { panels.load() }
+        }
+
+        /** The widget gets the values that the user sees. */
+        fun save() {
+            load(state.value.step) { widgets.finish(checkNotNull(request), panels.choice()) }
+        }
+
         fun goBack() {
-            when (state.value.step) {
-                Step.PROFILE -> Unit
-                Step.DASHBOARD -> request?.let { load(Step.PROFILE) { showProfiles(it, isSkipping = false) } }
-                Step.PANEL -> load(Step.DASHBOARD) { showDashboards() }
-            }
+            Step.entries.getOrNull(state.value.step.ordinal - 1)?.let { step -> load(step) { contentOf(step) } }
         }
 
         fun retry() {
-            val open = dashboard
-            when (state.value.step) {
-                Step.PROFILE -> Unit
-                Step.DASHBOARD -> load(Step.DASHBOARD) { showDashboards() }
-                Step.PANEL -> if (open != null) load(Step.PANEL) { showPanels(open) }
-            }
+            val step = state.value.step
+            load(step) { contentOf(step) }
         }
 
         private fun load(
             step: Step,
+            meanwhile: Content = Content.Loading,
             read: suspend () -> Content,
         ) {
             loading?.cancel()
             loading =
                 viewModelScope.launch {
-                    show(step, Content.Loading)
+                    show(step, meanwhile)
                     val content = read()
                     show(state.value.step, content)
                 }
@@ -133,55 +138,41 @@ internal class WidgetSetupViewModel
             profile = chosen
             return if (request?.kind == SetupRequest.Kind.STAT) {
                 show(Step.DASHBOARD, Content.Loading)
-                showDashboards()
+                contentOf(Step.DASHBOARD)
             } else {
-                finish(WidgetChoice.Alerts(chosen.id))
+                widgets.finish(checkNotNull(request), WidgetChoice.Alerts(chosen.id))
             }
         }
 
-        private suspend fun showDashboards(): Content =
-            when (val answer = catalog.search(checkNotNull(profile), text = "")) {
-                is Outcome.Failure -> {
-                    Content.Failed(answer.error)
-                }
-
-                is Outcome.Success -> {
-                    val sorted = answer.value.sortedWith(compareBy({ !it.isStarred }, { it.title.lowercase() }))
-                    Content
-                        .Choices(
-                            sorted.map {
-                                SetupChoice(id = it.uid, title = it.title, detail = it.folder, isStarred = it.isStarred)
-                            },
-                        )
-                }
+        private suspend fun contentOf(step: Step): Content =
+            when (step) {
+                Step.PROFILE -> showProfiles(checkNotNull(request), isSkipping = false)
+                Step.DASHBOARD -> catalog.choicesOf(checkNotNull(profile))
+                Step.PANEL -> panels.panelsOf(checkNotNull(profile), checkNotNull(dashboard))
+                Step.VARIABLES -> panels.load()
             }
+    }
 
-        private suspend fun showPanels(uid: String): Content {
-            dashboard = uid
-            return when (val answer = panels.panels(checkNotNull(profile), uid)) {
-                is Outcome.Failure -> {
-                    Content.Failed(answer.error)
-                }
+internal suspend fun ChosenWidgets.finish(
+    request: SetupRequest,
+    choice: WidgetChoice,
+): Content {
+    save(request.widget, choice)
+    return Content.Done
+}
 
-                is Outcome.Success -> {
-                    val stats = answer.value.filter { it.panel.content is PanelContent.Stat }
-                    Content
-                        .Choices(
-                            stats.map { (panel, refusal) ->
-                                SetupChoice(
-                                    id = panel.key.value,
-                                    title = panel.title,
-                                    detail = panel.description,
-                                    refusal = refusal,
-                                )
-                            },
-                        )
-                }
-            }
+internal suspend fun DashboardCatalog.choicesOf(profile: Profile): Content =
+    when (val answer = search(profile, text = "")) {
+        is Outcome.Failure -> {
+            Content.Failed(answer.error)
         }
 
-        private suspend fun finish(choice: WidgetChoice): Content {
-            widgets.save(checkNotNull(request).widget, choice)
-            return Content.Done
+        is Outcome.Success -> {
+            val sorted = answer.value.sortedWith(compareBy({ !it.isStarred }, { it.title.lowercase() }))
+            Content.Choices(
+                sorted.map {
+                    SetupChoice(id = it.uid, title = it.title, detail = it.folder, isStarred = it.isStarred)
+                },
+            )
         }
     }

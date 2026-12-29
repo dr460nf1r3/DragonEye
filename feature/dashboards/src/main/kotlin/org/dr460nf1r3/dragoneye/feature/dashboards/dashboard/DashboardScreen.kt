@@ -45,6 +45,10 @@ import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.variableview.VariableEvent
+import org.dr460nf1r3.dragoneye.core.variableview.VariableLookup
+import org.dr460nf1r3.dragoneye.core.variableview.VariableSheet
+import org.dr460nf1r3.dragoneye.core.variableview.rememberVariablePages
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StarButton
@@ -54,10 +58,9 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventSettings
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.worst
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedSheet
-import org.dr460nf1r3.dragoneye.feature.dashboards.link.open
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.leave
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
-import org.dr460nf1r3.dragoneye.feature.dashboards.variable.VariableSheet
 import java.time.Instant
 import java.time.ZoneOffset
 
@@ -89,6 +92,7 @@ internal fun DashboardRoute(
     )
     DashboardScreen(
         state = state,
+        lookup = viewModel.variables,
         files = viewModel.files,
         linked = linked,
         snackbars = snackbars,
@@ -96,7 +100,7 @@ internal fun DashboardRoute(
         onAction = { action ->
             viewModel.handle(action)
             if (action is DashboardAction.OpenPanel) onOpenPanel(action.key)
-            if (action is DashboardAction.OpenLink) action.link.target.open(key.uid, onOpenDashboard, opener)
+            if (action is DashboardAction.OpenLink) action.link.target.leave(key.uid, onOpenDashboard, opener)
             if (action is DashboardAction.UseList) onUseList(action.action)
             if (action == DashboardAction.SignIn) onSignIn()
         },
@@ -114,8 +118,7 @@ private fun DashboardViewModel.handle(action: DashboardAction) {
         is DashboardAction.ToggleRow -> toggleRow(action.key)
         is DashboardAction.View -> change(action)
         is DashboardAction.ShowPanel -> showPanel(action.key, action.width)
-        is DashboardAction.OpenLink -> follow(action.link)
-        DashboardAction.CloseLink -> follow(null)
+        is DashboardAction.OpenLink, DashboardAction.CloseLink -> follow((action as? DashboardAction.OpenLink)?.link)
         is DashboardAction.ChangeEvents -> events.handle(action.action)
         is DashboardAction.PermitFeed -> permitFeed(action.host)
         is DashboardAction.OpenPanel, is DashboardAction.UseList, DashboardAction.SignIn -> Unit
@@ -126,13 +129,23 @@ private fun DashboardViewModel.change(action: DashboardAction.View) {
     when (action) {
         is DashboardAction.ShowWindow -> show(action.window)
         is DashboardAction.RefreshEvery -> refreshEvery(action.interval)
-        is DashboardAction.ChooseValue -> choose(action.variable, action.value)
+        is DashboardAction.ShowTab -> showTab(parent = action.parent, tab = action.tab)
+        is DashboardAction.ChangeVariables -> handle(action.event)
+    }
+}
+
+private fun DashboardViewModel.handle(event: VariableEvent) {
+    when (event) {
+        is VariableEvent.Choose -> variables.choose(event.variable, event.value)
+        VariableEvent.Reset -> variables.reset()
+        VariableEvent.Retry -> variables.retry()
     }
 }
 
 @Composable
 internal fun DashboardScreen(
     state: DashboardState,
+    lookup: VariableLookup,
     onBack: () -> Unit,
     onAction: (DashboardAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -179,7 +192,14 @@ internal fun DashboardScreen(
             }
 
             is DashboardState.Content -> {
-                Dashboard(state = state, files = files, onAction = onAction, insets = insets, sharedPanel = sharedPanel)
+                Dashboard(
+                    state = state,
+                    lookup = lookup,
+                    files = files,
+                    onAction = onAction,
+                    insets = insets,
+                    sharedPanel = sharedPanel,
+                )
                 if (areAnnotationsOpen && state.eventSettings != null) {
                     AnnotationsSheet(
                         settings = state.eventSettings,
@@ -187,15 +207,23 @@ internal fun DashboardScreen(
                         onDismiss = { areAnnotationsOpen = false },
                     )
                 }
-                if (linked != null) {
-                    LinkedSheet(
-                        linked = linked,
-                        onOpen = { target -> onAction(DashboardAction.OpenLink(ResolvedLink(linked.title, target))) },
-                        onDismiss = { onAction(DashboardAction.CloseLink) },
-                    )
-                }
+                Linked(linked, onAction)
             }
         }
+    }
+}
+
+@Composable
+private fun Linked(
+    linked: LinkedDashboards?,
+    onAction: (DashboardAction) -> Unit,
+) {
+    if (linked != null) {
+        LinkedSheet(
+            linked = linked,
+            onOpen = { target -> onAction(DashboardAction.OpenLink(ResolvedLink(linked.title, target))) },
+            onDismiss = { onAction(DashboardAction.CloseLink) },
+        )
     }
 }
 
@@ -225,13 +253,14 @@ private fun Title(text: String) {
 @Composable
 private fun Dashboard(
     state: DashboardState.Content,
+    lookup: VariableLookup,
     files: PanelFiles,
     onAction: (DashboardAction) -> Unit,
     insets: PaddingValues,
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier,
 ) {
     var isTimeOpen by rememberSaveable { mutableStateOf(false) }
-    var openVariable by rememberSaveable { mutableStateOf<String?>(null) }
+    val pages = rememberVariablePages()
     RefreshBox(
         isRefreshing = state.isRefreshing,
         onRefresh = { onAction(DashboardAction.Refresh) },
@@ -243,7 +272,7 @@ private fun Dashboard(
             state = state,
             files = files,
             onAction = onAction,
-            onOpenVariable = { openVariable = it },
+            onOpenVariable = pages::open,
             margins = screenPadding(insets, buttonHeight = TOOLBAR_HEIGHT),
             sharedPanel = sharedPanel,
         )
@@ -269,16 +298,13 @@ private fun Dashboard(
             onDismiss = { isTimeOpen = false },
         )
     }
-    state.variables.find { it.variable.name == openVariable }?.let { variable ->
-        VariableSheet(
-            variable = variable,
-            onChoose = { value ->
-                openVariable = null
-                onAction(DashboardAction.ChooseValue(variable.variable.name, value))
-            },
-            onDismiss = { openVariable = null },
-        )
-    }
+    VariableSheet(
+        pages = pages,
+        source = state.variableSource(),
+        lookup = lookup,
+        onEvent = { onAction(DashboardAction.ChangeVariables(it)) },
+        onSignIn = { onAction(DashboardAction.SignIn) },
+    )
 }
 
 @PreviewLightDark
@@ -303,6 +329,7 @@ private fun DashboardScreenPreview() {
                     problem = null,
                     isRefreshing = false,
                 ),
+            lookup = VariableLookup.None,
             onBack = {},
             onAction = {},
         )

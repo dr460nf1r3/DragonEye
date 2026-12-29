@@ -4,10 +4,12 @@ import org.dr460nf1r3.dragoneye.core.dashboard.EACH_PANEL
 import org.dr460nf1r3.dragoneye.core.dashboard.EACH_VARIABLE
 import org.dr460nf1r3.dragoneye.core.dashboard.LINKS
 import org.dr460nf1r3.dragoneye.core.dashboard.RESOLVED_LINKS
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Account
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
@@ -18,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
@@ -138,7 +141,18 @@ class KeptDashboardTest {
                 refresh = 10.seconds,
                 timeZone = DashboardZone.Fixed("UTC"),
                 variables = EACH_VARIABLE,
-                rows = listOf(Row(title = null, isCollapsed = false, repeat = "job", panels = EACH_PANEL)),
+                rows =
+                    listOf(
+                        Row(
+                            title = null,
+                            isCollapsed = false,
+                            repeat = "job",
+                            panels = EACH_PANEL,
+                            key = SectionKey("0"),
+                            variables = EACH_VARIABLE.take(1),
+                        ),
+                    ),
+                notices = setOf(DashboardNotice.SIMPLIFIED_SECTIONS),
                 isStarred = true,
                 links = LINKS,
             )
@@ -153,6 +167,15 @@ class KeptDashboardTest {
                     variables = variables,
                     rows = dashboard.rows,
                     links = RESOLVED_LINKS,
+                    sections = mapOf(SectionKey("0") to variables),
+                    account =
+                        Account(
+                            userId = "1",
+                            login = "a",
+                            email = "a@b.test",
+                            organizationId = "1",
+                            organization = "X",
+                        ),
                 ),
             window = dashboard.window,
             range = range,

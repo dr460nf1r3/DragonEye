@@ -15,16 +15,13 @@ internal val AUTOMATIC_OPTION = VariableOption(text = "auto", value = AUTOMATIC)
 internal fun VariableOption.withAutomaticInterval(): VariableOption =
     if (value.startsWith(AUTOMATIC)) AUTOMATIC_OPTION else this
 
-/** The name that the calculated interval of the [variable] has in a query. */
-internal fun automaticIntervalOf(variable: Variable.Interval): String = "__auto_interval_${variable.name}"
+/** The name before the one of its variable that the calculated interval had in an old query. */
+internal const val OLD_INTERVAL_NAME = "__auto_interval_"
 
-/** The interval for each interval variable, by the name that it has in a query. */
-internal fun automaticIntervals(
-    variables: List<Variable>,
-    range: TimeRange,
-): Map<String, String> =
-    variables.filterIsInstance<Variable.Interval>().associate { variable ->
-        val automatic = variable.automatic ?: GRAFANA_DEFAULT
-        val length = QueryInterval.milliseconds(range, points = automatic.steps, minimum = automatic.minimum)
-        automaticIntervalOf(variable) to QueryInterval.text(length)
-    }
+/** The length of the automatic option for the [range]. */
+internal fun Variable.Interval.automaticLength(range: TimeRange): String {
+    val automatic = automatic ?: GRAFANA_DEFAULT
+    return QueryInterval.text(
+        QueryInterval.milliseconds(range, points = automatic.steps, minimum = automatic.minimum),
+    )
+}

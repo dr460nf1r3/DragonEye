@@ -2,12 +2,16 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
 import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardNotice
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.model.isVisibleWith
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toZoneId
 import org.dr460nf1r3.dragoneye.core.dashboard.model.zoneOf
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
+import org.dr460nf1r3.dragoneye.core.variableview.forUser
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.eventSettings
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardChoices
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
@@ -32,6 +36,11 @@ internal fun LoadedDashboard.Ready.toContent(
     val results = current.shown
     val problem = problem ?: results.values.firstNotNullOfOrNull(PanelResult::stackWideError)
     val readAt = snapshot?.takenAt ?: results.values.mapNotNull { it.answer?.readAt }.maxOrNull()
+    val hidden =
+        resolved.rows
+            .flatMap { it.panels }
+            .filter { it.isHiddenWith(results[it.key]) }
+            .mapTo(mutableSetOf()) { it.key }
     return DashboardState.Content(
         title = source.title,
         isStarred = source.isStarred,
@@ -44,9 +53,12 @@ internal fun LoadedDashboard.Ready.toContent(
                 .flatMap { it.panels }
                 .filter { it.timeZone != null }
                 .associate { it.key to source.zoneOf(it).toZoneId(device) },
-        variables = resolved.variables.filterNot { it.variable.isHidden || it.variable is Variable.Constant },
+        variables = resolved.variables.forUser(),
+        hasOwnValues = choices.selection != VariableSelection(),
         links = resolved.links,
-        rows = resolved.rows.mapIndexed { index, row -> row.toPanelRow(index, choices) },
+        rows = RowTree(resolved, choices, hidden).visibleRows(),
+        hiddenPanels = hidden,
+        notices = source.notices + listOfNotNull(DashboardNotice.TOO_MANY_COPIES.takeIf { resolved.hasTooManyCopies }),
         results = results,
         events = events.byPanel,
         eventSettings = eventSettings(choices, events),
@@ -59,15 +71,5 @@ internal fun LoadedDashboard.Ready.toContent(
 
 private fun PanelResult.stackWideError() = error?.takeIf { it.isStackWide }
 
-private fun Row.toPanelRow(
-    index: Int,
-    choices: DashboardChoices,
-): PanelRow {
-    val key = "$index ${title.orEmpty()}"
-    return PanelRow(
-        key = key,
-        title = title,
-        isCollapsed = title != null && isCollapsed xor (key in choices.toggledRows),
-        panels = panels,
-    )
-}
+private fun Panel.isHiddenWith(result: PanelResult?): Boolean =
+    !isVisibleWith(result?.answer ?: result?.error?.let(PanelState::Failed))

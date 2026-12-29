@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.surface
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
@@ -14,9 +15,19 @@ public fun SurfaceState.choose(
 
 public fun SurfaceState.remove(widget: Int): SurfaceState = copy(widgets = widgets - widget, stats = stats - widget)
 
-/** The widgets of a deleted profile stay on the home screen, so they stay here too and can say what happened. */
+/**
+ * The widgets of a deleted profile stay on the home screen, so they stay here too and can say what happened. The values
+ * of their variables can be names of hosts or tenants and do not stay.
+ */
 internal fun SurfaceState.forget(profile: ProfileId): SurfaceState =
-    copy(alerts = alerts - profile, stats = stats.filterKeys { widgets[it]?.profile != profile })
+    copy(
+        widgets =
+            widgets.mapValues { (_, choice) ->
+                if (choice.profile == profile) choice.withoutValues() else choice
+            },
+        alerts = alerts - profile,
+        stats = stats.filterKeys { widgets[it]?.profile != profile },
+    )
 
 /** Whether somebody can see the alerts of the [profile]. The tile always shows the [active] one. */
 internal fun SurfaceState.needsAlertsOf(
@@ -27,8 +38,16 @@ internal fun SurfaceState.needsAlertsOf(
     return hasWatch || isInTile || widgets.values.any { it is WidgetChoice.Alerts && it.profile == profile }
 }
 
-/** The surfaces of the [profile] say that it has no login, and have no value of the user before. */
+/**
+ * The surfaces of the [profile] say that it has no login, and have no value of the user before. A widget with values
+ * for its variables loses its whole choice, because it would show other values after the next login without a word.
+ */
 internal fun SurfaceState.signOut(profile: ProfileId): SurfaceState {
+    val left = widgets.filterValues { it.profile != profile || it.withoutValues() == it }
+    return copy(widgets = left, stats = stats.filterKeys(left::containsKey)).withoutReadings(profile)
+}
+
+private fun SurfaceState.withoutReadings(profile: ProfileId): SurfaceState {
     val end = Reading<Nothing>(last = null, problem = ReadProblem.SIGNED_OUT)
     return copy(
         alerts = alerts.mapValues { (owner, reading) -> if (owner == profile) end else reading },
@@ -42,8 +61,15 @@ public fun SurfaceState.after(
     end: ProfileEnd,
 ): SurfaceState =
     when (end) {
-        ProfileEnd.SIGNED_OUT, ProfileEnd.SESSION_ENDED -> signOut(profile)
+        ProfileEnd.SIGNED_OUT -> signOut(profile)
+        ProfileEnd.SESSION_ENDED -> withoutReadings(profile)
         ProfileEnd.DELETED, ProfileEnd.MOVED -> forget(profile)
+    }
+
+private fun WidgetChoice.withoutValues(): WidgetChoice =
+    when (this) {
+        is WidgetChoice.Alerts -> this
+        is WidgetChoice.Stat -> copy(selection = VariableSelection())
     }
 
 internal fun SurfaceState.statWidgets(): Map<WidgetChoice.Stat, List<Int>> =

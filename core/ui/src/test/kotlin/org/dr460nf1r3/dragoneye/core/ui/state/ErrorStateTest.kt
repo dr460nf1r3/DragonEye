@@ -69,6 +69,22 @@ class ErrorStateTest {
     }
 
     @Test
+    fun `a refused value names its variable`() {
+        show(StackError.ValueRefused(setOf("job", "host")))
+
+        compose.onNodeWithText("Value not used").assertIsDisplayed()
+        compose.onNodeWithText("job, host", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `variables that use each other are named in their order`() {
+        show(StackError.VariableCycle(listOf("job", "host")))
+
+        compose.onNodeWithText("Variables use each other").assertIsDisplayed()
+        compose.onNodeWithText("job, host", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun `a full phone is not an error of the server`() {
         show(StackError.StorageFailed)
 

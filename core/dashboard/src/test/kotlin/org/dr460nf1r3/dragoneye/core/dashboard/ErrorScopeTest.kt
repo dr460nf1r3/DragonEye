@@ -24,6 +24,7 @@ private val ERRORS =
         StackError.TooManyRows(5),
         StackError.AnswerTooLarge,
         StackError.Malformed("no fields"),
+        StackError.ValueRefused(setOf("job")),
     )
 
 class ErrorScopeTest {

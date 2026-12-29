@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
@@ -36,6 +37,8 @@ internal sealed interface FullScreenPanelState {
         val time: DataTime? = null,
         /** What the query console can run. */
         val queries: List<PanelExpression> = emptyList(),
+        /** The links of the panel itself. */
+        val links: List<ResolvedLink> = emptyList(),
         /** The address of the panel in the web interface. Null if the app draws the panel itself. */
         val address: String? = null,
         /** What the log screen can show. */

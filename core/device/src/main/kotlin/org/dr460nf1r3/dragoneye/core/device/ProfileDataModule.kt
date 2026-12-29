@@ -6,6 +6,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
+import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedChoiceStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedKeptStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileNotificationStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
@@ -29,6 +30,10 @@ internal interface ProfileDataModule {
     @Binds
     @IntoSet
     fun queryLogs(store: FileQueryLogStore): ProfileData
+
+    @Binds
+    @IntoSet
+    fun choices(store: EncryptedChoiceStore): ProfileData
 
     @Binds
     @IntoSet
@@ -72,6 +77,9 @@ internal interface ProfileDataModule {
 
         @Provides
         fun queryLogStore(files: DeviceFiles): FileQueryLogStore = files.queryLogs
+
+        @Provides
+        fun choiceStore(files: DeviceFiles): EncryptedChoiceStore = files.choices
 
         @Provides
         fun offlineStore(files: DeviceFiles): FileOfflineStore = files.offline

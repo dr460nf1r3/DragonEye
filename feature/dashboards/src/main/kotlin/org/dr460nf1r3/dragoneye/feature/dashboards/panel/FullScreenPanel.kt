@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -16,12 +17,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
+import org.dr460nf1r3.dragoneye.core.chart.PanelTouch
 import org.dr460nf1r3.dragoneye.core.chart.ZoomableChart
 import org.dr460nf1r3.dragoneye.core.chart.event.EventActions
 import org.dr460nf1r3.dragoneye.core.chart.isZoomable
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelTile
 import org.dr460nf1r3.dragoneye.core.chart.time.text
 import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.isList
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toWindow
@@ -37,11 +40,14 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.NO_DATA
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.PanelResultView
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StaleMark
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.UnfilteredMark
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.absenceOf
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isDiagram
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.onSpaceChanged
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationAction
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkChips
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import java.time.Instant
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
@@ -69,7 +75,7 @@ internal fun FullScreenPanel(
             isErrorAbove = state.stackProblem != null,
             zone = state.zone,
             isLarge = true,
-            onUseList = { onAction(FullScreenPanelAction.UseList(it)) },
+            onUseList = { onAction(it.toPanelAction()) },
             chart = { PanelDrawing(state = state, result = it, files = files, onAction = onAction) },
             modifier =
                 Modifier.weight(1f).fillMaxWidth().onSpaceChanged(state.panel.content) { samples, width ->
@@ -86,6 +92,13 @@ internal fun FullScreenPanel(
         }
     }
 }
+
+private fun ListingAction.toPanelAction(): FullScreenPanelAction =
+    when (this) {
+        is ListingAction.OpenLink -> FullScreenPanelAction.OpenLink(link)
+        is ListingAction.PermitFeed -> FullScreenPanelAction.PermitFeed(host)
+        is ListingAction.Leave -> FullScreenPanelAction.UseList(this)
+    }
 
 // An error of the whole server is above the panel, and not in it too. A snapshot has only this one.
 private val FullScreenPanelState.Content.stackProblem: StackError?
@@ -112,6 +125,14 @@ private fun PanelStatus(
         )
     }
     StaleMark(state.result, state.zone)
+    UnfilteredMark(state.result, hasDetails = true)
+    if (state.links.isNotEmpty()) {
+        LinkChips(
+            links = StableList(state.links),
+            onOpen = { onAction(FullScreenPanelAction.OpenLink(it)) },
+            contentPadding = PaddingValues(),
+        )
+    }
 }
 
 @Composable
@@ -151,6 +172,7 @@ private fun LargeChart(
     files: PanelFiles,
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
+    val onPoint = { point: DataPoint -> onAction(FullScreenPanelAction.ShowPoint(point)) }
     val events = StableList(state.events)
     val data = result.answer?.data ?: NO_DATA
     if (state.panel.isDiagram) {
@@ -165,6 +187,7 @@ private fun LargeChart(
             events = events,
             eventActions =
                 eventActions(state.isAddingAllowed) { onAction(FullScreenPanelAction.Annotate(it)) },
+            onPoint = onPoint,
             modifier = Modifier.fillMaxSize(),
         )
     } else {
@@ -175,7 +198,7 @@ private fun LargeChart(
             range = result.answer?.range,
             zone = state.zone,
             events = events,
-            isLarge = true,
+            touch = PanelTouch(onPoint) { link -> onAction(FullScreenPanelAction.OpenLink(link)) },
         )
     }
 }

@@ -65,32 +65,22 @@ The round arrow loads all visible panels again. The button next to it sets the
 refresh interval, from 5 seconds to 1 day, or _Off_. The app only refreshes while
 the dashboard is on the screen.
 
-The time range, the refresh interval and the values of the variables start with
-what is saved in the dashboard. Your changes stay in the app and are not saved in
-Grafana. They are gone after you leave the dashboard.
+The time range and the refresh interval start with what is saved in the dashboard.
+Your changes are not saved in Grafana, and they are gone after you leave the
+dashboard. The app keeps the values of the variables. See
+[Dashboard variables](variables.md#kept-values).
 
-### Variables
+### Variables and tabs
 
-Each variable has a button above the panels. Tap it to choose a value. If the
-variable allows several values, select them and tap _Apply_. _All_ is available if
-it is enabled for the variable in Grafana. A search field appears if there are
-many values.
+The variables of the dashboard are above the panels. See
+[Dashboard variables](variables.md) for their values, the filters and the repeated
+panels.
 
-A text box variable has a text field instead of a list. Enter the value and tap
-_Apply_. The value can be empty, and the button then shows _None_. The _auto_ option
-of an interval variable is available if it is enabled for the variable in Grafana.
-It depends on the time range.
+If the dashboard has tabs, the app shows them below the variables. A tab or a row can
+have its own variables, which are then below its title. The app only queries the
+panels of the open tab.
 
-If a panel or a row is repeated for a variable, the app shows one copy for each
-selected value. The copies are next to each other or below each other, as set in
-Grafana. The direction is only visible on a screen that shows the grid. If the
-variable has no value, there is one copy with the value _None_.
-
-If another variable depends on the one that you change, its values are loaded
-again. Another time range only loads the values of the variables that have
-_Refresh_ set to _On time range change_ in Grafana, and of the variables that depend
-on them if their value changes. Variables of a type that the app does not support have a button without a
-function.
+![A dashboard with the tabs Hosts, Databases, Network and Storage. The tab Hosts has its own variable, and a row in it has the tabs CPU and Memory](images/dashboards/tabs.png)
 
 ### Links
 
@@ -105,17 +95,24 @@ goes:
 
 If the link is set up to include the time range or the values of the variables,
 the other dashboard starts with them. An address that sets them itself has the
-same effect, for example `?from=now-1h&to=now&var-job=node`. A value from a link is
-used even if the variable does not offer it, for example a host that is down. It
-stays until the values of the variable are loaded again.
+same effect, for example `?from=now-1h&to=now&var-job=node`. See
+[Values from a link](variables.md#values-from-a-link).
+
+Panels and values can have links too. The links of a panel are above the chart when
+the panel is in full screen. A value with links has a mark. Tap it to see them.
+
+If an address is not a web page, for example one that starts with `javascript:` or
+`intent:`, its link is grey and says so.
+
+![The value 50% of the host web-1 with the pages and dashboards that its links open](images/dashboards/links.png)
 
 ### Addresses from the server
 
 Each user who can edit a dashboard, an alert rule or an annotation can write an address
 into it. The app thus shows you the address before it opens. This applies to the links of a
-dashboard, to the text of a panel, to annotations and to
+dashboard, of a panel and of a value, to the text of a panel, to annotations and to
 [alerts](alerts.md#open-alert). The name of the server is at the top, because it decides
-where the address leads.
+where the address leads. The rest of it can contain values of the dashboard.
 
 ![The question before a page opens, with the name of its server, two warnings and the complete address](images/dashboards/address.png)
 
@@ -127,9 +124,6 @@ where the address leads.
 _Copy address_ copies the address and opens nothing. An address that does not start with
 `http://` or `https://` cannot open, because it could start another app. An address of a dashboard in the Grafana of the
 profile opens in the app without a question.
-
-A link is not shown if its address is not a web page, for example one that starts
-with `javascript:` or `intent:`.
 
 ### Errors
 

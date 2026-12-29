@@ -45,6 +45,12 @@ passes "publish-release: gives the changelog of the version to GitHub" \
 	diff <(echo "- A new screen") <(sed '1,/^--notes$/d' "$CREATED")
 
 ready
+printf '# Changelog\n\n<p>\n<img src="logo.png">\n</p>\n\nSome text.\n\n%s\n' "$(<CHANGELOG.md)" >CHANGELOG.md
+passes "publish-release: accepts a changelog with a logo" publish
+passes "publish-release: puts the logo and the link above the changes" \
+	diff <(printf '<p>\n<img src="logo.png">\n</p>\n\n- A new screen\n') <(sed '1,/^--notes$/d' "$CREATED")
+
+ready
 echo more >signed/other.apk
 refuses "publish-release: refuses another file" "must have exactly" publish
 ready

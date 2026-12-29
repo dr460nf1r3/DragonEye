@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.chart.event.EventActions
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
@@ -18,4 +19,5 @@ internal data class ChartView(
     /** Only a time series and a state timeline have them. */
     val events: StableList<ChartEvent> = StableList(emptyList()),
     val actions: EventActions? = null,
+    val onPoint: ((DataPoint) -> Unit)? = null,
 )

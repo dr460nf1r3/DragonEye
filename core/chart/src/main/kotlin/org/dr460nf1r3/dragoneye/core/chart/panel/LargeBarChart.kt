@@ -104,6 +104,7 @@ private fun HorizontalBarsWithValues(
             cursor = category?.let(model.places::placeOf),
             axis = axis,
             modifier = Modifier.heightAtMost(LEGEND_SHARE),
+            onPoint = view.onPoint,
         )
     }
 }

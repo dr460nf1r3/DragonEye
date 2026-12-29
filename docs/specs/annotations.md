@@ -33,7 +33,8 @@ own code, because Grafana only links its own alerts to a panel.
 - The app runs these queries:
   - The Grafana source with the type "dashboard": the annotations of this dashboard.
   - The Grafana source with the type "tags": annotations of the organisation. The variables in the tags are replaced,
-    and a variable with several values gives several tags. A query without a tag is not run.
+    and a variable with several values gives several tags. A query without a tag is not run. Section 6 of
+    [variables](variables.md) has the rules for all queries.
   - A Prometheus query of the data source of the profile.
 - The Grafana source has the UID `grafana` and the name `-- Grafana --`. A query can name it by one of them, as a text or
   as the `uid` of an object, or by the type `grafana` or `datasource` without a UID. Grafana 13.4 finds it the same way.

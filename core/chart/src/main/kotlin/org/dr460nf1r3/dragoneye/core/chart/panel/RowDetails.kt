@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,18 +24,19 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.PanelTouch
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
 import org.dr460nf1r3.dragoneye.core.chart.data.TableCell
-import org.dr460nf1r3.dragoneye.core.chart.data.ValueLink
+import org.dr460nf1r3.dragoneye.core.chart.data.shownTitle
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
-import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
-import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.look.R as Look
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private const val VALUES_SHARE = 0.4f
@@ -59,7 +62,7 @@ internal fun RowDetails(
             modifier = if (tables.isEmpty()) Modifier else Modifier.heightAtMost(VALUES_SHARE),
         ) {
             items(row.columns.filterNot { it.hasTables }) { column ->
-                CellDetails(name = column.title, cell = row.cellOf(column), window = view.window)
+                CellDetails(name = column.title, cell = row.cellOf(column), view = view)
             }
         }
         if (tables.isNotEmpty()) {
@@ -79,7 +82,7 @@ internal fun RowDetails(
 private fun CellDetails(
     name: String,
     cell: TableCell,
-    window: LongRange?,
+    view: TableView,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -90,14 +93,14 @@ private fun CellDetails(
         rememberTrend(cell)?.takeIf { it.isNotEmpty() }?.let { samples ->
             Sparkline(
                 samples = samples,
-                window = window,
+                window = view.window,
                 color = rememberChartColors().colorOf(cell.color ?: ChartColor.Slot(0)),
                 modifier = Modifier.fillMaxWidth().height(TREND_HEIGHT),
             )
         }
         VisibleSizes {
             Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.chipGap)) {
-                cell.links.forEach { link -> LinkButton(link) }
+                cell.links.forEach { link -> LinkButton(link, view.touch) }
             }
         }
     }
@@ -123,31 +126,24 @@ private fun CellFact(
 
 @Composable
 private fun LinkButton(
-    link: ValueLink,
+    link: ResolvedLink,
+    touch: PanelTouch?,
     modifier: Modifier = Modifier,
 ) {
-    val opener = addressOpener()
+    val refused = link.target as? ResolvedLink.Target.Refused
     Column(modifier) {
-        FilledTonalButton(
-            onClick = { link.address?.let { opener.open(ServerAddress(it)) } },
-            enabled = link.address != null,
-        ) {
-            Icon(painterResource(Icons.drawable.ui_browser), contentDescription = null)
+        FilledTonalButton(onClick = { touch?.run { onLink(link) } }, enabled = refused == null) {
+            Icon(painterResource(link.target.icon), contentDescription = null)
             Text(
-                text = link.title,
+                text = link.shownTitle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = MaterialTheme.spacing.iconGap),
             )
         }
-        if (link.address == null) {
+        if (refused != null) {
             Text(
-                text =
-                    if (link.url.isBlank()) {
-                        stringResource(R.string.chart_link_empty)
-                    } else {
-                        stringResource(R.string.chart_link_refused, link.url)
-                    },
+                text = refused.reason(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
                 maxLines = REASON_LINES,
@@ -156,3 +152,21 @@ private fun LinkButton(
         }
     }
 }
+
+private val ResolvedLink.Target.icon: Int
+    @DrawableRes get() =
+        when (this) {
+            is ResolvedLink.Target.Browser -> Icons.drawable.ui_browser
+            is ResolvedLink.Target.OneDashboard, is ResolvedLink.Target.Dashboards -> Icons.drawable.ui_dashboard
+            is ResolvedLink.Target.Refused -> Look.drawable.look_info
+        }
+
+/** Why the app does not open the address. */
+@Composable
+@ReadOnlyComposable
+public fun ResolvedLink.Target.Refused.reason(): String =
+    if (address.isBlank()) {
+        stringResource(R.string.chart_link_empty)
+    } else {
+        stringResource(R.string.chart_link_refused, address)
+    }

@@ -162,11 +162,11 @@ class GeomapScreenshotTest {
     }
 
     @Test
-    fun heat() = cloud().large("geomap_heat")
+    fun heat() = cloud().warm("geomap_heat")
 
     @Test
     @Config(qualifiers = PHONE_DARK)
-    fun heatDark() = cloud().large("geomap_heat_dark")
+    fun heatDark() = cloud().warm("geomap_heat_dark")
 
     private fun cloud(): DiagramPictures {
         val turns = List(150) { it / 5.0 }

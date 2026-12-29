@@ -9,7 +9,6 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasScrollToIndexAction
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -22,7 +21,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performTextReplacement
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot.Omission
@@ -30,25 +28,17 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableProblem
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
 import org.dr460nf1r3.dragoneye.feature.dashboards.LEGEND
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
-import org.dr460nf1r3.dragoneye.feature.dashboards.UID
 import org.dr460nf1r3.dragoneye.feature.dashboards.UNSUPPORTED
 import org.dr460nf1r3.dragoneye.feature.dashboards.assertRefreshIsFelt
-import org.dr460nf1r3.dragoneye.feature.dashboards.customVariable
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.data
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.FIRING
@@ -56,16 +46,14 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.alerts
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.answer
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.starred
-import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
-import org.dr460nf1r3.dragoneye.feature.dashboards.resolved
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
 import org.dr460nf1r3.dragoneye.feature.dashboards.serveOnlyKept
-import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
-import org.dr460nf1r3.dragoneye.testing.screens.AtTime
+import org.dr460nf1r3.dragoneye.testing.fakes.customVariable
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
+import org.dr460nf1r3.dragoneye.testing.screens.settle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -141,64 +129,6 @@ class DashboardScreenTest {
         compose.onNodeWithText("30s").performClick()
         compose.settle()
         assertEquals(30.seconds, viewer.views.last().refresh)
-    }
-
-    @Test
-    fun `a variable with several values applies them together`() {
-        val job = customVariable("job", listOf("node", "mysql", "redis"), isMulti = true)
-        val chosen = valuesAfterOpening(job)
-        compose.onNodeWithText("node").performClick()
-        compose.onNodeWithText("Apply").assertIsNotEnabled()
-        compose.onNodeWithText("mysql").performClick()
-        compose.onNodeWithText("redis").performClick()
-        compose.onNodeWithText("Apply").assertIsEnabled().performClick()
-        compose.settle()
-
-        assertEquals(VariableValue.Chosen(job.options.drop(1)), chosen.last())
-    }
-
-    @Test
-    fun `all values and one value exclude each other`() {
-        val job = customVariable("job", listOf("node", "mysql"), isMulti = true)
-        val chosen = valuesAfterOpening(job)
-        compose.onNodeWithText("All").performClick()
-        compose.onNodeWithText("Apply").performClick()
-        compose.settle()
-
-        assertEquals(VariableValue.All, chosen.last())
-    }
-
-    @Test
-    fun `the user types the value of a text box`() {
-        val old = VariableValue.Chosen(listOf(VariableOption(text = "node", value = "node")))
-        val job = Variable.Textbox(name = "job", label = null, isHidden = false, saved = null)
-        val chosen = valuesAfterOpening(ResolvedVariable(job, emptyList(), old))
-        compose.onNode(hasSetTextAction()).performTextReplacement("api")
-        compose.onNodeWithText("Apply").performClick()
-        compose.settle()
-
-        assertEquals(VariableValue.Chosen(listOf(VariableOption(text = "api", value = "api"))), chosen.last())
-    }
-
-    @Test
-    fun `a variable without its options says why`() {
-        val refused = VariableProblem.Failed(StackError.RegexRefused("/(/", isSlow = false))
-        valuesAfterOpening(customVariable("job", listOf("node")).copy(problem = refused))
-
-        compose.onNodeWithContentDescription("The options of this variable are missing").assertExists()
-        compose.onNodeWithText("The app cannot read the regular expression /(/.").assertIsDisplayed()
-    }
-
-    @Test
-    fun `a text box can be empty`() {
-        val empty = VariableValue.Chosen(listOf(VariableOption(text = "", value = "")))
-        val note = Variable.Textbox(name = "note", label = null, isHidden = false, saved = null)
-        viewer.resolution = { dashboard, _ ->
-            Outcome.Success(resolved(dashboard, ResolvedVariable(note, emptyList(), empty)))
-        }
-        show()
-
-        compose.onNodeWithText("note: None").assertIsDisplayed()
     }
 
     @Test
@@ -338,18 +268,6 @@ class DashboardScreenTest {
         assertEquals(listOf(ResolvedLink.Target.OneDashboard("disks", DashboardStart(LAST_3_HOURS))), dashboards)
     }
 
-    private fun valuesAfterOpening(variable: ResolvedVariable): List<VariableValue?> {
-        val chosen = mutableListOf<VariableValue?>()
-        viewer.resolution = { dashboard, selection ->
-            chosen += selection.values[variable.variable.name]
-            Outcome.Success(resolved(dashboard, variable))
-        }
-        show()
-        compose.onNodeWithText("job: node").performClick()
-        compose.settle()
-        return chosen
-    }
-
     private fun show(vararg rows: Row = arrayOf(row(panel(key = "cpu", title = "CPU")))) {
         screens.serve(dashboard(*rows))
         open()
@@ -358,20 +276,14 @@ class DashboardScreenTest {
     private fun open() {
         val viewModel = screens.dashboard()
         restoration.setContent {
-            DragonEyeTheme(isMotionRemoved = true) {
-                AtTime(NOW) {
-                    CompositionLocalProvider(LocalHapticFeedback provides haptics) {
-                        DashboardRoute(
-                            key = DashboardKey(UID),
-                            onBack = {},
-                            onOpenPanel = { opened += it },
-                            onOpenDashboard = { dashboards += it },
-                            onSignIn = { signIns++ },
-                            onUseList = { used += it },
-                            viewModel = viewModel,
-                        )
-                    }
-                }
+            CompositionLocalProvider(LocalHapticFeedback provides haptics) {
+                DashboardOnScreen(
+                    viewModelOf = { viewModel },
+                    onOpenPanel = { opened += it },
+                    onOpenDashboard = { dashboards += it },
+                    onSignIn = { signIns++ },
+                    onUseList = { used += it },
+                )
             }
         }
         compose.settle()

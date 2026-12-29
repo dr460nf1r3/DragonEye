@@ -26,14 +26,12 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotPanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.kept.KeptEntry
 import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
@@ -133,7 +131,14 @@ internal fun row(
     vararg panels: Panel,
     title: String? = null,
     isCollapsed: Boolean = false,
-) = Row(title = title, isCollapsed = isCollapsed, repeat = null, panels = panels.toList())
+    key: String = title.orEmpty(),
+) = Row(
+    title = title,
+    isCollapsed = isCollapsed,
+    repeat = null,
+    panels = panels.toList(),
+    key = SectionKey(key),
+)
 
 internal fun dashboard(
     vararg rows: Row,
@@ -212,24 +217,3 @@ internal fun assertShows(
     expected: PanelState.Ready,
     answer: PanelState.Ready?,
 ) = assertEquals(expected.data to expected.range, answer?.run { data to range })
-
-internal fun customVariable(
-    name: String,
-    options: List<String>,
-    chosen: List<String> = options.take(1),
-    isMulti: Boolean = false,
-    label: String? = null,
-): ResolvedVariable {
-    val variable =
-        Variable.Custom(
-            name = name,
-            label = label,
-            isHidden = false,
-            saved = null,
-            options = options.map(::option),
-            choice = Variable.Choice(isMulti = isMulti, hasAll = isMulti, allValue = null),
-        )
-    return ResolvedVariable(variable, variable.options, VariableValue.Chosen(chosen.map(::option)))
-}
-
-internal fun option(text: String) = VariableOption(text = text, value = text)

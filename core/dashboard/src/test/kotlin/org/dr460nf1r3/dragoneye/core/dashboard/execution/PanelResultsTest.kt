@@ -48,10 +48,11 @@ class PanelResultsTest {
     fun `a saved result does not show under another value of a variable`() =
         runTest {
             val job = Variable.Textbox(name = "job", label = null, isHidden = false, saved = chosen("node"))
-            val source = dashboard(rowOf(panel("a")), variables = listOf(job), isStarred = true)
+            val panels = rowOf(panel("a", expression = "up{job=\"\$job\"}"), panel("b", expression = "up"))
+            val source = dashboard(panels, variables = listOf(job), isStarred = true)
             val bench = benchWithResults()
             bench.catalog.dashboards += source
-            bench.viewer.panels(viewOf(bench.resolve(source), "a")).last()
+            bench.viewer.panels(viewOf(bench.resolve(source), "a", "b")).last()
             runCurrent()
 
             val shown =
@@ -59,9 +60,9 @@ class PanelResultsTest {
                     bench.results.forget(SAMPLE_PROFILE.id, ProfileEnd.SESSION_ENDED)
                     bench.viewer.open(SAMPLE_PROFILE, "node").last()
                     val selection = VariableSelection(mapOf("job" to chosen(value)))
-                    bench.shownPanels(viewOf(bench.resolve(source, selection), "a"))
+                    bench.shownPanels(viewOf(bench.resolve(source, selection), "a", "b"))
                 }
 
-            assertEquals(listOf(setOf(PanelKey("a")), emptySet()), shown)
+            assertEquals(listOf(setOf(PanelKey("a"), PanelKey("b")), setOf(PanelKey("b"))), shown)
         }
 }

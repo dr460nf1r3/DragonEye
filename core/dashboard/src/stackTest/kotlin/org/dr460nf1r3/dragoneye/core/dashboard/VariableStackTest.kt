@@ -4,7 +4,6 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
 import org.junit.Assert.assertEquals
@@ -43,8 +42,6 @@ class VariableStackTest {
             assertEquals(link, variables.filterKeys(link::contains).mapValues { (_, variable) -> variable.value })
             assertEquals(emptyList<VariableOption>(), variables.getValue("instance").options)
         }
-
-    private fun valueOf(text: String) = VariableValue.Chosen(listOf(VariableOption(text = text, value = text)))
 
     private suspend fun optionsOf(
         name: String,

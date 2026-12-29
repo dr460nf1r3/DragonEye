@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="variableview_apply">Apply</string>
+    <string name="variableview_all">All</string>
+    <string name="variableview_none">None</string>
+    <string name="variableview_value">Value</string>
+    <string name="variableview_search_values">Search values</string>
+    <string name="variableview_no_values">There are no values.</string>
+    <string name="variableview_not_supported">Not supported</string>
+    <string name="variableview_all_variables">All variables</string>
+    <string name="variableview_more_variables">More variables</string>
+    <string name="variableview_reset">Reset</string>
+    <string name="variableview_values_missing">The values did not load</string>
+    <string name="variableview_other_source">The app cannot read values from a data source of the type %1$s.</string>
+    <string name="variableview_all_selected">All values are selected</string>
+    <plurals name="variableview_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="variableview_other_value">Other value</string>
+    <string name="variableview_use_text">Use “%1$s”</string>
+    <string name="variableview_not_complete">The list is not complete</string>
+    <string name="variableview_not_complete_hint">The queries of this dashboard are too long to read all of them, so the entries of some panels can be missing.</string>
+    <string name="variableview_add_filter">Add filter</string>
+    <string name="variableview_change_filter">Change filter</string>
+    <string name="variableview_remove_filter">Remove filter</string>
+    <string name="variableview_remove_this_filter">Remove the filter %1$s</string>
+    <string name="variableview_group_by">Group by</string>
+    <string name="variableview_operator_equal">is</string>
+    <string name="variableview_operator_not_equal">is not</string>
+    <string name="variableview_operator_one_of">is one of</string>
+    <string name="variableview_operator_none_of">is none of</string>
+    <string name="variableview_operator_matches">matches the pattern</string>
+    <string name="variableview_operator_not_matches">does not match the pattern</string>
+    <string name="variableview_operator_less">is less than</string>
+    <string name="variableview_operator_less_or_equal">is at most</string>
+    <string name="variableview_operator_greater">is greater than</string>
+    <string name="variableview_operator_greater_or_equal">is at least</string>
+</resources>

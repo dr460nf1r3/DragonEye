@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
@@ -86,5 +87,13 @@ class PanelParserTest {
             ),
             parsed.transformations,
         )
+    }
+
+    @Test
+    fun `reads the links and leaves out one without an address`() {
+        val links = """[{"title": "Job", "url": "/d/job"}, {"title": "Unfinished", "url": ""}, {"url": "/x"}]"""
+        val panel = parser.parse(json("""{"links": $links}"""), PanelKey("1"))
+
+        assertEquals(listOf(DataLink("Job", url = "/d/job"), DataLink("", url = "/x")), panel.links)
     }
 }

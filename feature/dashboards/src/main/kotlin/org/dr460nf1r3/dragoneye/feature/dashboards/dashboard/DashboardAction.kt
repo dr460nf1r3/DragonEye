@@ -3,7 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.variableview.VariableEvent
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import kotlin.time.Duration
@@ -33,9 +33,14 @@ internal sealed interface DashboardAction {
         val interval: Duration?,
     ) : View
 
-    data class ChooseValue(
-        val variable: String,
-        val value: VariableValue,
+    data class ChangeVariables(
+        val event: VariableEvent,
+    ) : View
+
+    /** The [parent] is the key of the row or the tab around the [tab]. */
+    data class ShowTab(
+        val parent: String,
+        val tab: String,
     ) : View
 
     data class OpenLink(
@@ -68,3 +73,10 @@ internal sealed interface DashboardAction {
         val width: Int?,
     ) : DashboardAction
 }
+
+internal fun ListingAction.toDashboardAction(): DashboardAction =
+    when (this) {
+        is ListingAction.OpenLink -> DashboardAction.OpenLink(link)
+        is ListingAction.PermitFeed -> DashboardAction.PermitFeed(host)
+        is ListingAction.Leave -> DashboardAction.UseList(this)
+    }

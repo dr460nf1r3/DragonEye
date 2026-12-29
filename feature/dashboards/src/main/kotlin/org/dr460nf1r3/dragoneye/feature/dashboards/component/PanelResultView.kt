@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.component
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.LoadingIndicator
@@ -102,20 +103,55 @@ internal fun StaleMark(
     val error = result?.error
     if (answer != null && error != null) {
         val time = timeText(zone).moment(answer.readAt)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap),
-            verticalAlignment = Alignment.CenterVertically,
+        PanelMark(
+            severity = error.severity,
+            text = stringResource(R.string.dashboards_panel_stale, error.message().title, time),
             modifier = modifier,
-        ) {
-            StatusMark(error.severity, contentDescription = null, size = 16.dp)
-            Text(
-                text = stringResource(R.string.dashboards_panel_stale, error.message().title, time),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+        )
     } else if (answer != null && isOlder) {
         DataAge(DataTime(answer.readAt, isOutdated = true), modifier, MaterialTheme.typography.labelMedium)
+    }
+}
+
+/** Says that the panel has more data than the filters of the user permit. With [hasDetails] it names the queries. */
+@Composable
+internal fun UnfilteredMark(
+    result: PanelResult?,
+    modifier: Modifier = Modifier,
+    hasDetails: Boolean = false,
+) {
+    val queries = result?.answer?.unfiltered.orEmpty()
+    if (queries.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap), modifier = modifier) {
+            PanelMark(Severity.WARNING, stringResource(R.string.dashboards_unfiltered))
+            if (hasDetails) {
+                Text(
+                    text = stringResource(R.string.dashboards_unfiltered_hint, queries.joinToString()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PanelMark(
+    severity: Severity,
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier,
+    ) {
+        StatusMark(severity, contentDescription = null, size = 16.dp)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

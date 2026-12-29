@@ -25,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.GaugeArc
 import org.dr460nf1r3.dragoneye.core.chart.draw.GaugeScene
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawGauge
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
@@ -42,9 +43,16 @@ internal fun GaugePanel(
     values: StableList<ReducedValue>,
     content: PanelContent.Gauge,
     window: LongRange?,
+    onPoint: ((DataPoint) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    ValueGrid(values = values, orientation = content.orientation, minimum = MINIMUM, modifier = modifier) {
+    ValueGrid(
+        values = values,
+        orientation = content.orientation,
+        minimum = MINIMUM,
+        onPoint = onPoint,
+        modifier = modifier,
+    ) {
         value,
         size,
         ->

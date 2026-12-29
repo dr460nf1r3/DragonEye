@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.dashboard.selecting
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -40,6 +41,39 @@ class EarlierResolutionTest {
             assertEquals(listOf("east", "a", "p1", "u1"), resolved.values())
         }
 
+    /** A time such as `now-1h` has another meaning at each refresh, although its text is the same. */
+    @Test
+    fun `a refresh of the dashboard loads the same variables as another time`() =
+        resolveAgain(isRefresh = true, prepare = { answers["label_values(pod)"] = listOf("p2") }) { queries, resolved ->
+            assertEquals(listOf("label_values(pod)", "label_values(up{pod=\"p2\"}, user)"), queries)
+            assertEquals(listOf("east", "a", "p2", "u2"), resolved.values())
+        }
+
+    @Test
+    fun `a new first option does not replace the value on the screen`() =
+        resolveAgain(isRefresh = true, prepare = { answers["label_values(pod)"] = listOf("p0", "p1") }) {
+            queries,
+            resolved,
+            ->
+            assertEquals(listOf("label_values(pod)"), queries)
+            assertEquals(listOf("east", "a", "p1", "u1"), resolved.values())
+        }
+
+    @Test
+    fun `a variable that fails at a refresh keeps the value on the screen`() =
+        runTest {
+            var isDown = false
+            val refused = Outcome.Failure(StackError.QueryFailed("limit"))
+            val bench = EngineBench(this)
+            bench.source.answer = { if (isDown) refused else Outcome.Success(answers[it].orEmpty()) }
+            val before = bench.resolve(dashboard)
+            isDown = true
+
+            val after = bench.resolve(dashboard, earlier = before.asEarlier().copy(isRefresh = true))
+
+            assertEquals(listOf("east", "a", "p1", "u1"), after.values())
+        }
+
     @Test
     fun `another time also loads the variables that use a value that changed with it`() =
         resolveAgain(window = LAST_DAY, prepare = { answers["label_values(pod)"] = listOf("p2") }) {
@@ -63,19 +97,19 @@ class EarlierResolutionTest {
         runTest {
             val all = pod.copy(saved = VariableValue.All, choice = MULTI_WITH_ALL)
             val dashboard = dashboard(variables = listOf(all, user))
-            val bench = EngineBench(this).apply { labels.answer = { Outcome.Success(answers[it].orEmpty()) } }
+            val bench = EngineBench(this).apply { source.answer = { Outcome.Success(answers[it].orEmpty()) } }
             val before = bench.resolve(dashboard)
             answers["label_values(pod)"] = listOf("p1", "p2", "p3")
 
             bench.resolve(dashboard, window = LAST_DAY, earlier = before.asEarlier())
 
-            assertEquals("label_values(up{pod=\"(p1|p2|p3)\"}, user)", bench.labels.queries.last())
+            assertEquals("label_values(up{pod=\"(p1|p2|p3)\"}, user)", bench.source.queries.last())
         }
 
     @Test
     fun `a variable that changed in the dashboard loads again`() =
         runTest {
-            val bench = EngineBench(this).apply { labels.answer = { Outcome.Success(answers[it].orEmpty()) } }
+            val bench = EngineBench(this).apply { source.answer = { Outcome.Success(answers[it].orEmpty()) } }
             val before = bench.resolve(dashboard(variables = listOf(cluster)))
             val edited = cluster.copy(query = "label_values(pod)")
 
@@ -100,12 +134,13 @@ class EarlierResolutionTest {
     private fun resolveAgain(
         selection: VariableSelection = VariableSelection(),
         window: TimeWindow = LAST_HOUR,
+        isRefresh: Boolean = false,
         prepare: () -> Unit = {},
         check: (queries: List<String>, resolved: ResolvedDashboard) -> Unit,
     ) = runTest {
-        val bench = EngineBench(this).apply { labels.answer = { Outcome.Success(answers[it].orEmpty()) } }
+        val bench = EngineBench(this).apply { source.answer = { Outcome.Success(answers[it].orEmpty()) } }
         val before = bench.resolve(dashboard)
-        bench.labels.queries.clear()
+        bench.source.requests.clear()
         prepare()
 
         val after =
@@ -113,10 +148,10 @@ class EarlierResolutionTest {
                 dashboard = dashboard,
                 selection = selection,
                 window = window,
-                earlier = before.asEarlier(),
+                earlier = before.asEarlier().copy(isRefresh = isRefresh),
             )
 
-        check(bench.labels.queries.toList(), after)
+        check(bench.source.queries, after)
     }
 
     private fun ResolvedDashboard.asEarlier() =

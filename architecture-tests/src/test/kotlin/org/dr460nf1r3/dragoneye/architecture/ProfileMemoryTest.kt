@@ -61,6 +61,9 @@ class ProfileMemoryTest {
                 "Selection" to "It is a part of an open screen, and has only the name of an element.",
                 "PlaneState" to "It is a part of an open screen, and has only a zoom and sizes.",
                 "Tokenizer" to "It has only a place in a text, during one run of the parser.",
+                "QueryPlace" to "It has only a place in a text, while somebody writes a query.",
+                "PanelSetup" to
+                    "It is a part of the setup of one widget, and each dashboard that the user opens replaces it.",
                 "FcmPreferences" to "It has only the public values of the Firebase project.",
             )
     }

@@ -14,7 +14,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.UTC
 import org.dr460nf1r3.dragoneye.feature.dashboards.WORKING
-import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardScreen
+import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardAtNow
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelScreen
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelState
@@ -95,7 +95,7 @@ class EventScreenshotTest {
     fun dashboard() =
         picture("Events_dashboard") {
             val state = WORKING.copy(events = mapOf(PanelKey("cpu") to EVENTS), eventSettings = SETTINGS)
-            AtTime(NOW) { DashboardScreen(state, onBack = {}, onAction = {}) }
+            DashboardAtNow(state)
         }
 
     @Test
@@ -122,7 +122,7 @@ class EventScreenshotTest {
                 onUndo = {},
                 onConsume = {},
             )
-            AtTime(NOW) { DashboardScreen(state = WORKING, onBack = {}, onAction = {}, snackbars = snackbars) }
+            DashboardAtNow(state = WORKING, snackbars = snackbars)
         }
 
     @Test

@@ -1,9 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.listing
 
-import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
-import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardScreen
-import org.dr460nf1r3.dragoneye.testing.screens.AtTime
+import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardAtNow
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.picture
@@ -41,6 +39,6 @@ abstract class ListPictures {
 
     private fun onDashboard(variant: String) =
         picture("${name}_$variant") {
-            AtTime(NOW) { DashboardScreen(panels.toDashboard(), onBack = {}, onAction = {}) }
+            DashboardAtNow(panels.toDashboard())
         }
 }

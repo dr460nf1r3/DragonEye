@@ -39,7 +39,7 @@ class VariableResolutionTest {
 
             assertEquals(
                 listOf("label_values(up, job)", "label_values(up{job=~\"app\"}, instance)"),
-                bench.labels.queries,
+                bench.source.queries,
             )
             assertEquals(listOf("instance", "job"), resolved.variables.map { it.variable.name })
         }
@@ -48,7 +48,7 @@ class VariableResolutionTest {
     fun `queries variables that do not use each other at the same time`() =
         runTest {
             val bench = EngineBench(this)
-            bench.labels.answer = {
+            bench.source.answer = {
                 delay(1_000)
                 Outcome.Success(emptyList())
             }
@@ -65,9 +65,30 @@ class VariableResolutionTest {
             val second = queryVariable("b", query = "label_values(up{a=\"\$a\"}, b)")
             val bench = benchAnswering("label_values(up{b=\"\$b\"}, a)" to listOf("x"))
 
-            bench.resolve(dashboard(variables = listOf(first, second)))
+            val resolved = bench.resolve(dashboard(variables = listOf(first, second)))
 
-            assertEquals("label_values(up{a=\"x\"}, b)", bench.labels.queries.last())
+            assertEquals("label_values(up{a=\"x\"}, b)", bench.source.queries.last())
+            assertEquals(listOf(failedCycle("a", "b"), null), resolved.variables.map { it.problem })
+        }
+
+    @Test
+    fun `a variable that only waits for a cycle has no open reference`() =
+        runTest {
+            val pod = queryVariable("pod", query = "label_values(up{job=\"\$job\"}, pod)")
+            val job = queryVariable("job", query = "label_values(up{ns=\"\$ns\"}, job)")
+            val namespace = queryVariable("ns", query = "label_values(up{job=\"\$job\"}, ns)")
+            val bench = benchAnswering("label_values(up{ns=\"\$ns\"}, job)" to listOf("node"))
+
+            val resolved = bench.resolve(dashboard(variables = listOf(pod, job, namespace)))
+
+            assertEquals(listOf(null, failedCycle("job", "ns"), null), resolved.variables.map { it.problem })
+            assertEquals("label_values(up{ns=\"\$ns\"}, job)", bench.source.queries.first())
+            assertEquals(
+                setOf("label_values(up{job=\"node\"}, pod)", "label_values(up{job=\"node\"}, ns)"),
+                bench.source.queries
+                    .drop(1)
+                    .toSet(),
+            )
         }
 
     @Test
@@ -76,51 +97,6 @@ class VariableResolutionTest {
             val resolved = EngineBench(this).resolve(dashboard(variables = listOf(job, job)))
 
             assertEquals(listOf("job", "job"), resolved.variables.map { it.variable.name })
-        }
-
-    @Test
-    fun `understands each query function`() =
-        runTest {
-            val expected =
-                mapOf(
-                    "label_names()" to "label_names()",
-                    "label_names(node_load)" to """label_names({__name__=~".*node_load.*"})""",
-                    "label_values(job)" to "label_values(job)",
-                    """label_values(up{a="b, c"}, job)""" to """label_values(up{a="b, c"}, job)""",
-                    "metrics(node_.*)" to "metrics(node_.*)",
-                    "query_result(topk(3, up))" to "query_result(topk(3, up))",
-                    "query_result(rate(up[\$__range]))" to "query_result(rate(up[3600s]))",
-                    """up{job="node"}""" to """series(up{job="node"})""",
-                )
-
-            expected.forEach { (query, request) ->
-                val bench = EngineBench(this)
-                bench.resolve(dashboard(variables = listOf(queryVariable("x", query = query))))
-                assertEquals(listOf(request), bench.labels.queries)
-            }
-        }
-
-    @Test
-    fun `the labels of the metrics that contain a text have no name of the metric`() =
-        runTest {
-            val labels = listOf("__name__", "instance", "job")
-            val bench = benchAnswering("label_names()" to labels, METRICS_WITH_UP to labels)
-            val variables = listOf("up", "").map { queryVariable("x$it", query = "label_names($it)") }
-
-            val resolved = bench.resolve(dashboard(variables = variables))
-
-            assertEquals(listOf("instance", "job"), resolved.optionValues("xup"))
-            assertEquals(labels, resolved.optionValues("x"))
-        }
-
-    @Test
-    fun `a query without a function gives the series of the time range`() =
-        runTest {
-            val bench = benchAnswering("series(up)" to listOf("up{job=\"my app\"}"))
-
-            val resolved = bench.resolve(dashboard(variables = listOf(queryVariable("x", query = "up"))))
-
-            assertEquals(chosen("up{job=\"my app\"}"), resolved.valueOf("x"))
         }
 
     @Test
@@ -215,7 +191,7 @@ class VariableResolutionTest {
             bench.resolve(dashboard(variables = variables).copy(scrapeIntervals = mapOf("prom" to "1m")))
 
             val expected = listOf("rate(up[1m]) > 60000", "rate(up[15s]) > 15000").map { "query_result($it)" }
-            assertEquals(expected, bench.labels.queries)
+            assertEquals(expected, bench.source.queries)
         }
 
     @Test
@@ -274,7 +250,7 @@ class VariableResolutionTest {
     fun `a failed query keeps the value and does not stop the other variables`() =
         runTest {
             val bench = EngineBench(this)
-            bench.labels.answer = { query ->
+            bench.source.answer = { query ->
                 if ("instance" in query) Outcome.Success(listOf("a:9100")) else Outcome.Failure(BAD_QUERY)
             }
 
@@ -290,7 +266,7 @@ class VariableResolutionTest {
     fun `a regular expression that cannot be used is the problem of its variable`() =
         runTest {
             val bench = EngineBench(this)
-            bench.labels.answer = { Outcome.Success(listOf("x".repeat(100))) }
+            bench.source.answer = { Outcome.Success(listOf("x".repeat(100))) }
             val variables =
                 mapOf("/(/" to false, "/(x+x+)+y/" to true).map { (regex, isSlow) ->
                     queryVariable("slow $isSlow", query = "label_values(up, job)", regex = regex)
@@ -307,7 +283,7 @@ class VariableResolutionTest {
         runTest {
             listOf(StackError.Unreachable, StackError.SignedOut).forEach { error ->
                 val bench = EngineBench(this)
-                bench.labels.answer = { Outcome.Failure(error) }
+                bench.source.answer = { Outcome.Failure(error) }
 
                 val resolved =
                     bench.resolution(dashboard(variables = listOf(job)))
@@ -332,7 +308,7 @@ class VariableResolutionTest {
         variables.single { it.variable.name == name }.options.map { it.value }
 
     private fun TestScope.benchAnswering(vararg answers: Pair<String, List<String>>) =
-        EngineBench(this).apply { labels.answer = { Outcome.Success(answers.toMap()[it].orEmpty()) } }
+        EngineBench(this).apply { source.answer = { Outcome.Success(answers.toMap()[it].orEmpty()) } }
 
     private fun TestScope.benchWithSources() =
         EngineBench(this).apply {
@@ -344,8 +320,9 @@ class VariableResolutionTest {
                 )
         }
 
+    private fun failedCycle(vararg names: String) = VariableProblem.Failed(StackError.VariableCycle(names.toList()))
+
     private companion object {
-        const val METRICS_WITH_UP = """label_names({__name__=~".*up.*"})"""
         val BAD_QUERY = StackError.Server(status = 400, message = "parse error")
     }
 }

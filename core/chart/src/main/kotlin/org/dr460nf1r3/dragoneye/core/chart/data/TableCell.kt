@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.chart.data
 import org.dr460nf1r3.dragoneye.core.chart.format.DisplayText
 import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 
 /**
  * One value of a table. The [color] is null if the dashboard gives the value no colour. The [course] is the series in
@@ -16,7 +17,7 @@ internal class TableCell(
     /** The tables that belong to the row. */
     val tables: List<Frame> = emptyList(),
     private val course: Frame? = null,
-    links: () -> List<ValueLink> = ::emptyList,
+    links: () -> List<ResolvedLink> = ::emptyList,
 ) {
     /** The samples of the series, or null if it has none. */
     val trend: List<TimedValue<Double>>? by lazy { course?.trend() }
@@ -24,7 +25,7 @@ internal class TableCell(
     /** The number of values that a [trend] reads. */
     val trendSize: Int get() = course?.run { fields.sumOf { it.column.size } } ?: 0
 
-    val links: List<ValueLink> by lazy(links)
+    val links: List<ResolvedLink> by lazy(links)
 
     internal data class Pill(
         val text: String,

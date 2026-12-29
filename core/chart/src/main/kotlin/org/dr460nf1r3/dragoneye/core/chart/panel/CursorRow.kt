@@ -4,16 +4,21 @@ import org.dr460nf1r3.dragoneye.core.chart.data.ChartSeries
 import org.dr460nf1r3.dragoneye.core.chart.data.HeatmapCell
 import org.dr460nf1r3.dragoneye.core.chart.data.HeatmapModel
 import org.dr460nf1r3.dragoneye.core.chart.data.HistogramModel
+import org.dr460nf1r3.dragoneye.core.chart.data.PanelField
 import org.dr460nf1r3.dragoneye.core.chart.data.TimeSeriesModel
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineRow
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineState
 import org.dr460nf1r3.dragoneye.core.chart.data.cursorSeries
 import org.dr460nf1r3.dragoneye.core.chart.data.isHiddenInTooltip
+import org.dr460nf1r3.dragoneye.core.chart.data.pointWith
+import org.dr460nf1r3.dragoneye.core.chart.data.rowAt
+import org.dr460nf1r3.dragoneye.core.chart.data.shownAt
 import org.dr460nf1r3.dragoneye.core.chart.data.stateAt
 import org.dr460nf1r3.dragoneye.core.chart.data.textOf
+import org.dr460nf1r3.dragoneye.core.chart.format.DisplayText
 import org.dr460nf1r3.dragoneye.core.chart.format.text
-import org.dr460nf1r3.dragoneye.core.chart.math.valueNear
+import org.dr460nf1r3.dragoneye.core.chart.math.sampleNear
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
@@ -36,24 +41,24 @@ internal fun TimeSeriesModel.cursorRows(hasLast: Boolean = true): StableList<Cur
         cursorSeries().map { series ->
             val mark = if (series.isMark) null else LegendItem(series.field.name, series.color)
             CursorRow(series.field.name) { cursor ->
-                val hasValue = cursor != null || hasLast
-                CursorValue(if (hasValue) series.textAt(cursor, distance) else NO_VALUE, mark)
+                val value = if (cursor != null || hasLast) series.valueAt(cursor, distance) else CursorValue(NO_VALUE)
+                value.copy(mark = mark)
             }
         },
     )
 }
 
-private fun ChartSeries.textAt(
+private fun ChartSeries.valueAt(
     cursor: Long?,
     distance: Long,
-): String {
-    val value =
-        if (cursor == null) {
-            samples.lastOrNull { it.value != null }?.value
-        } else {
-            samples.valueNear(cursor, distance)
-        }
-    return value?.let { field.display.show(CellValue.Number(it)).text } ?: NO_VALUE
+): CursorValue {
+    val sample =
+        if (cursor == null) samples.lastOrNull { it.value != null } else samples.sampleNear(cursor, distance)
+    val shown = sample?.value?.let { field.display.show(CellValue.Number(it)) } ?: return CursorValue(NO_VALUE)
+    return CursorValue(
+        text = shown.text,
+        point = field.pointWith(shown.text) { field.frame.rowAt(sample.time) to shown },
+    )
 }
 
 internal fun TimelineModel.cursorRows(): StableList<CursorRow> =
@@ -64,8 +69,12 @@ private fun TimelineRow.valueAt(cursor: Long?): CursorValue {
     return CursorValue(
         text = state?.text ?: NO_VALUE,
         mark = state?.let { LegendItem(name = it.text, color = it.color, isFilled = true) },
+        point = state?.run { field.pointWith(text) { field.placeAt(cursor) } },
     )
 }
+
+private fun PanelField.placeAt(cursor: Long?): Pair<Int?, DisplayText>? =
+    frame.rowAt(cursor)?.let { row -> row to shownAt(row) }
 
 /** The count of each series in the bucket at the cursor. Between two buckets there is none. */
 internal fun HistogramModel.cursorRows(): StableList<CursorRow> =

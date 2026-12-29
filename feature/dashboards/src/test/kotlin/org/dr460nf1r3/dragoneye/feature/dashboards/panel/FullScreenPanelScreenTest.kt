@@ -43,11 +43,11 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.listing.starred
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
-import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogs
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.settle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -185,6 +185,15 @@ class FullScreenPanelScreenTest {
 
         chart().assertIsDisplayed()
         compose.onNodeWithText("Server not reachable. Data from", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the panel names the queries without the filter of the user`() {
+        screens.viewer.panelStates.value = mapOf(key to ready().copy(unfiltered = listOf("A", "C")))
+        show()
+
+        compose.onNodeWithText("A filter is missing").assertIsDisplayed()
+        compose.onNodeWithText("these queries: A, C.", substring = true).assertIsDisplayed()
     }
 
     @Test

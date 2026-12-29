@@ -189,6 +189,7 @@ Sign-out also deletes what the app got from the server or wrote for this profile
 
 - the data for the use [without a connection](offline.md)
 - the values of the [widgets](home-screen.md)
+- the kept values of the [variables](variables.md#kept-values)
 - the [query history](query-history.md), but not the saved queries
 
 The app also removes the [notifications](notifications.md) of the profile that Android

@@ -33,8 +33,8 @@ A value with a data link is underlined, and with the cell type _Data links_ the 
 the titles of the links. To open a link, tap the row in full screen and then the button
 with the title of the link.
 
-All links open in the browser. This also applies to a link to a dashboard of the same
-Grafana, and the browser does not use the login of the app. If the
+A link to a dashboard of the same Grafana opens in the app. Any other link opens in the
+browser after the app showed the whole address. See [Links](dashboards.md#links). If the
 address is not a web page, for example one that starts with `javascript:`, the button is
 disabled and has the reason below the title. The same applies if the address is empty after
 the values of the row are filled in. If a link was made for a data source, for example to

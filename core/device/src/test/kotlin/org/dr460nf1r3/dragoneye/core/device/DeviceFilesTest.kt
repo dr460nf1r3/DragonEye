@@ -9,8 +9,10 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
 import org.dr460nf1r3.dragoneye.core.kept.KeptHeader
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
@@ -92,16 +94,22 @@ class DeviceFilesTest {
                 files.kept.write(SAMPLE_PROFILE, keptText("alerts"))
                 files.queryLogs.update(home) { it.withSaved("Up", ConsoleQuery("up")) }
                 files.notifications.updateState(home) { it.copy(receivers = setOf("phone")) }
+                files.choices.write(SAMPLE_PROFILE, "node", VariableSelection())
             }
-            stores = setOf(files.kept, files.queryLogs, files.notifications)
+
+            suspend fun hasChoices(profile: Profile) = files.choices.read(profile, "node") != null
+            stores = setOf(files.kept, files.queryLogs, files.notifications, files.choices)
             fill()
+            val hasFirst = hasChoices(SAMPLE_PROFILE)
             files.profiles.save(SAMPLE_PROFILE.copy(grafanaUrl = "https://other.example.org"))
             assertEquals(listOf(0, 0, 1), sizes(home))
+            files.profiles.save(SAMPLE_PROFILE)
+            assertEquals(true to false, hasFirst to hasChoices(SAMPLE_PROFILE))
 
             fill()
             files.profiles.delete(home)
             files.profiles.save(SAMPLE_PROFILE)
-            assertEquals(listOf(0, 0, 0), sizes(home))
+            assertEquals(listOf(0, 0, 0) to false, sizes(home) to hasChoices(SAMPLE_PROFILE))
         }
 
     /** With OIDC the login stays, so nothing else refuses the answer that is still on its way. */

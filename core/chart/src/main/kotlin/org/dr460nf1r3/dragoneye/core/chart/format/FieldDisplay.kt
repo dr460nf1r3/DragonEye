@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ValueMapping
 import org.dr460nf1r3.dragoneye.core.look.Severity
+import java.time.ZoneId
 
 internal const val THRESHOLD_COLORS = "thresholds"
 private const val CURRENCY = "currency"
@@ -29,6 +30,8 @@ internal class FieldDisplay(
 
     /** Whether the colour of a value shows its place between the lowest and the highest one. */
     val isRamp: Boolean get() = ramp != null
+
+    val zone: ZoneId get() = region.zone
 
     /** Whether two values can have different colours. */
     val hasColors: Boolean =

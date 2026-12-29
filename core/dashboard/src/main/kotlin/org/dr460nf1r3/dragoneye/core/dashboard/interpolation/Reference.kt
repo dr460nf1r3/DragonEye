@@ -3,34 +3,39 @@ package org.dr460nf1r3.dragoneye.core.dashboard.interpolation
 /** A place in a text where Grafana puts the value of a variable, for example `$job` or `${job:regex}`. */
 internal data class Reference(
     val name: String,
-    /** The part after a dot, as in `${__dashboard.uid}`. */
-    val path: String?,
+    val path: FieldPath?,
     val format: String?,
 )
 
-private const val WORD = "[A-Za-z0-9_]+"
-private val REFERENCE =
-    Regex("""\$($WORD)|\[\[($WORD?)(?::($WORD))?\]\]|\$\{($WORD)(?:\.([^:\}]+))?(?::([^\}]+))?\}""")
-private const val BARE_NAME = 1
-private const val BRACKET_NAME = 2
-private const val BRACKET_FORMAT = 3
-private const val BRACE_NAME = 4
-private const val BRACE_PATH = 5
-private const val BRACE_FORMAT = 6
+/** Gives the parts of the [text] in their order. Reads it one time, so a reference in a value stays as it is. */
+internal inline fun readParts(
+    text: String,
+    take: (part: String, reference: Reference?) -> Unit,
+) {
+    val reader = ReferenceReader(text)
+    var start = 0
+    var index = 0
+    while (index < text.length) {
+        val found = reader.read(index)
+        if (found == null) {
+            index += 1
+        } else {
+            if (start < index) take(text.substring(startIndex = start, endIndex = index), null)
+            take(text.substring(startIndex = index, endIndex = found.end), found.reference)
+            index = found.end
+            start = index
+        }
+    }
+    if (start < text.length) take(text.substring(start), null)
+}
 
-internal fun referencesIn(text: String): List<Reference> = REFERENCE.findAll(text).map { it.toReference() }.toList()
+internal fun referencesIn(text: String): List<Reference> =
+    buildList { readParts(text) { _, reference -> if (reference != null) add(reference) } }
 
-/** Reads the text one time, so a reference in a value stays as it is. A reference also stays if [value] gives null. */
+internal fun namesIn(text: String): Set<String> = referencesIn(text).mapTo(mutableSetOf()) { it.name }
+
+/** A reference stays in the [text] if [value] gives null. */
 internal fun replaceReferences(
     text: String,
     value: (Reference) -> String?,
-): String = REFERENCE.replace(text) { match -> value(match.toReference()) ?: match.value }
-
-private fun MatchResult.toReference() =
-    Reference(
-        name = listOf(BARE_NAME, BRACKET_NAME, BRACE_NAME).firstNotNullOf(::part),
-        path = part(BRACE_PATH),
-        format = part(BRACKET_FORMAT) ?: part(BRACE_FORMAT),
-    )
-
-private fun MatchResult.part(group: Int): String? = groups[group]?.value
+): String = buildString { readParts(text) { part, reference -> append(reference?.let(value) ?: part) } }

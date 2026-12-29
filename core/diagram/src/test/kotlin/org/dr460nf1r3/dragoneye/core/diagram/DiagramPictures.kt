@@ -7,12 +7,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
@@ -61,6 +64,13 @@ internal class DiagramPictures(
         compose.windowPicture(name)
     }
 
+    /** A heat layer comes from another thread after the map. Its colours are the only warm ones of the picture. */
+    fun warm(name: String) {
+        showLarge()
+        compose.waitFor("The heat layer is not there") { compose.hasWarmColor() }
+        compose.windowPicture(name)
+    }
+
     /** After the user touched one thing with each of these [labels]. The [sign] is a part of the result. */
     fun touched(
         name: String,
@@ -103,4 +113,14 @@ internal class DiagramPictures(
     }
 
     private fun text(id: Int) = RuntimeEnvironment.getApplication().getString(id)
+}
+
+private const val STEP = 16
+private const val WARMTH = 0.2f
+
+private fun ComposeContentTestRule.hasWarmColor(): Boolean {
+    val pixels = onRoot().captureToImage().toPixelMap()
+    return (0 until pixels.height step STEP).any { y ->
+        (0 until pixels.width step STEP).any { x -> pixels[x, y].run { red - blue > WARMTH } }
+    }
 }

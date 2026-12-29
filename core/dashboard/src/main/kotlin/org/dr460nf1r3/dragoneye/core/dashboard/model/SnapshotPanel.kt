@@ -12,4 +12,10 @@ public data class SnapshotPanel(
     val range: TimeRange,
     @Serializable(InstantSerializer::class)
     val readAt: Instant,
-)
+    /** The queries that ran without the filters. */
+    val unfiltered: List<String> = emptyList(),
+) {
+    /** The state that the panel had when it was kept. */
+    public fun toState(): PanelState.Ready =
+        PanelState.Ready(data = data, range = range, readAt = readAt, unfiltered = unfiltered)
+}

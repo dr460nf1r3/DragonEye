@@ -61,7 +61,7 @@ internal fun TablePanel(
                 columns = columns,
                 content = content,
                 window = view.window,
-                onOpen = openRow.takeIf { view.isLarge },
+                onOpen = openRow.takeIf { view.touch != null },
                 modifier = Modifier.weight(1f, fill = false),
             )
         }

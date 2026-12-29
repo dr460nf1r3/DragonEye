@@ -7,4 +7,9 @@ public sealed interface VariableProblem {
     public data class Failed(
         val error: StackError,
     ) : VariableProblem
+
+    /** The app cannot ask a data source of this [type]. */
+    public data class OtherSource(
+        val type: String,
+    ) : VariableProblem
 }

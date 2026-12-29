@@ -23,6 +23,9 @@ internal class DataSourceNames(
     val scrapeIntervals: Map<String, String> =
         sources.mapNotNull { source -> source.scrapeInterval?.let { source.uid to it } }.toMap()
 
+    /** The type of each data source, by its UID. */
+    val types: Map<String, String> = sources.associate { it.uid to it.type }
+
     /** Null if [reference] does not name a data source. A reference that is not in the list stays as it is. */
     fun uidOf(reference: JsonElement?): String? =
         when (reference) {

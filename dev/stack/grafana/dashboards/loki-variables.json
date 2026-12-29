@@ -1,0 +1,226 @@
+{
+  "uid": "dragoneye-loki-variables",
+  "title": "Loki variables",
+  "tags": ["dragoneye", "test"],
+  "timezone": "utc",
+  "schemaVersion": 42,
+  "version": 1,
+  "editable": false,
+  "refresh": "",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "links": [],
+  "annotations": {
+    "list": []
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "job",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "query": "label_values(job)",
+        "refresh": 1,
+        "regex": "",
+        "sort": 0,
+        "hide": 0,
+        "includeAll": true,
+        "multi": true,
+        "options": [],
+        "current": {
+          "text": ["All"],
+          "value": ["$__all"]
+        }
+      },
+      {
+        "name": "instance",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "query": {
+          "refId": "LokiVariableQueryEditor-VariableQuery",
+          "type": 1,
+          "label": "instance",
+          "stream": "{job=~\"$job\"}"
+        },
+        "refresh": 1,
+        "regex": "",
+        "sort": 0,
+        "hide": 0,
+        "includeAll": true,
+        "multi": true,
+        "options": [],
+        "current": {
+          "text": ["All"],
+          "value": ["$__all"]
+        }
+      },
+      {
+        "name": "label",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "query": {
+          "refId": "LokiVariableQueryEditor-VariableQuery",
+          "type": 0,
+          "label": "",
+          "stream": ""
+        },
+        "refresh": 1,
+        "regex": "",
+        "sort": 0,
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "current": {
+          "text": "level",
+          "value": "level"
+        }
+      },
+      {
+        "name": "attempt",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "query": {
+          "refId": "LokiVariableQueryEditor-VariableQuery",
+          "type": 2,
+          "label": "attempt",
+          "stream": "{job=\"missing\"} | logfmt"
+        },
+        "refresh": 1,
+        "regex": "",
+        "sort": 0,
+        "hide": 0,
+        "includeAll": false,
+        "multi": false,
+        "options": [],
+        "current": {
+          "text": "3",
+          "value": "3"
+        }
+      },
+      {
+        "name": "filters",
+        "type": "adhoc",
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "baseFilters": [],
+        "allowCustomValue": true,
+        "filters": []
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Per job",
+      "description": "An ad hoc filter of a label is in the stream selector.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (job, level) (count_over_time({job=~\"$job\", instance=~\"$instance\"}[24h]))",
+          "queryType": "instant"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Per attempt",
+      "description": "A filter is behind the parser, because its label can come from the lines.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "sum by (job, attempt) (count_over_time({instance=~\"$instance\"} | logfmt attempt | attempt=\"$attempt\" [24h]))",
+          "queryType": "instant"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "logs",
+      "title": "Lines",
+      "description": "The lines of the streams that the variables select.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{job=~\"$job\", instance=~\"$instance\"}",
+          "queryType": "range"
+        }
+      ]
+    }
+  ]
+}

@@ -28,7 +28,14 @@ internal class PanelStates
 
                 is Outcome.Success -> {
                     val answer = outcome.value
-                    PanelState.Ready(answer.data, answer.range, period.now).also { state ->
+                    val state =
+                        PanelState.Ready(
+                            data = answer.data,
+                            range = answer.range,
+                            readAt = period.now,
+                            unfiltered = answer.unfiltered,
+                        )
+                    state.also {
                         val result =
                             PanelResults.Result(
                                 state = state,

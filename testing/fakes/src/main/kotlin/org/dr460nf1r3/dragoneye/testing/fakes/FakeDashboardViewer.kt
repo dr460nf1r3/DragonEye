@@ -2,6 +2,8 @@ package org.dr460nf1r3.dragoneye.testing.fakes
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
@@ -14,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.EventRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLinks
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
@@ -38,6 +41,12 @@ class FakeDashboardViewer(
 
     /** The queries of each panel. They get the window of the view. */
     var queries = emptyList<PanelExpression>()
+
+    /** The links of each panel for one view. */
+    var links: (DashboardView) -> PanelLinks? = { null }
+
+    /** The steps before the result of [resolution]. */
+    var steps: Flow<ResolvedDashboard> = emptyFlow()
     var logs: (TimeWindow) -> List<PanelLogs> = { emptyList() }
     val earlierResolutions = mutableListOf<EarlierResolution?>()
     val windows = mutableListOf<TimeWindow>()
@@ -75,6 +84,26 @@ class FakeDashboardViewer(
         return resolution(dashboard, selection)
     }
 
+    override fun resolutions(
+        profile: Profile,
+        dashboard: Dashboard,
+        selection: VariableSelection,
+        window: TimeWindow,
+        earlier: EarlierResolution?,
+    ): Flow<Outcome<ResolvedDashboard>> =
+        flow {
+            steps.collect { emit(Outcome.Success(it)) }
+            emit(
+                resolve(
+                    profile = profile,
+                    dashboard = dashboard,
+                    selection = selection,
+                    window = window,
+                    earlier = earlier,
+                ),
+            )
+        }
+
     override fun panels(view: DashboardView): Flow<Map<PanelKey, PanelState>> {
         views += view
         return panelStates
@@ -87,12 +116,17 @@ class FakeDashboardViewer(
         }
     }
 
-    override fun expressions(
+    override suspend fun expressions(
         view: DashboardView,
         panel: PanelKey,
     ): List<PanelExpression> = queries.map { it.copy(window = view.window) }
 
-    override fun logs(
+    override suspend fun links(
+        view: DashboardView,
+        panel: PanelKey,
+    ): PanelLinks? = links(view)
+
+    override suspend fun logs(
         view: DashboardView,
         panel: PanelKey,
     ): List<PanelLogs> = logs(view.window)

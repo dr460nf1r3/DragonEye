@@ -26,7 +26,7 @@ class ParserThreadsTest {
         }
         assertParsedApart { http, threads ->
             val queries = ProxyLabelQueries(http, threads)
-            queries.names(profile = SAMPLE_PROFILE, source = source, match = null, range = range)
+            queries.names(profile = SAMPLE_PROFILE, source = source, matches = emptyList(), range = range)
             queries.result(profile = SAMPLE_PROFILE, source = source, expression = "up", at = range.end)
         }
     }

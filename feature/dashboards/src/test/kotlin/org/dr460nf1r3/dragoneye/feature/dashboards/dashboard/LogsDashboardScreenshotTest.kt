@@ -7,7 +7,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.CPU_CHART
-import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.WORKING
@@ -15,7 +14,6 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogs
-import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -91,12 +89,8 @@ class LogsDashboardScreenshotTest {
                 panels = listOf(logs, CPU_CHART.copy(grid = CPU_CHART.grid.copy(y = 8, width = 24))),
             )
         val results = mapOf(logs.key to result, PanelKey("cpu") to PanelResult(ready("web-1", middle = 30.0)))
-        AtTime(NOW) {
-            DashboardScreen(
-                state = WORKING.copy(title = "Grafana", variables = emptyList(), rows = listOf(row), results = results),
-                onBack = {},
-                onAction = {},
-            )
-        }
+        DashboardAtNow(
+            WORKING.copy(title = "Grafana", variables = emptyList(), rows = listOf(row), results = results),
+        )
     }
 }

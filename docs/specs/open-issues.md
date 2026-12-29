@@ -45,6 +45,31 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
 - **Low** `architecture-tests` `NoticeTest`: the test does not find a ported file that has no origin line and no entry in
   `NOTICE.md`.
 
+## Dashboard variables
+
+- **Low** `core:dashboard` `EventQueries.kt`: an annotation query that cannot have an ad hoc filter runs without it, and no
+  notice says so.
+- **Low** `core:dashboard` `PanelLinks.kt`: a value with the format `raw`, or a value in a title, can contain a `${__value}`
+  reference. The second phase then fills it in.
+- **Low** `core:chart`: the cells of the heatmap and the histogram offer no links, and the links of an XY point have no
+  test of the screen.
+- **Low** `core:chart` `PlotSpeedTest`: the limit is 2 seconds, and the test failed one time on a machine with a high load.
+
+## Offline state
+
+- **Medium** `feature:settings` `ProfileFormViewModel.kt`: if the phone cannot write the new address after the sign-out that it
+  needs, the form of the active profile closes without the message _Not saved_.
+- **Medium** `core:device` `KeySetFile.kt`: if Android loses the master key of the Keystore, the app works again only after
+  _Clear storage_ in the settings of Android.
+- **Low** `core:auth` `VaultSessions.kt`: a sign-out while the phone cannot read the login deletes the login later, but does
+  not revoke its token at the server.
+- **Low** `core:dashboard` `LiveDashboardRefresh.kt`: the refresh in the background reports an error for a dashboard that only
+  has panels without a query that the app can run. It also does not read the annotations.
+- **Low** `core:model` `ReadingRules.kt`: after a refusal of the server (status 403 or 404), a widget and the watch keep the last
+  value and mark it as old, while a screen removes it.
+- **Low** `core:ui`: in German, an age inside a sentence can start with a capital letter, for example _Seit 11:48, Vor 12
+  Minuten_.
+
 ## Not verified
 
 These items have no proof, because they need a device or a service that the test stack does not have:
@@ -55,6 +80,8 @@ These items have no proof, because they need a device or a service that the test
 - TalkBack, the haptics and the gestures are only tested as semantics on the JVM.
 - The regular expressions for hidden signs, dashes and accents ran on the JVM. Android compiles them with ICU, which can
   read a class of characters in another way.
+- The refresh in the background with the real WorkManager and the energy saving of a phone. The tests run its work directly.
+- The kept data with a real Keystore. The tests on the JVM have a fake one.
 - A push through Firebase, and a login with another OIDC provider than Authelia.
 - A release that is signed with the real keys, and the F-Droid repository on GitHub Pages.
 - The baseline profile, which needs a recording on a device.

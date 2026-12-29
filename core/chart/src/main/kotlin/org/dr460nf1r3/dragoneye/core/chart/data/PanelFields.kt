@@ -41,7 +41,8 @@ internal fun panelFields(
     val rules = panel.fields.without(data.refusedRegexes)
     var index = 0
     return frames.flatMap { frame ->
-        frame.fields.map { field ->
+        val columns = mutableListOf<PanelField>()
+        frame.fields.mapTo(columns) { field ->
             val options =
                 rules.optionsFor(field, frame, frames).without(data.refusedRegexes).completedFor(panel.content)
             PanelField(
@@ -61,6 +62,7 @@ internal fun panelFields(
                         hasMilliseconds = field.column.hasMilliseconds(),
                         refused = refused,
                     ),
+                ofFrame = { columns },
             )
         }
     }

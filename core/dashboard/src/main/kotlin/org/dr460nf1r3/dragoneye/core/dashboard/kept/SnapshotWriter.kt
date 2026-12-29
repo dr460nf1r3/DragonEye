@@ -1,15 +1,17 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.kept
 
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelRequests
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.askedPanels
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.canBeConfidential
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.isKeepable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot.Omission
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SnapshotPanel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.hasLineVariables
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 import org.dr460nf1r3.dragoneye.core.kept.KeptEntry
@@ -24,13 +26,16 @@ internal class SnapshotWriter
         private val writer: KeptWriter,
         private val results: PanelResults,
         private val periods: DashboardPeriods,
+        private val requests: PanelRequests,
     ) {
+        /** An author can add a variable with parts of log lines later, so an older entry goes. */
         suspend fun save(view: DashboardView) {
             val dashboard = view.resolved.dashboard
             val period = periods.periodOf(dashboard)
             val range = period.rangeOf(view.window)
             val session = results.session(view)
-            if (!dashboard.isStarred || range == null || session == null) return
+            if (dashboard.hasLineVariables) writer.delete(view.profile, KEPT_DASHBOARD, dashboard.uid)
+            if (!view.isKeepable() || range == null || session == null) return
             val panels = session.results
             val confidential = view.confidentialPanels(panels, period)
             val snapshot =
@@ -45,11 +50,13 @@ internal class SnapshotWriter
                             .mapValues { (_, result) -> result.state.toSnapshot() },
                     omitted = confidential.associateWith { Omission.CONFIDENTIAL },
                 )
-            val asked = view.askedPanels(period).mapTo(mutableSetOf()) { it.key }
+            val asked = view.askedPanels(period, requests).mapTo(mutableSetOf()) { it.key }
             writer.save(view.profile, KEPT_DASHBOARD, dashboard.uid) { last ->
-                val events = results.eventsOf(view) ?: last?.run { value.eventsFor(view.resolved, view.window) }
+                val events = results.eventsOf(view) ?: last?.run { value.eventsFor(view) }
                 val current = snapshot.copy(events = events.orEmpty())
-                current.over(last?.value, asked, session.problems)?.let { merged ->
+                val news =
+                    current.over(earlier = last?.value, view = view, asked = asked, problems = session.problems)
+                news?.let { merged ->
                     KeptEntry(
                         kind = KEPT_DASHBOARD,
                         id = dashboard.uid,
@@ -68,10 +75,18 @@ internal class SnapshotWriter
             resolved.rows
                 .asSequence()
                 .flatMap { it.panels }
-                .filter { results[it.key]?.isConfidential == true || canBeConfidential(it, period) }
+                .filter { results[it.key]?.isConfidential == true || requests.canBeConfidential(this, it, period) }
                 .map { it.key }
                 .toSet()
     }
 
+private fun DashboardView.isKeepable(): Boolean =
+    resolved.dashboard.isStarred && !resolved.dashboard.hasLineVariables && !resolved.isUnfinished
+
+// While a variable loads, a panel can be missing, and the values are not the ones that the user sees at the end.
+private val ResolvedDashboard.isUnfinished: Boolean
+    get() = waiting.isNotEmpty() || (sections.values + listOf(variables)).any { own -> own.any { it.isLoading } }
+
 // Each panel has its own range, because an older result can be next to a new one.
-private fun PanelState.Ready.toSnapshot() = SnapshotPanel(data = data, range = range, readAt = readAt)
+private fun PanelState.Ready.toSnapshot() =
+    SnapshotPanel(data = data, range = range, readAt = readAt, unfiltered = unfiltered)

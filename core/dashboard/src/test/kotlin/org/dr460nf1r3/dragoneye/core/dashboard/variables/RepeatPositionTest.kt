@@ -71,6 +71,18 @@ class RepeatPositionTest {
         assertEquals(listOf(2, 12, 22, 27), places.map { it.y })
     }
 
+    /** The grid of Grafana moves a panel down when another one is in its place. */
+    @Test
+    fun `copies move the panels that were next to their panel`() {
+        val beside = panel("3", repeat = "server", grid = place(x = 12, y = 2, width = 12, height = 10))
+        val last = panel("4", grid = place(x = 18, y = 2, width = 6, height = 4))
+
+        val places = place(rowOf(source, beside, last, below), five.take(2))
+
+        val expected = listOf(0 to 2, 12 to 2, 0 to 12, 12 to 12, 18 to 22, 0 to 22)
+        assertEquals(expected, places.map { it.x to it.y })
+    }
+
     @Test
     fun `an empty variable has the word None`() {
         assertEquals(listOf("On None"), titlesWithout(hasAll = false))

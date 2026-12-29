@@ -51,16 +51,17 @@ internal class PanelResults
         // The events can be ready before the panels, so they do not belong to the session.
         private val events = MutableStateFlow<Pair<DashboardView, Map<PanelKey, List<ChartEvent>>>?>(null)
 
-        /** Forgets the results if the [view] shows another dashboard, other values or another time window. */
+        /** Keeps the results of the panels that ask the same in the [view] as before. */
         fun open(view: DashboardView): Session =
             current.updateAndGet { session ->
                 val isSame = session.view?.identity() == view.identity()
+                val same = if (isSame) session else session.answering(view)
                 Session(
                     view = view,
                     isRepeated = session.view == view,
-                    results = if (isSame) session.results else keptResults(view),
-                    fills = if (isSame) session.fills else emptyMap(),
-                    problems = if (isSame) session.problems else emptyMap(),
+                    results = if (isSame) same.results else keptResults(view) + same.results,
+                    fills = same.fills,
+                    problems = same.problems,
                 )
             }
 
@@ -68,7 +69,7 @@ internal class PanelResults
             view: DashboardView,
             panel: PanelKey,
             result: Result,
-        ) = change(view) { session ->
+        ) = change(view, panel) { session ->
             val marked = result.copy(mark = periods.mark())
             session.with(results = session.results + (panel to marked), problems = session.problems - panel)
         }
@@ -84,7 +85,7 @@ internal class PanelResults
                     it?.copy(second = it.second.run { copy(panels = panels - panel) })
                 }
             }
-            change(view) { session ->
+            change(view, panel) { session ->
                 val results = if (error.isEndOfEarlierValue) session.results - panel else session.results
                 session.with(results = results, problems = session.problems + (panel to error))
             }
@@ -137,21 +138,23 @@ internal class PanelResults
         fun noteFill(
             view: DashboardView,
             panel: PanelKey,
-        ) = change(view) { it.with(fills = it.fills + (panel to periods.mark())) }
+        ) = change(view, panel) { it.with(fills = it.fills + (panel to periods.mark())) }
 
-        // An answer for a view that is no longer open does not belong to the results.
+        // An answer to a question that no open panel asks does not belong to the results.
         private fun change(
             view: DashboardView,
+            panel: PanelKey,
             next: (Session) -> Session,
         ) {
-            current.update { if (it.view?.identity() == view.identity()) next(it) else it }
+            val question = view.questionOf(panel)
+            current.update { if (it.view?.questionOf(panel) == question) next(it) else it }
         }
 
         private fun keptResults(view: DashboardView): Map<PanelKey, Result> {
             val snapshot = kept.value?.takeIf { it.first == view.profile }?.second
-            return snapshot?.panelsFor(view.resolved, view.window).orEmpty().mapValues { (_, panel) ->
+            return snapshot?.panelsFor(view).orEmpty().mapValues { (_, panel) ->
                 Result(
-                    PanelState.Ready(panel.data, panel.range, panel.readAt),
+                    panel.toState(),
                     points = UNKNOWN,
                     isConfidential = false,
                 )
@@ -188,6 +191,19 @@ internal class PanelResults
                 fills = fills,
                 problems = problems,
             )
+
+            /** Without what belongs to a panel that asks something else in the next [view]. */
+            fun answering(view: DashboardView): Session {
+                val same =
+                    (results.keys + fills.keys + problems.keys).filterTo(mutableSetOf()) { key ->
+                        view.questionOf(key)?.let { it == this.view?.questionOf(key) } == true
+                    }
+                return with(
+                    results = results.filterKeys(same::contains),
+                    fills = fills.filterKeys(same::contains),
+                    problems = problems.filterKeys(same::contains),
+                )
+            }
 
             /**
              * True if the panel has neither a result nor an attempt of the fill since the [pause]. A result of another

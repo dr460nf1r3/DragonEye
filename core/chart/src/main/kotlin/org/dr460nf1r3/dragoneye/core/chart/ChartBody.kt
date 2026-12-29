@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.chart
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -43,11 +44,12 @@ internal fun ChartBody(
     data: PanelData,
     input: PlotInput,
     events: StableList<ChartEvent>,
-    isLarge: Boolean,
+    touch: PanelTouch?,
     modifier: Modifier = Modifier,
 ) {
     val spoken = spokenText(panel, input, events)
     val described = if (spoken == null) modifier else modifier.describedAs(spoken)
+    val shown = ShownInput(input, touch, spoken)
     when (content) {
         is PanelContent.TimeSeries -> {
             TimeSeriesBody(input = input, content = content, events = events, modifier = described)
@@ -58,25 +60,39 @@ internal fun ChartBody(
         }
 
         is PanelContent.Stat -> {
-            Values(input, content.reduce, described) { values, inner ->
-                StatPanel(values = values, content = content, window = input.window, modifier = inner)
+            Values(shown, content.reduce, modifier) { values, inner ->
+                StatPanel(
+                    values = values,
+                    content = content,
+                    window = input.window,
+                    onPoint = touch?.onPoint,
+                    modifier = inner,
+                )
             }
         }
 
         is PanelContent.Gauge -> {
-            Values(input, content.reduce, described) { values, inner ->
-                GaugePanel(values = values, content = content, window = input.window, modifier = inner)
+            Values(shown, content.reduce, modifier) { values, inner ->
+                GaugePanel(
+                    values = values,
+                    content = content,
+                    window = input.window,
+                    onPoint = touch?.onPoint,
+                    modifier = inner,
+                )
             }
         }
 
         is PanelContent.BarGauge -> {
-            Values(input, content.reduce, described) { values, inner -> BarGaugePanel(values, content, inner) }
+            Values(shown, content.reduce, modifier) { values, inner ->
+                BarGaugePanel(values = values, content = content, onPoint = touch?.onPoint, modifier = inner)
+            }
         }
 
         is PanelContent.Table -> {
             val view =
-                remember(panel, SameObject(data), input, isLarge) {
-                    TableView(window = input.window, isLarge = isLarge) { tables ->
+                remember(panel, SameObject(data), input, touch) {
+                    TableView(window = input.window, touch = touch) { tables ->
                         StableList(panelFields(panel, data.copy(frames = tables), input.region))
                     }
                 }
@@ -148,20 +164,31 @@ internal fun timelineModel(
         region = input.region,
     )
 
+/** The [description] is for all values together. */
+@Immutable
+private data class ShownInput(
+    val input: PlotInput,
+    val touch: PanelTouch?,
+    val description: String?,
+)
+
+// One text describes all values, unless the user can open one of them.
 @Composable
 private fun Values(
-    input: PlotInput,
+    shown: ShownInput,
     reduce: ReduceOptions,
     modifier: Modifier = Modifier,
     content: @Composable (values: StableList<ReducedValue>, modifier: Modifier) -> Unit,
 ) {
     Calculated(
-        input.fields,
+        shown.input.fields,
         reduce,
-        calculate = { StableList(reducedValues(input.fields, reduce)) },
+        calculate = { StableList(reducedValues(shown.input.fields, reduce)) },
         modifier = modifier,
     ) { values ->
-        val felt = Modifier.feltChanges(values)
+        val isOpenable = shown.touch != null && values.any { it.point != null }
+        val said = shown.description?.takeIf { !isOpenable }
+        val felt = (if (said == null) Modifier else Modifier.describedAs(said)).feltChanges(values)
         if (values.isEmpty()) PanelMessage(stringResource(R.string.chart_no_data), felt) else content(values, felt)
     }
 }

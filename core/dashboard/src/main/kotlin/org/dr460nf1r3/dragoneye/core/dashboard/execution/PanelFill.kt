@@ -27,6 +27,7 @@ internal class PanelFill
         private val reader: PanelStates,
         private val results: PanelResults,
         private val periods: DashboardPeriods,
+        private val requests: PanelRequests,
     ) {
         /**
          * Asks for each hidden panel whose last attempt is older than the [pause]. It starts each query after
@@ -65,8 +66,8 @@ internal class PanelFill
         ): List<Panel> {
             val session = results.session(view) ?: return emptyList()
             val period = periods.periodOf(view.resolved.dashboard)
-            return view.askedPanels(period).filter {
-                it.key !in view.widths && session.needsFill(it.key, pause, period.now)
+            return view.askedPanels(period, requests).filter {
+                it.key !in view.widths && !view.resolved.isWaiting(it) && session.needsFill(it.key, pause, period.now)
             }
         }
 
@@ -84,11 +85,14 @@ internal class PanelFill
     }
 
 /** The visible panels and the first hidden ones, without the ones whose answer the phone must not keep. */
-internal fun DashboardView.askedPanels(period: QueryPeriod): List<Panel> =
+internal fun DashboardView.askedPanels(
+    period: QueryPeriod,
+    requests: PanelRequests,
+): List<Panel> =
     resolved.rows
         .asSequence()
         .flatMap { it.panels }
-        .filter { it.isKeepable && !canBeConfidential(it, period) }
+        .filter { it.isKeepable && !requests.canBeConfidential(this, it, period) }
         .filterIndexed { index, panel -> index < LARGEST_FILL || panel.key in widths }
         .toList()
 

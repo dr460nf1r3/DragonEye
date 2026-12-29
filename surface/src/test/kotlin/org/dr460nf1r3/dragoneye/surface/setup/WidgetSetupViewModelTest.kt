@@ -1,16 +1,21 @@
 package org.dr460nf1r3.dragoneye.surface.setup
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel.Refusal
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
+import org.dr460nf1r3.dragoneye.core.variableview.VariableEvent
 import org.dr460nf1r3.dragoneye.surface.HOME
 import org.dr460nf1r3.dragoneye.surface.HOME_CPU
 import org.dr460nf1r3.dragoneye.surface.OFFICE
@@ -19,18 +24,23 @@ import org.dr460nf1r3.dragoneye.surface.readingOf
 import org.dr460nf1r3.dragoneye.surface.setup.SetupState.Content
 import org.dr460nf1r3.dragoneye.surface.setup.SetupState.Step
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeChoiceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelReader
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceWork
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeVariableEditor
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
+import org.dr460nf1r3.dragoneye.testing.fakes.customVariable
+import org.dr460nf1r3.dragoneye.testing.fakes.snapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Duration.Companion.seconds
 
 private val ALERTS = SetupRequest(widget = 1, kind = SetupRequest.Kind.ALERTS)
 private val STAT = SetupRequest(widget = 1, kind = SetupRequest.Kind.STAT)
@@ -42,6 +52,7 @@ class WidgetSetupViewModelTest {
 
     private val catalog = FakeDashboardCatalog()
     private val panels = FakePanelReader()
+    private val choices = FakeChoiceStore()
     private val store = FakeSurfaceStore()
     private val display = FakeSurfaceDisplay()
     private val work = FakeSurfaceWork()
@@ -156,6 +167,135 @@ class WidgetSetupViewModelTest {
         }
 
     @Test
+    fun `the values of a panel start with the ones that the user has in the app`() =
+        runTest {
+            addVariables()
+            choices.write(HOME, "nodes", hostIs("web-2"))
+            val setup = openPanel()
+
+            assertEquals("web-2", setup.host())
+            assertEquals("Nothing is stored before the user saves", null, store.state.value.widgets[1])
+            setup.save()
+            advanceUntilIdle()
+
+            assertEquals(Content.Done, setup.state.value.content)
+            assertEquals(HOME_CPU.copy(selection = hostIs("web-2")), store.state.value.widgets[1])
+        }
+
+    @Test
+    fun `a value of the last visit that the variable has lost does not get into the widget`() =
+        runTest {
+            addVariables()
+            choices.write(HOME, "nodes", hostIs("gone"))
+            val setup = openPanel()
+
+            assertEquals("web-1", setup.host())
+            assertFalse(setup.variables().source.isChanged)
+            setup.save()
+            advanceUntilIdle()
+
+            assertEquals(HOME_CPU, store.state.value.widgets[1])
+        }
+
+    @Test
+    fun `the app asks again with the value of the user, and the user can go back to the ones of the dashboard`() =
+        runTest {
+            addVariables()
+            val setup = openPanel()
+            assertFalse(setup.variables().source.isChanged)
+            panels.whileReading = { delay(1.seconds) }
+
+            setup.change(VariableEvent.Choose(VariableKey("host"), chosen("web-2")))
+            runCurrent()
+            assertTrue(setup.variables().isBusy)
+            advanceUntilIdle()
+            assertEquals("web-2" to false, setup.host() to setup.variables().isBusy)
+            assertEquals(hostIs("web-2"), panels.selections.last())
+            assertTrue(setup.variables().source.isChanged)
+
+            setup.change(VariableEvent.Reset)
+            advanceUntilIdle()
+            assertEquals("web-1", setup.host())
+            setup.save()
+            advanceUntilIdle()
+            assertEquals(HOME_CPU, store.state.value.widgets[1])
+        }
+
+    @Test
+    fun `the last value of the user wins, also if the answer for the one before comes later`() =
+        runTest {
+            addVariables()
+            val setup = openPanel()
+            panels.whileReading = { if (panels.selections.last() == hostIs("web-2")) delay(1.seconds) }
+
+            setup.change(VariableEvent.Choose(VariableKey("host"), chosen("web-2")))
+            runCurrent()
+            setup.change(VariableEvent.Choose(VariableKey("host"), chosen("web-1")))
+            advanceUntilIdle()
+
+            assertEquals("web-1", setup.host())
+        }
+
+    @Test
+    fun `values without the panel say so, and the user can choose other ones`() =
+        runTest {
+            addVariables()
+            val all = panels.dashboards.getValue("nodes")
+            val setup = openPanel()
+
+            panels.dashboards["nodes"] = emptyList()
+            setup.change(VariableEvent.Choose(VariableKey("host"), chosen("web-2")))
+            advanceUntilIdle()
+            assertEquals(true to "web-2", setup.variables().isPanelMissing to setup.host())
+
+            panels.dashboards["nodes"] = all
+            setup.change(VariableEvent.Choose(VariableKey("host"), chosen("web-1")))
+            advanceUntilIdle()
+            assertFalse(setup.variables().isPanelMissing)
+        }
+
+    @Test
+    fun `an outage after a new value keeps the value for the next attempt`() =
+        runTest {
+            addVariables()
+            val setup = openPanel()
+
+            panels.error = StackError.Unreachable
+            setup.change(VariableEvent.Choose(VariableKey("host"), chosen("web-2")))
+            advanceUntilIdle()
+            assertEquals(Content.Failed(StackError.Unreachable), setup.state.value.content)
+
+            panels.error = null
+            setup.retry()
+            advanceUntilIdle()
+            assertEquals("web-2", setup.host())
+        }
+
+    @Test
+    fun `back leads from the values to the panels`() =
+        runTest {
+            addVariables()
+            val setup = openPanel()
+            assertEquals(Step.VARIABLES, setup.state.value.step)
+
+            setup.goBack()
+            advanceUntilIdle()
+
+            assertEquals(Step.PANEL to listOf("CPU"), setup.state.value.step to setup.titles())
+        }
+
+    @Test
+    fun `shows no variable that the dashboard hides or that a copy of the panel fixes`() =
+        runTest {
+            addVariables()
+            val fixed = panelOf("7", title = "CPU").copy(scope = hostIs("web-1"))
+            panels.dashboards["nodes"] = listOf(readingOf(fixed))
+            openPanel()
+
+            assertEquals(HOME_CPU.copy(selection = hostIs("web-1")), store.state.value.widgets[1])
+        }
+
+    @Test
     fun `a rotation keeps the step`() =
         runTest {
             addDashboards()
@@ -184,17 +324,30 @@ class WidgetSetupViewModelTest {
         panels.dashboards["nodes"] = listOf(map, panelOf("7", title = "CPU")).map { readingOf(it) }
     }
 
-    private fun dashboardOf(
-        title: String,
-        isStarred: Boolean = false,
-        folder: String? = null,
-    ) = DashboardSummary(
-        uid = title.lowercase(),
-        title = title,
-        folder = folder,
-        tags = emptyList(),
-        isStarred = isStarred,
-    )
+    private fun addVariables() {
+        addDashboards()
+        panels.variables[PanelKey("7")] = setOf(VariableKey("host"), VariableKey("secret"))
+        panels.resolution = { selection ->
+            val host = customVariable("host", listOf("web-1", "web-2"))
+            val value = selection.values["host"]?.takeIf { it != chosen("gone") } ?: host.value
+            val secret = customVariable("secret", listOf("a"))
+            val hidden = secret.copy(variable = (secret.variable as Variable.Custom).copy(isHidden = true))
+            snapshot(uid = "nodes", title = "Nodes")
+                .resolved
+                .copy(variables = listOf(host.copy(value = value), hidden, customVariable("other", listOf("b"))))
+        }
+    }
+
+    private fun WidgetSetupViewModel.variables() = state.value.content as Content.Variables
+
+    private fun WidgetSetupViewModel.host(): String {
+        val shown = variables().source.dashboard.single()
+        assertEquals("host", shown.variable.name)
+        return (shown.value as VariableValue.Chosen)
+            .options
+            .single()
+            .value
+    }
 
     private fun TestScope.open(
         request: SetupRequest,
@@ -208,13 +361,19 @@ class WidgetSetupViewModelTest {
                 profiles = FakeProfileStore(*profiles),
                 lock = lock,
                 catalog = catalog,
-                panels = panels,
+                panels = PanelSetup(reader = panels, choices = choices, editor = FakeVariableEditor()),
                 widgets = chosen,
             )
         setup.start(request)
         advanceUntilIdle()
         return setup
     }
+
+    private fun TestScope.openPanel(): WidgetSetupViewModel =
+        open(STAT, HOME).apply {
+            tap("nodes")
+            tap("7")
+        }
 
     private fun WidgetSetupViewModel.titles() = (state.value.content as Content.Choices).all.map { it.title }
 

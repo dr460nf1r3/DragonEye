@@ -56,6 +56,12 @@
     <string name="surface_choose_profile">Wähle ein Profil</string>
     <string name="surface_choose_dashboard">Wähle ein Dashboard</string>
     <string name="surface_choose_panel">Wähle ein Stat-Panel</string>
+    <string name="surface_choose_values">Wähle die Werte</string>
+    <string name="surface_save">Speichern</string>
+    <string name="surface_panel_missing">%1$s ist nicht sichtbar</string>
+    <string name="surface_panel_missing_hint">Mit diesen Werten hat das Dashboard dieses Panel nicht. Wähle andere Werte.</string>
+    <string name="surface_not_encrypted">Diese Werte sind nicht verschlüsselt</string>
+    <string name="surface_not_encrypted_hint">Die App speichert sie mit dem Widget auf diesem Gerät. Wähle keinen Wert, den sonst niemand sehen darf.</string>
     <string name="surface_untitled">Panel ohne Titel</string>
     <string name="surface_confidential_hint">Ein Widget kann dieses Panel nicht anzeigen. Die Abfrage kann etwas anderes als Metriken liefern, etwa Logzeilen oder Traces, und das speichert die App nicht.</string>
     <string name="surface_transformation_hint">Ein Widget kann dieses Panel nicht anzeigen. Es hat eine Transformation, die die App nicht hat, und seine Werte wären falsch.</string>

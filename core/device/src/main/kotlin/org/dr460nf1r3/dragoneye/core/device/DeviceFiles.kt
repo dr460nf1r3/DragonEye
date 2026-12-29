@@ -8,6 +8,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
+import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedChoiceStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedKeptStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedStorage
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeptFiles
@@ -75,6 +76,7 @@ internal class DeviceFiles(
     val owners = StoredProfileOwners(savedProfiles, life.userOf)
     private val fileOwners = StoredProfileOwners(savedProfiles, life.userOf, pendingEnds.ends)
     val queryLogs = FileQueryLogStore(encrypted, logger, fileOwners)
+    val choices = EncryptedChoiceStore(encrypted, logger, fileOwners)
     val offline =
         FileOfflineStore(
             file = settings.offline(),

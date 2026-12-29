@@ -58,8 +58,7 @@ class DistributionScreenshotTest {
     @Test
     fun heatmap() = fullScreen("Panel_heatmap", REQUESTS, REQUEST_RESULT)
 
-    private fun dashboard(name: String) =
-        distribution(name) { AtTime(NOW) { DashboardScreen(DISTRIBUTIONS, onBack = {}, onAction = {}) } }
+    private fun dashboard(name: String) = distribution(name) { DashboardAtNow(DISTRIBUTIONS) }
 
     private fun fullScreen(
         name: String,

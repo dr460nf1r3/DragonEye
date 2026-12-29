@@ -1,8 +1,7 @@
 # Install and update
 
-The app needs Android 16 or later. As of December 2026 there is no release, so you must build
-the app yourself, as described in [Development environment and test stack](development.md). This
-page describes how you get the app and its updates once there is one.
+The app needs Android 16 or later. This page describes how you get the app and its updates. To
+build it yourself, see [Development environment and test stack](development.md).
 
 ## Choose a flavor
 

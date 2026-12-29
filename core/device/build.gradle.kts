@@ -10,6 +10,7 @@ android {
 
 dependencies {
     api(project(":core:auth"))
+    api(project(":core:dashboard"))
     api(project(":core:kept"))
     api(project(":core:logs"))
     api(project(":core:model"))
@@ -26,7 +27,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.tink.android)
 
-    testImplementation(project(":core:dashboard"))
     testImplementation(project(":testing:fakes"))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

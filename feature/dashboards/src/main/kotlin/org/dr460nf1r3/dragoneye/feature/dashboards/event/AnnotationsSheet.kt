@@ -23,6 +23,7 @@ import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.state.severity
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun AnnotationsSheet(
@@ -112,7 +113,7 @@ private fun AnnotationQuery.Source.hint(): String =
 private fun EventNotice.title(): String =
     when (this) {
         is EventNotice.Unsupported -> {
-            stringResource(R.string.dashboards_variable_unsupported, serverLine(query))
+            stringResource(R.string.dashboards_notice_unsupported, serverLine(query))
         }
 
         is EventNotice.Limited -> {
@@ -120,7 +121,7 @@ private fun EventNotice.title(): String =
         }
 
         is EventNotice.Failed -> {
-            stringResource(R.string.dashboards_name_and_value, serverLine(query), error.message().title)
+            stringResource(Icons.string.ui_name_and_value, serverLine(query), error.message().title)
         }
 
         EventNotice.AlertsIncomplete -> {
@@ -129,7 +130,7 @@ private fun EventNotice.title(): String =
 
         is EventNotice.AlertsFailed -> {
             val alerts = stringResource(R.string.dashboards_alert_states)
-            stringResource(R.string.dashboards_name_and_value, alerts, error.message().title)
+            stringResource(Icons.string.ui_name_and_value, alerts, error.message().title)
         }
     }
 

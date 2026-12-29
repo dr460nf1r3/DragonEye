@@ -1,15 +1,12 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.list
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.core.ui.choice.haveWordsOf
 
 private val BY_TITLE = compareBy(String.CASE_INSENSITIVE_ORDER, DashboardSummary::title)
-private val WORD_BORDER = Regex("""[ \t\r\n]+""")
 
 /** True if each word of [text] is in the title, the folder or a tag. */
-internal fun DashboardSummary.matches(text: String): Boolean =
-    text.trim().split(WORD_BORDER).all { word ->
-        (tags + title + folder.orEmpty()).any { it.contains(word, ignoreCase = true) }
-    }
+internal fun DashboardSummary.matches(text: String): Boolean = (tags + title + folder.orEmpty()).haveWordsOf(text)
 
 internal fun List<DashboardSummary>.starredFirst(): List<DashboardSummary> =
     filter { it.isStarred }.sortedWith(BY_TITLE)

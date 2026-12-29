@@ -34,16 +34,16 @@ the values that are missing. The values after a limit are not a part of the sum.
 
 ## Options
 
-| Option in Grafana                | In the app                                                          |
-| -------------------------------- | ------------------------------------------------------------------- |
-| Show, Calculation, Limit, Fields | Supported. If there are several calculations, the first one is used |
-| Pie chart type, Slice sorting    | Supported                                                           |
-| Labels                           | Name, value and percent, in this order                              |
-| Legend visibility, limit, values | Supported                                                           |
-| Legend mode, placement, width    | Ignored. The legend is always a list                                |
-| Tooltip                          | Ignored. A tap selects one slice                                    |
-| Colour scheme _Gradient_         | Ignored. The slices have the colours of the palette                 |
-| Data links                       | Ignored                                                             |
+| Option in Grafana                | In the app                                                               |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| Show, Calculation, Limit, Fields | Supported. If there are several calculations, the first one is used      |
+| Pie chart type, Slice sorting    | Supported                                                                |
+| Labels                           | Name, value and percent, in this order                                   |
+| Legend visibility, limit, values | Supported                                                                |
+| Legend mode, placement, width    | Ignored. The legend is always a list                                     |
+| Tooltip                          | Ignored. A tap selects one slice                                         |
+| Colour scheme _Gradient_         | Ignored. The slices have the colours of the palette                      |
+| Data links                       | Supported in full screen, with a button in the row of the selected slice |
 
 Unit, decimals, thresholds, value mappings and overrides work as in
 [all panels](dashboards.md#supported-panels). The decimals also apply to the percent.

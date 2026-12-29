@@ -141,6 +141,15 @@ class EncryptedStorageTest {
             }
         }
 
+    /** For example when the user deletes a profile that has no kept choices. */
+    @Test
+    fun `a change without a new value needs no key and writes nothing`() =
+        runTest {
+            phone.save("empty")
+
+            assertEquals(emptyList<String>(), phone.content())
+        }
+
     private suspend fun SealedFilesRule.isUnreadable(): Boolean =
         try {
             load().isEmpty()

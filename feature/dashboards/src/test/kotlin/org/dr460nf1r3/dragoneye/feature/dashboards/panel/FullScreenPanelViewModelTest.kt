@@ -1,12 +1,15 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import androidx.lifecycle.SavedStateHandle
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
@@ -21,6 +24,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.lastDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
+import org.dr460nf1r3.dragoneye.feature.dashboards.resolved
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
 import org.dr460nf1r3.dragoneye.feature.dashboards.serveOnlyKept
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
@@ -80,6 +84,27 @@ class FullScreenPanelViewModelTest {
             open()
 
             assertFalse(viewer.lastDashboard.dashboard.isStarred)
+        }
+
+    @Test
+    fun `a panel that waits for its variables loads, and is only missing at the end`() =
+        runTest {
+            val rest = Channel<Unit>()
+            val empty = resolved(source).copy(rows = emptyList())
+            viewer.steps =
+                flow {
+                    emit(empty)
+                    rest.receive()
+                }
+            viewer.resolution = { _, _ -> Outcome.Success(empty) }
+            val viewModel = screens.panel("cpu")
+            show(viewModel.state)
+            assertEquals(FullScreenPanelState.Loading, viewModel.state.value)
+
+            rest.send(Unit)
+            settle()
+
+            assertEquals(FullScreenPanelState.Failed(StackError.NotFound), viewModel.state.value)
         }
 
     @Test

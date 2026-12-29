@@ -6,6 +6,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.Multibinds
+import org.dr460nf1r3.dragoneye.core.dashboard.AccountSource
 import org.dr460nf1r3.dragoneye.core.dashboard.AnnotationEditor
 import org.dr460nf1r3.dragoneye.core.dashboard.AnnotationSource
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
@@ -23,6 +24,9 @@ internal interface GrafanaModule {
 
     @Binds
     fun bindQueries(queries: GrafanaPanelQueries): PanelQueries
+
+    @Binds
+    fun bindAccounts(accounts: GrafanaAccountSource): AccountSource
 
     @Binds
     fun bindFiles(files: PublicFiles): GrafanaFiles

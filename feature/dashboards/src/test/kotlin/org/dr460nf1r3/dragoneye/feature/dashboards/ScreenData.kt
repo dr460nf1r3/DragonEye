@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.PanelRow
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
+import org.dr460nf1r3.dragoneye.testing.fakes.customVariable
 import java.time.Duration
 import kotlin.time.Duration.Companion.seconds
 

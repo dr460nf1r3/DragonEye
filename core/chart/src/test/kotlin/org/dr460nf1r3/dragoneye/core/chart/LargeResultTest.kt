@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import org.dr460nf1r3.dragoneye.core.chart.panel.ANY_TOUCH
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleField
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
@@ -50,7 +51,7 @@ class LargeResultTest {
         val data = sampleData(Frame(refId = "A", name = null, fields = fields))
 
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) { Column { PanelChart(panel, data, isLarge = true) } }
+            DragonEyeTheme(isMotionRemoved = true) { Column { PanelChart(panel, data, touch = ANY_TOUCH) } }
         }
         compose.waitFor("The table has no columns") {
             compose.onAllNodes(hasText("c1")).fetchSemanticsNodes().isNotEmpty()

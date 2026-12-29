@@ -1,7 +1,9 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
@@ -11,7 +13,7 @@ internal sealed interface FullScreenPanelAction {
 
     data object SignIn : FullScreenPanelAction
 
-    /** Changes only the panel, and the user stays on it. */
+    /** The user stays on the panel. */
     sealed interface Own : FullScreenPanelAction
 
     data object Refresh : Own
@@ -29,12 +31,28 @@ internal sealed interface FullScreenPanelAction {
         val query: PanelExpression,
     ) : FullScreenPanelAction
 
+    /** Shows the links of the [point]. */
+    data class ShowPoint(
+        val point: DataPoint,
+    ) : Own
+
+    data class OpenLink(
+        val link: ResolvedLink,
+    ) : FullScreenPanelAction
+
+    /** Closes the links of a value and the choice of a link to several dashboards. */
+    data object CloseLinks : Own
+
     data class OpenBrowser(
         val address: String,
     ) : FullScreenPanelAction
 
+    data class PermitFeed(
+        val host: String,
+    ) : Own
+
     data class UseList(
-        val action: ListingAction,
+        val action: ListingAction.Leave,
     ) : FullScreenPanelAction
 
     data class ShowLogs(

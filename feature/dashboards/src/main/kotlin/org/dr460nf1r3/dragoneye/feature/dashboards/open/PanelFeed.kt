@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EventRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLinks
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import javax.inject.Inject
@@ -42,12 +43,18 @@ internal class PanelFeed
 
         fun events(request: EventRequest): Flow<DashboardEvents> = viewer.events(request)
 
-        fun expressions(
+        suspend fun expressions(
             ready: LoadedDashboard.Ready,
             panel: PanelKey,
         ): List<PanelExpression> = viewer.expressions(ready.toView(widths = emptyMap(), refresh = null), panel)
 
-        fun logs(
+        /** Null if there is no such panel. */
+        suspend fun links(
+            ready: LoadedDashboard.Ready,
+            panel: PanelKey,
+        ): PanelLinks? = viewer.links(ready.toView(widths = emptyMap(), refresh = null), panel)
+
+        suspend fun logs(
             ready: LoadedDashboard.Ready,
             panel: PanelKey,
         ): List<PanelLogs> = viewer.logs(ready.toView(widths = emptyMap(), refresh = null), panel)

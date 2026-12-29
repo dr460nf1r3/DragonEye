@@ -28,6 +28,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.resolvedWith
 import org.dr460nf1r3.dragoneye.core.dashboard.result
 import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.snapshotOf
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.queryVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.viewOf
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
@@ -83,6 +84,20 @@ class SnapshotWritingTest {
             bench.viewer.panels(viewOf(bench.resolvedWith("a", isStarred = false), "a")).last()
 
             assertNull(bench.snapshot())
+        }
+
+    /** The values are in the titles and in the variables, and not only in the answers. */
+    @Test
+    fun `deletes the result of a dashboard whose variable has values from log lines`() =
+        runTest {
+            val bench = benchWithResults()
+            val field = queryVariable("user", query = "").copy(queryFields = mapOf("type" to "2", "label" to "user"))
+            bench.show(viewOf(bench.resolvedWith("a", isStarred = true), "a"))
+            val before = bench.snapshot()
+            val dashboard = dashboard(rowOf(panel("a")), variables = listOf(field), isStarred = true)
+            bench.show(viewOf(bench.resolve(dashboard), "a"))
+
+            assertEquals(true to null, (before != null) to bench.snapshot())
         }
 
     @Test

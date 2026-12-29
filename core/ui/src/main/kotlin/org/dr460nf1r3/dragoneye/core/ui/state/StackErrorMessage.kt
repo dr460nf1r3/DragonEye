@@ -23,7 +23,11 @@ public val StackError.severity: Severity
         when (this) {
             StackError.SignedOut -> Severity.INFO
 
-            StackError.AnswerLost, StackError.LocalNetworkBlocked, is StackError.NoNetwork -> Severity.WARNING
+            StackError.AnswerLost,
+            StackError.LocalNetworkBlocked,
+            is StackError.NoNetwork,
+            is StackError.ValueRefused,
+            -> Severity.WARNING
 
             StackError.Unreachable,
             StackError.UntrustedCertificate,
@@ -64,11 +68,14 @@ private val StackError.NoResult.noResultTitle: Int
     get() =
         when (this) {
             is StackError.QueryFailed -> R.string.ui_query
+            is StackError.ValueRefused -> R.string.ui_value_refused
+            is StackError.VariableCycle -> R.string.ui_variable_cycle
+            StackError.TextTooLong -> R.string.ui_text_too_long
+            is StackError.RegexRefused -> R.string.ui_regex
             is StackError.TransformationFailed -> R.string.ui_transformation
             is StackError.TransformationsMissing -> R.string.ui_missing_transformation
             is StackError.TooManyRows -> R.string.ui_too_many_rows
             is StackError.SeveralValues -> R.string.ui_several_values
-            is StackError.RegexRefused -> R.string.ui_regex
             is StackError.SharedResultMissing -> R.string.ui_shared_result
             StackError.CalculationFailed -> R.string.ui_calculation_failed
         }
@@ -122,6 +129,22 @@ private fun StackError.NoResult.explanation(): String =
             visibleStart(message)
         }
 
+        is StackError.ValueRefused -> {
+            stringResource(R.string.ui_value_refused_hint, variables.joinToString())
+        }
+
+        is StackError.VariableCycle -> {
+            stringResource(R.string.ui_variable_cycle_hint, variables.joinToString())
+        }
+
+        StackError.TextTooLong -> {
+            stringResource(R.string.ui_text_too_long_hint)
+        }
+
+        is StackError.RegexRefused -> {
+            stringResource(hint, visibleStart(expression))
+        }
+
         is StackError.TransformationFailed -> {
             stringResource(R.string.ui_transformation_hint, visibleStart(id), visibleStart(reason.orEmpty()))
                 .trim()
@@ -139,13 +162,6 @@ private fun StackError.NoResult.explanation(): String =
             stringResource(R.string.ui_several_values_hint, visibleStart(variable))
         }
 
-        is StackError.RegexRefused -> {
-            stringResource(
-                if (isSlow) R.string.ui_slow_regex_hint else R.string.ui_regex_hint,
-                visibleStart(expression),
-            )
-        }
-
         is StackError.SharedResultMissing -> {
             stringResource(reason.hint)
         }
@@ -154,6 +170,10 @@ private fun StackError.NoResult.explanation(): String =
             stringResource(R.string.ui_calculation_failed_hint)
         }
     }
+
+@get:StringRes
+private val StackError.RegexRefused.hint: Int
+    get() = if (isSlow) R.string.ui_slow_regex_hint else R.string.ui_regex_hint
 
 @get:StringRes
 private val StackError.SharedResultMissing.Reason.hint: Int

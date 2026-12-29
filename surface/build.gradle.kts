@@ -30,6 +30,7 @@ dependencies {
     implementation(project(":core:chart"))
     implementation(project(":core:ui"))
     implementation(project(":core:look"))
+    implementation(project(":core:variableview"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.annotation)
     implementation(libs.androidx.collection)

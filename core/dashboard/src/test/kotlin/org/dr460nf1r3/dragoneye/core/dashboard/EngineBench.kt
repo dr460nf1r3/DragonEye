@@ -5,17 +5,23 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.testTimeSource
 import org.dr460nf1r3.dragoneye.core.dashboard.events.EventExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.events.EventQueries
+import org.dr460nf1r3.dragoneye.core.dashboard.events.EventReader
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelDetails
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelFill
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelLists
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelRequests
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelStates
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelSteps
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelWork
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.QueryPermits
 import org.dr460nf1r3.dragoneye.core.dashboard.kept.KEPT_DASHBOARD
 import org.dr460nf1r3.dragoneye.core.dashboard.kept.LiveDashboardRefresh
 import org.dr460nf1r3.dragoneye.core.dashboard.kept.SnapshotWriter
+import org.dr460nf1r3.dragoneye.core.dashboard.kept.UnseenPanels
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
@@ -30,11 +36,15 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.DashboardResolution
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.FilterValues
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableOffers
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAccountSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertListing
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertStateSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAnnotationSource
@@ -43,12 +53,12 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeFeedReader
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeGrafanaFiles
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeLabelQueries
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelQueries
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelTransformer
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSourceVariables
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import java.time.Instant
 import kotlin.time.Duration
@@ -60,12 +70,14 @@ internal val LAST_HOUR = TimeWindow(from = "now-1h", to = "now")
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class EngineBench(
     test: TestScope,
+    threads: CalculationThreads = CalculationThreads(StandardTestDispatcher(test.testScheduler)),
 ) {
     val catalog = FakeDashboardCatalog()
     val panels = FakePanelQueries()
-    val labels = FakeLabelQueries { Outcome.Success(emptyList()) }
+    val source = FakeSourceVariables()
     val kept = FakeKeptStore()
     val logger = FakeLogger()
+    val accounts = FakeAccountSource(Outcome.Failure(StackError.NotFound))
     val zone = FakeDeviceZone()
     val annotations = FakeAnnotationSource()
     val alerts = FakeAlertStateSource()
@@ -75,27 +87,30 @@ internal class EngineBench(
     val profiles = FakeProfileStore(SAMPLE_PROFILE)
     val files = FakeGrafanaFiles()
     val clock = SchedulerClock(test)
-    private val threads = CalculationThreads(StandardTestDispatcher(test.testScheduler))
+    private val periods = DashboardPeriods(clock, zone, test.testTimeSource)
+    private val sources = mapOf("prometheus" to source, "loki" to source)
+    private val filters = FilterValues(sources)
+    val requests = PanelRequests(filters)
+    private val work = PanelWork(threads, logger)
     val panelAnswers =
         PanelAnswers(
             queries = panels,
-            transformer = transformer,
+            requests = requests,
+            steps = PanelSteps(transformer = transformer, files = files, device = zone, work = work),
             lists = PanelLists(catalog = catalog, alerts = alertLists, feeds = feeds, profiles = profiles),
-            files = files,
-            device = zone,
-            work = PanelWork(threads, logger),
+            work = work,
         )
+    private val details = PanelDetails(requests, periods)
     private val permits = QueryPermits()
-    private val periods = DashboardPeriods(clock, zone, test.testTimeSource)
     val results = PanelResults(periods, FakeProfileOwners())
     val writer = KeptWriter(kept, test.backgroundScope)
-    private val snapshots = SnapshotWriter(writer, results, periods)
-    private val reader = PanelStates(panelAnswers, results)
-    val fill = PanelFill(reader = reader, results = results, periods = periods)
+    private val snapshots = SnapshotWriter(writer = writer, results = results, periods = periods, requests = requests)
+    private val states = PanelStates(panelAnswers, results)
+    val fill = PanelFill(reader = states, results = results, periods = periods, requests = requests)
 
     private val execution =
         PanelExecution(
-            reader = reader,
+            reader = states,
             permits = permits,
             fill = fill,
             snapshots = snapshots,
@@ -106,17 +121,45 @@ internal class EngineBench(
     val viewer: DashboardViewer =
         LiveDashboardViewer(
             opening = DashboardOpening(catalog = catalog, kept = kept, clock = clock, execution = execution),
-            variables = VariableResolution(labels, catalog, logger),
+            details = details,
+            resolution =
+                DashboardResolution(
+                    variables = VariableResolution(VariableOffers(catalog, sources, threads), filters, logger),
+                    accounts = accounts,
+                    periods = periods,
+                    threads = threads,
+                    logger = logger,
+                ),
             execution = execution,
             events =
                 EventExecution(
-                    annotations = annotations,
-                    alerts = alerts,
-                    permits = permits,
+                    reader =
+                        EventReader(
+                            queries = EventQueries(requests, details),
+                            annotations = annotations,
+                            alerts = alerts,
+                            permits = permits,
+                        ),
                     results = results,
                     snapshots = snapshots,
                     periods = periods,
                 ),
+            threads = threads,
+        )
+
+    val editor: VariableEditor =
+        LiveVariableEditor(
+            offers = VariableOffers(catalog, sources, threads),
+            filters = filters,
+            periods = periods,
+            threads = threads,
+        )
+
+    val reader: PanelReader =
+        LivePanelReader(
+            catalog = catalog,
+            viewer = viewer,
+            answers = panelAnswers,
             periods = periods,
             threads = threads,
         )
@@ -125,10 +168,9 @@ internal class EngineBench(
         LiveDashboardRefresh(
             catalog = catalog,
             viewer = viewer,
-            answers = panelAnswers,
             kept = kept,
-            writer = writer,
-            periods = periods,
+            panels =
+                UnseenPanels(answers = panelAnswers, writer = writer, periods = periods, requests = requests),
         )
 
     suspend fun snapshot(): DashboardSnapshot? = kept.read(SAMPLE_PROFILE, KEPT_DASHBOARD, "node")?.value
@@ -172,6 +214,7 @@ internal fun dashboard(
         variables = variables,
         rows = rows.toList(),
         isStarred = isStarred,
+        sourceTypes = listOf("prom", "other", "uid-1", "uid-2").associateWith { "prometheus" },
     )
 
 internal fun viewOf(

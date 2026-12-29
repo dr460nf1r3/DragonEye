@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.ui.address
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.dr460nf1r3.dragoneye.core.model.isWebAddress
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith

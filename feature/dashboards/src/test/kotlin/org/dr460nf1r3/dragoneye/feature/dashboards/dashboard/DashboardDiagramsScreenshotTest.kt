@@ -1,9 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
-import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.dr460nf1r3.dragoneye.testing.screens.awaitCalculation
@@ -30,7 +28,7 @@ class DashboardDiagramsScreenshotTest {
     fun phone() = screen("Dashboard_diagrams_phone")
 
     private fun screen(name: String) {
-        compose.setContent { Themed { AtTime(NOW) { DashboardScreen(DIAGRAMS, onBack = {}, onAction = {}) } } }
+        compose.setContent { Themed { DashboardAtNow(DIAGRAMS) } }
         compose.awaitCalculation()
         compose.windowPicture(name)
     }

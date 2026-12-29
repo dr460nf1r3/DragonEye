@@ -32,7 +32,7 @@ class PanelAddressTest {
 
             assertEquals(
                 "https://stack.example/grafana/d/${resolved.dashboard.uid}" +
-                    "?viewPanel=panel-4&from=now-3h&to=now&var-job=node&var-job=a%26b",
+                    "?viewPanel=panel-4&from=now-3h&to=now&timezone=browser&var-job=node&var-job=a%26b",
                 resolved.addressOf(copy.key, grafanaUrl = "https://stack.example/grafana/", window = window),
             )
         }
@@ -42,8 +42,9 @@ class PanelAddressTest {
         runTest {
             val resolved = EngineBench(this).resolve(dashboard(rowOf(panel("7"))))
 
+            val query = "viewPanel=panel-7&from=now-3h&to=now&timezone=browser"
             assertEquals(
-                "https://stack.example/d/${resolved.dashboard.uid}?viewPanel=panel-7&from=now-3h&to=now",
+                "https://stack.example/d/${resolved.dashboard.uid}?$query",
                 resolved.addressOf(PanelKey("7"), grafanaUrl = "https://stack.example", window = window),
             )
         }

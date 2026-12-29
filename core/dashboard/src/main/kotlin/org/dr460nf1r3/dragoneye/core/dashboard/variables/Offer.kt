@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard.variables
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
+import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableProblem
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.dashboard.model.offeredChoice
 import org.dr460nf1r3.dragoneye.core.dashboard.time.withAutomaticInterval
@@ -10,6 +11,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.time.withAutomaticInterval
 internal class Offer(
     val options: List<VariableOption>,
     private val fallback: VariableOption? = options.firstOrNull(),
+    /** Another name for the [fallback] in a dashboard or a link. */
+    private val fallbackName: String? = null,
+    /** Set if the variable has no options because of it. */
+    val problem: VariableProblem? = null,
 ) {
     /** Keeps the options in the [wanted] value. A dashboard can have the text of an option as its value. */
     fun choose(
@@ -31,5 +36,7 @@ internal class Offer(
 
     /** By the value, and then by the text. */
     fun find(wanted: VariableOption): VariableOption? =
-        options.find { it.value == wanted.withAutomaticInterval().value } ?: options.find { it.text == wanted.text }
+        options.find { it.value == wanted.withAutomaticInterval().value }
+            ?: options.find { it.text == wanted.text }
+            ?: fallback?.takeIf { wanted.value == fallbackName }
 }

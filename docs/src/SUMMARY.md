@@ -21,6 +21,7 @@
   - [News](news.md)
   - [Diagrams](diagrams.md)
   - [Flame graphs and traces](flame-graphs-and-traces.md)
+- [Dashboard variables](variables.md)
 - [Alerts](alerts.md)
 - [Silences](silences.md)
 - [Alert history](alert-history.md)

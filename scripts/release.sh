@@ -43,13 +43,19 @@ if [ "$dry_run" = 1 ]; then
 fi
 
 sed -i -E "s/^([[:space:]]*versionName = )\"[^\"]*\"$/\1\"$next\"/" "$version_file"
-git cliff --tag "$next" --output CHANGELOG.md
-# The commit hook refuses the changelog as git-cliff writes it.
-nix fmt -- CHANGELOG.md
-"$scripts/changelog-section.sh" CHANGELOG.md "$next" >/dev/null
+# A section can be written by hand before the release. The sections of the versions before also stay as they are.
+if [ -z "$("$scripts/changelog-section.sh" CHANGELOG.md "$next" --or-nothing)" ]; then
+	[ -f CHANGELOG.md ] || : >CHANGELOG.md
+	git cliff --unreleased --tag "$next" --prepend CHANGELOG.md
+	# The commit hook refuses the changelog as git-cliff writes it.
+	nix fmt -- CHANGELOG.md
+	"$scripts/changelog-section.sh" CHANGELOG.md "$next" >/dev/null
+fi
 
 git add "$version_file" CHANGELOG.md
-git commit -m "chore(release): $next"
+if ! git diff --cached --quiet; then
+	git commit -m "chore(release): $next"
+fi
 git tag -a "$next" -m "$next"
 
 echo "Tagged $next on $(git rev-parse --short HEAD)."

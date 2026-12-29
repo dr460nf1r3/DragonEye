@@ -84,6 +84,22 @@ class ChangelogTest {
     }
 
     @Test
+    fun `drops the logo and the link that the release page has above the changes`() {
+        val lines = listOf("""<p align="center">""", """<img src="https://example.org/logo.png">""", "</p>", "", "")
+        val logo = lines.joinToString("\r\n")
+
+        assertEquals("- Clock", limitedChangelog(logo + "- Clock"))
+        assertEquals("- Clock\n" + logo, limitedChangelog("- Clock\n" + logo))
+    }
+
+    @Test
+    fun `the logo does not count for the limit`() {
+        val changes = "x".repeat(4_000)
+
+        assertEquals(changes, limitedChangelog("""<p align="center">${"y".repeat(500)}</p>$changes"""))
+    }
+
+    @Test
     fun `an empty text has no line`() {
         assertEquals(emptyList<ChangelogLine>(), changelogLines(listOf(" ", "###", "- ").joinToString("\n")))
     }

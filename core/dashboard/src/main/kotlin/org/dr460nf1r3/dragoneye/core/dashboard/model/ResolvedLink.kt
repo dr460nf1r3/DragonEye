@@ -28,5 +28,11 @@ public data class ResolvedLink(
             val tags: List<String>,
             val start: DashboardStart,
         ) : Target
+
+        /** The [address] leads neither to a dashboard nor to a web page, so the app does not open it. */
+        @Serializable
+        public data class Refused(
+            val address: String,
+        ) : Target
     }
 }

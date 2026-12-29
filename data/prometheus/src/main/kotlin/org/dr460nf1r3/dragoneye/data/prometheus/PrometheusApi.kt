@@ -59,11 +59,11 @@ internal class PrometheusApi(
     companion object {
         /** The parameters for the names of series with samples in the [range]. */
         fun filterOf(
-            match: String?,
+            matches: List<String>,
             range: TimeRange,
         ): List<Pair<String, String>> {
             val period = listOf("start" to range.start.epochSecond.toString(), "end" to roundedUp(range.end))
-            return period + listOfNotNull(match?.let { "match[]" to it })
+            return period + matches.map { "match[]" to it }
         }
 
         fun roundedUp(time: Instant): String = (time.epochSecond + if (time.nano > 0) 1 else 0).toString()

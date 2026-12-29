@@ -58,7 +58,7 @@ internal class PanelExecution
                     view.resolved.rows
                         .flatMap { it.panels }
                         .filter { it.key in view.widths }
-                val queried = panels.filter { it.isRead }
+                val queried = panels.filter { it.isRead && !view.resolved.isWaiting(it) }
                 var states = panels.associate { it.key to firstState(it, view, session) }
                 var due = queried.filterNot { session.canReuse(it) }
                 val querying = MutableStateFlow(true)

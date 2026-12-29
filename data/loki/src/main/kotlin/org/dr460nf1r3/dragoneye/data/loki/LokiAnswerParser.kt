@@ -37,6 +37,10 @@ internal object LokiAnswerParser {
     fun names(response: ApiResponse): Outcome<List<String>> =
         read(response, WireNames.serializer()) { Outcome.Success(it.data.distinct().sorted()) }
 
+    /** The values of a field in the lines, in the order of the alphabet. Loki leaves the list out if it is empty. */
+    fun fieldValues(response: ApiResponse): Outcome<List<String>> =
+        read(response, WireFieldValues.serializer()) { Outcome.Success(it.values.sorted()) }
+
     private fun linesOf(element: JsonElement): List<LogLine> {
         val wire = tolerant.decodeFromJsonElement(WireResult.Stream.serializer(), element)
         val stream = LogStream(wire.stream)

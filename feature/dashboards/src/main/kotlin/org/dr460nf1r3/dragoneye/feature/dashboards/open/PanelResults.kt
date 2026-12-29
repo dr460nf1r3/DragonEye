@@ -38,5 +38,5 @@ internal fun PanelResults.after(
 internal fun DashboardSnapshot.toResults(subject: Any): PanelResults =
     PanelResults(
         subject = subject,
-        shown = panels.mapValues { (_, panel) -> PanelResult(panel.run { PanelState.Ready(data, range, readAt) }) },
+        shown = panels.mapValues { (_, panel) -> PanelResult(panel.toState()) },
     )

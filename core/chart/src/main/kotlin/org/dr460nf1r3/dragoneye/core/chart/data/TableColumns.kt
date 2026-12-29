@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.ROW_TABLES
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.cellAt
+import org.dr460nf1r3.dragoneye.core.dashboard.links.resolvedLinks
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Alignment
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look
@@ -38,7 +39,7 @@ internal fun tableColumns(
             hasTables = field.hasTables,
             cells =
                 LazyCells(order) { row ->
-                    field.tableCell(row = row, look = look, neighbours = all, colored = colored)
+                    field.tableCell(row, look, colored)
                 },
             footer = footer,
         )
@@ -78,7 +79,6 @@ private fun Look.onColoredRow() = if (hasRowColor() && this != Look.Links) Look.
 internal fun PanelField.tableCell(
     row: Int,
     look: Look,
-    neighbours: List<PanelField>,
     colored: PanelField? = null,
 ): TableCell {
     val cell = field.column.cellAt(row)
@@ -97,7 +97,7 @@ internal fun PanelField.tableCell(
         pills = if (look == Look.Pill) pillsOf(cell) else emptyList(),
         tables = if (hasTables) frames else emptyList(),
         course = if (look is Look.Sparkline) frames.firstOrNull() else null,
-        links = { linksAt(row, neighbours) },
+        links = { pointAt(row, text)?.resolvedLinks().orEmpty() },
     )
 }
 

@@ -4,6 +4,8 @@ import org.dr460nf1r3.dragoneye.core.chart.data.BarChartModel
 import org.dr460nf1r3.dragoneye.core.chart.data.calculatedText
 import org.dr460nf1r3.dragoneye.core.chart.data.isHiddenInTooltip
 import org.dr460nf1r3.dragoneye.core.chart.data.options
+import org.dr460nf1r3.dragoneye.core.chart.data.pointAt
+import org.dr460nf1r3.dragoneye.core.chart.data.shownAt
 import org.dr460nf1r3.dragoneye.core.chart.data.thresholdRanges
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.format.THRESHOLD_COLORS
@@ -60,6 +62,10 @@ internal fun BarChartModel.cursorRows(): StableList<CursorRow> =
                             if (category == null) states.colorOf(single) else colorAt(single, category),
                             isFilled = true,
                         ),
+                    point =
+                        category?.let(single::rowOf)?.let { row ->
+                            single.field.pointAt(row, single.field.shownAt(row))
+                        },
                 )
             }
         },

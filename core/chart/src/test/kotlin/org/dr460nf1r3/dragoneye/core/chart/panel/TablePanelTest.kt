@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.chart.PanelScene
+import org.dr460nf1r3.dragoneye.core.chart.PanelTouch
 import org.dr460nf1r3.dragoneye.core.chart.WatchedList
 import org.dr460nf1r3.dragoneye.core.chart.data.tableOf
 import org.dr460nf1r3.dragoneye.core.chart.plot.assertDashboardScrolls
@@ -28,8 +29,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
-import org.dr460nf1r3.dragoneye.core.ui.address.Address
-import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Browser
+import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -47,7 +49,8 @@ class TablePanelTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val pages = OpenedPages()
+    private val followed = mutableListOf<ResolvedLink>()
+    private val touch = PanelTouch(onPoint = {}, onLink = { followed += it })
     private val host = sampleField("Host", Column.Texts(listOf("web-1", "db-1")))
     private val used = sampleField("Used", Column.Numbers(listOf(41.0, 96.0)))
 
@@ -74,7 +77,7 @@ class TablePanelTest {
         compose.onNodeWithContentDescription(FIRST_ROW).performClick()
         compose.onNodeWithText("Disks of web-1").performClick()
 
-        assertEquals(listOf<Address>(ServerAddress("https://x.example/web-1")), pages.addresses)
+        assertEquals(listOf(Browser("https://x.example/web-1")), followed.map { it.target })
     }
 
     @Test
@@ -164,7 +167,7 @@ class TablePanelTest {
         isLarge: Boolean,
     ) {
         compose.setContent {
-            pages.Around { PanelChart(scene.panel, scene.data, isLarge = isLarge) }
+            Themed { PanelChart(scene.panel, scene.data, touch = touch.takeIf { isLarge }) }
         }
         compose.waitFor("The table has no columns") {
             compose.onAllNodes(hasContentDescription(CALCULATING)).fetchSemanticsNodes().isEmpty()

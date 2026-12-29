@@ -63,7 +63,7 @@ internal fun LargePieChart(
     items: StableList<PieItem>,
     missing: Int,
     content: PieChartContent,
-    description: String,
+    view: ChartView,
     modifier: Modifier = Modifier,
 ) {
     ChartWithLegend(isEmpty = items.isEmpty(), modifier = modifier) {
@@ -81,7 +81,7 @@ internal fun LargePieChart(
                 PiePlot(
                     items = items,
                     content = content,
-                    modifier = Modifier.semantics { contentDescription = description },
+                    modifier = Modifier.semantics { contentDescription = view.description },
                     selected = selected,
                     onSelect = onSelect,
                 )
@@ -89,7 +89,7 @@ internal fun LargePieChart(
             legend = {
                 Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap)) {
                     ReadOut(selected?.sentence() ?: stringResource(R.string.chart_no_place))
-                    SliceList(items, selected, onSelect)
+                    SliceList(items = items, selected = selected, onSelect = onSelect, onPoint = view.onPoint)
                 }
             },
             modifier = Modifier.weight(1f),

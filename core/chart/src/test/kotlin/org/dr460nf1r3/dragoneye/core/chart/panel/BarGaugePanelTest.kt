@@ -101,6 +101,8 @@ class BarGaugePanelTest {
         name: String = "web",
     ) {
         val values = valuesOf(name to listOf(25.0), "db" to listOf(50.0))
-        compose.setPanel(size) { modifier -> BarGaugePanel(values, content, modifier) }
+        compose.setPanel(size) { modifier ->
+            BarGaugePanel(values = values, content = content, onPoint = null, modifier = modifier)
+        }
     }
 }

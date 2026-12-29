@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.panel.ANY_TOUCH
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_RANGE
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_START
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleData
@@ -18,6 +19,8 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Numbers
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Texts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Times
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -55,11 +58,17 @@ class CalculationThreadTest(
     @Test
     fun `the main thread does not read the result in full screen`() =
         assertNoWork {
-            val panel = samplePanel(content)
+            val panel = samplePanel(content, FieldOptions(links = listOf(DataLink(title = "Runbook", url = "/d/a"))))
             if (content.isZoomable) {
-                ZoomableChart(panel = panel, data = data, viewport = SAMPLE_RANGE, onViewportChange = {})
+                ZoomableChart(
+                    panel = panel,
+                    data = data,
+                    viewport = SAMPLE_RANGE,
+                    onViewportChange = {},
+                    onPoint = {},
+                )
             } else {
-                PanelChart(panel, data, isLarge = true)
+                PanelChart(panel, data, touch = ANY_TOUCH)
             }
         }
 

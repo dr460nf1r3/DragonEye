@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.kept.awaitOtherThan
-import org.dr460nf1r3.dragoneye.core.model.DeviceNetwork
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.isOutage
@@ -26,11 +25,10 @@ import org.dr460nf1r3.dragoneye.core.model.isOutage
 /** What the dashboard and its full-screen panel have in common: the loaded dashboard, the choices and the refresh. */
 internal class DashboardConnection(
     val dashboard: OpenDashboard,
-    val time: DeviceTime,
-    private val network: DeviceNetwork,
+    val device: ScreenDevice,
     scope: CoroutineScope,
     stars: (Profile) -> Flow<Boolean?>,
-    load: (Flow<Int>) -> Flow<LoadedDashboard>,
+    load: (LoadRequests) -> Flow<LoadedDashboard>,
 ) {
     private val attempts = MutableStateFlow(0)
     private val manualRefreshes = MutableStateFlow(0)
@@ -42,7 +40,9 @@ internal class DashboardConnection(
     val refreshes: StateFlow<Int> = manualRefreshes.asStateFlow()
 
     val loaded: SharedFlow<LoadedDashboard> =
-        load(attempts).repeatedByNetwork().shareIn(scope, SharingStarted.WhileSubscribed(), replay = 1)
+        load(LoadRequests(attempts, manualRefreshes))
+            .repeatedByNetwork()
+            .shareIn(scope, SharingStarted.WhileSubscribed(), replay = 1)
 
     /** The star that the user changed. Null means that the dashboard still has the one that the server gave. */
     val star: Flow<Boolean?> =
@@ -68,11 +68,16 @@ internal class DashboardConnection(
     fun refresh() {
         val current = dashboard.loaded
         if (current == null || dashboard.isOutdated) {
-            dashboard.isOutdated = true
-            attempts.update { it + 1 }
+            reload()
         } else {
             manualRefreshes.update { it + 1 }
         }
+    }
+
+    /** Asks for the dashboard and all options again. */
+    fun reload() {
+        dashboard.isOutdated = true
+        attempts.update { it + 1 }
     }
 
     // One more attempt after an outage, but only while a screen shows the dashboard.
@@ -84,7 +89,7 @@ internal class DashboardConnection(
 
     private suspend fun followNetwork() {
         while (true) {
-            network.awaitOtherThan(network.link.value)
+            device.network.run { awaitOtherThan(link.value) }
             if (problem?.isOutage == true) refresh()
         }
     }

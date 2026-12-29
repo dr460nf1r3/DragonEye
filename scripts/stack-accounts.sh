@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Embedded into the `stack-accounts` command by nix/stack.nix, which process-compose runs when Grafana is ready.
-# Creates what Grafana keeps in its database: a local user, the token of a service account and the annotations of a
-# dashboard. It keeps all of them on a restart.
+# Creates what Grafana keeps in its database: a local user, the token of a service account, two shared variables and the
+# annotations of a dashboard. It keeps all of them on a restart.
 umask 077
 GRAFANA=http://127.0.0.1:3000
 LOCAL_USER=local
@@ -38,6 +38,31 @@ if ! token_works; then
 	id=$(grafana POST /api/serviceaccounts "{\"name\": \"$SERVICE_ACCOUNT\", \"role\": \"Viewer\"}" | jq .id)
 	grafana POST "/api/serviceaccounts/$id/tokens" '{"name": "stack-test"}' | jq --exit-status --raw-output .key >"$token_file"
 fi
+
+# shared_variable <name> <value> [folder UID] creates a variable that a dashboard can take over. The name of the object
+# is the name of the variable with the folder, and Grafana refuses another one.
+api=/apis/dashboard.grafana.app
+shared_variable() {
+	local variables=$api/v2beta1/namespaces/default/variables object=$1${3:+--$3}
+	if ! grafana GET "$variables/$object" >/dev/null 2>&1; then
+		jq --null-input --arg object "$object" --arg name "$1" --arg value "$2" --arg folder "${3:-}" '{
+			apiVersion: "dashboard.grafana.app/v2beta1", kind: "Variable",
+			metadata: {name: $object, annotations: (if $folder == "" then {} else {"grafana.app/folder": $folder} end)},
+			spec: {kind: "CustomVariable", spec: {
+				name: $name, query: "\($value),other", current: {text: $value, value: $value}, options: [], multi: false,
+				includeAll: false, hide: "dontHide", skipUrlSync: false, allowCustomValue: true
+			}}
+		}' | grafana POST "$variables" @- >/dev/null
+	fi
+}
+shared_variable shared_global organization
+shared_variable shared_folder folder dragoneye
+# A dashboard names the shared variables that it uses in an annotation, which the provisioning from a file drops.
+dashboards=$api/v2/namespaces/default/dashboards
+if ! grafana GET "$dashboards/dragoneye-shared" >/dev/null 2>&1; then
+	grafana POST "$dashboards" "@$DRAGONEYE_STACK_SRC/grafana/shared-variables.json" >/dev/null
+fi
+
 DASHBOARD=dragoneye-annotations
 # annotate <minutes ago> <length in minutes> <json> creates an annotation. A length of 0 is a point in time.
 annotate() {
@@ -46,7 +71,11 @@ annotate() {
 }
 
 # Grafana cannot provision annotations. It is ready before it has read the files of the dashboards.
-until grafana GET "/api/dashboards/uid/$DASHBOARD" >/dev/null 2>&1; do sleep 1; done
+tries=60
+until grafana GET "/api/dashboards/uid/$DASHBOARD" >/dev/null 2>&1; do
+	((tries -= 1)) || { echo "Grafana has no dashboard $DASHBOARD after a minute" >&2 && exit 1; }
+	sleep 1
+done
 if [[ $(grafana GET "/api/annotations?dashboardUID=$DASHBOARD" | jq length) == 0 ]]; then
 	annotate 5 0 '{"dashboardUID": "'$DASHBOARD'", "text": "Restarted Prometheus", "tags": ["restart"]}'
 	annotate 10 3 '{"dashboardUID": "'$DASHBOARD'", "tags": ["maintenance", "node"],
@@ -54,4 +83,4 @@ if [[ $(grafana GET "/api/annotations?dashboardUID=$DASHBOARD" | jq length) == 0
 	annotate 7 0 '{"dashboardUID": "'$DASHBOARD'", "panelId": 1, "text": "Changed the scrape interval", "tags": []}'
 	annotate 12 0 '{"text": "Release 1.2 of the relay", "tags": ["release", "relay"]}'
 fi
-echo "The local user, the service account and the annotations are ready"
+echo "The local user, the service account, the shared variables and the annotations are ready"

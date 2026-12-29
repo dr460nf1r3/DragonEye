@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.EventRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLinks
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
@@ -38,6 +39,18 @@ public interface DashboardViewer {
         earlier: EarlierResolution? = null,
     ): Outcome<ResolvedDashboard>
 
+    /**
+     * Gives the same as [resolve] in steps, so a panel only waits for the variables that it uses. The last value is
+     * complete. A step before it can be the earlier resolution of another call.
+     */
+    public fun resolutions(
+        profile: Profile,
+        dashboard: Dashboard,
+        selection: VariableSelection,
+        window: TimeWindow,
+        earlier: EarlierResolution? = null,
+    ): Flow<Outcome<ResolvedDashboard>>
+
     /** Queries the visible panels and repeats this at each refresh. The flow ends only without a refresh interval. */
     public fun panels(view: DashboardView): Flow<Map<PanelKey, PanelState>>
 
@@ -45,13 +58,19 @@ public interface DashboardViewer {
     public fun events(request: EventRequest): Flow<DashboardEvents>
 
     /** The queries of the [panel] that go to the Prometheus of the profile. */
-    public fun expressions(
+    public suspend fun expressions(
         view: DashboardView,
         panel: PanelKey,
     ): List<PanelExpression>
 
+    /** The links of the [panel] with the values of the [view]. Null if there is no such panel. */
+    public suspend fun links(
+        view: DashboardView,
+        panel: PanelKey,
+    ): PanelLinks?
+
     /** Empty if the [panel] has no log lines and no query for the Prometheus of a profile that also has Loki. */
-    public fun logs(
+    public suspend fun logs(
         view: DashboardView,
         panel: PanelKey,
     ): List<PanelLogs>

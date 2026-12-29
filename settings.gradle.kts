@@ -40,6 +40,7 @@ include(
     ":core:transform",
     ":core:ui",
     ":core:update",
+    ":core:variableview",
     ":core:wear",
     ":data:alertmanager",
     ":data:github",

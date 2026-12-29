@@ -25,6 +25,8 @@ public data class Target(
     val model: JsonObject,
     /** The distance between two points after the server expression "resample", for example `10s`. */
     val resampleWindow: String? = null,
+    /** The labels that the server adds to each aggregation of the query. */
+    val groups: List<String> = emptyList(),
     /** Only for a target with the source [SHARED_PANEL_SOURCE]. */
     val shared: SharedPanel? = null,
     /** Null if the data source is not Loki. */

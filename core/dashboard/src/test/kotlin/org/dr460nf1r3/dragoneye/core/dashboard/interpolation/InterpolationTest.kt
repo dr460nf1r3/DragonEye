@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.interpolation
 
+import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.chosen
+import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
@@ -11,8 +13,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.variables.MULTI_WITH_ALL
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.SINGLE
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.customVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.optionsOf
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.ZoneOffset
 
 class InterpolationTest {
     private val globals =
@@ -34,7 +38,7 @@ class InterpolationTest {
 
     @Test
     fun `leaves an unknown name and the macros of the data source`() {
-        val text = "rate(up[\$__rate_interval])[\${__range}:\$__interval] \$jobs \${job.path} \$1 [[nothing]] \$"
+        val text = "rate(up[\$__rate_interval])[\${__range}:\$__interval] \$jobs \${jobs.path} \$1 [[nothing]] \$"
 
         assertEquals(text, using(single("node")).expression(text))
     }
@@ -49,11 +53,38 @@ class InterpolationTest {
         assertEquals("""a.b\\c\"d""", using(single("""a.b\c"d""")).expression("\$job"))
     }
 
+    /** Grafana leaves these signs, and each of them can end a string of a query. */
+    @Test
+    fun `no value ends the string of a Prometheus expression`() {
+        val text = $$"""{a="$job", b='$job', c=`$job`} # $job's `$job`"""
+
+        assertEquals(
+            """{a="\x27\x60\n\r", b='\x27\x60\n\r', c=`'\x60""" + "\n\r`} # " + """\x27\x60\n\r's `\x27\x60\n\r`""",
+            using(single("'`\n\r")).expression(text),
+        )
+        assertEquals("""(\\\x27|\x60|\n)""", using(multi("'", "`", "\n")).expression("\$job"))
+    }
+
+    /** PromQL refuses `\"` there, and `\'` between double quotes. */
+    @Test
+    fun `a quote gets a code between single quotes`() {
+        val text = $$"""a{b='$job', c="$job"}"""
+
+        assertEquals("""a{b='\\\x22', c="\\\""}""", using(single("""\"""")).expression(text))
+        assertEquals("""'\\\x22\\.'""", using(multi("\".")).expression($$"'$job'"))
+    }
+
     @Test
     fun `escapes the values of a variable with many choices for a regular expression in a string`() {
         assertEquals("""a\\.b:9""", using(multi("a.b:9")).expression("\$job"))
         assertEquals("""(a\\.b|c\\+)""", using(multi("a.b", "c+")).expression("\$job"))
         assertEquals("""C:\\\\x\\\"y""", using(multi("""C:\x"y""")).expression("\$job"))
+    }
+
+    /** An address with an empty part between two signs is not the one that Grafana writes. */
+    @Test
+    fun `a list without a value stays in an address`() {
+        assertEquals("a=1&var-job=&b=2", using(multi()).plain("a=1&\${job:queryparam}&b=2"))
     }
 
     @Test
@@ -92,6 +123,15 @@ class InterpolationTest {
             )
 
         assertEquals(expected, expected.mapValues { (format, _) -> interpolation.expression("\${job:$format}") })
+    }
+
+    /** Grafana leaves the backslash and the line ends, so an option of the server could end its string. */
+    @Test
+    fun `a format with quotes makes a complete string`() {
+        val value = """a\'"""" + "\n\r"
+
+        assertEquals("""'a\\\'"\n\r'""", using(single(value)).expression($$"${job:singlequote}"))
+        assertEquals(""""a\\'\"\n\r"""", using(single(value)).expression($$"${job:doublequote}"))
     }
 
     @Test
@@ -145,7 +185,12 @@ class InterpolationTest {
             "rate(up[2m])",
             Interpolation(
                 listOf(ResolvedVariable(step, auto.options, auto)),
-                globals.with(mapOf("__auto_interval_step" to "2m")),
+                Globals
+                    .forDashboard(
+                        dashboard(),
+                        range = TimeRange(start = START, end = START.plusSeconds(3_600)),
+                        zone = ZoneOffset.UTC,
+                    ),
             ).expression("rate(up[\$step])"),
         )
     }

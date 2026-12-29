@@ -6,12 +6,17 @@ import kotlinx.coroutines.flow.last
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.events.EventExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.events.EventQueries
+import org.dr460nf1r3.dragoneye.core.dashboard.events.EventReader
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelAnswers
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelDetails
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelFill
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelLists
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelRequests
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelStates
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelSteps
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelWork
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.QueryPermits
 import org.dr460nf1r3.dragoneye.core.dashboard.kept.SnapshotWriter
@@ -21,17 +26,22 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.DashboardResolution
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.FilterValues
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableOffers
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleAlertListing
 import org.dr460nf1r3.dragoneye.core.transform.panelTransformer
+import org.dr460nf1r3.dragoneye.data.grafana.GrafanaAccountSource
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaAnnotationSource
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaDashboardCatalog
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaPanelQueries
 import org.dr460nf1r3.dragoneye.data.grafana.PublicFiles
+import org.dr460nf1r3.dragoneye.data.loki.LokiVariables
+import org.dr460nf1r3.dragoneye.data.prometheus.PrometheusVariables
 import org.dr460nf1r3.dragoneye.data.prometheus.ProxyAlertStates
-import org.dr460nf1r3.dragoneye.data.prometheus.ProxyLabelQueries
 import org.dr460nf1r3.dragoneye.data.prometheus.ProxyRuleSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeFeedReader
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
@@ -63,6 +73,13 @@ internal class WiredApp private constructor(
     private val logger = FakeLogger()
     private val authentication = stackAuthentication(connection, storage)
     private val threads = ParserThreads()
+    private val calculations = CalculationThreads()
+    private val sources =
+        mapOf(
+            "prometheus" to PrometheusVariables(authentication.http, threads),
+            "loki" to LokiVariables(authentication.http, threads),
+        )
+    private val filters = FilterValues(sources)
     val sessions = authentication.sessions
     private val rules = ProxyRuleSource(authentication.http, threads)
     val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
@@ -70,12 +87,25 @@ internal class WiredApp private constructor(
     val writer = KeptWriter(kept, scope)
     private val owners = FakeProfileOwners(sessions)
     private val results = PanelResults(periods, owners)
+    private val offers = VariableOffers(catalog, sources, calculations)
+    val editor: VariableEditor =
+        LiveVariableEditor(offers = offers, filters = filters, periods = periods, threads = calculations)
+    private val requests = PanelRequests(filters)
+    private val work = PanelWork(calculations, logger)
+    private val details = PanelDetails(requests, periods)
     private val queries = GrafanaPanelQueries(authentication.http, threads)
     private val permits = QueryPermits()
     private val answers =
         PanelAnswers(
             queries = queries,
-            transformer = panelTransformer(),
+            requests = requests,
+            steps =
+                PanelSteps(
+                    transformer = panelTransformer(),
+                    files = PublicFiles(authentication.http),
+                    device = zone,
+                    work = work,
+                ),
             lists =
                 PanelLists(
                     catalog = catalog,
@@ -83,11 +113,9 @@ internal class WiredApp private constructor(
                     feeds = FakeFeedReader(),
                     profiles = FakeProfileStore(),
                 ),
-            files = PublicFiles(authentication.http),
-            device = zone,
-            work = PanelWork(CalculationThreads(), logger),
+            work = work,
         )
-    private val snapshots = SnapshotWriter(writer, results, periods)
+    private val snapshots = SnapshotWriter(writer = writer, results = results, periods = periods, requests = requests)
     private val states = PanelStates(answers, results)
     private val execution =
         PanelExecution(
@@ -96,34 +124,52 @@ internal class WiredApp private constructor(
             permits = permits,
             snapshots = snapshots,
             reader = states,
-            fill = PanelFill(reader = states, results = results, periods = periods),
+            fill = PanelFill(reader = states, results = results, periods = periods, requests = requests),
+        )
+    private val resolution =
+        DashboardResolution(
+            variables = VariableResolution(offers, filters, logger),
+            accounts = GrafanaAccountSource(authentication.http, threads),
+            periods = periods,
+            threads = calculations,
+            logger = logger,
         )
     val viewer: DashboardViewer =
         LiveDashboardViewer(
             opening = DashboardOpening(catalog = catalog, kept = kept, clock = clock, execution = execution),
-            variables = VariableResolution(ProxyLabelQueries(authentication.http, threads), catalog, logger),
+            details = details,
+            resolution = resolution,
             execution = execution,
             events =
                 EventExecution(
-                    annotations = GrafanaAnnotationSource(authentication.http, threads, queries),
-                    alerts =
-                        ProxyAlertStates(
-                            http = authentication.http,
-                            threads = threads,
-                            clock = clock,
-                            owners = owners,
+                    reader =
+                        EventReader(
+                            queries = EventQueries(requests, details),
+                            annotations = GrafanaAnnotationSource(authentication.http, threads, queries),
+                            alerts =
+                                ProxyAlertStates(
+                                    http = authentication.http,
+                                    threads = threads,
+                                    clock = clock,
+                                    owners = owners,
+                                ),
+                            permits = permits,
                         ),
-                    permits = permits,
                     results = results,
                     snapshots = snapshots,
                     periods = periods,
                 ),
-            periods = periods,
-            threads = CalculationThreads(),
+            threads = calculations,
         )
 
     val reader: PanelReader =
-        LivePanelReader(catalog = catalog, viewer = viewer, answers = answers, periods = periods, device = zone)
+        LivePanelReader(
+            catalog = catalog,
+            viewer = viewer,
+            answers = answers,
+            periods = periods,
+            threads = calculations,
+        )
 
     constructor() : this(FakeSealedStorage(), FakeKeptStore(), CuttableConnection())
 

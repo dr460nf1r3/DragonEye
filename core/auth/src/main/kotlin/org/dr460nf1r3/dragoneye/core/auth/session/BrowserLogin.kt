@@ -6,8 +6,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.dr460nf1r3.dragoneye.core.auth.LoginRequest
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
+import org.dr460nf1r3.dragoneye.core.auth.credential.OidcTokens
 import org.dr460nf1r3.dragoneye.core.auth.credential.Secret
 import org.dr460nf1r3.dragoneye.core.auth.credential.toTokens
+import org.dr460nf1r3.dragoneye.core.auth.http.GrafanaServer
 import org.dr460nf1r3.dragoneye.core.auth.oidc.LoginRedirect
 import org.dr460nf1r3.dragoneye.core.auth.oidc.OidcServer
 import org.dr460nf1r3.dragoneye.core.auth.oidc.PendingLogin
@@ -26,6 +28,7 @@ import java.time.Clock
 internal class BrowserLogin(
     private val vault: SessionVault,
     private val server: OidcServer,
+    private val grafana: GrafanaServer,
     private val clock: Clock,
 ) {
     private val completion = Mutex()
@@ -142,11 +145,21 @@ internal class BrowserLogin(
                 if (tokens == null) {
                     Outcome.Failure(StackError.Malformed("The provider gave no token for Grafana"))
                 } else {
+                    introduce(login.profile, tokens)
                     val session = StoredSession(login.profile, user, tokens)
                     saveUnlessSuperseded(login, FinishedLogin(digest, deniedCode = null), session)
                 }
             }
         }
+
+    // Grafana creates a new user at the first request and refuses all others at the same time, which could end the
+    // session. The answer does not matter, because the code of the provider is used and the screens show an error.
+    private suspend fun introduce(
+        profile: Profile,
+        tokens: OidcTokens,
+    ) {
+        grafana.call(profile, WHO_AM_I, tokens)
+    }
 
     private suspend fun saveUnlessSuperseded(
         login: PendingLogin,
