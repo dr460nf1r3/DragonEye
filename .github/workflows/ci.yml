@@ -165,7 +165,8 @@ jobs:
   end-to-end:
     name: End to end
     needs: [gradle, stack-test, release-build]
-    if: github.ref_type != 'tag'
+    # Without a status function, GitHub skips this job because release-tag, which release-build needs, was skipped.
+    if: github.ref_type != 'tag' && !failure() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

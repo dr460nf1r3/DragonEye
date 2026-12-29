@@ -126,7 +126,9 @@ rule "nothing may stop a release, and only a newer push may stop the run of a pu
 rule "a manual start must have its own group, or a push to the branch stops its run" \
 	".concurrency.group == \"pipeline-\${{ github.event_name }}-\${{ github.ref }}\"" "$ci"
 rule "the tests must run for each event except a tag, whose commit is on main" \
-	"[.jobs[\"flake-check\", \"gradle\", \"stack-test\", \"end-to-end\"].if] | all(. == \"github.ref_type != 'tag'\")" "$ci"
+	"[.jobs[\"flake-check\", \"gradle\", \"stack-test\"].if] | all(. == \"github.ref_type != 'tag'\")" "$ci"
+rule "the job end-to-end must run for each event except a tag, also after the skipped job release-tag" \
+	".jobs[\"end-to-end\"].if == \"github.ref_type != 'tag' && !failure() && !cancelled()\"" "$ci"
 rule "the job release-build must run after the job release-tag for a tag, and after the job flake-check for each other event" \
 	".jobs[\"release-build\"] | .needs == [\"flake-check\", \"release-tag\"]
 		and .if == \"\${{ !failure() && !cancelled() }}\"" "$ci"
