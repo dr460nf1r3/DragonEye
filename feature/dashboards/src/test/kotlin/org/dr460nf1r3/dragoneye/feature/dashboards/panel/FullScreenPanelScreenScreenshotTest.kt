@@ -107,6 +107,13 @@ class FullScreenPanelScreenScreenshotTest {
     fun darkAndZoomed() = screen("Panel_dark_zoomed", ZOOMED)
 
     @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun zoomedGerman() = screen("Panel_german_zoomed", ZOOMED)
+
+    @Test
+    fun zoomedWithoutRange() = screen("Panel_zoomed_without_range", ZOOMED.copy(isRangeApplicable = false))
+
+    @Test
     @Config(qualifiers = PHONE_ON_ITS_SIDE)
     fun onItsSide() = screen("Panel_on_its_side", ZOOMED)
 
