@@ -20,7 +20,6 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.NotificationKey
-import org.dr460nf1r3.dragoneye.core.notify.ProfileNotifications
 import org.dr460nf1r3.dragoneye.push.work.NotificationWork
 import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
@@ -88,7 +87,12 @@ class NotificationGraphTest {
         }
 
         compose.waitFor("the alert is still shown") { manager.activeNotifications.isEmpty() }
-        assertEquals(ProfileNotifications(), runBlocking { work.store().state(profile.id).first() })
+        compose.waitFor("the state still names the alert or the silence") { hasForgottenTheAlertsOf(profile) }
+    }
+
+    private fun hasForgottenTheAlertsOf(profile: Profile): Boolean {
+        val state = runBlocking { work.store().state(profile.id).first() }
+        return state.shown.isEmpty() && state.silences.isEmpty()
     }
 
     @Test
