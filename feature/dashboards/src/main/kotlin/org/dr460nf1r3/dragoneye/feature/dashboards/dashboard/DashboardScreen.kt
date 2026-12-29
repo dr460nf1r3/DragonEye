@@ -242,7 +242,14 @@ private fun DashboardMenu(
 ) {
     val description = stringResource(R.string.dashboards_annotations_notice)
     val mark = settings.notices.worst?.let { Menu.Mark(it, description) }
-    OverflowMenu(Menu(listOf(Menu.Entry(stringResource(R.string.dashboards_annotations), onOpenAnnotations, mark))))
+    val annotations =
+        Menu.Entry(
+            label = stringResource(R.string.dashboards_annotations),
+            onClick = onOpenAnnotations,
+            mark = mark,
+            icon = R.drawable.dashboards_annotations,
+        )
+    OverflowMenu(Menu(listOf(annotations)))
 }
 
 @Composable

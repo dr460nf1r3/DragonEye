@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.queryview.KeptButtons
 import org.dr460nf1r3.dragoneye.core.queryview.QueryScaffold
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
+import org.dr460nf1r3.dragoneye.core.ui.navigation.menuEntries
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.MissingSetup
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -83,11 +84,18 @@ private fun RowScope.BarActions(
     OverflowMenu(
         Menu(
             listOf(
-                Menu.Entry(stringResource(R.string.targets_title), links.onOpenTargets),
-                Menu.Entry(stringResource(R.string.rules_title), links.onOpenRules),
-                Menu.Entry(stringResource(R.string.console_stack_health), links.common.onOpenStackHealth),
-                Menu.Entry(stringResource(R.string.console_settings), links.common.onOpenSettings),
+                Menu.Entry(
+                    label = stringResource(R.string.targets_title),
+                    onClick = links.onOpenTargets,
+                    icon = R.drawable.query_targets,
+                ),
+                Menu.Entry(
+                    label = stringResource(R.string.rules_title),
+                    onClick = links.onOpenRules,
+                    icon = R.drawable.query_rules,
+                ),
             ),
+            links.common.menuEntries(),
         ),
     )
 }

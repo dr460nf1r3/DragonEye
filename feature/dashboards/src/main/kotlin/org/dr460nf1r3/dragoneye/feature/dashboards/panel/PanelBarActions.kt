@@ -74,7 +74,12 @@ internal fun RowScope.PanelBarActions(
     if (!state.panel.isStatic) RefreshButton(onRefresh = { onAction(FullScreenPanelAction.Refresh) })
     if (state.logs.isNotEmpty()) {
         OverflowMenu(
-            Menu(state.logs.map { Menu.Entry(it.label(state.logs.size), onClick = { onAction(ShowLogs(it)) }) }),
+            Menu(
+                state.logs.map { logs ->
+                    val label = logs.label(state.logs.size)
+                    Menu.Entry(label, onClick = { onAction(ShowLogs(logs)) }, icon = Icons.drawable.ui_log)
+                },
+            ),
         )
     }
 }

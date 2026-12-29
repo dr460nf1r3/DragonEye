@@ -1,12 +1,15 @@
 package org.dr460nf1r3.dragoneye.core.ui.layout
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.junit.Assert.assertEquals
@@ -44,4 +47,38 @@ class MenuButtonTest {
 
         compose.onNode(hasText("Annotations") and hasContentDescription("Something is missing")).assertIsDisplayed()
     }
+
+    @Test
+    fun `only the chosen entry of a choice is selected`() {
+        open(Menu(entries(count = 3, chosen = 1)))
+
+        compose.onNodeWithText("Entry 1").assertIsSelected()
+        compose.onNodeWithText("Entry 0").assertIsNotSelected()
+    }
+
+    @Test
+    fun `a menu for several choices stays open`() {
+        open(Menu(listOf(entries(count = 3, chosen = 1)), isMulti = true))
+        compose.onNodeWithText("Entry 0").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Entry 2").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a menu that is higher than the window scrolls to its last entry`() {
+        open(Menu(entries(count = 40, chosen = 0)))
+
+        compose.onNodeWithText("Entry 39").performScrollTo().assertIsDisplayed()
+    }
+
+    private fun open(menu: Menu) {
+        compose.setContent { DragonEyeTheme(isMotionRemoved = true) { OverflowMenu(menu) } }
+        compose.onNodeWithContentDescription("More").performClick()
+    }
+
+    private fun entries(
+        count: Int,
+        chosen: Int,
+    ) = List(count) { Menu.Entry("Entry $it", onClick = {}, isChosen = it == chosen) }
 }

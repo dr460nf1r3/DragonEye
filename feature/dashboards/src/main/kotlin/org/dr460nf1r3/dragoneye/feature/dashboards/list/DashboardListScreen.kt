@@ -43,6 +43,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.withoutTop
 import java.time.Instant
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun DashboardListRoute(
@@ -197,7 +198,7 @@ private fun SearchableGrid(
 private fun SettingsButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(
-            painter = painterResource(R.drawable.dashboards_settings),
+            painter = painterResource(Icons.drawable.ui_settings),
             contentDescription = stringResource(R.string.dashboards_settings),
         )
     }

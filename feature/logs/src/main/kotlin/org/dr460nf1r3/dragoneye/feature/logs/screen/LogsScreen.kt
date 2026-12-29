@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.queryview.KeptButtons
 import org.dr460nf1r3.dragoneye.core.queryview.QueryScaffold
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
+import org.dr460nf1r3.dragoneye.core.ui.navigation.menuEntries
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
@@ -94,7 +95,12 @@ private fun RowScope.BarActions(
 ) {
     val links = actions.links
     var isDisplayOpen by rememberSaveable { mutableStateOf(false) }
-    val display = Menu.Entry(stringResource(R.string.logs_display), onClick = { isDisplayOpen = true })
+    val display =
+        Menu.Entry(
+            label = stringResource(R.string.logs_display),
+            onClick = { isDisplayOpen = true },
+            icon = R.drawable.logs_display,
+        )
     if (state is LogsState.Open) {
         KeptButtons(
             kept = state.kept,
@@ -106,15 +112,7 @@ private fun RowScope.BarActions(
             SettingsSheet(state.settings, actions.onChangeSettings, onDismiss = { isDisplayOpen = false })
         }
     }
-    OverflowMenu(
-        Menu(
-            listOfNotNull(
-                display.takeIf { state is LogsState.Open },
-                Menu.Entry(stringResource(R.string.logs_stack_health), links.common.onOpenStackHealth),
-                Menu.Entry(stringResource(R.string.logs_settings), links.common.onOpenSettings),
-            ),
-        ),
-    )
+    OverflowMenu(Menu(listOfNotNull(display.takeIf { state is LogsState.Open }), links.common.menuEntries()))
 }
 
 @Composable

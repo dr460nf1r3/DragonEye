@@ -32,12 +32,25 @@ internal fun ValueRow(
     modifier: Modifier = Modifier,
 ) {
     val shownName = remember(name) { visibleName(name) }
-    val copy = Menu.Entry(stringResource(R.string.logview_copy_value), onClick = { onCopy(value) })
+    val copy =
+        Menu.Entry(
+            label = stringResource(R.string.logview_copy_value),
+            onClick = { onCopy(value) },
+            icon = R.drawable.logview_copy,
+        )
     val filters =
         onFilter?.let { filter ->
             listOf(
-                Menu.Entry(stringResource(R.string.logview_filter_for), onClick = { filter(true) }),
-                Menu.Entry(stringResource(R.string.logview_filter_out), onClick = { filter(false) }),
+                Menu.Entry(
+                    label = stringResource(R.string.logview_filter_for),
+                    onClick = { filter(true) },
+                    icon = R.drawable.logview_filter_for,
+                ),
+                Menu.Entry(
+                    label = stringResource(R.string.logview_filter_out),
+                    onClick = { filter(false) },
+                    icon = R.drawable.logview_filter_out,
+                ),
             )
         }
     Row(
@@ -49,7 +62,7 @@ internal fun ValueRow(
         MenuButton(
             icon = Icons.drawable.ui_more,
             description = stringResource(R.string.logview_actions, shownName),
-            menu = Menu(filters.orEmpty() + copy),
+            menu = Menu(filters.orEmpty(), listOf(copy)),
             modifier = Modifier.iconAtEnd(),
         )
     }

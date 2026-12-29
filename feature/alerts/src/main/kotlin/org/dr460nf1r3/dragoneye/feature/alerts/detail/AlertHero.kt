@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -15,10 +13,6 @@ import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -34,6 +28,8 @@ import org.dr460nf1r3.dragoneye.core.look.look
 import org.dr460nf1r3.dragoneye.core.look.title
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
+import org.dr460nf1r3.dragoneye.core.ui.layout.MenuAnchor
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
 import org.dr460nf1r3.dragoneye.core.ui.status.shownAlertName
@@ -139,40 +135,34 @@ private fun SilenceButton(
     isEnabled: Boolean,
     onEvent: (ActionEvent) -> Unit,
 ) {
-    var isOpen by rememberSaveable { mutableStateOf(false) }
     val comment = stringResource(R.string.alerts_default_comment)
-    SplitButtonLayout(
-        leadingButton = {
-            SplitButtonDefaults.TonalLeadingButton(
-                onClick = { onEvent(ActionEvent.ChooseSilence(listOf(alert))) },
-                enabled = isEnabled,
-            ) {
-                Text(stringResource(R.string.alerts_silence))
-            }
-        },
-        trailingButton = {
-            SplitButtonDefaults.TonalTrailingButton(
-                checked = isOpen,
-                onCheckedChange = { isOpen = it },
-                enabled = isEnabled,
-            ) {
-                Icon(
-                    painter = painterResource(Icons.drawable.ui_expand),
-                    contentDescription = stringResource(R.string.alerts_periods),
-                )
-            }
-            DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
-                SilencePeriod.entries.forEach { period ->
-                    DropdownMenuItem(
-                        text = { Text(stringResource(period.title)) },
-                        onClick = {
-                            isOpen = false
-                            val end = SilenceEnd.After(period)
-                            onEvent(ActionEvent.Start(AlertAction.SilenceAlerts(listOf(alert), end, comment)))
-                        },
+    val periods =
+        SilencePeriod.entries.map { period ->
+            val silence = AlertAction.SilenceAlerts(listOf(alert), SilenceEnd.After(period), comment)
+            Menu.Entry(stringResource(period.title), onClick = { onEvent(ActionEvent.Start(silence)) })
+        }
+    MenuAnchor(Menu(periods)) { isOpen, onOpenChange ->
+        SplitButtonLayout(
+            leadingButton = {
+                SplitButtonDefaults.TonalLeadingButton(
+                    onClick = { onEvent(ActionEvent.ChooseSilence(listOf(alert))) },
+                    enabled = isEnabled,
+                ) {
+                    Text(stringResource(R.string.alerts_silence))
+                }
+            },
+            trailingButton = {
+                SplitButtonDefaults.TonalTrailingButton(
+                    checked = isOpen,
+                    onCheckedChange = onOpenChange,
+                    enabled = isEnabled,
+                ) {
+                    Icon(
+                        painter = painterResource(Icons.drawable.ui_expand),
+                        contentDescription = stringResource(R.string.alerts_periods),
                     )
                 }
-            }
-        },
-    )
+            },
+        )
+    }
 }

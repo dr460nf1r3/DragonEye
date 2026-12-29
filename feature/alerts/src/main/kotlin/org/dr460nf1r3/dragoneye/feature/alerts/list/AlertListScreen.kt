@@ -27,6 +27,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
+import org.dr460nf1r3.dragoneye.core.ui.navigation.menuEntries
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.MissingSetup
@@ -207,14 +208,7 @@ private fun RowScope.LinkButtons(links: AlertLinks) {
         description = R.string.alerts_history,
         onClick = { links.onOpenHistory(null) },
     )
-    OverflowMenu(
-        Menu(
-            listOf(
-                Menu.Entry(stringResource(R.string.alerts_stack_health), links.common.onOpenStackHealth),
-                Menu.Entry(stringResource(R.string.alerts_settings), links.common.onOpenSettings),
-            ),
-        ),
-    )
+    OverflowMenu(Menu(links.common.menuEntries()))
 }
 
 @Composable

@@ -1,11 +1,8 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -14,10 +11,6 @@ import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -25,11 +18,11 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.time.TimeButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
+import org.dr460nf1r3.dragoneye.core.ui.layout.MenuAnchor
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.time.REFRESH_INTERVALS
@@ -72,9 +65,11 @@ private fun RefreshButton(
     onChoose: (Duration?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var isOpen by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
-    Box(modifier) {
+    val choices = listOf(null) + (REFRESH_INTERVALS + listOfNotNull(interval)).distinct().sorted()
+    val entries =
+        choices.map { Menu.Entry(it.text(), onClick = { onChoose(it) }, isChosen = it == interval) }
+    MenuAnchor(Menu(entries), modifier) { isOpen, onOpenChange ->
         SplitButtonLayout(
             leadingButton = {
                 SplitButtonDefaults.LeadingButton(
@@ -95,24 +90,10 @@ private fun RefreshButton(
                     interval = interval,
                     isOpen = isOpen,
                     disabledReason = intervalProblem,
-                    onOpenChange = { isOpen = it },
+                    onOpenChange = onOpenChange,
                 )
             },
         )
-        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
-            val intervals = (REFRESH_INTERVALS + listOfNotNull(interval)).distinct().sorted()
-            (listOf(null) + intervals).forEach { choice ->
-                DropdownMenuItem(
-                    text = { Text(choice.text()) },
-                    onClick = {
-                        isOpen = false
-                        onChoose(choice)
-                    },
-                    leadingIcon = { if (choice == interval) ChosenMark() else Box(Modifier.size(24.dp)) },
-                    modifier = Modifier.semantics { selected = choice == interval },
-                )
-            }
-        }
     }
 }
 
@@ -140,11 +121,6 @@ private fun IntervalButton(
         Text(value)
         Icon(painterResource(Icons.drawable.ui_drop_down), contentDescription = null)
     }
-}
-
-@Composable
-private fun ChosenMark() {
-    Icon(painterResource(Icons.drawable.ui_done), contentDescription = null)
 }
 
 // The short form of Grafana, for example "30s".
