@@ -147,22 +147,23 @@ class EncryptedKeptStoreTest : KeptStoreContract() {
             )
         }
 
+    /** The ids and the texts of the dashboards have equal lengths, so exactly one of them has to go. */
     @Test
     fun `the oldest dashboards of all profiles make room, and never another kind`() =
         runTest {
             val kind = KeptKind(name = "dashboard", version = 1, serializer = serializer<String>(), isEvictable = true)
             val work = SAMPLE_PROFILE.copy(id = ProfileId("work"))
             store().write(SAMPLE_PROFILE, keptText("alerts", readAt = KEPT_AT.minusSeconds(900)))
-            val oldest = keptText(text = "2", id = "old", kind = kind, readAt = KEPT_AT.minusSeconds(600))
-            val sizeOfOne = files().sumOf { it.length() }
-            val limited = store(KeptLimits(total = sizeOfOne * 4))
+            val oldest = keptText(text = "1", id = "old", kind = kind, readAt = KEPT_AT.minusSeconds(600))
+            store().write(work, oldest)
+            listOf("one", "two").forEach { store().write(SAMPLE_PROFILE, keptText("1", id = it, kind = kind)) }
+
+            val limited = store(KeptLimits(total = files().sumOf { it.length() }))
             limited.write(SAMPLE_PROFILE, keptText("1", id = "new", kind = kind))
-            limited.write(work, oldest)
-            repeat(2) { limited.write(SAMPLE_PROFILE, keptText("3", id = "last $it", kind = kind)) }
 
             assertEquals("alerts", limited.read(SAMPLE_PROFILE, KEPT_TEXT, "a")?.value)
             assertNull(limited.read(work, kind, "old"))
-            assertEquals("1", limited.read(SAMPLE_PROFILE, kind, "new")?.value)
+            assertEquals(setOf("one", "two", "new"), limited.headers(SAMPLE_PROFILE, kind).map { it.id }.toSet())
         }
 
     @Test
