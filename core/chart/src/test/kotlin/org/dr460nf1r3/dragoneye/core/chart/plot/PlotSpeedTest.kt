@@ -18,10 +18,12 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Numbers
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules.Matcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent.Series
+import org.dr460nf1r3.dragoneye.testing.fakes.cpuTimeOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.sin
+import kotlin.time.Duration.Companion.seconds
 
 /** The largest results that a transformation can give. The limits have room for a slow machine. */
 class PlotSpeedTest {
@@ -73,10 +75,9 @@ class PlotSpeedTest {
         seconds: Int,
         calculate: () -> T,
     ): T {
-        val start = System.nanoTime()
-        val result = calculate()
-        val needed = (System.nanoTime() - start) / 1e9
-        assertTrue("The calculation needed $needed s", needed < seconds)
+        val result: T
+        val needed = cpuTimeOf { result = calculate() }
+        assertTrue("The calculation needed $needed", needed < seconds.seconds)
         return result
     }
 

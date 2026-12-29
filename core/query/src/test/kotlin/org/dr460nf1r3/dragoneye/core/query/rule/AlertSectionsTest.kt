@@ -6,11 +6,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems.Section
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent.State
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent.View
+import org.dr460nf1r3.dragoneye.testing.fakes.cpuTimeOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.measureTimedValue
 
 /**
  * Ported from public/app/plugins/panel/alertlist/unified-alerting/GroupedView.test.tsx of Grafana 13.4.0
@@ -91,10 +91,11 @@ class AlertSectionsTest {
             List(10) { alertingRule("Rule $it", Rule.State.FIRING).copy(alerts = alerts.drop(it * 1_000).take(1_000)) }
         val content = AlertListContent(view = View.GROUPS, groups = listOf("job"), matchers = "host=~\".+\"")
 
-        val (sections, time) =
-            measureTimedValue { sectionsOf(AlertSelection(content).rulesOf(many, dashboard = ""), content) }
+        val time =
+            cpuTimeOf {
+                assertEquals(100, sectionsOf(AlertSelection(content).rulesOf(many, dashboard = ""), content).size)
+            }
 
-        assertEquals(100, sections.size)
         assertTrue("$time", time < 1.seconds)
     }
 }

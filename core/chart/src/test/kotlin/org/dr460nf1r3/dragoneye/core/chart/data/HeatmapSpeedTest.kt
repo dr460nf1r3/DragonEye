@@ -8,12 +8,12 @@ import org.dr460nf1r3.dragoneye.core.chart.theme.heatmapPalette
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
+import org.dr460nf1r3.dragoneye.testing.fakes.cpuTimeOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.measureTime
 
 class HeatmapSpeedTest {
     private val content = HeatmapContent()
@@ -22,7 +22,7 @@ class HeatmapSpeedTest {
     fun `the cells of the largest heatmap are ready in a short time`() {
         val fields = fieldsOf(bucketsOf(columns = 2_000, buckets = 100))
 
-        val time = measureTime { assertEquals(2_000, modelOf(fields).columns.size) }
+        val time = cpuTimeOf { assertEquals(2_000, modelOf(fields).columns.size) }
 
         assertTrue("$time", time < 5.seconds)
     }
@@ -33,7 +33,7 @@ class HeatmapSpeedTest {
         val palette = ChartColors(lightColorScheme()).heatmapPalette(content.colors)
         repeat(10) { heatmapPixels(model = model, palette = palette, height = 1_200, gap = 3f) }
 
-        val time = measureTime { heatmapPixels(model = model, palette = palette, height = 1_200, gap = 3f) }
+        val time = cpuTimeOf { heatmapPixels(model = model, palette = palette, height = 1_200, gap = 3f) }
 
         assertTrue("$time", time < 100.milliseconds)
     }

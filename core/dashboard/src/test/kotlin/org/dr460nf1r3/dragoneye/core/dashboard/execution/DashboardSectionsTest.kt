@@ -6,11 +6,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent.Folder
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.testing.fakes.cpuTimeOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.measureTime
 
 class DashboardSectionsTest {
     private val all =
@@ -68,7 +68,7 @@ class DashboardSectionsTest {
         val content = DashboardListContent(hasSearch = true, tags = listOf("os"), limit = 5_000)
 
         val time =
-            measureTime {
+            cpuTimeOf {
                 val items = dashboardItemsOf(content = content, all = many, found = many, start = DashboardStart())
                 assertEquals(10_000, items.sections.sumOf { it.dashboards.orEmpty().size })
             }

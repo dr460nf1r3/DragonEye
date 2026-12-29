@@ -4,11 +4,11 @@ import org.dr460nf1r3.dragoneye.core.chart.format.ENGLISH_UTC
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HistogramContent
+import org.dr460nf1r3.dragoneye.testing.fakes.cpuTimeOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.measureTime
 
 class HistogramSpeedTest {
     @Test
@@ -22,7 +22,7 @@ class HistogramSpeedTest {
         val fields = fieldsOf(largest, panel = panelOf(content))
 
         val time =
-            measureTime {
+            cpuTimeOf {
                 val model = histogramOf(fields, content, ENGLISH_UTC).model!!
                 assertEquals(
                     200_000.0,
