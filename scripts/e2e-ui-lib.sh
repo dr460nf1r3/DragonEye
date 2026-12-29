@@ -137,6 +137,18 @@ wait_for_input() {
 	return 1
 }
 
+# wait_for_no_network waits until Android has taken away the network, some time after the airplane mode begins.
+wait_for_no_network() {
+	local deadline=$((SECONDS + ui_timeout)) state
+	while ((SECONDS < deadline)); do
+		state=$(adb shell dumpsys connectivity)
+		[[ $state =~ "Active default network: "[0-9] ]] || return 0
+		sleep 1
+	done
+	echo "e2e: the phone still has a network after $ui_timeout seconds" >&2
+	return 1
+}
+
 see() { find_on_screen "$(labelled "$1")" stay >/dev/null; }
 
 # see_part <part of a text> [<swipe or stay>]. A chart has no text nodes: its values are in its description.

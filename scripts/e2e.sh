@@ -182,7 +182,7 @@ start_offline() {
 	local status=0
 	adb shell cmd connectivity airplane-mode enable
 	adb reverse --remove tcp:8443
-	see_offline || status=$?
+	{ wait_for_no_network && see_offline; } || status=$?
 	connect_stack
 	adb shell cmd connectivity airplane-mode disable
 	return "$status"
