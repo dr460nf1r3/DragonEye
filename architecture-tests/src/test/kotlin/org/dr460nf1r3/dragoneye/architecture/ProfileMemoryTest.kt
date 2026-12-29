@@ -58,6 +58,7 @@ class ProfileMemoryTest {
                 "WatchPublisher" to "It has only IDs and times.",
                 "WatchActions" to "It has only the IDs of actions, which end after some seconds.",
                 "HttpFeedReader" to "It has only public feeds, by their address.",
+                "PostedNotifications" to "It gives nobody its last changes, and only the profile ID and name leave it.",
                 "Selection" to "It is a part of an open screen, and has only the name of an element.",
                 "PlaneState" to "It is a part of an open screen, and has only a zoom and sizes.",
                 "Tokenizer" to "It has only a place in a text, during one run of the parser.",

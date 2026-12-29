@@ -18,6 +18,11 @@ when the group has a new alert or when Alertmanager repeats it.
 A touch on the notification opens the alerts of the group in the app. If the app lock is
 on, you must unlock the app first.
 
+Android shows several notifications of a profile as one group, and each profile has its
+own group with its name. A touch on the closed group opens all alerts of this profile. If
+another profile is selected in the app, the app changes to the profile of the notification
+or of the group.
+
 ## Sound
 
 Android has a notification channel for each severity, in a group with the name of
@@ -35,9 +40,14 @@ quiet hours, are in the [notification settings](notification-settings.md) of the
 | Other alerts               | No severity or another value                            | No                             |
 | Alerts that cannot be read | The app knows that there is an alert, but not which one | Yes                            |
 | Silences that end soon     | None, see [below](#silence-that-ends-soon)              | No                             |
+| Groups of notifications    | None, only the closed group of a profile                | No                             |
 
 A silent notification uses the same channel as one with a sound. If you turn a
 channel off, Android hides all of its notifications.
+
+Do not turn the channel _Groups of notifications_ off. Without it, Android can put the
+notifications of all profiles into one group, and a touch on this group opens the app in
+the profile that you used last.
 
 ## Actions
 

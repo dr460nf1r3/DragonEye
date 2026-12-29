@@ -297,7 +297,9 @@ class NotificationActionReceiverTest {
                 .receivers
                 .orEmpty()
 
-        assertFalse(receivers.single { it.name == NotificationActionReceiver::class.java.name }.exported)
+        listOf(NotificationActionReceiver::class, NotificationGoneReceiver::class).forEach { receiver ->
+            assertFalse(receivers.single { it.name == receiver.java.name }.exported)
+        }
     }
 
     private fun show(plan: NotificationPlan) = runBlocking { phone.display.show(SAMPLE_PROFILE, plan) }

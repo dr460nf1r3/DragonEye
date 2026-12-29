@@ -7,6 +7,8 @@
     <string name="notifications_channel_unreadable">Nicht lesbare Alerts</string>
 
     <string name="notifications_channel_silence">Bald endende Stummschaltungen</string>
+    <string name="notifications_channel_bundle">Gruppen von Benachrichtigungen</string>
+    <string name="notifications_bundle">Alerts und Stummschaltungen</string>
 
     <plurals name="notifications_more">
         <item quantity="one">Und %1$d weiterer Alert</item>

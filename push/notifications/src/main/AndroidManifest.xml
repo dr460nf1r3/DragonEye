@@ -8,6 +8,9 @@
         <receiver
             android:name=".NotificationActionReceiver"
             android:exported="false" />
+        <receiver
+            android:name=".NotificationGoneReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

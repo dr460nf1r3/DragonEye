@@ -15,7 +15,7 @@ class NotificationChannelsTest {
     private val phone = Phone()
 
     @Test
-    fun `each profile has a group with a channel for each severity, the errors and the silences`() {
+    fun `each profile has a group with a channel for each severity, the errors, the silences and the bundles`() {
         phone.channels.replaceProfiles(listOf(SAMPLE_PROFILE, OFFICE))
 
         val groups = phone.manager.notificationChannelGroups.associate { it.name to it.id }
@@ -30,6 +30,7 @@ class NotificationChannelsTest {
                 "Other alerts" to NotificationManager.IMPORTANCE_DEFAULT,
                 "Alerts that cannot be read" to NotificationManager.IMPORTANCE_HIGH,
                 "Silences that end soon" to NotificationManager.IMPORTANCE_DEFAULT,
+                "Groups of notifications" to NotificationManager.IMPORTANCE_LOW,
             )
         assertEquals(expected, importance)
     }

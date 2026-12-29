@@ -8,4 +8,6 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 internal interface NotificationActionEntryPoint {
     fun runner(): ActionRunner
+
+    fun posted(): PostedNotifications
 }

@@ -59,6 +59,15 @@ class LinkViewModelTest {
         }
 
     @Test
+    fun `the alerts of a widget open in its own profile`() =
+        runTest {
+            links.open(Link.Surface(SurfaceDestination.Alerts(office.id)))
+
+            assertEquals(replacing(office, AlertListKey()), links.screens.first())
+            assertEquals(office, profiles.active.first())
+        }
+
+    @Test
     fun `a notification opens the alerts of its group or the profile above the open screens`() =
         runTest {
             val job = AlertListKey(listOf(LabelMatcher(name = "job", value = "node")))

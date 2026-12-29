@@ -10,13 +10,13 @@ import org.dr460nf1r3.dragoneye.core.notify.AlertNotification
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
 import org.dr460nf1r3.dragoneye.core.notify.NotificationAction
 import javax.inject.Inject
-import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 /** Draws the notification of an alert group. */
 internal class AlertCards
     @Inject
     constructor(
         @param:ApplicationContext private val context: Context,
+        private val group: ProfileGroup,
         private val links: NotificationLinks,
         private val intents: ActionIntents,
         private val permission: ActionPermission,
@@ -61,11 +61,8 @@ internal class AlertCards
         private fun cardIn(
             profile: Profile,
             content: AlertNotification,
-        ): NotificationCompat.Builder {
-            val style = content.severity.style
-            return NotificationCompat
-                .Builder(context, style.channel.idFor(profile.id))
-                .setSmallIcon(Icons.drawable.ui_eye)
+        ): NotificationCompat.Builder =
+            group
+                .cardIn(profile.id, content.severity.style.channel)
                 .setColor(content.severity.colorIn(context))
-        }
     }

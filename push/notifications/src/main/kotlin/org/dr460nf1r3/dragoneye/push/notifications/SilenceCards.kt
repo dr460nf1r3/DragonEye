@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.push.notifications
 import android.app.Notification
 import android.content.Context
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.model.Profile
@@ -11,19 +12,20 @@ import org.dr460nf1r3.dragoneye.core.notify.SilenceAction
 import org.dr460nf1r3.dragoneye.core.notify.SilenceNotification
 import java.time.Clock
 import javax.inject.Inject
-import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 /** Counts down to the end of a silence and offers to change it. */
 internal class SilenceCards
     @Inject
     constructor(
         @param:ApplicationContext private val context: Context,
+        private val group: ProfileGroup,
         private val links: NotificationLinks,
         private val intents: ActionIntents,
         private val permission: ActionPermission,
-        private val posted: PostedNotifications,
         private val clock: Clock,
     ) {
+        private val manager = NotificationManagerCompat.from(context)
+
         /**
          * A silence of the user is a Live Update, because the user started it. Without the permission for one it is a
          * usual notification, which is not ongoing, so that a swipe removes it.
@@ -34,7 +36,7 @@ internal class SilenceCards
         ): Notification {
             val silence = content.silence
             val matchers = silence.matchers.joinToString()
-            val isLive = content.isOwn && posted.canPromote()
+            val isLive = content.isOwn && manager.canPostPromotedNotifications()
             val card =
                 lockScreenCardOf(profile, silence)
                     .setContentText(matchers)
@@ -75,9 +77,8 @@ internal class SilenceCards
                 } else {
                     R.string.notifications_silence_ends
                 }
-            return NotificationCompat
-                .Builder(context, AlertChannel.SILENCE.idFor(profile.id))
-                .setSmallIcon(Icons.drawable.ui_eye)
+            return group
+                .cardIn(profile.id, AlertChannel.SILENCE)
                 .setContentTitle(context.getString(title))
                 .countDownTo(silence.end, now = clock.instant())
         }
