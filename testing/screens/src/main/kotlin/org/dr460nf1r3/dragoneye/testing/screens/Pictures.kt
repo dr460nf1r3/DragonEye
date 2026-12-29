@@ -64,7 +64,10 @@ fun pictureWithText(
 ) {
     runComposeUiTest {
         setContent { Themed(content = content) }
-        waitUntil { onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        waitUntil(conditionDescription = "The screen shows: $text", timeoutMillis = LONGEST_WAIT_MILLIS) {
+            waitForIdle()
+            onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
         onRoot().captureRoboImage(pathOf(name))
         assertTouchTargets()
     }

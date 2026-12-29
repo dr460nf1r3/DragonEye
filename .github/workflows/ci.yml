@@ -63,7 +63,7 @@ jobs:
       - uses: ./.github/actions/setup-nix
       - uses: ./.github/actions/gradle-cache
       - name: Check
-        run: nix develop --accept-flake-config .#ci -c gradle check koverXmlReport koverHtmlReport
+        run: nix develop --accept-flake-config .#ci -c gradle --continue check koverXmlReport koverHtmlReport
       - name: Restore the coverage of main
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
