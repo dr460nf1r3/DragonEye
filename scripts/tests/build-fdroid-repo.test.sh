@@ -4,8 +4,8 @@ source "$(dirname "$0")/test-lib.sh"
 source "$scripts/tests/fdroid-lib.sh"
 
 use_test_key apk
-use_fdroid_key fdroid
 fdroid_project
+use_fdroid_key fdroid
 mkdir "$work/none"
 export GITHUB_OUTPUT=$work/step-output
 

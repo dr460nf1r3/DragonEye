@@ -1040,18 +1040,18 @@ The pipeline runs on GitHub Actions in the workflow `ci.yml`. The commit hooks, 
 
 The triggers are pull requests, pushes to `main` and version tags, and the workflow can also be started manually. `.github/enable-triggers.patch` adds the first three to a workflow with only the manual start. It is applied, and reversing it turns the automatic start off. A trigger cannot read a repository variable, so the switch has to be a change of the file. The flake check `pipeline` accepts only these two states. If the triggers are off, it applies the patch to a copy and checks the result, so the patch cannot become outdated.
 
-One workflow runs for all events. A later job does not start if an earlier job fails.
+One workflow runs for all events. A later job does not start if an earlier job fails. The run of a tag has no tests, because `Release tag` refuses a commit that is not on `main`, and the run of `main` has the tests. It builds, signs and publishes.
 
 The jobs download the libraries of Gradle from the mirror of Maven Central that Google hosts, through an init script on the runner, because Maven Central limits the requests of cloud machines. The repositories of the project do not change.
 
 | Job             | Content                                                                                                                                                               | Runs on    |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| Flake check     | `nix flake check`                                                                                                                                                     | All events |
+| Flake check     | `nix flake check`                                                                                                                                                     | Branches   |
 | Release tag     | The tag is `versionName`, it is on `main`, the fingerprints of both keys and the section of the changelog are in the repository, the environment requires an approval | Tags only  |
-| Gradle check    | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum. The Kover report and the change to `main`                          | All events |
-| Test stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                                                                                    | All events |
+| Gradle check    | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum. The Kover report and the change to `main`                          | Branches   |
+| Test stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                                                                                    | Branches   |
 | Release build   | Release builds of both flavors and of the watch app, not signed, and the relay archive, each built two times and compared                                             | All events |
-| End to end      | Both flavors on an emulator against the test stack                                                                                                                    | All events |
+| End to end      | Both flavors on an emulator against the test stack                                                                                                                    | Branches   |
 | Pipeline result | One result for all jobs above                                                                                                                                         | All events |
 | Sign            | Signed APKs of both flavors and of the watch app, the F-Droid repository and checksums, after the approval                                                            | Tags only  |
 | Release         | A build provenance attestation and a GitHub release with the signed files, the relay archive and the checksums                                                        | Tags only  |
@@ -1072,8 +1072,8 @@ Rules for all jobs:
 
 Rules for the end-to-end job:
 
-- The job runs for each event, also for a pull request, so a merge and the automerge of Renovate depend on a real run of the app. It has no condition, and `Pipeline result` fails if the job was skipped. A newer push to a pull request stops the run of the push before. A manual start on a branch never reaches the jobs `Sign`, `Release` and `Website`, which run for a tag only.
-- The job checks the checksums of the APKs, the same as the job `Sign`, so the tested APKs are the released ones.
+- The job runs for each event except a tag, also for a pull request, so a merge and the automerge of Renovate depend on a real run of the app. `Pipeline result` fails if the job was skipped for another event. A newer push to a pull request stops the run of the push before. A manual start on a branch never reaches the jobs `Sign`, `Release` and `Website`, which run for a tag only.
+- The job checks the checksums of the APKs, the same as the job `Sign`, so the tested APKs are the ones of the release build. The run of a tag builds them again from the same commit, and the job `Release build` proves that two builds are equal.
 - The emulator needs KVM. The public Linux runners have it. The job fails if KVM is missing, and it is never skipped.
 - `scripts/e2e.sh` operates the app through its texts on the screen. It tests the APKs that a release signs, with a throwaway key that it makes for the run, because only these have passed through R8. There is thus no test build that trusts the CA of the test stack. The script installs the CA as a user certificate, and the profile permits it.
 - The test stack runs on the runner. `adb reverse` forwards its port to the emulator, because the host names of the test stack are `127.0.0.1`.

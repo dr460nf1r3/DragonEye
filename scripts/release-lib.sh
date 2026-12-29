@@ -9,7 +9,7 @@ fail() {
 version_file=app/build.gradle.kts
 # The files with the fingerprints of the two keys.
 apk_certificate() { echo "${DRAGONEYE_SIGNING_CERTIFICATE:-.github/signing-certificate.sha256}"; }
-fdroid_certificate() { echo "${DRAGONEYE_FDROID_CERTIFICATE:-.github/fdroid-certificate.sha256}"; }
+fdroid_certificate() { echo .github/fdroid-certificate.sha256; }
 
 # app_version prints the versionName, from which the build also calculates the versionCode.
 app_version() {

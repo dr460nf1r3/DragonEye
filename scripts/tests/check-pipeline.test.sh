@@ -97,7 +97,7 @@ refuses "check-pipeline: refuses a second step in the job that deploys" "may onl
 	broken "$docs" '$ a \      - run: echo more'
 refuses "check-pipeline: refuses to stop a website in the middle" "must wait for the one before" \
 	broken "$docs" 's/^  cancel-in-progress: .*/  cancel-in-progress: true/'
-refuses "check-pipeline: refuses a website that does not wait for the release" "after the job release" \
+refuses "check-pipeline: refuses a website that does not wait for the release" "is not defined in object" \
 	in_website 's/^    needs: .*/    needs: release-build/'
 refuses "check-pipeline: refuses a website of a branch" "after the job release" \
 	in_website 's/^    if: .*/    if: always()/'
@@ -159,12 +159,12 @@ refuses "check-pipeline: refuses the keys for a manual start on a branch" "for a
 refuses "check-pipeline: refuses a website for a manual start on a branch" "after the job release" \
 	in_website "s/^    if: .*/& || github.event_name == 'workflow_dispatch'/"
 for condition in "github.ref_type == 'tag' || github.ref == 'refs\/heads\/main'" "github.event_name != 'pull_request'" "always()"; do
-	refuses "check-pipeline: refuses the emulator with the condition $condition" "must run for each event, so it has no condition" \
-		in_end_to_end "s/^    needs: .*/&\n    if: $condition/"
+	refuses "check-pipeline: refuses the emulator with the condition $condition" "must run for each event except a tag" \
+		in_end_to_end "s/^    if: .*/    if: $condition/"
 done
 refuses "check-pipeline: refuses a result that does not know the event" "must give the ref and the event" \
 	broken "$ci" 's/ "[$]GITHUB_EVENT_NAME"//'
-refuses "check-pipeline: refuses a release without the result" "must need the jobs" \
+refuses "check-pipeline: refuses a release without the result" "is not defined in object" \
 	in_sign 's/^    needs: .*/    needs: [release-build]/'
 refuses "check-pipeline: refuses the shared setup in the release" "may only have the steps" \
 	in_sign 's|uses: cachix/install-nix-action@.*|uses: ./.github/actions/setup-nix|'
@@ -212,7 +212,7 @@ refuses "check-pipeline: refuses another spelling of the environment" "$split" \
 	in_release 's/^    if: .*/&\n    environment:\n      name: Release/'
 refuses "check-pipeline: refuses all secrets in the job that publishes" "must not name a secret" \
 	in_release "s/^          TAG: .*/          TAG: \${{ toJSON(secrets) }}/"
-refuses "check-pipeline: refuses to publish without the signing" "actionlint refuses" \
+refuses "check-pipeline: refuses to publish without the signing" "is not defined in object" \
 	in_release 's/^    needs: .*/    needs: release-build/'
 refuses "check-pipeline: refuses to publish other files than the signed ones" "the artifact of the job sign" \
 	in_release 's/^          name: signed-release/          name: unsigned-apks/'

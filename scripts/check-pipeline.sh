@@ -79,7 +79,7 @@ for file in "${workflows[@]}" "${actions[@]}"; do
 		'[.. | objects | has("continue-on-error")] | any | not' "$json"
 	# A step with always() still fails its job, but a check that waits for a failure never runs in a good job.
 	rule "$file may only upload files in a step that runs after a failure, because its job passes without the step" \
-		'[.. | objects | select(.if? | strings | test("\\b(failure|cancelled) *\\("; "i"))]
+		'[.. | objects | .steps? | arrays | .[] | select(.if? | strings | test("\\b(failure|cancelled) *\\("; "i"))]
 		| all(.uses // "" | startswith("actions/upload-artifact@"))' "$json"
 	# GitHub ignores the case of the name of an environment.
 	rule "a job with the environment release must only have the permission contents: read, because it has the signing keys" \
@@ -125,11 +125,16 @@ rule "nothing may stop a release, and only a newer push may stop the run of a pu
 	".concurrency[\"cancel-in-progress\"] == \"\${{ github.event_name == 'pull_request' }}\"" "$ci"
 rule "a manual start must have its own group, or a push to the branch stops its run" \
 	".concurrency.group == \"pipeline-\${{ github.event_name }}-\${{ github.ref }}\"" "$ci"
-rule "the job end-to-end must run for each event, so it has no condition" \
-	'.jobs["end-to-end"] | has("if") | not' "$ci"
+rule "the tests must run for each event except a tag, whose commit is on main" \
+	"[.jobs[\"flake-check\", \"gradle\", \"stack-test\", \"end-to-end\"].if] | all(. == \"github.ref_type != 'tag'\")" "$ci"
+rule "the job release-build must run after the job release-tag for a tag, and after the job flake-check for each other event" \
+	".jobs[\"release-build\"] | .needs == [\"flake-check\", \"release-tag\"]
+		and .if == \"\${{ !failure() && !cancelled() }}\"" "$ci"
 
-rule "the jobs sign and release must run for a tag only" \
-	"[.jobs[\"sign\", \"release\"].if] | all(. == \"github.ref_type == 'tag'\")" "$ci"
+rule "the jobs sign and release must run for a tag only, and after the success of the jobs before" \
+	"[.jobs[\"sign\", \"release\"].if] == [
+		\"github.ref_type == 'tag' && !cancelled() && needs.pipeline-result.result == 'success' && needs.release-build.result == 'success'\",
+		\"github.ref_type == 'tag' && !cancelled() && needs.sign.result == 'success'\"]" "$ci"
 rule "the job sign must need the jobs pipeline-result and release-build" \
 	'.jobs.sign.needs == ["pipeline-result", "release-build"]' "$ci"
 rule "the jobs sign and release must not have environment variables, defaults or a container for all steps" \
@@ -190,7 +195,7 @@ rule "the job release-build must upload the files of a release and the R8 mappin
 			"wear/app/build/outputs/mapping/release/mapping.txt"], "error"]]' "$ci"
 
 rule "the job website must publish docs.yml after the job release of a tag" \
-	".jobs.website | del(.name, .permissions) == {needs: \"release\", if: \"github.ref_type == 'tag'\",
+	".jobs.website | del(.name, .permissions) == {needs: \"release\", if: \"github.ref_type == 'tag' && !cancelled() && needs.release.result == 'success'\",
 		uses: \"./.github/workflows/docs.yml\"}" "$ci"
 rule "the job pipeline-result must need all jobs except sign, release and website" \
 	'(.jobs["pipeline-result"].needs | sort) == (.jobs | del(.sign, .release, .website, .["pipeline-result"]) | keys)' "$ci"

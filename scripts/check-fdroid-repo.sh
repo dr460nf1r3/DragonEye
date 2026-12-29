@@ -7,13 +7,15 @@ source "$(dirname "$0")/release-lib.sh"
 use_build_tools
 work=$(mktemp -d)
 trap 'rm -rf -- "${work:?}"' EXIT
+# The path is relative to the project, so it needs its full form before the script leaves the directory.
+certificate=$(realpath --canonicalize-missing "$(fdroid_certificate)")
 cd "$1"
 
 unusual=$(find . ! -type f ! -type d)
 [ -z "$unusual" ] || fail "$unusual is not a normal file"
 for index in entry.jar index-v1.jar; do
 	# fdroidserver signs a JAR file, which apksigner only accepts as an APK of these versions of Android.
-	check_signature "$index" "$(fdroid_certificate)" --min-sdk-version 23 --max-sdk-version 24
+	check_signature "$index" "$certificate" --min-sdk-version 23 --max-sdk-version 24
 done
 # A client reads the copy in the JAR file, because only this one has the signature.
 (cd "$work" && jar --extract --file "$OLDPWD/entry.jar" entry.json)

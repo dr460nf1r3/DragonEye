@@ -7,13 +7,13 @@ work=${work:?} scripts=${scripts:?}
 export TMPDIR=$work/tmp
 mkdir "$TMPDIR"
 
-# use_fdroid_key <name> gives a keystore for the repository to build-fdroid-repo.sh.
+# use_fdroid_key <name> gives a keystore for the repository to build-fdroid-repo.sh, and its fingerprint to the project.
 use_fdroid_key() {
 	DRAGONEYE_FDROID_KEYSTORE_PASSWORD=fdroid-password
 	test_key "$1" "$DRAGONEYE_FDROID_KEYSTORE_PASSWORD" dragoneye-fdroid
 	DRAGONEYE_FDROID_KEYSTORE=$(base64 --wrap=0 "$work/$1.p12")
-	DRAGONEYE_FDROID_CERTIFICATE=$work/$1.sha256
-	export DRAGONEYE_FDROID_KEYSTORE DRAGONEYE_FDROID_KEYSTORE_PASSWORD DRAGONEYE_FDROID_CERTIFICATE
+	cp "$work/$1.sha256" .github/fdroid-certificate.sha256
+	export DRAGONEYE_FDROID_KEYSTORE DRAGONEYE_FDROID_KEYSTORE_PASSWORD
 }
 
 # fdroid_project makes a repository with what the build of the F-Droid repository reads, and enters it.

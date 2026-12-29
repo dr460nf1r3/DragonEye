@@ -17,8 +17,10 @@ permissions:
   contents: read
 
 jobs:
+  # A tag is a commit of main, whose own run has the tests. The run of the tag builds, signs and publishes.
   flake-check:
     name: Flake check
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -54,6 +56,7 @@ jobs:
   gradle:
     name: Gradle check
     needs: flake-check
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -99,6 +102,7 @@ jobs:
   stack-test:
     name: Test stack
     needs: flake-check
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -114,7 +118,9 @@ jobs:
 
   release-build:
     name: Release build
-    needs: flake-check
+    needs: [flake-check, release-tag]
+    # One of the two jobs is always skipped, and without a condition GitHub would skip this job as well.
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     outputs:
@@ -159,6 +165,7 @@ jobs:
   end-to-end:
     name: End to end
     needs: [gradle, stack-test, release-build]
+    if: github.ref_type != 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -211,7 +218,8 @@ jobs:
   sign:
     name: Sign
     needs: [pipeline-result, release-build]
-    if: github.ref_type == 'tag'
+    # GitHub skips a job after a skipped one, also if a job between them passed. The conditions thus name the results.
+    if: github.ref_type == 'tag' && !cancelled() && needs.pipeline-result.result == 'success' && needs.release-build.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: release
@@ -263,7 +271,7 @@ jobs:
   release:
     name: Release
     needs: sign
-    if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag' && !cancelled() && needs.sign.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -305,7 +313,7 @@ jobs:
   website:
     name: Website
     needs: release
-    if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag' && !cancelled() && needs.release.result == 'success'
     permissions:
       contents: read
       pages: write # Deploys the website.

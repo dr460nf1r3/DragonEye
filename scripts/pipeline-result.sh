@@ -8,7 +8,7 @@ set -euo pipefail
 	exit 1
 }
 case $2:$1 in
-*:refs/tags/*) may_skip='[]' ;;
+*:refs/tags/*) may_skip='["flake-check", "gradle", "stack-test", "end-to-end"]' ;;
 *) may_skip='["release-tag"]' ;;
 esac
 

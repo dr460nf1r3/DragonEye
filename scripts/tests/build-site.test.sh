@@ -6,8 +6,8 @@ source "$scripts/tests/fdroid-lib.sh"
 mkdir "$work/none" "$work/documentation"
 echo documentation >"$work/documentation/index.html"
 use_test_key apk
-use_fdroid_key fdroid
 fdroid_project
+use_fdroid_key fdroid
 passes "build-site: has a repository for the test" release_of 1.0.0 "$work/none"
 
 build_site() {

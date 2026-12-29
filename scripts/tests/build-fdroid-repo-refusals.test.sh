@@ -4,8 +4,8 @@ source "$(dirname "$0")/test-lib.sh"
 source "$scripts/tests/fdroid-lib.sh"
 
 use_test_key apk
-use_fdroid_key fdroid
 fdroid_project
+use_fdroid_key fdroid
 mkdir "$work/none"
 passes "build-fdroid-repo: has a repository for the refusals" release_of 1.2.0 "$work/none"
 passes "build-fdroid-repo: has a repository with two versions for the refusals" release_of 1.3.0 "$work/signed-1.2.0"
@@ -64,5 +64,5 @@ refused "refuses an old APK with another key" "the certificate of dragoneye-1.2.
 use_test_key apk
 use_fdroid_key other-fdroid
 refused "refuses an old repository with another key" "the certificate of entry.jar"
-DRAGONEYE_FDROID_CERTIFICATE=$work/fdroid.sha256
+cp "$work/fdroid.sha256" .github/fdroid-certificate.sha256
 refused "refuses a key that is not the one of the pinned certificate" "the certificate of entry.jar" "$work/none"
