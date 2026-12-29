@@ -213,13 +213,16 @@ switch_on() {
 
 # no_keyboard disables each input method, so that no keyboard and no dialog of a keyboard can cover a field. The
 # keyboard of Google asks about its translate box before the first text. `input text` types without an input method.
+# Android enables its default input methods again some time after a start, so the phone must stay without one.
 no_keyboard() {
-	local keyboard left
-	for keyboard in $(adb shell ime list -s | tr -d '\r'); do
-		adb shell ime disable "$keyboard" >/dev/null
+	local deadline=$((SECONDS + ui_timeout)) without=0 left='' keyboard
+	while ((without < 5 && SECONDS < deadline)); do
+		left=$(adb shell ime list -s | tr -d '\r' | paste --serial --delimiters=' ')
+		without=$((${#left} == 0 ? without + 1 : 0))
+		for keyboard in $left; do adb shell ime disable "$keyboard" >/dev/null; done
+		sleep 1
 	done
-	left=$(adb shell ime list -s | tr -d '\r' | paste --serial --delimiters=' ')
-	[[ -z $left ]] || {
+	((without == 5)) || {
 		echo "e2e: an input method is still enabled: $left" >&2
 		return 1
 	}
