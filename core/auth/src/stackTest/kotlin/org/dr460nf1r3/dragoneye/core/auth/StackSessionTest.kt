@@ -11,6 +11,7 @@ import okhttp3.Request
 import org.dr460nf1r3.dragoneye.core.model.BearerToken
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.RedirectUri
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.stack.ScriptedBrowser
 import org.dr460nf1r3.dragoneye.testing.stack.StackUser
@@ -33,6 +34,17 @@ class StackSessionTest {
             val user = UserIdentity(login = "editor", displayName = "Dragon Editor", email = "editor@dragoneye.test")
             assertEquals(SessionState.SignedIn(user), device.state())
             assertEquals("editor", device.readUser().login())
+        }
+
+    @Test
+    fun `signs in with the redirect URI with two slashes`() =
+        runTest {
+            val login =
+                LoginMethod.Oidc(issuer = TestStack.issuer, clientId = "dragoneye", redirect = RedirectUri.DOUBLE_SLASH)
+            val device = StackDevice(profile = TestStack.profile.copy(login = login))
+
+            assertEquals(LoginResult.SignedIn, device.signIn(StackUser.VIEWER))
+            assertEquals("viewer", device.readUser().login())
         }
 
     @Test

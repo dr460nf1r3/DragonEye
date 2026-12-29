@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.settings.form
 import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.model.BearerToken
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
+import org.dr460nf1r3.dragoneye.core.model.RedirectUri
 
 private const val OPENID = "openid"
 private val SPACES = Regex("""[ \t\r\n]+""")
@@ -15,6 +16,7 @@ data class OidcForm(
     val scopes: String = LoginMethod.Oidc.DEFAULT_SCOPES.joinToString(" "),
     val parameters: List<FormParameter> = emptyList(),
     val bearer: BearerToken = BearerToken.ACCESS,
+    val redirect: RedirectUri = RedirectUri.SINGLE_SLASH,
 )
 
 internal fun LoginMethod.Oidc.toForm(): OidcForm =
@@ -24,6 +26,7 @@ internal fun LoginMethod.Oidc.toForm(): OidcForm =
         scopes = scopes.joinToString(" "),
         parameters = parameters.map { (name, value) -> FormParameter(name = name, value = value) },
         bearer = bearer,
+        redirect = redirect,
     )
 
 internal fun OidcForm.toMethod(): LoginMethod.Oidc =
@@ -33,6 +36,7 @@ internal fun OidcForm.toMethod(): LoginMethod.Oidc =
         scopes = scopeList(),
         parameters = filledParameters().associate { it.name.trim() to it.value.trim() },
         bearer = bearer,
+        redirect = redirect,
     )
 
 internal fun OidcForm.problems(): Map<FormField, FormProblem> =

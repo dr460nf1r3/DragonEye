@@ -85,8 +85,8 @@ These items have no proof, because they need a device or a service that the test
   words of the message change when the report comes. The end-to-end test covers the airplane mode in an emulator.
 - The limits of the kept data (16 MiB for an entry, 64 MiB for all) come from generated data and not from a real stack.
 - The scroll on a device: the log screen with 10,000 lines, a heatmap with 250 × 160 cells, and a dashboard with many panels.
-- A login with another OIDC provider than Authelia. The login with GitLab fails, because GitLab does
-  not accept the redirect URI of the app.
+- A login with another OIDC provider than Authelia, also with GitLab and the redirect URI with two slashes (section 4.1 of
+  the [specification](../spec.md)).
 - A push through a real UnifiedPush distributor, and the notification actions on the lock screen of a phone. It is not
   known if push services other than ntfy accept a VAPID signature without a contact address.
 - The look of the Live Update of a silence, and how late WorkManager starts it in Doze.

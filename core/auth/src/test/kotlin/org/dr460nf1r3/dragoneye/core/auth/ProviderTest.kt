@@ -6,9 +6,11 @@ import kotlinx.serialization.json.JsonPrimitive
 import mockwebserver3.MockResponse
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.dr460nf1r3.dragoneye.core.auth.SimulatedStack.Companion.TOKEN_PATH
+import org.dr460nf1r3.dragoneye.core.auth.SimulatedStack.Companion.formOf
 import org.dr460nf1r3.dragoneye.core.auth.SimulatedStack.Companion.json
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.RedirectUri
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -185,6 +187,28 @@ class ProviderTest {
                     "audience" to "https://grafana.example.org/?a&b",
                 )
             assertEquals(expected, expected.mapValues { (name) -> page.queryParameterValues(name).single() })
+        }
+
+    @Test
+    fun `uses only the redirect URI of the profile`() =
+        runTest {
+            val addresses =
+                mapOf(
+                    RedirectUri.SINGLE_SLASH to "org.dr460nf1r3.dragoneye:/oauth2redirect",
+                    RedirectUri.DOUBLE_SLASH to "org.dr460nf1r3.dragoneye://oauth2redirect",
+                )
+
+            addresses.forEach { (redirect, address) ->
+                val login = LoginMethod.Oidc(issuer = stack.base, clientId = "dragoneye", redirect = redirect)
+                val url = app.authorizationUrl(stack.profile.copy(login = login))
+                assertEquals(address, url.toHttpUrl().queryParameter("redirect_uri"))
+
+                val answer = stack.approve(url).substringAfter('?')
+                val other = (addresses - redirect).values.single()
+                assertEquals(LoginResult.StateMismatch, app.sessions.completeLogin("$other?$answer"))
+                assertEquals(LoginResult.SignedIn, app.sessions.completeLogin("$address?$answer"))
+                assertEquals(address, formOf(stack.requestsTo(TOKEN_PATH).last())["redirect_uri"])
+            }
         }
 
     @Test

@@ -96,6 +96,7 @@ class LoginTest {
                     callback.substringBefore("&state="),
                     "org.dr460nf1r3.dragoneye:/oauth2redirect?error=access_denied",
                     "org.dr460nf1r3.dragoneye:/other?${callback.substringAfter('?')}",
+                    "org.dr460nf1r3.dragoneye://oauth2redirect?${callback.substringAfter('?')}",
                     "",
                 )
 

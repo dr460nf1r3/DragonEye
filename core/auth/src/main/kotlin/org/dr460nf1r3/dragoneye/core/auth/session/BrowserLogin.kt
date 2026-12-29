@@ -17,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.auth.oidc.addressAt
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.REDIRECT_SCHEME
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.then
 import java.time.Clock
@@ -55,7 +56,7 @@ internal class BrowserLogin(
                 )
             login.addressAt(metadata.authorization).then { address ->
                 vault.update { it.copy(pending = login) }.then {
-                    Outcome.Success(LoginRequest(authorizationUrl = address, redirectScheme = LoginRedirect.SCHEME))
+                    Outcome.Success(LoginRequest(authorizationUrl = address, redirectScheme = REDIRECT_SCHEME))
                 }
             }
         }

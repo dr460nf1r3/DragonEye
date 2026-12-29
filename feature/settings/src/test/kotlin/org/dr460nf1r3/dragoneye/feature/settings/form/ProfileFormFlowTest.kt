@@ -5,6 +5,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.model.BearerToken
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.RedirectUri
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.settings.NO_RELAY
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelaySetup
@@ -79,6 +81,20 @@ class ProfileFormFlowTest {
 
         val login = compose.runOnIdle { added.single().login as LoginMethod.Oidc }
         assertEquals(BearerToken.ID to mapOf("audience" to "grafana"), login.bearer to login.parameters)
+    }
+
+    @Test
+    fun `the user chooses the redirect URI that the provider accepts`() {
+        openForm()
+        fillIn()
+
+        compose.onNodeWithText("Advanced").performScrollTo().performClick()
+        compose.onNodeWithText("org.dr460nf1r3.dragoneye:/oauth2redirect").performScrollTo().assertIsSelected()
+        compose.onNodeWithText("org.dr460nf1r3.dragoneye://oauth2redirect").performScrollTo().performClick()
+        save()
+
+        val login = compose.runOnIdle { added.single().login as LoginMethod.Oidc }
+        assertEquals(RedirectUri.DOUBLE_SLASH, login.redirect)
     }
 
     @Test

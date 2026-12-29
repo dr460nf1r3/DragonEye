@@ -79,10 +79,13 @@ class StoredFormatTest {
                 parameters = mapOf("audience" to "grafana"),
                 bearer = BearerToken.ID,
             )
+        val fields =
+            """"type":"oidc","issuer":"https://auth.example.org","clientId":"app","scopes":["openid"],""" +
+                """"parameters":{"audience":"grafana"},"bearer":"id""""
         val stored =
             mapOf(
-                """{"type":"oidc","issuer":"https://auth.example.org","clientId":"app","scopes":["openid"],""" +
-                    """"parameters":{"audience":"grafana"},"bearer":"id"}""" to oidc,
+                "{$fields}" to oidc,
+                """{$fields,"redirect":"doubleSlash"}""" to oidc.copy(redirect = RedirectUri.DOUBLE_SLASH),
                 """{"type":"password"}""" to LoginMethod.Password,
                 """{"type":"serviceAccount"}""" to LoginMethod.ServiceAccount,
             )

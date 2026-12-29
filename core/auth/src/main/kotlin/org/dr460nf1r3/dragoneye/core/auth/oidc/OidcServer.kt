@@ -35,7 +35,7 @@ internal class OidcServer(
                 "grant_type" to "authorization_code",
                 "code" to code.value,
                 "code_verifier" to login.verifier.value,
-                "redirect_uri" to LoginRedirect.ADDRESS,
+                "redirect_uri" to login.client.redirect.address,
             ),
         )
 
