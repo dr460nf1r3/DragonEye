@@ -753,5 +753,6 @@ These drawables were drawn for this project and are not from an icon set.
 | `core/look/src/main/res/drawable/ic_launcher_background.xml` | Background of the launcher icon      |
 | `core/look/src/main/res/drawable/ic_launcher_foreground.xml` | Eye of the launcher icon             |
 | `core/look/src/main/res/drawable/ic_launcher_monochrome.xml` | Eye of the themed launcher icon      |
+| `docs/logo.svg`                                              | Launcher icon for the readme         |
 | `app/src/main/res/drawable/splash_eye.xml`                   | Animated eye at the start of the app |
 | `core/ui/src/main/res/drawable/ui_eye.xml`                   | Eye in the status bar                |
