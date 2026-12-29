@@ -8,7 +8,7 @@
 
 All notable changes to DragonEye.
 
-## [0.1.0] - 2026-12-28
+## [0.1.0] - 2026-12-29
 
 The first release. It needs Android 16 and Grafana 13.
 
