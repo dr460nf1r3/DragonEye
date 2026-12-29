@@ -72,11 +72,9 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
 
 These items have no proof, because they need a device or a service that the test stack does not have:
 
-- The app has not run on a real phone. The end-to-end test runs it in an emulator.
-- The watch app has not run on a watch or in a watch emulator, and no item went through a real Data Layer. What Google
-  Play services do with the items after the phone app is removed is not documented. The release build of
-  the watch app after R8 has no automatic start, and no source says that the Data Layer syncs between two sideloaded apps.
-  See [the watch test](../src/watch-test.md).
+- The single steps of [the watch test](../src/content/docs/watch-test.md), for example the actions from the watch, the tile and the
+  complication. What Google Play services do with the items after the phone app is removed is not documented. No automatic
+  test starts the release build of the watch app after R8.
 - TalkBack, the haptics and the gestures are only tested as semantics on the JVM.
 - The regular expressions for hidden signs, dashes and accents ran on the JVM. Android compiles them with ICU, which can
   read a class of characters in another way.
@@ -87,12 +85,22 @@ These items have no proof, because they need a device or a service that the test
   words of the message change when the report comes. The end-to-end test covers the airplane mode in an emulator.
 - The limits of the kept data (16 MiB for an entry, 64 MiB for all) come from generated data and not from a real stack.
 - The scroll on a device: the log screen with 10,000 lines, a heatmap with 250 × 160 cells, and a dashboard with many panels.
-- The OIDC login through a Custom Tab with the redirect scheme on a device. The test stack proves the flow with a scripted
-  login only. A login with another OIDC provider than Authelia.
-- A push through Firebase or through a real UnifiedPush distributor, and the notification actions on the lock screen of a
-  phone. It is not known if push services other than ntfy accept a VAPID signature without a contact address.
+- A login with another OIDC provider than Authelia. The login with GitLab fails, because GitLab does
+  not accept the redirect URI of the app.
+- A push through a real UnifiedPush distributor, and the notification actions on the lock screen of a phone. It is not
+  known if push services other than ntfy accept a VAPID signature without a contact address.
 - The look of the Live Update of a silence, and how late WorkManager starts it in Doze.
-- A release that is signed with the real keys, and the F-Droid repository on GitHub Pages.
+- The F-Droid repository on GitHub Pages.
 - The installation and the update with an F-Droid client and with Obtainium, and the login while both flavors are installed.
 - The memory of the relay (`-Xmx128m`) with 1,000 devices that have matchers.
 - The baseline profile, which needs a recording on a device.
+
+## Verified on devices
+
+These items work on a real phone, tested by hand on 2026-12-29. No automatic test covers them:
+
+- The app runs.
+- The watch app runs, and data goes through the real Data Layer.
+- The OIDC login with Authelia.
+- A push through Firebase.
+- The release.
