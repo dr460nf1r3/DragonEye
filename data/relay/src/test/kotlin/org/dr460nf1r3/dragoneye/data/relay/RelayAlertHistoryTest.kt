@@ -33,7 +33,7 @@ class RelayAlertHistoryTest {
     /**
      * The relay of the test stack gave this answer. To record it again, start `nix run .#stack`, post an alert with the
      * name `Recorded` and the instance `a` to `http://127.0.0.1:9093/api/v2/alerts`, and resolve it. Then save the
-     * answer to the `curl` command in the section "Alert history" of `docs/src/development.md`.
+     * answer to the `curl` command in the section "Alert history" of `docs/src/content/docs/development.md`.
      */
     @Test
     fun `reads a page of the relay`() =

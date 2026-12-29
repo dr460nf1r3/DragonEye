@@ -63,6 +63,13 @@
       "automerge": false
     },
     {
+      "description": "The packages of the website run in its build, and no test sees what they put on the website.",
+      "matchManagers": ["npm"],
+      "groupName": "code that runs in the pipeline",
+      "groupSlug": "pipeline",
+      "automerge": false
+    },
+    {
       "matchUpdateTypes": ["major"],
       "groupName": "dependencies with breaking changes",
       "groupSlug": "breaking",

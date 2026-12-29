@@ -16,3 +16,6 @@ local.properties
 *.jks
 *.keystore
 .kotlin/
+node_modules/
+/docs/dist/
+/docs/.astro/

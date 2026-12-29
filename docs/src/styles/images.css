@@ -1,0 +1,27 @@
+/* The images are phones of 400 dp at double density. Two of them fit next to each other in the text column. */
+.sl-markdown-content img {
+  display: inline-block;
+  width: 290px;
+  margin: 0 0.5rem 0.5rem 0;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 12px;
+  vertical-align: top;
+}
+
+/* The box of the zoom plugin has the full width, which puts each image into its own line. */
+.sl-markdown-content
+  starlight-image-zoom-zoomable:not(:has(img[src*="-wide."])) {
+  width: auto;
+  margin: 0;
+}
+
+.sl-markdown-content img[src*="-wide."] {
+  width: 100%;
+  margin-inline-end: 0;
+}
+
+/* The images of a watch are round, so a border would show a square around them. */
+.sl-markdown-content img[src*="-round."] {
+  width: 220px;
+  border: none;
+}

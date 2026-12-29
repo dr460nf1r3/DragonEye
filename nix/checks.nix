@@ -69,13 +69,10 @@ in
         touch $out
       '';
 
-  docs = pkgs.runCommand "check-docs" { nativeBuildInputs = [ pkgs.mdbook ]; } ''
-    bash ${src}/scripts/check-docs-images.sh ${src}
-    bash ${src}/scripts/check-install-page.sh ${src}
-    mdbook build --dest-dir $out ${src}/docs
-    # The book must have the images and not the links to them.
-    [ -z "$(find $out -type l)" ]
-    diff --recursive ${src}/docs/src/images $out/images
+  docs = pkgs.runCommand "check-docs" { } ''
+    ${pkgs.bash}/bin/bash ${src}/scripts/check-docs-images.sh ${src}
+    ${pkgs.bash}/bin/bash ${src}/scripts/check-install-page.sh ${src}
+    cp -r ${import ./docs.nix { inherit pkgs src; }} $out
   '';
 }
 // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {

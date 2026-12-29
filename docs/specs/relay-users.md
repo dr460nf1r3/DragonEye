@@ -285,7 +285,7 @@ matcher `team="db"`. The tests create their users with the command. `stackTest` 
 
 The flake check `relay` proves the installation:
 
-- The options of the module, the command `dragoneye-relay-user` and the examples of `docs/src/relay.md`.
+- The options of the module, the command `dragoneye-relay-user` and the examples of `docs/src/content/docs/relay.md`.
 - The service starts without an access token file, and a user that the command creates can read the account.
 - A database from before the users opens, and the status for the shared token has its device.
 - The groups file limits the history of a user, and `user remove` gives 401 without a restart of the service.

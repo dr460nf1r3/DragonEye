@@ -199,7 +199,7 @@ rule "the job pipeline-result must give the ref and the event to its script, whi
 	".jobs[\"pipeline-result\"].steps[-1].run
 		== \"scripts/pipeline-result.sh \\\"\$GITHUB_REF\\\" \\\"\$GITHUB_EVENT_NAME\\\" <<<\\\"\$NEEDS\\\"\"" "$ci"
 
-page=docs/src/development.md
+page=docs/src/content/docs/development.md
 documented=$(awk '/^#/ { inside = /^### Jobs$/ } inside && /^\| `/ { print }' "$root/$page" | cut -d '`' -f 2 | sort)
 names=$(jq --raw-output '.jobs[].name' "$ci" | sort)
 [ "$documented" = "$names" ] || {
