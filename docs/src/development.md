@@ -277,13 +277,7 @@ branch that has no pull request, push the branch and start the workflow for it:
 gh workflow run ci.yml --ref <branch>
 ```
 
-As of December 2026 `main` does not have the workflow, and GitHub shows the button _Run workflow_ only for a
-workflow of the default branch. Until the workflow is on `main`, the command is the only way. It finds the workflow
-because GitHub has it from the runs of a pull request, but the documentation of GitHub does not promise a manual
-start in this case. If the command is refused, merge the workflow into `main` first.
-
-Once `main` has the workflow, you can also open _Actions_ on GitHub, select the workflow _Pipeline_, click
-_Run workflow_ and choose the branch.
+You can also open _Actions_ on GitHub, select the workflow _Pipeline_, click _Run workflow_ and choose the branch.
 
 A manual start on a branch runs all jobs except `Release tag`, `Sign`, `Release` and `Website`. If `End to end` fails or
 is skipped, `Pipeline result` fails as well. A later push to the branch does not stop the run, but a second manual
@@ -297,6 +291,7 @@ the emulator and installs the CA of the test stack as a user certificate. For ea
 flavor it creates a profile, signs in to Grafana with the user `local`, starts the
 app again and opens the dashboard _Node overview_. It then runs a query, acknowledges
 the alert `AlwaysFiring` and undoes this, creates a silence and allows the notifications.
+At the end it turns on the airplane mode and checks that the app shows the last alerts.
 It does not test a push message. To run it on a Linux machine with
 KVM, make a [release build](#release-builds) and run:
 
