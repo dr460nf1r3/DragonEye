@@ -12,7 +12,7 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 | Actions    | Acknowledge, and silence with a fixed duration. The phone executes them.                                   |
 | Platform   | Wear OS 6 (API 36) or later, Compose for Wear OS with Material 3 Expressive.                               |
 | Content    | With the app lock on, the watch gets only the counts. With the app lock off, it also gets the alert names. |
-| Widget     | The tile now. The Wear Widget of Wear OS 7 comes later, because its library is alpha.                      |
+| Widget     | A tile. The app has no Wear Widget of Wear OS 7, because its library is alpha.                             |
 
 ## 2. Reference sources
 
@@ -20,8 +20,6 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 - Wear Tiles, ProtoLayout Material 3 1.6.2, 1.4.2 (Apache-2.0): The tile.
 - Complications data source 1.3.0 (Apache-2.0): The complication.
 - `play-services-wearable` 20.0.1 (proprietary): The link, in `full` only.
-- `android/wear-os-samples` (Apache-2.0): To read. It is not a dependency.
-- Horologist 0.7.15 (Apache-2.0): To read. It is not a dependency.
 
 ## 3. Modules
 
@@ -37,10 +35,9 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 - `wear:phone` and `wear:watch` are the only modules of the feature with a Google library. One shared module
   would put both services into both APKs.
 - `FlavorTest` checks that `foss` has no class of them, as it does for `push:fcm`.
-- `build-logic` gets the plugin `dragoneye.wear.application`, and the Compose plugin gets a Wear variant.
+- `build-logic` has the plugin `dragoneye.wear.application`, and `dragoneye.wear.compose` is the Wear variant of the
+  Compose plugin.
 - The watch application has the application ID of the phone app and is signed with the same key, which the Data Layer needs.
-- The first work package is a proof build: a Wear application that builds with the SDK of nix, and a tile image
-  from a JVM test. Section 12 has its results.
 
 ## 4. Data from the phone
 
@@ -48,15 +45,15 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
   it also has at most 50 firing alerts with name, severity, summary, start, fingerprint and the state silenced.
   An item is smaller than 100 KB, which is the limit of the Data Layer.
 - An acknowledged alert shows as silenced. A separate state would cost one request more per refresh.
-- The source is a new `AlertObserver` that the alert refresh calls. It has a time limit, because the refresh waits for
+- The source is an `AlertObserver` that the alert refresh calls. It has a time limit, because the refresh waits for
   each observer. `RefreshScope` is not the source, because it carries no alert data.
-- `SurfaceState` gets the field `hasWatch`, so that a watch alone keeps the refresh of the surfaces active.
+- `SurfaceState` has the field `hasWatch`, so that a watch alone keeps the refresh of the surfaces active.
 - The phone marks the item as urgent. Without the mark, the Data Layer can hold an item for 30 minutes.
 - The watch can ask for a refresh with a request. The phone answers with a new data item or with a reason:
   no network, login needed, server error. If Google Play services do not take the item, the answer says so (`NotWritten`), because
   the server is not at fault.
 - The watch shows the age of the data. Data older than 30 minutes has a stale mark, as on the widgets.
-- A change of the message format has a version number. A watch with an older version shows "Update the watch app".
+- A change of the message format has a version number. A watch with an older version shows "Update the watch".
 - The Data Layer can send the data through servers of Google, encrypted from end to end. The documentation page says this.
 
 ## 5. Watch application
@@ -83,17 +80,17 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 ## 7. Actions and the locks
 
-- The phone executes an action with the code of the notification actions (`NotificationActions`), which gets the
-  check of `ConfirmationGuard` for this follow-up.
+- The phone executes an action with the code of the notification actions (`NotificationActions`), which has the
+  check of `ConfirmationGuard`.
 - App lock on: the watch has no alert list and thus no action. An action that the user still starts with an old item gets
   the text "Do this on the phone", because the setting refuses it and not the state of the lock.
 - App lock off, phone locked: the action is accepted when the watch has a screen lock and is unlocked. The watch states
-  this in each request. The setting "Actions from the watch" turns this off.
+  this in each action and each undo. The setting "Actions from the watch" turns this off.
 - The phone accepts a message only from a node of the Data Layer, which Play services restricts to the same
   application ID and signature. It still validates each field and treats the fingerprint as untrusted input.
-- The bridged notifications of the phone keep the rule of section 10: their actions that write are off on a locked phone by default.
+- The bridged notifications of the phone keep the rule of section 10 of the base specification: their actions that write are off on a locked phone by default.
 
-## 8. Not in this follow-up
+## 8. Not included
 
 - A standalone watch that logs in to Grafana by itself.
 - A watch part for `foss`.
@@ -107,7 +104,8 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 - Screen images of the watch screens on a round device, small and large, and of the tile.
 - `nix run .#emulator -- wear` starts a watch with a Wear OS system image (`android-wear-signed`) in its own SDK
   composition. A pairing test of two emulators is not possible, because the phone image has no Play Store.
-- The sync, the actions and the tile need a test on a real watch before the follow-up is done.
+- No test covers a real Data Layer. The page [Test on a real watch](../src/watch-test.md) has the steps for the sync, the
+  actions and the tile.
 - User documentation: a page "Watch" with images.
 
 ## 10. Release
@@ -131,61 +129,42 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
   release.
 - No automatic test starts the release build of the watch app after R8. The page "Test on a real watch" has the steps.
 
-## 11. Open
-
-- Whether the Data Layer syncs between two sideloaded apps. No source says so. The owner has a watch with Wear OS 6,
-  and the proof build is tested on it before the other work packages start.
-- Whether the watch emulator starts. The machine of the proof build has no KVM, so only the download of the image and
-  the creation of the device were tested.
-
-The owner accepts the transport through servers of Google for `full`.
-
-## 12. Proof build
-
-Decisions of the proof build:
+## 11. Build and test tools
 
 - `dragoneye.application.base` has what both applications share: SDK levels, R8, version code and Hilt.
   `dragoneye.android.application` adds the flavor check and the baseline profile, and `dragoneye.wear.application` adds
   the Wear variant of the Compose plugin.
 - The watch application has no application ID and no version of its own. Its plugin reads both from
-  `app/build.gradle.kts`, which `scripts/release.sh` already writes, so the two APKs cannot differ.
-- The launcher icon is the first content of `core:look`, because both applications show it and `DrawableTest` refuses a
-  copy.
-- The backup rules are in `core:look` too. Both applications exclude the same files, and one file keeps them equal.
+  `app/build.gradle.kts`, which `scripts/release.sh` writes, so the two APKs cannot differ.
+- The launcher icon is in `core:look`, because both applications show it and `DrawableTest` refuses a copy. The backup
+  rules are there too, so both applications exclude the same files.
 - `wear/phone/lint.xml` has one exception of Android Lint. Google Play services starts `WatchRequestService` and
   has no permission for it, so `ExportedService` cannot be satisfied. The base class of the service refuses each other
   caller. `PhoneEventService` of the watch has the same rule and needs no exception, because Android Lint knows its actions
   and not the one of a request.
-- `ModuleGraphTest` also finds a module that has no source yet. The graph in section 4.3 of the base specification permits
-  an empty right side for it.
 - The watch finds the phone by the capability `dragoneye_phone` and not by its connection, because a connected phone can
   be without the app. A keep file protects the capability from the resource shrinker.
 - `kotlinx-coroutines-play-services` connects the tasks of Google with coroutines, so no module needs its own code for it.
-- The emulator has the API level of the phone (37.2, Wear OS 7.1), so both images change with one version. The real
-  watch covers Wear OS 6. `avdmanager` describes each display as a square, and `scripts/emulator.sh` corrects this.
+- The watch emulator has the API level of the phone emulator (37.2, Wear OS 7.1), so both images change with one version.
+  Only a real watch covers Wear OS 6. `avdmanager` describes each display as a square, and `scripts/emulator.sh` corrects
+  this.
 - One command starts both emulators. It thus downloads both system images, about 1.3 GB more for a person who only
   wants the phone.
+- The tile images come from a JVM test. `TileRenderer` of `tiles-renderer` draws the layout into a view under
+  Robolectric with native graphics, and Roborazzi compares this view. An image does not show what the system of a watch
+  adds, for example the font of the watch maker.
+- The `DeviceParameters` of such a test must have the font scale. Without it the scale is 0, and the renderer draws a large
+  number of `Typography.NUMERAL_LARGE` with an infinite size, so the number is missing from the image without an error.
+- The scroll bar of a watch list fades with time, so an image of the first frame changes between two runs. `watchPicture`
+  moves the clock of the test by 5 seconds before it takes the image, and the scroll bar is thus never in it.
 
-A tile image from a JVM test is possible. `TileRenderer` of `tiles-renderer` draws the layout into a view under
-Robolectric with native graphics, and Roborazzi compares this view. The preview tooling (`TileServiceViewAdapter`) is not
-necessary. The renderer is the one of the library, so an image does not show what the system of a watch adds, for example
-the font of the watch maker.
-
-The `DeviceParameters` of such a test must have the font scale. Without it the scale is 0, and the renderer draws a large
-number of `Typography.NUMERAL_LARGE` with an infinite size, so the number is missing from the image without an error.
-
-The scroll bar of a watch list fades with time, so an image of the first frame changes between two runs. `watchPicture`
-moves the clock of the test by 5 seconds before it takes the image, and the scroll bar is thus never in it.
-
-## 13. Shared parts
-
-Work packages 1 and 2 made the parts that the phone and the watch share. These are their decisions.
+## 12. Shared parts
 
 ### Data
 
 - An item has a version number next to its content. One number is enough, because each side compares it with its own: a
   higher one means that this side needs an update, and a lower one that the other side needs it. The watch thus shows
-  "Update the watch app" or "Update the phone app". A field with a default does not change the number, because the reader
+  "Update the watch" or "Update the phone". A field with a default does not change the number, because the reader
   ignores what it does not know. Each other change does, also a new constant of an enum, because an older app cannot read it.
 - The version is 2. The suppressed alerts could have been a field with a default, but an old watch would ignore it and go on to say
   "Alert is over" about an inhibited alert. A watch that says "Update the watch" is right. The answers "Clocks differ" and
@@ -223,8 +202,8 @@ Work packages 1 and 2 made the parts that the phone and the watch share. These a
 ### Actions
 
 - The phone writes the silence at once and answers as soon as it knows the end, as the notification actions do. The refresh of
-  the alerts comes after the answer. The first version of this rule waited for the time of the undo and then wrote. That lost
-  the action without a notice if the process of the phone ended in this time, and a failure showed 12 seconds late.
+  the alerts comes after the answer. It does not wait for the time of the undo, because that would lose
+  the action without a notice if the process of the phone ended in this time, and a failure would show late.
 - An undo ends the silence that the action made, with `NotificationActions.undo`. There is nothing else to restore, because an
   action only changes an active alert, which includes `UNPROCESSED` as in the alert list, and always makes a new silence. Alertmanager keeps the expired silence in its list.
 - The phone accepts an undo until 15 seconds after the write, which are the 10 seconds on the watch and 5 seconds for the way
@@ -265,9 +244,7 @@ Work packages 1 and 2 made the parts that the phone and the watch share. These a
 - The brand colours are not shared either. The watch uses the colours of the watch face, as the phone uses the ones of the
   wallpaper by default.
 
-## 14. The phone side
-
-Work package 3 made `wear:phone`, the setting and the link into the app. These are its decisions.
+## 13. The phone side
 
 ### Link to the watch
 
@@ -280,8 +257,8 @@ Work package 3 made `wear:phone`, the setting and the link into the app. These a
   minutes current.
 - If content must go and its item can be neither emptied nor deleted, the item is a debt too, and the next change settles it
   first. This debt is also in the state file of the surfaces, with the ID of the profile and the reason and no name or address.
-  After a new Grafana URL and the end of the process, nothing else knows that the item has the alerts of the old server. A mark of the
-  server in the item was the other choice, but each mark that the phone can compare also lets somebody test a guess of the address.
+  After a new Grafana URL and the end of the process, nothing else knows that the item has the alerts of the old server. The item
+  has no mark of its server, because each mark that the phone can compare also lets somebody test a guess of the address.
 - `DataLayerOutlet` only reads and deletes the items of the own node. A watch can have two phones, and the Data Layer shows
   the items of both.
 - The phone answers a request only if its sender has the capability `dragoneye_watch`, connected or not. Another node, or a
@@ -344,7 +321,7 @@ The content of an item must not outlive its user, because the Data Layer has it 
 - The section is visible only while `hasWatch` is true. `foss` never sets this, so it needs no check of the flavor.
 - With the app lock on, the switch is off and disabled. The choice of the user stays, as for the lock screen.
 
-## 15. Watch side
+## 14. The watch side
 
 ### What the watch knows
 

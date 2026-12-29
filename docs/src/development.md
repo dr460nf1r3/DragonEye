@@ -102,9 +102,7 @@ gradle :app:assembleFullDebug :app:assembleFossDebug
 
 The APKs are in `app/build/outputs/apk/full/debug/` and
 `app/build/outputs/apk/foss/debug/`. The flavor `foss` has the application ID
-`org.dr460nf1r3.dragoneye.foss`, so both can be installed on one phone. If you
-installed a build of `foss` from before December 2026, it has the ID of `full`. Uninstall
-it before you install a build of `full`. This deletes its profiles.
+`org.dr460nf1r3.dragoneye.foss`, so both can be installed on one phone.
 
 Gradle does not download Android SDK packages. If the build needs a package that
 is not in `nix/android-sdk.nix`, it fails.
@@ -179,8 +177,8 @@ The script installs the CA of the test stack on the device and writes the profil
 `BaselineProfileTest.kt` to `null` and commit both. The architecture tests fail
 afterwards if the profile is missing.
 
-As of December 2026 nobody has run the recording, because it needs an emulator with KVM.
-The module compiles, and `ScriptedSetupTest` finds the elements of its steps until the
+The repository has no recorded profile, so the app only has the profiles of its libraries.
+`ScriptedSetupTest` finds the elements of its steps until the
 login on the real screens. The recording itself may still need a correction. It sets the
 language of the app, and not of the device, to English.
 

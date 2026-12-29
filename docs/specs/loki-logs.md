@@ -4,13 +4,13 @@ Follow-up 1. The app shows the log lines of a Loki data source of Grafana.
 
 ## 1. Decisions
 
-- Access: Through the data source proxy of Grafana, the same path as Prometheus (section 4.1).
-- Credential: The login of the profile. Loki gets no own URL and no own credential.
-- Scope: Log view, filter, detail of a line, links from an alert and a panel, the logs panel type.
-- Reference: Section 2.
-- Level: From the labels only. The app does not guess a level from the text of a line.
-- Query log: One query log for PromQL and LogQL. Each entry has its language (section 4.4).
-- Snapshots: An offline snapshot of a dashboard never contains log lines.
+- The app reads Loki through the data source proxy of Grafana, the same path as Prometheus (section 4.1 of the base
+  specification).
+- The credential is the login of the profile. Loki gets no own URL and no own credential.
+- The scope is the log view, filters, the detail of a line, links from an alert and a panel, and the logs panel type.
+- The level comes from the labels only. The app does not guess a level from the text of a line.
+- There is one query log for PromQL and LogQL. Each entry has its language (section 4.4).
+- An offline snapshot of a dashboard never contains log lines.
 
 ## 2. Reference sources
 
@@ -28,9 +28,10 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
 
 - A profile has an optional Loki data source. The profile editor lists the data sources of type `loki`
   and selects the default one, as it does for Prometheus.
-- A profile that exists before this follow-up gets the proposal when it loads its data sources the next time.
+- A profile without a choice, for example one of an older version, gets the proposal when its page loads the data sources.
 - The way to the feature is always there, as section 4.2 of the base specification says. When the profile has no Loki
-  data source, the screen says so and has the button that leads to the profile.
+  data source, the screen says so and has the button that leads to the profile. This is also true when the user removes the
+  data source while the screen is open.
 - The app uses these calls below `/api/datasources/proxy/uid/<uid>`:
   `loki/api/v1/query_range`, `loki/api/v1/labels` and `loki/api/v1/label/<name>/values`.
 - All calls are GET. The proxy of Grafana refuses POST for Loki with status 403.
@@ -52,7 +53,7 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
 
 | Module         | Type    | Content                                                                                                                                                                                                                             |
 | -------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core:lezer`   | JVM     | The parser runtime, moved out of `core:query`. PromQL and LogQL use it.                                                                                                                                                             |
+| `core:lezer`   | JVM     | The parser runtime. PromQL and LogQL use it.                                                                                                                                                                                        |
 | `core:logs`    | JVM     | `LogSource` contract, `LogLine`, `LogStream`, `LogLevel`, the paging, the LogQL parser tables, the selector builder, the level rule, the fields of a line, the run of a query, the selector for the labels of an alert (section 6). |
 | `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp`, the wire types of Loki.                                                                                                                                                                       |
 | `feature:logs` | Android | The log screen, the selector editor.                                                                                                                                                                                                |
@@ -61,8 +62,8 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
 `core:dashboard` has the panel type `logs` (section 6.1), and `core:chart` draws it. `testing:fakes` has `FakeLogSource` and `LogSourceContract`.
 
 `core:queryview` (Android) has the parts that the query console and the log screen share: the query field, the run
-button, the period button, the dialog that saves a query, and the notes about an error and an old result. They were in
-`feature:query`, and a feature module cannot use another one. Section 4.10 has the decisions of the log screen.
+button, the period button, the dialog that saves a query, and the notes about an error and an old result. They are in a
+module of their own, because a feature module cannot use another one. Section 4.10 has the decisions of the log screen.
 
 ### 4.1 The contract
 
@@ -83,7 +84,7 @@ button, the period button, the dialog that saves a query, and the notes about an
 
 - The Kotlin runtime reads the tables of `grafana/lezer-logql` 0.4.2 without a change. `LogqlTreeTest` compares the
   trees with those of the JavaScript runtime: 83 cases of that repository, and 245 other queries with the place of each
-  node. 217 of these come from the parser tests of Loki, and 51 have an error.
+  node. Most of these come from the parser tests of Loki, and some have an error.
 - One input of the tests of Loki is left out, because it has bytes that are not a character.
 - To update the grammar, copy the values of the new parser into `LogqlTables` and record `trees.txt` again.
 
@@ -108,8 +109,8 @@ button, the period button, the dialog that saves a query, and the notes about an
 - A new filter for metadata is behind the last parser, label filter or `label_format`, and before a `line_format`.
 - In contrast to Grafana, removing one matcher keeps other matchers for the same label. A condition with `or` does not
   count as the filter.
-- When "filter out" leaves a selector without a matcher that Loki needs, the query is not runnable. The log screen must
-  show this.
+- When "filter out" leaves a selector without a matcher that Loki needs, the query is not runnable. The log screen
+  shows this.
 
 ### 4.4 The query log
 
@@ -191,7 +192,7 @@ because the log screen uses it and a feature module does not depend on a data mo
   timeout of Loki is `Server` with its status. `core:auth` reads messages only from JSON, so the plain text of Loki is
   not in the error. When the app itself waits too long, the error is `Unreachable`.
 - The error for an unexpected answer has no part of the answer, because an answer has log lines.
-- `app` depends on `data:loki`, so Hilt has the binding of `LogSource` before the first screen uses it.
+- `app` depends on `data:loki`, because this module has the Hilt binding of `LogSource`.
 
 ### 4.8 A line
 
@@ -213,7 +214,7 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
   `ERROR` have the same colour, and so do `DEBUG` and `TRACE`, so the word is always visible. A line without a level
   has no word and no bar.
 - The row shows the first 1000 characters and an ellipsis, because the layout of a line with a megabyte would stop the
-  list. The detail must show the full line. In the mode with one line, a line break is a space, and each row scrolls
+  list. The detail shows the full line. In the mode with one line, a line break is a space, and each row scrolls
   on its own.
 - A program can write codes for a terminal, and an attacker can write characters that nobody sees or that change the
   order of the text. `visibleText` of `core:model` is for a line: it removes the ANSI codes and shows each other
@@ -342,7 +343,7 @@ Detail:
 - A tap on a line opens its detail: the full line, all labels and the structured metadata. Each label has
   the actions "filter for" and "filter out". For structured metadata, the action adds a label filter after the pipe, which the builder mode shows next to the line filters. The line and each value can be copied.
 - A line that is JSON or logfmt shows its fields as a list in the detail. Grafana has no such function, so this is own code with own tests.
-- The query log of section 6.3 also keeps the log queries. An entry has its language and opens in the screen of that language.
+- The query log of section 6.3 of the base specification also keeps the log queries. An entry has its language and opens in the screen of that language.
 - The empty, loading and error states use the components of `core:ui`. A LogQL error shows the message of Loki.
 
 ## 6. Links
@@ -434,15 +435,13 @@ The panel ignores the other options:
 - `enableInfiniteScrolling`: the panel shows the lines of its queries. The log screen loads older lines.
 - `showControls`, `allowDownload` and `showLogContextToggle`: the app does not have these functions.
 
-## 7. Not in this follow-up
+## 7. Not included
 
-The eight work packages of this follow-up are done. These parts are for later:
-
-- Live tail through the WebSocket of Loki. It is the next step after this follow-up.
+- Live tail through the WebSocket of Loki.
 - LogQL metric queries as charts.
 - Log context (the lines before and after one line), deduplication, download.
 
-The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
+`LogSource` returns a `Flow` for a query, so a live tail needs no other contract.
 
 ## 8. Tests and test stack
 
@@ -495,11 +494,3 @@ The design must not prevent them. `LogSource` thus returns a `Flow` for a query.
   the lines. Only the answer shows this, so the setup of the widget lists such a panel as usual, and the widget then says
   that it can only show metrics.
 - A line is shown as plain text. The app does not open links in a line by itself.
-
-## 10. Done
-
-The rules "Done means" of `AGENTS.md` apply. Also:
-
-- The log screen with 10,000 lines is tested for scroll on a device. No benchmark module exists, so this is a manual test.
-- With a profile without a Loki data source, the log screen says what the profile needs, also when the user changes the
-  profile while the log screen is open.
