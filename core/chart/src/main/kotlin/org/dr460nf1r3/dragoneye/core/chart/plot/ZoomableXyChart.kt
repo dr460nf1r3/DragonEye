@@ -22,9 +22,11 @@ import org.dr460nf1r3.dragoneye.core.chart.data.shownAt
 import org.dr460nf1r3.dragoneye.core.chart.data.shownFields
 import org.dr460nf1r3.dragoneye.core.chart.draw.XyLayout
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawGrid
-import org.dr460nf1r3.dragoneye.core.chart.draw.drawLabels
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawPlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawSelection
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawValueLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawXyPoints
+import org.dr460nf1r3.dragoneye.core.chart.draw.movedTo
 import org.dr460nf1r3.dragoneye.core.chart.draw.xyLayout
 import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.operatedBy
@@ -99,13 +101,22 @@ internal fun ColumnScope.XyPlot(
                 text,
                 calculate = { xyLayout(chart = chart, window = window, size = size, text = text) },
             ) { layout ->
-                Box(Modifier.fillMaxSize().then(input(layout))) {
-                    Canvas(Modifier.fillMaxSize().graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)) {
-                        drawGrid(layout.axes, colors)
-                        drawXyPoints(layout, pointColors)
-                        drawLabels(layout.axes, colors)
-                    }
+                val moved = Modifier.fillMaxSize().movedTo(window, layout.axes.frame)
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .then(input(layout))
+                        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen),
+                ) {
                     Canvas(Modifier.fillMaxSize()) {
+                        drawGrid(layout.axes, colors)
+                        drawValueLabels(layout.axes, colors)
+                    }
+                    Canvas(moved) {
+                        drawXyPoints(layout, pointColors)
+                        drawPlaceLabels(layout.axes, colors)
+                    }
+                    Canvas(moved) {
                         selected()?.let(layout.visible::markAt)?.let { drawSelection(it, layout, colors) }
                     }
                 }

@@ -76,6 +76,8 @@ These items have no proof, because they need a device or a service that the test
   complication. What Google Play services do with the items after the phone app is removed is not documented. No automatic
   test starts the release build of the watch app after R8.
 - TalkBack, the haptics and the gestures are only tested as semantics on the JVM.
+- The time from a movement of the finger to the new image of a chart, and the frame rate for a panel with many series. The
+  tests on the JVM show that the place below the finger is correct in each frame, not how long a frame takes.
 - The regular expressions for hidden signs, dashes and accents ran on the JVM. Android compiles them with ICU, which can
   read a class of characters in another way.
 - The refresh in the background with the real WorkManager and the energy saving of a phone. The tests run its work directly.

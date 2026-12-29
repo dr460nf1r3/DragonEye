@@ -152,6 +152,15 @@ The tables, stats and charts show the same values as Grafana, also for a panel w
   categories. The cursor, the gestures and the layout work for each form.
 - A place on each axis is a whole number: milliseconds for the time, and steps of the axis for numbers and categories. A
   chart implements `ViewAxis` and needs no gesture code of its own.
+- The gesture has the window of the chart while a finger moves. `ChartGrip` keeps the place that the finger touched, and
+  each window comes from this place and not from the last window. The place thus stays below the finger, also after a
+  movement beyond the end of the data and back. The distance until Android recognizes a drag is part of the movement.
+- A caller gets each window and gives it back later, for example from a `StateFlow`. Several movements can happen before
+  that. `UnansweredWindows` thus has the windows that did not come back yet, and an old one does not move the chart back.
+  A window that the chart did not send always counts, for example after a reset.
+- The model for a new window can need more than one frame. Until then, `Modifier.movedTo` moves and stretches the last
+  drawing to the current window. The axis labels and the data move together. A part that was not visible before stays
+  empty until the model is ready.
 - A number axis and a category axis have no "last value". Without a cursor, the legend then shows the names only.
 - The tile of a panel that the app cannot draw has the name of the type and one reason: an external plugin, a type
   without use on a phone, a missing library panel, options of an old Grafana version, an unknown calculation, log lines

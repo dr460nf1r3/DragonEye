@@ -20,7 +20,8 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.bucketBars
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawAllSeries
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawBucketMark
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawGrid
-import org.dr460nf1r3.dragoneye.core.chart.draw.drawLabels
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawPlaceLabels
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawValueLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.lineStroke
 import org.dr460nf1r3.dragoneye.core.chart.draw.plotLayout
 import org.dr460nf1r3.dragoneye.core.chart.draw.visibleSidesOf
@@ -49,10 +50,14 @@ internal fun HistogramPlot(
             plotLayout(model = model.bars, size = size, labels = NO_LABELS, text = text)
                 .showing(window = window, model = model, size = size, text = text)
         },
-        draw = { layout, colors ->
+        window = window,
+        frame = { layout, colors ->
             drawGrid(layout, colors)
+            drawValueLabels(layout, colors)
+        },
+        data = { layout, colors ->
             drawAllSeries(layout, colors)
-            drawLabels(layout, colors)
+            drawPlaceLabels(layout, colors)
             layout.frame.columnAt(cursor(), model.buckets)?.let { drawBucketMark(it, colors) }
         },
     )

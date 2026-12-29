@@ -24,15 +24,15 @@ internal class ChartControl(
                 .filter { it != ChartCommand.SHOW_EVENTS || events.hasEventsIn(axis().window) }
                 .filter { it != ChartCommand.ADD_ANNOTATION || events.isAddingAllowed }
 
-    /** Makes the window [factor] times shorter around the [focus], and then moves it by a [fraction] of its length. */
-    fun transform(
-        factor: Double,
+    val window: LongRange get() = axis().window
+
+    /** Shows the place of the [grip] at the [focus], where the fingers are. */
+    fun follow(
+        grip: ChartGrip,
         focus: Double,
-        fraction: Double,
+        spread: Float,
     ) {
-        axis().run {
-            show(pan(zoom(window = window, factor = factor, focus = focus, reach = reach), fraction, reach))
-        }
+        axis().run { show(grip.windowFor(focus = focus, spread = spread, reach = reach)) }
     }
 
     /** False if the command had nothing to do, so another part of the app can have the key. */
@@ -55,12 +55,12 @@ internal class ChartControl(
     }
 
     private fun move(fraction: Double): Boolean {
-        transform(factor = 1.0, focus = MIDDLE, fraction = fraction)
+        axis().run { show(pan(window, fraction, reach)) }
         return true
     }
 
     private fun zoomBy(factor: Double): Boolean {
-        transform(factor = factor, focus = focus(), fraction = 0.0)
+        axis().run { show(zoom(window = window, factor = factor, focus = focus(), reach = reach)) }
         return true
     }
 

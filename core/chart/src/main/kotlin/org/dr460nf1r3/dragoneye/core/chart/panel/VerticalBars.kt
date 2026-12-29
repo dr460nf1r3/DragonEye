@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,9 +17,11 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.VerticalBarLayout
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawBars
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawGrid
-import org.dr460nf1r3.dragoneye.core.chart.draw.drawLabels
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawPlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawPlaceTitle
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawThresholds
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawValueLabels
+import org.dr460nf1r3.dragoneye.core.chart.draw.movedTo
 import org.dr460nf1r3.dragoneye.core.chart.draw.painted
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 
@@ -54,20 +57,25 @@ internal fun VerticalBars(
                 )
             },
         ) { (plot, bars, title) ->
-            Canvas(Modifier.fillMaxSize().graphicsLayer {}) {
+            Canvas(Modifier.fillMaxSize().movedTo(window, plot.frame).graphicsLayer {}) {
                 cursor()?.let { drawCategory(place = it, model = model, frame = plot.frame, color = colors.track) }
             }
-            Canvas(
+            Box(
                 Modifier
                     .fillMaxSize()
                     .then(input(plot.frame))
                     .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen),
             ) {
-                drawGrid(plot, colors)
-                drawThresholds(plot, colors)
-                clipToPlot(plot.frame) { drawBars(bars) }
-                drawLabels(plot, colors)
-                title?.let { drawPlaceTitle(it, plot.frame, colors) }
+                Canvas(Modifier.fillMaxSize()) {
+                    drawGrid(plot, colors)
+                    drawThresholds(plot, colors)
+                    drawValueLabels(plot, colors)
+                    title?.let { drawPlaceTitle(it, plot.frame, colors) }
+                }
+                Canvas(Modifier.fillMaxSize().movedTo(window, plot.frame)) {
+                    clipToPlot(plot.frame) { drawBars(bars) }
+                    drawPlaceLabels(plot, colors)
+                }
             }
         }
     }

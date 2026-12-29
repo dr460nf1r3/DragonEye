@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,14 +20,17 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.MAX_ROW_HEIGHT
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineStyle
+import org.dr460nf1r3.dragoneye.core.chart.data.shownWindow
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.TimelineScene
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawEventStrip
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawNames
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawTimeAxis
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawTimeline
 import org.dr460nf1r3.dragoneye.core.chart.draw.eventScene
 import org.dr460nf1r3.dragoneye.core.chart.draw.eventStripHeight
+import org.dr460nf1r3.dragoneye.core.chart.draw.movedTo
 import org.dr460nf1r3.dragoneye.core.chart.event.EventMarks
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -77,6 +81,7 @@ internal fun LargeTimelinePlot(
     region: Region,
     cursor: () -> Long?,
     modifier: Modifier = Modifier,
+    window: LongRange = page.model.shownWindow,
     marks: EventMarks = EventMarks(),
     input: @Composable (PlotFrame) -> Modifier,
 ) {
@@ -86,6 +91,7 @@ internal fun LargeTimelinePlot(
             style = style,
             region = region,
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+            window = window,
             marks = marks,
             maxRowHeight = MAX_ROW_HEIGHT,
             cursor = cursor,
@@ -107,8 +113,9 @@ private fun TimelinePage.rowsIn(
 }
 
 /**
- * The rows with their time axis. The [input] gets the place of a row, because it turns a touch into a time. If the plot
- * [isScrolling], a row has at least the height that its text needs.
+ * The rows with their time axis in the [window], which is newer than the [model] while the user moves the chart. The
+ * [input] gets the place of a row, because it turns a touch into a time. If the plot [isScrolling], a row has at least
+ * the height that its text needs.
  */
 @Composable
 internal fun TimelinePlot(
@@ -116,6 +123,7 @@ internal fun TimelinePlot(
     style: TimelineStyle,
     region: Region,
     modifier: Modifier = Modifier,
+    window: LongRange = model.shownWindow,
     marks: EventMarks = EventMarks(),
     maxRowHeight: Dp = Dp.Infinity,
     isScrolling: Boolean = true,
@@ -159,23 +167,26 @@ internal fun TimelinePlot(
             },
         ) { (scene, events) ->
             val visible = minOf(a = scene.size.height, b = with(density) { rowsHeight.toPx() })
-            Column(input(PlotFrame(scene.frame.area.copy(bottom = visible), scene.frame.window))) {
-                Canvas(
-                    Modifier
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState(), enabled = isScrolling)
-                        .fillMaxWidth()
-                        .height(with(density) { scene.size.height.toDp() }),
+            val below = Modifier.fillMaxWidth().movedTo(window, scene.frame.endingAt(0f))
+            Column(input(scene.frame.endingAt(visible))) {
+                Box(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState(), enabled = isScrolling),
                 ) {
-                    drawTimeline(scene = scene, events = events, cursor = cursor(), colors = colors)
+                    val rows = Modifier.fillMaxWidth().height(with(density) { scene.size.height.toDp() })
+                    Canvas(rows) { drawNames(scene, colors.quietText) }
+                    Canvas(rows.movedTo(window, scene.frame)) {
+                        drawTimeline(scene = scene, events = events, cursor = cursor(), colors = colors)
+                    }
                 }
-                Canvas(Modifier.fillMaxWidth().height(stripHeight)) {
+                Canvas(below.height(stripHeight)) {
                     drawEventStrip(events, top = 0f, surface = colors.surface)
                 }
-                Canvas(Modifier.fillMaxWidth().height(axisHeight)) {
+                Canvas(below.height(axisHeight)) {
                     drawTimeAxis(scene, top = AXIS_GAP.toPx(), color = colors.quietText)
                 }
             }
         }
     }
 }
+
+private fun PlotFrame.endingAt(bottom: Float) = PlotFrame(area.copy(bottom = bottom), window, margin)

@@ -27,6 +27,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 import org.dr460nf1r3.dragoneye.core.chart.draw.TimePlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.event.EventActions
 import org.dr460nf1r3.dragoneye.core.chart.event.rememberMarks
+import org.dr460nf1r3.dragoneye.core.chart.math.toTimeRange
 import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartControl
 import org.dr460nf1r3.dragoneye.core.chart.panel.ChartCursor
@@ -50,6 +51,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.eventsAt
 import org.dr460nf1r3.dragoneye.core.chart.panel.heightAtMost
 import org.dr460nf1r3.dragoneye.core.chart.panel.labelOn
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
+import org.dr460nf1r3.dragoneye.core.chart.panel.rememberTimeViewAxis
 import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
 import org.dr460nf1r3.dragoneye.core.chart.plot.description
 import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
@@ -104,14 +106,15 @@ public fun ZoomableChart(
         modifier = modifier.fillMaxSize(),
     ) {
         PanelNotices(data, refused)
-        PanelBoundary(panel, SameObject(data), viewport, modifier = Modifier.weight(1f)) {
+        val region = rememberRegion(zone)
+        val axis = rememberTimeViewAxis(viewport, onViewportChange, region)
+        PanelBoundary(panel, SameObject(data), axis.window, modifier = Modifier.weight(1f)) {
             val shown = if (panel.content.hasEvents) events else StableList(emptyList())
-            LargeBody(panel = panel, data = data, refused = refused, viewport = viewport, zone = zone) { input ->
+            LargeBody(panel = panel, data = data, refused = refused, window = axis.window, zone = zone) { input ->
                 ChartView(
-                    viewport = viewport,
-                    onViewportChange = onViewportChange,
+                    axis = axis,
                     description = spokenText(panel, input, shown) ?: panel.title,
-                    region = input.region,
+                    region = region,
                     events = shown,
                     actions = eventActions.takeIf { panel.content.hasEvents },
                     onPoint = onPoint,
@@ -126,11 +129,11 @@ private fun LargeBody(
     panel: Panel,
     data: PanelData,
     refused: RefusedExpressions,
-    viewport: TimeRange,
+    window: LongRange,
     zone: ZoneId,
     view: @Composable (PlotInput) -> ChartView,
 ) {
-    val input = rememberInput(panel = panel, data = data, refused = refused, range = viewport, zone = zone)
+    val input = rememberInput(panel = panel, data = data, refused = refused, range = window.toTimeRange(), zone = zone)
     if (input == null) {
         CalculatingPanel()
     } else {
@@ -188,6 +191,7 @@ private fun ColumnScope.LargeTimeSeries(
             model = model,
             labels = TimePlaceLabels(input.region),
             modifier = Modifier.fillMaxWidth().weight(1f),
+            window = view.axis.window,
             events = rememberMarks(view.events, model.window),
             cursor = cursor,
             input = gestures,
@@ -212,6 +216,7 @@ private fun ColumnScope.LargeTimeline(
             style = content.style,
             region = input.region,
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+            window = view.axis.window,
             marks = rememberMarks(view.events, page.model.window),
             cursor = cursor,
             input = gestures,

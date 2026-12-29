@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
@@ -21,31 +20,24 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
 internal fun Modifier.chartGestures(
     frame: PlotFrame,
     control: ChartControl,
-    placeAt: (Offset) -> Long? = { frame.time(it.x) },
+    placeAt: (Offset) -> Long? = { frame.movedTo(control.window).time(it.x) },
 ): Modifier {
-    val currentFrame by rememberUpdatedState(frame)
+    val newestFrame by rememberUpdatedState(frame)
+    val shownFrame = { newestFrame.movedTo(control.window) }
     val currentPlaceAt by rememberUpdatedState(placeAt)
     return pointerInput(control) {
-        detectTransformGestures { centroid, pan, zoom, _ ->
-            val area = currentFrame.area
-            val focus = ((centroid.x - area.left) / area.width).coerceIn(minimumValue = 0f, maximumValue = 1f)
-            control.transform(
-                factor = zoom.toDouble(),
-                focus = focus.toDouble(),
-                fraction = -pan.x.toDouble() / area.width,
-            )
-        }
+        detectMovement(frame = shownFrame, control = control)
     }.pointerInput(control) {
         detectTapGestures { place ->
-            if (!control.events.showAt(place, currentFrame, density = this)) {
-                control.cursor.touch(time = currentPlaceAt(place), height = currentFrame.heightAt(place.y))
+            if (!control.events.showAt(place, shownFrame(), density = this)) {
+                control.cursor.touch(time = currentPlaceAt(place), height = shownFrame().heightAt(place.y))
             }
         }
     }.pointerInput(control) {
-        detectHold(frame = { currentFrame }, placeAt = { currentPlaceAt(it) }, control = control)
+        detectHold(frame = shownFrame, placeAt = { currentPlaceAt(it) }, control = control)
     }.pointerInput(control) {
         detectHover(
-            onMove = { control.cursor.hover(time = currentPlaceAt(it), height = currentFrame.heightAt(it.y)) },
+            onMove = { control.cursor.hover(time = currentPlaceAt(it), height = shownFrame().heightAt(it.y)) },
             onExit = control.cursor::hide,
         )
     }

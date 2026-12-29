@@ -11,9 +11,15 @@ internal data class TimelineModel(
     val step: Long? = null,
 )
 
+/** The space for half of a sample on both sides of the window. */
+internal val TimelineModel.margin: Long get() = (step ?: 0) / 2
+
+/** The time that the user chose. The window of the model has the [margin] too. */
+internal val TimelineModel.shownWindow: LongRange get() = margin.let { window.first + it..window.last - it }
+
 /** Where the blocks are, because the one of a sample has its middle at the sample. */
 internal val TimelineModel.blockWindow: LongRange
-    get() = (step ?: 0).let { window.first + it / 2..window.last + it / 2 }
+    get() = margin.let { window.first + it..window.last + it }
 
 /** The panel shows the time from the first to the last sample if it has no [window]. */
 internal fun timelineModel(

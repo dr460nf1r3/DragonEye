@@ -24,7 +24,6 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.ChartView
 import org.dr460nf1r3.dragoneye.core.chart.panel.TimeSeriesPlot
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberViewAxis
-import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_RANGE
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -75,8 +74,6 @@ internal fun HorizontalAxisPanel(
     val model = remember(axis.window) { timeSeriesModel(fieldsOf(frameAt(chart.places)), axis.window) }
     val view =
         ChartView(
-            viewport = SAMPLE_RANGE,
-            onViewportChange = { throw AssertionError("the time of the dashboard changed") },
             description = "Chart",
             region = ENGLISH_UTC,
             axis = axis,

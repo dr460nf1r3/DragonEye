@@ -18,8 +18,9 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.drawCursor
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawEventStrip
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawEvents
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawGrid
-import org.dr460nf1r3.dragoneye.core.chart.draw.drawLabels
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawPlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawThresholds
+import org.dr460nf1r3.dragoneye.core.chart.draw.drawValueLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.eventScene
 import org.dr460nf1r3.dragoneye.core.chart.draw.eventStripHeight
 import org.dr460nf1r3.dragoneye.core.chart.draw.plotLayout
@@ -29,12 +30,16 @@ import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 private const val CACHED_LABELS = 64
 
-/** The plot with its axes. The [input] gets the place of the plot, because it turns a touch into a time. */
+/**
+ * The plot with its axes in the [window], which is newer than the [model] while it moves. The [input] gets the place of
+ * the plot, because it turns a touch into a time.
+ */
 @Composable
 internal fun TimeSeriesPlot(
     model: TimeSeriesModel,
     labels: PlaceLabels,
     modifier: Modifier = Modifier,
+    window: LongRange = model.window,
     cursor: () -> Long? = { null },
     marks: PlotMarks = PlotMarks.NONE,
     events: EventMarks = EventMarks(),
@@ -54,13 +59,17 @@ internal fun TimeSeriesPlot(
         },
         modifier = modifier,
         input = input,
-        draw = { layout, colors ->
+        window = window,
+        frame = { layout, colors ->
             drawGrid(layout, colors)
             drawThresholds(layout, colors)
+            drawValueLabels(layout, colors)
+        },
+        data = { layout, colors ->
             layout.events?.let { drawEvents(it, layout.frame.area) }
             layout.marks(this)
             drawAllSeries(layout, colors)
-            drawLabels(layout, colors)
+            drawPlaceLabels(layout, colors)
             layout.events?.let { drawEventStrip(it, top = layout.frame.area.bottom, surface = colors.surface) }
             cursor()?.let { drawCursor(time = it, layout = layout, colors = colors) }
         },
