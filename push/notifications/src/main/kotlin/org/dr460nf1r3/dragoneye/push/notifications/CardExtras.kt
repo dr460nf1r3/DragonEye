@@ -15,6 +15,12 @@ internal val Notification.isTemporary: Boolean
 internal val Notification.original: Notification
     get() = extras.getParcelable(ORIGINAL, Notification::class.java) ?: this
 
+internal val Notification.subText: String?
+    get() = extras.getCharSequence(NotificationCompat.EXTRA_SUB_TEXT)?.toString()
+
+internal val Notification.isAutoCancel: Boolean
+    get() = flags and Notification.FLAG_AUTO_CANCEL != 0
+
 internal val Notification.buttons: List<NotificationCompat.Action>
     get() = List(NotificationCompat.getActionCount(this)) { NotificationCompat.getAction(this, it) }.filterNotNull()
 

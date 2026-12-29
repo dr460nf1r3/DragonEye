@@ -11,8 +11,11 @@ import androidx.compose.ui.test.performTextInput
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
+import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
 import org.dr460nf1r3.dragoneye.link.Link
 import org.dr460nf1r3.dragoneye.link.toIntent
 import org.dr460nf1r3.dragoneye.push.work.NotificationWork
@@ -26,6 +29,7 @@ import org.robolectric.RobolectricTestRunner
 private const val TYPED = "Office network"
 private val WORK = SAMPLE_PROFILE.copy(id = ProfileId("work"), name = "Work")
 private val START = hasText("Dashboards") and isSelected()
+private val NO_ALERTS = hasText("No Alertmanager")
 private val FORM = hasSetTextAction() and hasText("Home")
 
 /** The screens of one user or one company stay closed for the next one, in the real activity. */
@@ -67,11 +71,37 @@ class OwnerChangeTest {
         typeInForm()
 
         app.touch(Link.Silences(WORK.id).toIntent(compose.activity))
-        app.waitFor(hasText("No Alertmanager"), "the link does not open")
+        app.waitFor(NO_ALERTS, "the link does not open")
         assertEquals(WORK.id, runBlocking { profiles.active.first() }?.id)
 
         app.goBack()
         showsOnlyTheStart()
+    }
+
+    @Test
+    fun `each link to alerts selects the profile of the alerts`() {
+        app.addProfile()
+        runBlocking { profiles.save(WORK) }
+        val home = checkNotNull(runBlocking { profiles.active.first() })
+        val alert = Fingerprint("00000000000000a1")
+        val links =
+            mapOf(
+                Link.Group(WORK.id, mapOf("job" to "node")) to NO_ALERTS,
+                Link.Group(WORK.id, emptyMap()) to NO_ALERTS,
+                Link.Surface(SurfaceDestination.Alerts(WORK.id)) to NO_ALERTS,
+                Link.Watch(PhoneTarget(WORK.id, alert = null)) to NO_ALERTS,
+                Link.Watch(PhoneTarget(WORK.id, alert)) to hasText("Alert"),
+            )
+
+        links.forEach { (link, screen) ->
+            app.touch(link.toIntent(compose.activity))
+
+            app.waitFor(screen, "$link does not open the alerts")
+            assertEquals("$link", WORK.id, runBlocking { profiles.active.first() }?.id)
+
+            runBlocking { profiles.activate(home.id) }
+            showsOnlyTheStart()
+        }
     }
 
     private fun opensTheStartBy(event: suspend (Profile) -> Unit) {

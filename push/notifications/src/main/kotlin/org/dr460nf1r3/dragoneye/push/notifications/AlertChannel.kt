@@ -16,6 +16,12 @@ internal enum class AlertChannel(
     OTHER("other", R.string.notifications_channel_other, NotificationManager.IMPORTANCE_DEFAULT),
     UNREADABLE("unreadable", R.string.notifications_channel_unreadable, NotificationManager.IMPORTANCE_HIGH),
     SILENCE("silence", R.string.notifications_channel_silence, NotificationManager.IMPORTANCE_DEFAULT),
+
+    /**
+     * Has only the summaries, and no alert. If three profiles have few notifications, Android 16 puts them into one
+     * group and removes the summaries. It does not do this if a summary is silent and its notifications are not.
+     */
+    BUNDLE("bundle", R.string.notifications_channel_bundle, NotificationManager.IMPORTANCE_LOW),
     ;
 
     fun idFor(profile: ProfileId): String = "${profile.value}/$id"

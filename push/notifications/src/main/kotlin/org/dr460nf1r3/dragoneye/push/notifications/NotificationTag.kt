@@ -11,6 +11,8 @@ internal value class NotificationTag(
 ) {
     val profile: ProfileId
         get() = ProfileId(value.substringBeforeLast(SEPARATOR))
+    val isSummary: Boolean
+        get() = this == forSummary(profile)
 
     companion object {
         private const val SEPARATOR = '/'
@@ -26,5 +28,7 @@ internal value class NotificationTag(
         ) = NotificationTag("${profile.value}${SEPARATOR}silence-${silence.value}")
 
         fun forError(profile: ProfileId) = NotificationTag("${profile.value}${SEPARATOR}unreadable")
+
+        fun forSummary(profile: ProfileId) = NotificationTag("${profile.value}${SEPARATOR}summary")
     }
 }

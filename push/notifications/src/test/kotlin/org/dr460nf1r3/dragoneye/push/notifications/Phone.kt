@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRefreshQueue
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
+import org.junit.Assert.assertEquals
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import java.time.Duration
@@ -41,7 +42,6 @@ internal class Phone :
     val appLock = FakeAppLockSettings()
     val queue = FakeRefreshQueue()
     val profiles = FakeProfileStore(SAMPLE_PROFILE, OFFICE)
-    val channels = NotificationChannels(application, PostedNotifications(application))
 
     /** The source that the actions read. A test can replace it. */
     var actionSource: AlertSource = source
@@ -57,22 +57,31 @@ internal class Phone :
         }
     private val permission = ActionPermission(application, store, appLock)
     private val intents = ActionIntents(application)
-    private val posted = PostedNotifications(application)
+    private val group = ProfileGroup(application, links)
+    private val posted = PostedNotifications(application, group)
+    val channels = NotificationChannels(application, posted)
     private val changes =
         CardChanges(context = application, intents = intents, permission = permission, clock = clock)
     val display =
         AndroidNotificationDisplay(
-            cards = AlertCards(context = application, links = links, intents = intents, permission = permission),
-            silences =
-                SilenceCards(
+            cards =
+                AlertCards(
                     context = application,
+                    group = group,
                     links = links,
                     intents = intents,
                     permission = permission,
-                    posted = posted,
+                ),
+            silences =
+                SilenceCards(
+                    context = application,
+                    group = group,
+                    links = links,
+                    intents = intents,
+                    permission = permission,
                     clock = clock,
                 ),
-            errors = ErrorCards(application, links),
+            errors = ErrorCards(application, group, links),
             channels = channels,
             posted = posted,
         )
@@ -85,12 +94,27 @@ internal class Phone :
         shadowOf(application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    /** The notifications by their tags. */
+    /** What the user sees and touches in place of the closed notifications of a group. */
+    val bundles: Map<String, Notification>
+        get() =
+            manager.activeNotifications
+                .map { it.notification }
+                .filter { it.isSummary }
+                .associateBy { it.group }
+
+    /** The notifications by their tags. The summary of a group is not one, but it must not stay without them. */
     val shown: Map<String, Notification>
-        get() = manager.activeNotifications.associate { it.tag to it.notification }
+        get() {
+            val all = manager.activeNotifications.associate { it.tag to it.notification }
+            val cards = all.filterValues { !it.isSummary }
+            assertEquals("summaries of nothing", emptySet<String>(), bundles.keys - cards.values.map { it.group })
+            return cards
+        }
 
     val single: Notification
         get() = shown.values.single()
+
+    override fun posted() = posted
 
     override fun runner() =
         ActionRunner(
@@ -125,6 +149,15 @@ internal class Phone :
         idle()
     }
 
+    /** Android removes the notification after its time, and tells it to the app only by the intent for this. */
+    fun timeOut(tag: String) {
+        pass(Duration.ofSeconds(10))
+        val ended = checkNotNull(shown[tag])
+        manager.cancel(tag, 1)
+        ended.deleteIntent?.send()
+        idle()
+    }
+
     fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
     fun pass(duration: Duration) = shadowOf(Looper.getMainLooper()).idleFor(duration)
@@ -146,6 +179,9 @@ internal val Notification.lines: List<String>
 /** Android makes no sound for a member of a group whose summary has the sound. */
 internal val Notification.isSilent: Boolean
     get() = groupAlertBehavior == Notification.GROUP_ALERT_SUMMARY
+
+internal val Notification.isSummary: Boolean
+    get() = flags and Notification.FLAG_GROUP_SUMMARY != 0
 
 internal val Notification.actionTitles: List<String>
     get() = actions.orEmpty().map { it.title.toString() }

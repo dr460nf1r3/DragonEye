@@ -10,13 +10,13 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
 import org.dr460nf1r3.dragoneye.core.ui.state.title
 import javax.inject.Inject
-import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 /** Draws the notification that says that there is an alert, but not which one. */
 internal class ErrorCards
     @Inject
     constructor(
         @param:ApplicationContext private val context: Context,
+        private val group: ProfileGroup,
         private val links: NotificationLinks,
     ) {
         fun cardOf(
@@ -38,9 +38,8 @@ internal class ErrorCards
             profile: Profile,
             error: StackError,
         ): NotificationCompat.Builder =
-            NotificationCompat
-                .Builder(context, AlertChannel.UNREADABLE.idFor(profile.id))
-                .setSmallIcon(Icons.drawable.ui_eye)
+            group
+                .cardIn(profile.id, AlertChannel.UNREADABLE)
                 .setColor(AlertSeverity.CRITICAL.colorIn(context))
                 .setContentTitle(context.getString(R.string.notifications_unreadable))
                 .setContentText(context.getString(error.title))
