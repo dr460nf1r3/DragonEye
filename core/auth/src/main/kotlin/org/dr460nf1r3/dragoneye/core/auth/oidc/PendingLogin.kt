@@ -28,7 +28,7 @@ internal fun PendingLogin.addressAt(endpoint: HttpUrl): Outcome<String> {
         mapOf(
             "response_type" to "code",
             "client_id" to client.clientId,
-            "redirect_uri" to LoginRedirect.ADDRESS,
+            "redirect_uri" to client.redirect.address,
             "scope" to client.scopes.joinToString(" "),
             "state" to state.value,
             "nonce" to nonce.value,

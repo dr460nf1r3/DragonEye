@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.settings.form
 
 import org.dr460nf1r3.dragoneye.core.model.BearerToken
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
+import org.dr460nf1r3.dragoneye.core.model.RedirectUri
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -22,6 +23,7 @@ class OidcFormTest {
                 scopes = listOf("openid", "roles"),
                 parameters = mapOf("audience" to "grafana", "prompt" to "login"),
                 bearer = BearerToken.ID,
+                redirect = RedirectUri.DOUBLE_SLASH,
             )
 
         assertEquals(stored, stored.toForm().toMethod())

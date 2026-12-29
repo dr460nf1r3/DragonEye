@@ -63,7 +63,7 @@ The app talks to Grafana and to the relay only. Grafana forwards the Prometheus 
 These steps are the login with OIDC. The other login methods are at the end of this section.
 
 1. The user enters the issuer URL of the OIDC provider. The app reads `/.well-known/openid-configuration`.
-2. The app opens a Custom Tab and does the authorization code flow with PKCE. The redirect is the custom scheme `org.dr460nf1r3.dragoneye:/oauth2redirect`.
+2. The app opens a Custom Tab and does the authorization code flow with PKCE. The redirect uses the custom scheme `org.dr460nf1r3.dragoneye`. The profile chooses one of two redirect URIs, see the login methods below.
 3. The provider can show a consent page. Authelia shows it at each new login. A token refresh needs no consent.
 4. The app stores the refresh token encrypted with a key from the Android Keystore. A provider can rotate the refresh token at each use, as Authelia does, so the app saves the new token before it uses the new access token, and it never runs two refreshes at the same time.
 5. The app calls `/api/user` of Grafana once before the session starts. Grafana 13.4 creates a new user at the first request and answers 401 to the requests that come at the same time. The app sends several requests after a login, so without this call it would renew the token, or end the session if the provider gave no refresh token. The answer does not stop the login.
@@ -112,6 +112,13 @@ A profile has one of three login methods. OIDC is the recommended one.
 
 The OIDC login follows the standards (OIDC Core, PKCE, RFC 8414 discovery) and is not tied to one provider. Authelia is the reference implementation: it is the only provider in the test stack, and unit tests cover the variations that Authelia does not show. A profile can set the scopes, more parameters of the authorization request, and whether Grafana gets the access token or the ID token.
 
+A profile also chooses one of two redirect URIs:
+
+- `org.dr460nf1r3.dragoneye:/oauth2redirect` is the default. It has the form of RFC 8252 section 7.1, where a custom scheme has no authority.
+- `org.dr460nf1r3.dragoneye://oauth2redirect` is for a provider that does not accept the first one, such as GitLab.
+
+The user chooses between two fixed values and cannot enter another one, because the manifest of the app must have the scheme. The app does not try the second one by itself, because a provider shows a wrong redirect URI only as a page in the browser. The app accepts a redirect only at the address that the pending login used. A profile without a stored choice uses the default.
+
 | Method                | The app stores                 | Request to Grafana              | A later 401                     |
 | --------------------- | ------------------------------ | ------------------------------- | ------------------------------- |
 | OIDC                  | Access token and refresh token | `Authorization: Bearer` (JWT)   | One refresh, then a new request |
@@ -128,7 +135,7 @@ The OIDC login follows the standards (OIDC Core, PKCE, RFC 8414 discovery) and i
 A profile holds one stack:
 
 - name
-- login method. For OIDC it has the issuer URL, the client ID, the scopes, more parameters of the authorization request and the token that Grafana gets.
+- login method. For OIDC it has the issuer URL, the client ID, the scopes, more parameters of the authorization request, the token that Grafana gets and the redirect URI.
 - Grafana URL
 - UID of the Prometheus data source. The app proposes the default Prometheus data source.
 - UID of the Alertmanager data source (optional)

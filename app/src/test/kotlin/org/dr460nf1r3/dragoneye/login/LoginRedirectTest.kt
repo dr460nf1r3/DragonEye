@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.login
 import android.content.Intent
 import androidx.core.net.toUri
 import org.dr460nf1r3.dragoneye.MainActivity
+import org.dr460nf1r3.dragoneye.core.model.RedirectUri
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -18,12 +19,14 @@ class LoginRedirectTest {
 
     @Test
     fun `the redirect of a browser opens the activity`() {
-        val redirect = Intent(Intent.ACTION_VIEW, REDIRECT.toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
+        RedirectUri.entries.map { "${it.address}?code=abc&state=xyz" }.forEach { address ->
+            val redirect = Intent(Intent.ACTION_VIEW, address.toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
 
-        val target = context.packageManager.resolveActivity(redirect, 0)
+            val target = context.packageManager.resolveActivity(redirect, 0)
 
-        assertEquals(MainActivity::class.java.name, target?.activityInfo?.name)
-        assertEquals(REDIRECT, redirect.loginRedirect())
+            assertEquals(address, MainActivity::class.java.name, target?.activityInfo?.name)
+            assertEquals(address, redirect.loginRedirect())
+        }
     }
 
     @Test

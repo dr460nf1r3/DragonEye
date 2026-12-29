@@ -18,6 +18,8 @@ public sealed interface LoginMethod {
         val parameters: Map<String, String> = emptyMap(),
         /** The token that Grafana gets. Some providers give an access token that is not a JWT. */
         val bearer: BearerToken = BearerToken.ACCESS,
+        /** Some providers only know one of the two forms. */
+        val redirect: RedirectUri = RedirectUri.SINGLE_SLASH,
     ) : LoginMethod {
         public companion object {
             public val DEFAULT_SCOPES: List<String> = listOf("openid", "profile", "email", "groups", "offline_access")

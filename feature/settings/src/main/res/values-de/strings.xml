@@ -163,6 +163,9 @@
     <string name="settings_closed">Geschlossen</string>
     <string name="settings_scopes">Scopes</string>
     <string name="settings_scopes_hint">Mit Leerzeichen dazwischen. Ohne offline_access musst du dich neu anmelden, wenn die Anmeldung abläuft.</string>
+    <string name="settings_redirect">Redirect-URI</string>
+    <string name="settings_redirect_usual_hint">Die übliche Wahl</string>
+    <string name="settings_redirect_other_hint">Für einen Provider, der die erste ablehnt, zum Beispiel GitLab</string>
     <string name="settings_bearer">Token für Grafana</string>
     <string name="settings_bearer_access">Access-Token</string>
     <string name="settings_bearer_access_hint">Die übliche Wahl. Der Provider muss es als JWT ausgeben.</string>

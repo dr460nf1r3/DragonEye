@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.settings.form
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import org.dr460nf1r3.dragoneye.core.model.BearerToken
+import org.dr460nf1r3.dragoneye.core.model.RedirectUri
 import org.dr460nf1r3.dragoneye.core.ui.choice.Choice
 import org.dr460nf1r3.dragoneye.core.ui.choice.Choices
 import org.dr460nf1r3.dragoneye.core.ui.choice.Options
@@ -64,6 +66,7 @@ internal fun OidcFields(
                 problem = problems[FormField.SCOPES],
                 keyboard = IDENTIFIER,
             )
+            RedirectChoice(form.redirect, onChoose = { onChange(form.copy(redirect = it)) })
             BearerChoice(form.bearer, onChoose = { onChange(form.copy(bearer = it)) })
             ParameterFields(
                 form = form,
@@ -99,32 +102,50 @@ private fun AdvancedSection(
 }
 
 @Composable
+private fun RedirectChoice(
+    chosen: RedirectUri,
+    onChoose: (RedirectUri) -> Unit,
+) {
+    val choices =
+        RedirectUri.entries.map { Choice(it, name = it.address, explanation = stringResource(it.explanation)) }
+    TitledChoices(R.string.settings_redirect, Options(choices, chosen), onChoose)
+}
+
+private val RedirectUri.explanation: Int
+    @StringRes get() =
+        when (this) {
+            RedirectUri.SINGLE_SLASH -> R.string.settings_redirect_usual_hint
+            RedirectUri.DOUBLE_SLASH -> R.string.settings_redirect_other_hint
+        }
+
+@Composable
 private fun BearerChoice(
     chosen: BearerToken,
     onChoose: (BearerToken) -> Unit,
 ) {
-    Section(stringResource(R.string.settings_bearer)) {
-        Choices(
-            options =
-                Options(
-                    choices =
-                        listOf(
-                            Choice(
-                                value = BearerToken.ACCESS,
-                                name = stringResource(R.string.settings_bearer_access),
-                                explanation = stringResource(R.string.settings_bearer_access_hint),
-                            ),
-                            Choice(
-                                value = BearerToken.ID,
-                                name = stringResource(R.string.settings_bearer_id),
-                                explanation = stringResource(R.string.settings_bearer_id_hint),
-                            ),
-                        ),
-                    chosen = chosen,
-                ),
-            onChoose = onChoose,
+    val choices =
+        listOf(
+            Choice(
+                value = BearerToken.ACCESS,
+                name = stringResource(R.string.settings_bearer_access),
+                explanation = stringResource(R.string.settings_bearer_access_hint),
+            ),
+            Choice(
+                value = BearerToken.ID,
+                name = stringResource(R.string.settings_bearer_id),
+                explanation = stringResource(R.string.settings_bearer_id_hint),
+            ),
         )
-    }
+    TitledChoices(R.string.settings_bearer, Options(choices, chosen), onChoose)
+}
+
+@Composable
+private fun <T> TitledChoices(
+    @StringRes title: Int,
+    options: Options<T>,
+    onChoose: (T) -> Unit,
+) {
+    Section(stringResource(title)) { Choices(options, onChoose) }
 }
 
 @Composable

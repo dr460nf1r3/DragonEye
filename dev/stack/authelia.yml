@@ -62,6 +62,7 @@ identity_providers:
         claims_policy: 'grafana'
         redirect_uris:
           - 'org.dr460nf1r3.dragoneye:/oauth2redirect'
+          - 'org.dr460nf1r3.dragoneye://oauth2redirect'
           - 'http://127.0.0.1:8765/callback'
         scopes:
           - 'openid'

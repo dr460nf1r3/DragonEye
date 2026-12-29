@@ -54,8 +54,9 @@ This method needs the most configuration on the server. The login follows the
 OpenID Connect standard, so it works with a provider that supports the following:
 
 - A public client, which has no client secret, with PKCE and the method `S256`.
-- The redirect URI `org.dr460nf1r3.dragoneye:/oauth2redirect`. It has only one
-  slash. Both flavors of the app use it.
+- The redirect URI `org.dr460nf1r3.dragoneye:/oauth2redirect`, which has only one
+  slash, or `org.dr460nf1r3.dragoneye://oauth2redirect`, which has two. Both
+  flavors of the app use the same ones.
 - Refresh tokens. Without them, you must sign in again each time the access token
   expires.
 
@@ -86,6 +87,10 @@ Tap _Advanced_ if the provider needs one of these settings:
   `openid profile email groups offline_access`. The `openid` scope is required. A
   provider that does not know one of the others may refuse the login, so remove
   that scope in this case.
+- _Redirect URI_ is the address that the provider opens after the login. By default
+  it has one slash. If the provider does not accept it, as is the case with GitLab,
+  choose the one with two slashes. The provider compares the complete address, so
+  register exactly the one that is chosen in the profile.
 - _Token for Grafana_ is the access token by default. Some providers give an
   access token that is not a JWT, and Grafana refuses it. Use the ID token for
   them.
@@ -93,6 +98,11 @@ Tap _Advanced_ if the provider needs one of these settings:
   example, some providers need `audience` to give an access token for Grafana.
   Parameters that the app sets itself, such as `state` or `redirect_uri`, are
   refused.
+
+![The advanced settings of a profile, with the redirect URI for GitLab chosen](images/profiles/redirect-uri.png)
+
+If you change one of these settings while you are signed in, the session ends and
+you must sign in again.
 
 ### User and password
 

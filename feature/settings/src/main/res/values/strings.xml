@@ -163,6 +163,9 @@
     <string name="settings_closed">Closed</string>
     <string name="settings_scopes">Scopes</string>
     <string name="settings_scopes_hint">With spaces between them. Without offline_access you must sign in again when the login expires.</string>
+    <string name="settings_redirect">Redirect URI</string>
+    <string name="settings_redirect_usual_hint">The usual choice</string>
+    <string name="settings_redirect_other_hint">For a provider that refuses the first one, such as GitLab</string>
     <string name="settings_bearer">Token for Grafana</string>
     <string name="settings_bearer_access">Access token</string>
     <string name="settings_bearer_access_hint">The usual choice. The provider must give it as a JWT.</string>

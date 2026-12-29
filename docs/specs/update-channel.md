@@ -41,8 +41,8 @@ known key as a mirror of the first one.
 - `foss` has `applicationIdSuffix = ".foss"`. `full` has the ID without a suffix, because the relay looks for this ID in
   the Firebase file and because the watch application has the same ID.
 - The launcher name of `foss` is "DragonEye FOSS", so a user can tell the two apps apart.
-- The redirect URI of the login is `org.dr460nf1r3.dragoneye:/oauth2redirect` for both flavors. An OIDC provider thus
-  needs one entry only.
+- Both flavors have the same redirect URIs of the login (section 4.1 of the [specification](../spec.md)). An OIDC
+  provider thus needs one entry only.
 - With both apps on one phone, a browser without Auth Tab lets the user choose the app for the redirect. The wrong app
   refuses it, because it has no login with that state. The user then starts the login again.
 - The static shortcuts have the application ID in their intents. Android resolves the intent of a static shortcut with

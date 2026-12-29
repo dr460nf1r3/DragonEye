@@ -3,6 +3,7 @@
 # The fixture users have the Grafana roles Admin (dragon), Editor (editor) and Viewer (viewer).
 GRAFANA_URL=https://grafana.$DRAGONEYE_DOMAIN:8443
 APP_URI=org.dr460nf1r3.dragoneye:/oauth2redirect
+SECOND_APP_URI=org.dr460nf1r3.dragoneye://oauth2redirect
 
 start_stack
 check "stack: all processes are ready" stack_ready
@@ -20,6 +21,7 @@ for user in dragon editor viewer; do
 	check "login: $user gets tokens with the code flow and PKCE" identity_flow "$user" "$user" "$LOOPBACK_URL"
 done
 check "login: the custom scheme redirect gives tokens" identity_flow scheme dragon "$APP_URI"
+check "login: the custom scheme redirect with two slashes gives tokens" identity_flow scheme2 dragon "$SECOND_APP_URI"
 admin=$(token dragon access_token)
 editor=$(token editor access_token)
 viewer=$(token viewer access_token)
