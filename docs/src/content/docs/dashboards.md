@@ -58,6 +58,10 @@ screen.
 The app only queries the panels that are on the screen, so a panel starts to load
 when you scroll to it.
 
+If a table, a logs panel or a text has more lines than its panel can show, a swipe in it
+moves only these lines. To move the dashboard, swipe on the title of the panel or beside
+it. If the panel fills most of the screen, you can also swipe again at the end of its lines.
+
 ### Time range and refresh
 
 The toolbar at the bottom shows the time range. Tap it to choose another one.

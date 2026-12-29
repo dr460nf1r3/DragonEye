@@ -5,11 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +37,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.layout.pageScrollBehavior
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
 import org.dr460nf1r3.dragoneye.core.ui.navigation.sharedWith
@@ -152,7 +154,8 @@ internal fun DashboardScreen(
     snackbars: SnackbarHostState = remember { SnackbarHostState() },
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier = { original, _ -> original },
 ) {
-    val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val page = rememberLazyListState()
+    val scroll = pageScrollBehavior(page)
     val isNextToList = LocalListDetailSceneScope.current != null
     var areAnnotationsOpen by rememberSaveable { mutableStateOf(false) }
     Scaffold(
@@ -191,6 +194,7 @@ internal fun DashboardScreen(
             is DashboardState.Content -> {
                 Dashboard(
                     state = state,
+                    page = page,
                     lookup = lookup,
                     files = files,
                     onAction = onAction,
@@ -252,6 +256,7 @@ private fun DashboardMenu(
 @Composable
 private fun Dashboard(
     state: DashboardState.Content,
+    page: LazyListState,
     lookup: VariableLookup,
     files: PanelFiles,
     onAction: (DashboardAction) -> Unit,
@@ -272,6 +277,7 @@ private fun Dashboard(
             files = files,
             onAction = onAction,
             onOpenVariable = pages::open,
+            scroll = page,
             margins = screenPadding(insets, buttonHeight = TOOLBAR_HEIGHT),
             sharedPanel = sharedPanel,
         )

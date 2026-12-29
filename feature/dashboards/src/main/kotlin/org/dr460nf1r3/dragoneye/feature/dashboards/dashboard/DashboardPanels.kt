@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -86,6 +86,7 @@ internal fun DashboardPanels(
     files: PanelFiles,
     onAction: (DashboardAction) -> Unit,
     onOpenVariable: (VariablePage) -> Unit,
+    scroll: LazyListState,
     margins: PaddingValues,
     modifier: Modifier = Modifier,
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier = { original, _ -> original },
@@ -96,7 +97,6 @@ internal fun DashboardPanels(
         MeasureEvents(maxWidth, onAction)
         val bands =
             remember(state.rows, arrangement) { state.rows.associate { it.key to bandsOf(it.panels, arrangement) } }
-        val scroll = rememberLazyListState()
         StayAtTop(scroll, listOfNotNull(state.refusedStar?.let { "star" }, state.problem?.let { "problem" }))
         LazyColumn(
             state = scroll,

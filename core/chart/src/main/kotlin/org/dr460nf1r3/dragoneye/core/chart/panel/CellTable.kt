@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +34,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.TableColumn
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Alignment
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table.CellHeight
+import org.dr460nf1r3.dragoneye.core.ui.layout.InnerList
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** All columns have the same height in a row, and the table scrolls and fades if they do not fit. */
@@ -72,7 +72,7 @@ private fun CellRows(
             ColumnRow(layout) { column, width -> HeaderCell(column, Modifier.width(width.total)) }
             HorizontalDivider(Modifier.width(layout.total))
         }
-        LazyColumn(Modifier.weight(1f, fill = false)) {
+        InnerList(Modifier.weight(1f, fill = false)) {
             items(layout.columns.maxOf { it.cells.size }) { index ->
                 val row = remember(layout.columns, index) { TableRow(layout.columns, index) }
                 ColumnRow(

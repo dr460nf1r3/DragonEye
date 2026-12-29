@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -34,6 +33,7 @@ import org.dr460nf1r3.dragoneye.core.chart.math.gridSize
 import org.dr460nf1r3.dragoneye.core.chart.math.itemsInView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
+import org.dr460nf1r3.dragoneye.core.ui.layout.InnerList
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import kotlin.math.floor
 import androidx.compose.foundation.gestures.Orientation as Direction
@@ -124,7 +124,7 @@ private fun BoxWithConstraintsScope.Rows(
     val scroll = rememberScrollState()
     val list = rememberLazyListState()
     val rows = Math.ceilDiv(values.size, columns)
-    LazyColumn(
+    InnerList(
         state = list,
         verticalArrangement = Arrangement.spacedBy(SPACE),
         modifier =

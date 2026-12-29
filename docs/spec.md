@@ -594,6 +594,7 @@ A stat panel with one number is a low card on a phone and in two columns. The nu
 - **Height of a sheet**: a sheet opens at the height of its content and does not shrink when an answer arrives. `AwaitedContent` of `core:ui` shows the loading indicator at the height of one row. The states that fill a screen (`LoadingState`, `EmptyState`, `ErrorState`) are not for a sheet.
 - **Adaptive layout**: by window size class. Compact has a navigation bar and one pane. Medium has a navigation rail and list-detail. A detail that opens from another feature, without its list, has the full width and a back button. A dashboard has one, two or all columns of the grid of Grafana, by the width of its pane (section 6.1). No fixed orientation.
 - **System**: see section 5.3.
+- **List in a page**: a list that scrolls inside a card is `InnerList` of `core:ui`, and a long text has `Modifier.innerScroll()`. A swipe that starts in it moves only its rows, also at the first and the last row, so the page and its top bar stay. If all rows are visible, the swipe moves the page. If the list is higher than 60% of the window, there is not enough space beside it for a swipe on the page. A new swipe at its end then moves the page. The top bar of such a page has `pageScrollBehavior`, because the usual one takes each scroll before the list gets it.
 
 #### Spacing
 
