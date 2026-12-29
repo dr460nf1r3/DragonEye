@@ -34,6 +34,11 @@ code or if trufflehog finds a secret. When the formatting hook refuses a
 commit, it has already formatted the files. Add them again with `git add` and
 repeat the commit.
 
+A push is refused if the name of the branch does not start with a type such as
+`feat/`, `fix/` or `docs/`, followed by a short description in lower case. If a
+branch has another name, rename it with `git branch -m feat/chart-zoom` and push
+again. The job `Flake check` checks the name of a pull request as well.
+
 trufflehog searches the staged changes for text that looks like a credential, for
 example a private key or a URL with a password. It does not test whether the
 credential works and does not need a network, so it also refuses fake

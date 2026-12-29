@@ -87,7 +87,7 @@ with-stack gradle stackTest         # the same for the integration tests, in the
 - To run a single flake check, use `nix build .#checks.x86_64-linux.<name>`.
 - New files must be `git add`ed before nix sees them.
 - The commit hooks are `convco`, `trufflehog`, `treefmt`, `jscpd` and
-  `file-size`. `nix develop` and direnv install them. Do not bypass them with `--no-verify`.
+  `file-size`. The push hook `branch-name` needs a branch such as `feat/...` or `fix/...`. `nix develop` and direnv install them. Do not bypass them with `--no-verify`.
 - trufflehog also refuses fake credentials. Exempt one with a `trufflehog:ignore`
   comment on the same line.
 - The emulator needs KVM. Cloud containers and CI runners may not have it.

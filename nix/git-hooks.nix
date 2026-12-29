@@ -42,5 +42,14 @@ gitHooksLib.${pkgs.stdenv.hostPlatform.system}.run {
       always_run = true;
       pass_filenames = false;
     };
+
+    # Only the push knows the name that the branch has on GitHub.
+    branch-name = {
+      enable = true;
+      entry = "scripts/check-branch-name.sh";
+      stages = [ "pre-push" ];
+      always_run = true;
+      pass_filenames = false;
+    };
   };
 }

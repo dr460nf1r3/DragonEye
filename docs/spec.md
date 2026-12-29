@@ -1003,6 +1003,7 @@ git-hooks.nix makes these hooks, and prek runs them:
 - `treefmt`: nixfmt, deadnix, statix, ktlint, prettier, shellcheck, shfmt, actionlint.
 - `file-size`: source files stay at or under 400 lines.
 - `jscpd`: duplicated code. The hook scans the complete tree and fails on each clone.
+- `branch-name`: a branch is a type of a conventional commit and a short description, for example `feat/chart-zoom`. This hook runs before a push. The branches of Renovate and of the revert button of GitHub keep their names.
 
 The shell hook of the development shell installs the hooks. direnv loads the shell through `.envrc`, so a contributor with direnv has the hooks after the first `cd` into the repository. A commit made without the hooks is not accepted in review.
 
@@ -1046,7 +1047,7 @@ The jobs download the libraries of Gradle from the mirror of Maven Central that 
 
 | Job             | Content                                                                                                                                                               | Runs on    |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| Flake check     | `nix flake check`                                                                                                                                                     | Branches   |
+| Flake check     | `nix flake check`, and the name of the branch of a pull request                                                                                                       | Branches   |
 | Release tag     | The tag is `versionName`, it is on `main`, the fingerprints of both keys and the section of the changelog are in the repository, the environment requires an approval | Tags only  |
 | Gradle check    | `gradle check`: unit tests, screenshot tests, architecture tests, lint, coverage with the minimum. The Kover report and the change to `main`                          | Branches   |
 | Test stack      | `nix run .#stack-test`, then the API integration tests against the same test stack                                                                                    | Branches   |
