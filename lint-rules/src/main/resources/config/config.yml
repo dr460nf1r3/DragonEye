@@ -19,9 +19,13 @@ dragoneye:
     active: true
   RegexForAndroid:
     active: true
+  SidewaysScroll:
+    active: true
   SuppressionWithoutReason:
     active: true
   TokenInLog:
+    active: true
+  UnsharedComponent:
     active: true
   VagueClassName:
     active: true

@@ -1194,11 +1194,17 @@ Rules for DragonEye:
 | `HardcodedTextStyle` | `fontSize` and `TextStyle(` outside the theme module                                                        | Use `MaterialTheme.typography`                                         |
 | `HardcodedSpacing`   | A `dp` value in `padding`, `spacedBy`, `offset`, `Spacer` or an argument such as `contentPadding`           | Use the named role of `MaterialTheme.spacing`                          |
 | `NotNullAssertion`   | `!!` outside tests                                                                                          | Use a safe call or a typed error                                       |
-| `DeprecatedM3`       | `SegmentedButton`, `BottomAppBar`                                                                           | Use the Expressive replacement                                         |
+| `DeprecatedM3`       | `SegmentedButton`, `BottomAppBar`, `DropdownMenu`, `ExposedDropdownMenuBox`                                 | Use the Expressive replacement                                         |
+| `UnsharedComponent`  | A menu, a sheet, a list row or a top app bar of Material outside `core:ui`                                  | Use the shared component, which has the design of section 5.2          |
+| `SidewaysScroll`     | `LazyRow`, `horizontalScroll` and `ScrollingChipRow` outside `core:ui`                                      | Use `ChipRow`, or a sheet with the choices below each other            |
 | `TokenInLog`         | A token or `Authorization` value passed to the logger                                                       | Log the token state, not its value                                     |
 | `RegexForAndroid`    | A regular expression that ICU, the engine of Android, refuses or reads in another way than the JVM          | Escape the brace, or write the class such as `[0-9]`                   |
 
 `HardcodedSpacing` also finds the value in a calculation and behind a constant of the same file. It does not look at `size`, `heightIn`, `BorderStroke` and other sizes, and it permits `0.dp`. The parts of a chart whose size the ported calculations depend on are exempt in `config/detekt/detekt.yml`.
+
+`UnsharedComponent` keeps a design choice in one place. The shared component sets it, for example the title line of a page, the close button of a sheet or the centred icon of a row, and a feature cannot leave it out. The rules for components read the imports, so they do not find a full name in the code. The layout of the shared components has its own tests and reference images, because no rule can see if a layout is good.
+
+The panels of `config/detekt/detekt.yml` can scroll sideways, because a table and a line of a log lose their meaning if they wrap.
 
 `RegexForAndroid` is a rule and not a test, because a test cannot see the mistake. Robolectric uses `java.util.regex` of the JVM, and ICU4J has no regular expressions. The [reference of `Pattern`](https://developer.android.com/reference/java/util/regex/Pattern) and the [documentation of ICU](https://unicode-org.github.io/icu/userguide/strings/regexp.html) have the differences. The rule reads each pattern of `Regex`, `toRegex`, `toPattern` and `Pattern.compile`:
 
@@ -1253,6 +1259,7 @@ Limits:
 - `NOTICE.md` lists each ported file under its licence (section 9.5).
 - A test waits with `waitFor` of `testing:screens`, not with `waitUntil` of Compose (section 9.1).
 - Each image that a page of the documentation links is dark and has the surfaces of the DragonEye scheme. The test names the images that have other surfaces: the widgets and the watch (section 9.3).
+- The main colours of the DragonEye theme are the ones of the documentation in `docs/src/styles/colors.css`.
 - No two drawables have the same content. An icon of two modules is in `core:ui`, or in `core:look` if the watch shows it.
 - Each store with data of a profile is a `ProfileData` in the set of the app (section 4.7).
 - Only `jsonIn` of `core:model` reads JSON of any form, because it has the limits for a text of a server. `relay` and `testing:stack` are exempt.

@@ -26,9 +26,28 @@ class DeprecatedM3Test {
     }
 
     @Test
+    fun `names the replacement of a dropdown menu`() {
+        rule.assertFinds(
+            "import androidx.compose.material3.DropdownMenu",
+            "import androidx.compose.material3.DropdownMenu as Menu",
+            "import androidx.compose.material3.ExposedDropdownMenuBox",
+            correction = "Use MenuButton, OverflowMenu or MenuAnchor of core:ui",
+        )
+    }
+
+    @Test
+    fun `accepts the components of the watch`() {
+        rule.assertAccepts(
+            "import androidx.wear.compose.material3.DropdownMenu",
+            "import androidx.wear.compose.material3.SegmentedButton",
+        )
+    }
+
+    @Test
     fun `accepts the Expressive components`() {
         rule.assertAccepts(
             "import androidx.compose.material3.ButtonGroup",
+            "import androidx.compose.material3.DropdownMenuItem",
             "import androidx.compose.material3.HorizontalFloatingToolbar",
             "import com.example.BottomAppBar",
         )

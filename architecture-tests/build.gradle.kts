@@ -20,6 +20,7 @@ tasks.test {
                     "NOTICE.md",
                     "docs/spec.md",
                     "docs/src/content/docs/images/**",
+                    "docs/src/styles/colors.css",
                     "architecture-tests/screens-without-image",
                     "app/src/main/generated/baselineProfiles/*",
                 )
