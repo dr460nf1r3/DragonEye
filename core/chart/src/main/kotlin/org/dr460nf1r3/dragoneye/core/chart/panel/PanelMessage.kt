@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -18,9 +20,15 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
+import org.dr460nf1r3.dragoneye.core.ui.status.StatusText
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 private const val EXPLANATION_LINES = 3
+private const val LOW_TITLE_LINES = 2
+private val MARK_SIZE = 28.dp
+
+// The mark, the title and the first line of the explanation.
+private val LOWEST_WITH_EXPLANATION = 72.dp
 
 /** Text in the middle of a panel that has nothing to draw. */
 @Composable
@@ -40,7 +48,7 @@ public fun PanelMessage(
 
 /**
  * Why a panel shows no data. The full screen [isLarge], so it has space for the whole [explanation]. The [content] is
- * below it.
+ * below it. A low card only has the [title], next to its mark.
  */
 @Composable
 public fun PanelMessage(
@@ -51,12 +59,44 @@ public fun PanelMessage(
     isLarge: Boolean = false,
     content: @Composable () -> Unit = {},
 ) {
+    val lowest = LOWEST_WITH_EXPLANATION * LocalDensity.current.fontScale
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        if (maxHeight < lowest && !isLarge) {
+            StatusText(
+                severity = severity,
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                markSize = MARK_SIZE,
+                maxLines = LOW_TITLE_LINES,
+            )
+        } else {
+            HighMessage(
+                severity = severity,
+                title = title,
+                explanation = explanation,
+                isLarge = isLarge,
+                modifier = Modifier.fillMaxSize(),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HighMessage(
+    severity: Severity,
+    title: String,
+    explanation: String?,
+    isLarge: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap, Alignment.CenterVertically),
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier,
     ) {
-        StatusMark(severity, contentDescription = null, size = 28.dp)
+        StatusMark(severity, contentDescription = null, size = MARK_SIZE)
         Text(title, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
         if (explanation != null) {
             Text(

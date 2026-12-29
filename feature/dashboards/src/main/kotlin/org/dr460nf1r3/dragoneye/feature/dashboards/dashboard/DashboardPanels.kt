@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -65,10 +66,15 @@ import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private const val CLOSED_ARROW = -90f
 private const val EMPTY_SHARE = 0.7f
+private val TWO_NUMBERS = 300.dp
 
 // The width is the one of the pane, because a list can be next to the dashboard.
-private fun arrangementFor(width: Dp): PanelArrangement =
+private fun arrangementFor(
+    width: Dp,
+    fontScale: Float,
+): PanelArrangement =
     when {
+        width < TWO_NUMBERS * fontScale -> PanelArrangement.NARROW
         width < WindowWidth.Medium -> PanelArrangement.ONE_COLUMN
         width < WindowWidth.Expanded -> PanelArrangement.TWO_COLUMNS
         else -> PanelArrangement.GRID
@@ -86,7 +92,7 @@ internal fun DashboardPanels(
 ) {
     val sides = margins.sides()
     BoxWithConstraints(modifier) {
-        val arrangement = arrangementFor(maxWidth)
+        val arrangement = arrangementFor(maxWidth, LocalDensity.current.fontScale)
         MeasureEvents(maxWidth, onAction)
         val bands =
             remember(state.rows, arrangement) { state.rows.associate { it.key to bandsOf(it.panels, arrangement) } }
@@ -217,6 +223,7 @@ private fun Band(
     PanelBandLayout(band, modifier) { panel ->
         PanelCard(
             panel = panel,
+            isNumber = band.hasOnlyNumbers,
             result = state.results[panel.key],
             absence = state.snapshot?.absenceOf(panel.key),
             isOlder = state.isOlder(panel.key),

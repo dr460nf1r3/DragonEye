@@ -573,6 +573,8 @@ Each screen has at most two hero elements. Only these combine shape, motion, emp
 | Alert detail   | Alert state and the silence action                      |
 | Query console  | The result graph                                        |
 
+A stat panel with one number is a low card on a phone and in two columns. The number has the size of the severity cards of the alert list and starts at the edge of the card, after its status mark. The card is neutral. Only a warning or a critical value gives it the container colour of this severity, so a screen of good values stays quiet. The mark has the shape of the severity, because the colour is never the only sign. The colour modes "background" and "none" of Grafana keep their meaning: the first one always fills the card with the colour of the value, and the second one uses neither a colour nor a mark. The full-screen panel, the widget and the grid of a wide screen keep the large number.
+
 ### 5.2 Rules
 
 - **Motion**: springs from `MaterialTheme.motionScheme` only. No hardcoded `tween` and no inline spring values. Spatial specs for position, size and shape. Effects specs for colour and opacity. Fast specs for small components, default for sheets, slow for full-screen transitions.
@@ -625,10 +627,11 @@ A window is wide from 600 dp, which is the medium window size class. `WindowWidt
 - A detail next to a list starts at the height of the first content of the list.
 - A text button and an icon button have no visible container, so their label or icon is on the content edge and the space of Material around it continues into the margin. `EdgeTextButton` does this at the start of a line and `iconAtEnd` at the end. A component with a visible container, for example a chip or a switch, has its container on the edge.
 - All buttons in one row have the same height. A button next to connected buttons uses `ConnectedButtonHeight`.
+- The buttons below a full-screen chart have the same width. `EqualButtons` places them below each other if a label does not fit in its half, and it centres a single button.
 - An outlined text field has half a line of space above its outline for the label. This space is a part of the field, so the outline is 8 dp further away from the element above it.
 - A role is not for the size of an icon, a stroke or a component. The drawing of a chart follows Grafana (section 9.5) and does not use the roles.
 
-The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenColumn`, `ListWithDetail`, `Section`, `ChipRow`, `ConnectedChoice`, `Choices`, `ListRow`, `RadioRow`, `CheckRow`, `SwitchRow`, `CardColumn`, `ChoiceSheet`, `ChoicePage`, `ChoiceForm`, `AddressHost`, `AddButton`, `EdgeTextButton`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
+The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenColumn`, `ListWithDetail`, `Section`, `ChipRow`, `ConnectedChoice`, `Choices`, `ListRow`, `RadioRow`, `CheckRow`, `SwitchRow`, `CardColumn`, `ChoiceSheet`, `ChoicePage`, `ChoiceForm`, `AddressHost`, `AddButton`, `EdgeTextButton`, `EqualButtons`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
 
 ### 5.3 Platform features
 
@@ -698,6 +701,7 @@ The behaviour change pages of [Android 16](https://developer.android.com/about/v
 - List and search dashboards and folders (`/api/search`).
 - Show starred dashboards first.
 - Load a dashboard (`/api/dashboards/uid/:uid`) and draw its rows and panels. A pane narrower than 600 dp has one column, one narrower than 840 dp has two, and a wider one has the grid of Grafana.
+- In one column, two consecutive stat panels with one number are next to each other in a low row. The last one of an odd group has the full width. In a pane narrower than 300 dp times the font scale, each card has its own row. The height comes from the options of the panel and not from the result, so it does not change when the data arrives ([Panel types](specs/panel-types.md), section 6).
 - Run panel queries through Grafana (`/api/ds/query`), so the data source credentials stay in Grafana.
 - Time range picker, refresh interval, pull to refresh.
 - Template variables with all types of Grafana 13.4 except the scopes, also for rows and tabs, with ad hoc filters and kept choices ([Dashboard variables](specs/variables.md)).

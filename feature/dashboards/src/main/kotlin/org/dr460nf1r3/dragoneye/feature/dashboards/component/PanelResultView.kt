@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.component
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -22,11 +21,13 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.isList
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.state.AgeMark
 import org.dr460nf1r3.dragoneye.core.ui.state.DataAge
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.state.severity
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
+import org.dr460nf1r3.dragoneye.core.ui.status.StatusText
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
@@ -34,6 +35,8 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingPanel
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import java.time.ZoneId
+
+private val MARK_SIZE = 16.dp
 
 /** Stands for the answer that a panel without a query does not have. */
 internal val NO_DATA = PanelData(frames = emptyList(), errors = emptyMap())
@@ -90,7 +93,7 @@ internal fun PanelResultView(
 
 /**
  * Says that the last refresh failed, and from when the visible data is. A result that is [isOlder] than the others has
- * its age.
+ * its age. A low card [isShort], so it only has a mark that a screen reader can say.
  */
 @Composable
 internal fun StaleMark(
@@ -98,6 +101,7 @@ internal fun StaleMark(
     zone: ZoneId,
     modifier: Modifier = Modifier,
     isOlder: Boolean = false,
+    isShort: Boolean = false,
 ) {
     val answer = result?.answer
     val error = result?.error
@@ -107,9 +111,11 @@ internal fun StaleMark(
             severity = error.severity,
             text = stringResource(R.string.dashboards_panel_stale, error.message().title, time),
             modifier = modifier,
+            isShort = isShort,
         )
     } else if (answer != null && isOlder) {
-        DataAge(DataTime(answer.readAt, isOutdated = true), modifier, MaterialTheme.typography.labelMedium)
+        val time = DataTime(answer.readAt, isOutdated = true)
+        if (isShort) AgeMark(time, modifier) else DataAge(time, modifier, MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -119,11 +125,12 @@ internal fun UnfilteredMark(
     result: PanelResult?,
     modifier: Modifier = Modifier,
     hasDetails: Boolean = false,
+    isShort: Boolean = false,
 ) {
     val queries = result?.answer?.unfiltered.orEmpty()
     if (queries.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap), modifier = modifier) {
-            PanelMark(Severity.WARNING, stringResource(R.string.dashboards_unfiltered))
+            PanelMark(Severity.WARNING, stringResource(R.string.dashboards_unfiltered), isShort = isShort)
             if (hasDetails) {
                 Text(
                     text = stringResource(R.string.dashboards_unfiltered_hint, queries.joinToString()),
@@ -140,16 +147,17 @@ private fun PanelMark(
     severity: Severity,
     text: String,
     modifier: Modifier = Modifier,
+    isShort: Boolean = false,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier,
-    ) {
-        StatusMark(severity, contentDescription = null, size = 16.dp)
-        Text(
+    if (isShort) {
+        StatusMark(severity = severity, contentDescription = text, modifier = modifier, size = MARK_SIZE)
+    } else {
+        StatusText(
+            severity = severity,
             text = text,
             style = MaterialTheme.typography.labelMedium,
+            markSize = MARK_SIZE,
+            modifier = modifier,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }

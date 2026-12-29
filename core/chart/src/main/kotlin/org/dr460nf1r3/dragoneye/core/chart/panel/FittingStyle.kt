@@ -7,9 +7,10 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
+import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** The styles for a value, from the largest one. */
-internal fun Typography.valueStyles(): List<TextStyle> =
+internal fun Typography.valueStyles(): StableList<TextStyle> =
     listOf(
         displayLargeEmphasized,
         displayMediumEmphasized,
@@ -19,7 +20,13 @@ internal fun Typography.valueStyles(): List<TextStyle> =
         titleMediumEmphasized,
         labelLargeEmphasized,
         labelMediumEmphasized,
-    ).map { it.copy(textDirection = TextDirection.ContentOrLtr) }
+    ).inOwnDirection()
+
+/** The styles for the value of a low card, from the usual one to the smallest one that is still easy to read. */
+internal fun Typography.numberStyles(): StableList<TextStyle> =
+    listOf(headlineMediumEmphasized, titleLargeEmphasized, titleMediumEmphasized).inOwnDirection()
+
+private fun List<TextStyle>.inOwnDirection() = StableList(map { it.copy(textDirection = TextDirection.ContentOrLtr) })
 
 // Each text is measured on the main thread. A shorter one is seldom wider than all of these.
 private const val MEASURED_TEXTS = 50

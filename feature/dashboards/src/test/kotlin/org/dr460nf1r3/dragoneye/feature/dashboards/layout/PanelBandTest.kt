@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.layout
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
+import org.dr460nf1r3.dragoneye.feature.dashboards.BAR_GAUGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.STAT
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.junit.Assert.assertEquals
@@ -9,6 +10,8 @@ import org.junit.Test
 class PanelBandTest {
     private val stat1 = panel("stat 1", grid = GridPosition(x = 0, y = 0, width = 6, height = 2), content = STAT)
     private val stat2 = panel("stat 2", grid = GridPosition(x = 6, y = 0, width = 6, height = 4), content = STAT)
+    private val stat3 = panel("stat 3", grid = GridPosition(x = 12, y = 0, width = 6, height = 9), content = STAT)
+    private val stat4 = panel("stat 4", grid = GridPosition(x = 18, y = 9, width = 6, height = 4), content = STAT)
     private val tall = panel("tall", grid = GridPosition(x = 12, y = 0, width = 12, height = 8))
     private val low = panel("low", grid = GridPosition(x = 0, y = 4, width = 12, height = 4))
     private val table = panel("table", grid = GridPosition(x = 0, y = 8, width = 24, height = 30))
@@ -17,12 +20,42 @@ class PanelBandTest {
     @Test
     fun `one column has the reading order and heights that a phone can show`() {
         assertEquals(
-            listOf("stat 1" to 4, "stat 2" to 4, "tall" to 8, "low" to 7, "table" to 14),
+            listOf(listOf("stat 1", "stat 2") to 3, listOf("tall") to 8, listOf("low") to 7, listOf("table") to 14),
             bandsOf(panels, PanelArrangement.ONE_COLUMN).map { band ->
-                val (panel) = band.panels.single()
-                panel.title to band.height
+                band.panels.map { it.panel.title } to band.height
             },
         )
+    }
+
+    @Test
+    fun `the last number of an odd count has the full width and the height of the others`() {
+        val bands = bandsOf(listOf(stat1, stat2, stat3, tall, stat4), PanelArrangement.ONE_COLUMN)
+
+        assertEquals(
+            listOf(listOf("stat 1", "stat 2"), listOf("stat 3"), listOf("tall"), listOf("stat 4")),
+            bands.map { band -> band.panels.map { it.panel.title } },
+        )
+        assertEquals(listOf(2, 1, 1, 1), bands.map { it.columns })
+        assertEquals(listOf(3, 3, 8, 3), bands.map { it.height })
+    }
+
+    @Test
+    fun `a stat with several values has the full width and more height`() {
+        val rows = STAT.copy(reduce = STAT.reduce.copy(isShowingAllValues = true))
+        val allValues = panel("all values", grid = stat2.grid, content = rows)
+        val queries = stat2.copy(targets = stat2.targets + stat2.targets)
+
+        val bands = bandsOf(listOf(stat1, allValues, queries, stat4), PanelArrangement.ONE_COLUMN)
+
+        assertEquals(listOf(1, 1, 1, 1), bands.map { it.columns })
+        assertEquals(listOf(3, 4, 4, 3), bands.map { it.height })
+    }
+
+    @Test
+    fun `a bar gauge has the height for four values`() {
+        val bars = panel("bars", grid = GridPosition(x = 0, y = 0, width = 12, height = 4), content = BAR_GAUGE)
+
+        assertEquals(7, bandsOf(listOf(bars), PanelArrangement.ONE_COLUMN).single().height)
     }
 
     @Test

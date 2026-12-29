@@ -7,6 +7,8 @@ import androidx.compose.runtime.Immutable
 internal data class PanelBand(
     val columns: Int,
     val panels: List<PlacedPanel>,
+    /** The panels are low cards with one number each. */
+    val hasOnlyNumbers: Boolean = false,
 ) {
     val height: Int = panels.maxOf { it.y + it.height }
 }

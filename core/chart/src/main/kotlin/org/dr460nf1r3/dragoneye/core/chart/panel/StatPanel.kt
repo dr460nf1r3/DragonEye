@@ -159,7 +159,7 @@ private fun StatValue(
     colors: StatColors,
     modifier: Modifier = Modifier,
 ) {
-    val change = content.percentChange?.let { mode -> value.percentChange(mode) }
+    val percent = content.percentChange?.let { mode -> value.percentChange(mode) }
     Column(modifier, horizontalAlignment = content.alignment()) {
         if (content.textMode.hasValue()) {
             ValueText(
@@ -170,23 +170,25 @@ private fun StatValue(
                 style = style,
             )
         }
-        change?.let { ChangeText(change = it, content = content, colors = colors) }
+        percent?.let { change ->
+            val isFilled = content.colorMode == ColorMode.BACKGROUND || content.colorMode == ColorMode.BACKGROUND_SOLID
+            ChangeText(change = change, color = colors.value, isFilled = isFilled)
+        }
     }
 }
 
-// On a coloured background the colour of an increase could be impossible to see.
+/** How much a value changed. On a [filled][isFilled] area its own colour could be impossible to see. */
 @Composable
-private fun ChangeText(
+internal fun ChangeText(
     change: PercentChange,
-    content: PanelContent.Stat,
-    colors: StatColors,
+    color: Color,
+    isFilled: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val isFilled = content.colorMode == ColorMode.BACKGROUND || content.colorMode == ColorMode.BACKGROUND_SOLID
     val own = change.severity?.takeUnless { isFilled }
     Text(
         text = change.shownText,
-        color = own?.let { rememberChartColors().colorOf(it) } ?: colors.value,
+        color = own?.let { rememberChartColors().colorOf(it) } ?: color,
         style = MaterialTheme.typography.labelLargeEmphasized,
         maxLines = 1,
         modifier = modifier,

@@ -366,6 +366,30 @@ Table cells:
 - A row in full screen has a height of at least 48 dp, because it is a button. A dashboard keeps the height of Grafana.
 - A screen reader says a row at once, with the name of the column before each of the first 10 values.
 
+### Space on a phone
+
+Number cards:
+
+- `PanelBands` in `feature:dashboards` decides from the options of a panel, before the query, if it is a number card: a
+  stat panel with at most one query, without "All values", and without a name together with a percent change. All other
+  stat panels keep the full width and at least 4 units of height.
+- A row with only number cards has 3 units of height, also in two columns.
+- One query can still return several values. The card then lists them with their names and ends with the number of the
+  ones that have no space. It has the colour and the mark of the worst value.
+- A long value first gets a smaller style, and then a second line. The name is above the number and the percent change
+  below it. The sparkline is at the bottom of the card, below the number.
+- "No data" is at the place of the number, without a mark. An error is a mark and its title in one line.
+- A notice, for example the age of the data after a failed refresh, is only a mark in the line of the title. TalkBack
+  reads its text, and the full-screen panel shows it.
+
+Bar gauges and tables:
+
+- A bar gauge has at least 7 units of height in one or two columns, which is the space for four bars with their names.
+  With more bars, or with a large font, it scrolls.
+- If the columns of a table do not fit, the text columns without their own width become narrower, down to 96 dp. This
+  only happens if the whole table then fits. Otherwise, all columns keep their width and the table scrolls.
+- Content that scrolls fades at the edge where it continues (`endFade` in `core:chart`).
+
 ## 7. One value against another
 
 Zoom on a number axis changes only the view. It asks for no new data, and _Use for dashboard_ is not available.

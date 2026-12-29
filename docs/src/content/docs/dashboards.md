@@ -35,6 +35,17 @@ from left to right and from top to bottom. A wider screen shows two columns, or
 the grid of Grafana. The app makes low charts higher and limits the height of
 tables on a phone, so the heights are not the same as in Grafana.
 
+Two stat panels with one number each are next to each other if they follow each other
+in the dashboard. With a very large font, each of them has its own row.
+
+![A dashboard on a phone with two numbers in each row. A warning and a critical value have a coloured card and a mark](images/dashboards/numbers.png)
+
+A card with a warning or a critical value has the colour of this state and a mark. If the
+colour mode of the panel in Grafana is _Background_, the card always has the colour of its
+value. If it is _None_, the card has no colour and no mark. If the query returns several
+values, the card lists them, and its last line has the number of the ones without space.
+Open the panel in full screen to see them all.
+
 ![A dashboard on a phone, with the variables and the links above the panels and the toolbar at the bottom](images/dashboards/dashboard.png)
 
 The same dashboard on a wide screen has the grid of Grafana:
@@ -132,7 +143,8 @@ profile opens in the app without a question.
 If a panel cannot be loaded, it shows the error, and the other panels are not
 affected. _Query failed_ means that the data source or Grafana refused the query, and the
 message below it says why. If a refresh fails, the panel keeps its last data and shows the error
-with the time of the data above the chart.
+with the time of the data above the chart. The low card of a single number only has a mark next to its
+title. Open the panel in full screen to see the text.
 
 ![A dashboard in which the panel Uptime shows a server error above its last data, and the panel Data centers has a type that the app cannot show](images/dashboards/errors.png)
 

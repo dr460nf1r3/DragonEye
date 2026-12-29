@@ -53,8 +53,8 @@ internal fun ValueText(
 internal fun rememberFittingStyle(
     texts: StableList<String>,
     space: DpSize,
+    styles: StableList<TextStyle> = MaterialTheme.typography.valueStyles(),
 ): TextStyle {
-    val styles = MaterialTheme.typography.valueStyles()
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     return remember(texts, space, styles, density) {

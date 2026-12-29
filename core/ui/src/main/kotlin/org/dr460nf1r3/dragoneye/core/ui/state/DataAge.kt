@@ -31,6 +31,7 @@ import java.time.Duration
 import java.time.Instant
 
 private val SMALLEST = 8.sp
+private val AGE_ICON = 16.dp
 
 /**
  * For example "Updated 2 minutes ago", or the clock icon with "Saved 3 hours ago, 14:05" for a stale value. The short
@@ -52,7 +53,7 @@ public fun DataAge(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier.clearAndSetSemantics { this.text = AnnotatedString(text) },
     ) {
-        if (isStale) Icon(painterResource(R.drawable.ui_history), contentDescription = null, Modifier.size(16.dp))
+        if (isStale) Icon(painterResource(R.drawable.ui_history), contentDescription = null, Modifier.size(AGE_ICON))
         Text(
             text = if (isStale && isShort) shortText(time.readAt, now) else text,
             style = style,
@@ -68,6 +69,19 @@ public fun DataAge(
             overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+/** The clock icon of a stale value without its text, which a screen reader still speaks. */
+@Composable
+public fun AgeMark(
+    time: DataTime,
+    modifier: Modifier = Modifier,
+) {
+    Icon(
+        painter = painterResource(R.drawable.ui_history),
+        contentDescription = savedText(readAt = time.readAt, now = currentMinute()),
+        modifier = modifier.size(AGE_ICON),
+    )
 }
 
 /** True if the data is too old to say what is true now, or if the newest attempt failed. */
