@@ -7,7 +7,8 @@ through_outage() {
 	shift
 	process-compose --use-uds process stop "$process" || return
 	retry "$@" || status=1
-	process-compose --use-uds process start "$process" || return
+	# The stop returns before the process has ended, and process-compose starts no process that still runs.
+	retry process-compose --use-uds process start "$process" || return
 	SECONDS=0
 	processes_ready || return
 	return "$status"
