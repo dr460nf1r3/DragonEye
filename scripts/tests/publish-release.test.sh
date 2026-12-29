@@ -6,7 +6,11 @@ mkdir "$work/bin"
 cat >"$work/bin/gh" <<'SH'
 #!/bin/sh
 case $1 in
-api) echo "$TAG_COMMIT" ;;
+api)
+	# GitHub knows a tag only by its full name or its short name.
+	[ "$2" = repos/example/app/commits/refs/tags/1.2.3 ] || exit 1
+	echo "$TAG_COMMIT"
+	;;
 release) printf '%s\n' "$@" >"$CREATED" ;;
 esac
 SH
