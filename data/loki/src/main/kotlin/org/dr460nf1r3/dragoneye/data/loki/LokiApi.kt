@@ -10,6 +10,19 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.model.then
 
+/** The header keeps the structured metadata apart from the labels of the stream. */
+internal fun lokiRequest(
+    source: String,
+    endpoint: String,
+    query: List<Pair<String, String>>,
+): ApiRequest =
+    ApiRequest(
+        method = ApiRequest.Method.GET,
+        path = proxyPath(source, path = "loki/api/v1/$endpoint"),
+        query = query,
+        headers = mapOf("X-Loki-Response-Encoding-Flags" to "categorize-labels"),
+    )
+
 /**
  * One Loki behind the data source proxy of Grafana, which only permits GET. The [source] is the UID of the data source.
  * An answer never leaves this class unread, so the caller cannot read it on its own thread.
@@ -20,10 +33,7 @@ internal class LokiApi(
     private val profile: Profile,
     private val source: String,
 ) {
-    /**
-     * Loki searches only the last hours if a request has no [range]. The text form of a time has all nanoseconds.
-     * The header keeps the structured metadata apart from the labels of the stream.
-     */
+    /** Loki searches only the last hours if a request has no [range]. The text form of a time has all nanoseconds. */
     suspend fun <T> get(
         endpoint: String,
         range: TimeRange,
@@ -31,13 +41,7 @@ internal class LokiApi(
         read: (ApiResponse) -> Outcome<T>,
     ): Outcome<T> {
         val period = listOf("start" to range.start.toString(), "end" to range.end.toString())
-        val request =
-            ApiRequest(
-                method = ApiRequest.Method.GET,
-                path = proxyPath(source, path = "loki/api/v1/$endpoint"),
-                query = period + parameters,
-                headers = mapOf("X-Loki-Response-Encoding-Flags" to "categorize-labels"),
-            )
+        val request = lokiRequest(source, endpoint, period + parameters)
         return http.send(profile, request).then { response -> threads.parse { read(response) } }
     }
 }

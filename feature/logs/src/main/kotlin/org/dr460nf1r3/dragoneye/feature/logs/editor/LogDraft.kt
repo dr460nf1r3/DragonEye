@@ -3,6 +3,8 @@ package org.dr460nf1r3.dragoneye.feature.logs.editor
 import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.logs.logql.BuilderQuery
+import org.dr460nf1r3.dragoneye.core.logs.logql.QueryResult
+import org.dr460nf1r3.dragoneye.core.logs.logql.resultOf
 import org.dr460nf1r3.dragoneye.core.logs.logql.toBuilderQuery
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LogDraft.Mode
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogLink
@@ -39,6 +41,9 @@ internal fun LogDraft.isRunnable(): Boolean =
         Mode.BUILDER -> builder()?.isRunnable == true
         Mode.CODE -> expression.isNotBlank()
     }
+
+/** Loki decides about a text that the app does not understand. */
+internal fun LogDraft.canBeLive(): Boolean = isRunnable() && resultOf(expression) != QueryResult.NUMBERS
 
 /** The user writes in the field, so the mode stays, also when the builder can show the text again. */
 internal fun LogDraft.typed(text: String): LogDraft = copy(expression = text)

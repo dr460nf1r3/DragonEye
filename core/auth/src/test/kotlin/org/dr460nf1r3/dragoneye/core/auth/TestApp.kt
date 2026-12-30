@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakePendingEnds
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeTransportTrust
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
+import java.time.Duration
 
 /** The login of the app on a simulated device. [restarted] is the same device after the end of the process. */
 internal class TestApp(
@@ -22,6 +23,7 @@ internal class TestApp(
     val storage: SealedStorage = FakeSealedStorage(),
     val pending: FakePendingEnds = FakePendingEnds(),
     private val client: OkHttpClient = OkHttpClient(),
+    private val pingInterval: Duration = Duration.ofSeconds(30),
 ) {
     val clock = MovableClock().also { stack.clock = it }
     val logger = FakeLogger()
@@ -31,6 +33,7 @@ internal class TestApp(
     val sessions = authentication.sessions
     val loginData = authentication.loginData
     val http = authentication.http
+    val stream = authentication.stream
     val relayTokens = authentication.relayTokens
     val relayHttp = authentication.relayHttp
 
@@ -58,7 +61,14 @@ internal class TestApp(
     ): Outcome<ApiResponse> = http.send(profile, ApiRequest(ApiRequest.Method.GET, path))
 
     private fun authenticate(): Authentication {
-        val transport = Transport(client = client, trust = trust, localNetwork = localNetwork, network = network)
+        val transport =
+            Transport(
+                client = client,
+                trust = trust,
+                localNetwork = localNetwork,
+                network = network,
+                pingInterval = pingInterval,
+            )
         return Authentication(
             transport = transport,
             storage = storage,

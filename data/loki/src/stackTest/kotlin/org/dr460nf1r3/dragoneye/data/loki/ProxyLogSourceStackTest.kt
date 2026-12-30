@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.allPages
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.StackHttp
+import org.dr460nf1r3.dragoneye.testing.stack.StackStream
 import org.dr460nf1r3.dragoneye.testing.stack.StackUser
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
 import org.junit.Assert.assertEquals
@@ -27,7 +28,7 @@ private const val MISSING = """{job="missing"}"""
 class ProxyLogSourceStackTest(
     user: StackUser,
 ) {
-    private val source = ProxyLogSource(StackHttp(user), ParserThreads())
+    private val source = ProxyLogSource(StackHttp(user), StackStream(), ParserThreads())
     private val range = stackPeriod()
 
     @Test

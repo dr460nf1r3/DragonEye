@@ -32,6 +32,7 @@ import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogSearch
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.RelatedSearch
 import org.dr460nf1r3.dragoneye.feature.logs.read.LinkedLabels
+import org.dr460nf1r3.dragoneye.feature.logs.read.LiveControl
 import org.dr460nf1r3.dragoneye.feature.logs.read.LogReader
 
 @HiltViewModel(assistedFactory = LogsViewModel.Factory::class)
@@ -48,6 +49,8 @@ internal class LogsViewModel
         val drafts = LogDrafts(saved, first = LogDraft.forLink(key.link))
         private val session = MutableStateFlow<LogSession?>(null)
         val linked = LinkedLabels(link = key.link as? RelatedSearch, drafts = drafts, labels = labels)
+        val live =
+            LiveControl(drafts, reader) { query, isRepeated -> run(query, isRepeated = isRepeated, isLive = true) }
         private val states =
             LogStates(drafts = drafts, reader = reader, labels = labels, kept = kept, linked = linked)
 
@@ -100,16 +103,20 @@ internal class LogsViewModel
             run()
         }
 
-        /** A repeated run is one that the user did not start, so it is not in the history. */
+        /**
+         * A repeated run is one that the user did not start, so it is not in the history. A live tail continues with
+         * the next query.
+         */
         fun run(
             query: LogDraft = drafts.current,
             isRepeated: Boolean = false,
+            isLive: Boolean = live.continuesWith(query),
         ) {
             val (profile, source) = session.value ?: return
             if (profile == null || source == null || !query.isRunnable()) return
             drafts.lastRun = query
             if (!isRepeated) viewModelScope.launch { kept.addRun(profile.id) { withLogRun(query.expression, it) } }
-            reader.run(scope = viewModelScope, profile = profile, source = source, draft = query)
+            reader.run(scope = viewModelScope, profile = profile, source = source, draft = query, isLive = isLive)
         }
 
         /** Loads the newest lines of the visible query, also if the user already writes another one. */

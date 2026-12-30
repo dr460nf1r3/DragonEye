@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.logs.screen
 import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.logs.LogSettings
 import org.dr460nf1r3.dragoneye.core.logs.logql.BuilderQuery
+import org.dr460nf1r3.dragoneye.core.logs.run.LiveState
 import org.dr460nf1r3.dragoneye.core.logs.run.LogResult
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
@@ -40,6 +41,7 @@ internal sealed interface LogsState {
         /** When the last query ran. */
         val ranAt: Instant,
         val result: LogResult = LogResult(),
+        val live: LiveState = LiveState(),
         val settings: LogSettings = LogSettings(),
         val choices: LabelChoices = LabelChoices(),
         val kept: KeptState = KeptState(),

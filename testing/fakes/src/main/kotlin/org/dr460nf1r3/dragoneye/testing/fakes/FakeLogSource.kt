@@ -6,10 +6,12 @@ import org.dr460nf1r3.dragoneye.core.logs.LogLine
 import org.dr460nf1r3.dragoneye.core.logs.LogPage
 import org.dr460nf1r3.dragoneye.core.logs.LogQuery
 import org.dr460nf1r3.dragoneye.core.logs.LogSource
+import org.dr460nf1r3.dragoneye.core.logs.LogTail
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import java.time.Instant
 
 /** Gives the [stored] lines of the range. It does not read LogQL, so each query and each selector finds all of them. */
 class FakeLogSource(
@@ -17,6 +19,7 @@ class FakeLogSource(
     private val maximum: Int = 5_000,
 ) : LogSource {
     val stored = mutableListOf<LogLine>()
+    val tails = FakeTails()
 
     /** Each query that was sent. */
     val queries = mutableListOf<LogQuery>()
@@ -35,6 +38,19 @@ class FakeLogSource(
             queries += query
             emit(failure.orElse { pageOf(query) })
         }
+
+    override fun tail(
+        profile: Profile,
+        source: String,
+        expression: String,
+        since: Instant,
+    ): Flow<LogTail> = tails.open(since) { LogTail.Lines(stored.filter { it.time >= since }) }
+
+    /** Stores the [lines] and gives them to each open tail. */
+    fun receive(vararg lines: LogLine) {
+        stored += lines
+        tails.send(LogTail.Lines(lines.toList()))
+    }
 
     override suspend fun labelNames(
         profile: Profile,

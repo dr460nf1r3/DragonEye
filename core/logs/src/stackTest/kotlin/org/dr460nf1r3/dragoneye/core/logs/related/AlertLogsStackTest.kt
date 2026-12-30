@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.data.alertmanager.ProxyAlertSource
 import org.dr460nf1r3.dragoneye.data.loki.ProxyLogSource
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.StackHttp
+import org.dr460nf1r3.dragoneye.testing.stack.StackStream
 import org.dr460nf1r3.dragoneye.testing.stack.StackUser
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
 import org.dr460nf1r3.dragoneye.testing.stack.eventually
@@ -20,7 +21,7 @@ import org.junit.Test
 class AlertLogsStackTest {
     private val profile = TestStack.profile
     private val alerts = ProxyAlertSource(StackHttp(StackUser.VIEWER), ParserThreads())
-    private val logs = ProxyLogSource(StackHttp(StackUser.VIEWER), ParserThreads())
+    private val logs = ProxyLogSource(StackHttp(StackUser.VIEWER), StackStream(), ParserThreads())
 
     @Test
     fun `the alert of a target that is down leads to the lines of this target`() =

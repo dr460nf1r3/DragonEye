@@ -51,6 +51,9 @@ internal object AuthenticationModule {
     fun http(authentication: Authentication): AuthenticatedHttp = authentication.http
 
     @Provides
+    fun stream(authentication: Authentication): AuthenticatedStream = authentication.stream
+
+    @Provides
     fun relayHttp(authentication: Authentication): RelayHttp = authentication.relayHttp
 
     @Provides

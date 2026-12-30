@@ -11,6 +11,9 @@ internal data class ByteLimit(
     companion object {
         /** The parser needs some times this size, and Android gives an app 256 MB on many phones. */
         val ANSWER = ByteLimit(16L * 1024 * 1024)
+
+        /** Some messages of a WebSocket can wait at the same time, so one of them has less place than an answer. */
+        val MESSAGE = ByteLimit(ANSWER.bytes / 2)
     }
 }
 

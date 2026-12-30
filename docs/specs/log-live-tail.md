@@ -48,7 +48,8 @@ Start and stop:
 
 - The button _Live_ is next to the period button. It is off when the query cannot run or gives numbers.
 - _Live_ runs the query for the chosen period, and then opens the tail. The query is in the history one time.
-- During the tail, the button _Run_ is _Stop_. A line below it says _Live_ and the number of lines per second, or
+- During the tail, the button _Run_ is _Stop_. A state line is in the place of the button _Live_, and the period button stays
+  next to it, so that the user can change the period. The state line says _Live_ and the number of lines per second, or
   _Connecting_, or _Waiting for the network_.
 - _Stop_ keeps the lines. A change of the query, the period or a filter from the detail of a line runs the new query and
   continues the tail. A text in the editor that did not run changes nothing.
@@ -58,21 +59,29 @@ The list:
 
 - The newest line is first, as in a query. A late line goes to its place by time.
 - The list follows new lines while the user is at the newest one. After a scroll or with an open detail, the list does
-  not move. A button shows the number of waiting lines and goes to the newest one.
+  not move. A button shows the number of waiting lines and goes to the newest one. It is at the bottom, because it would hide
+  the editor at the top.
 - The list changes at most 4 times per second, so a fast log does not stop the drawing.
 - The limits of the list stay: 10,000 lines and 16 million characters. A tail removes the oldest lines. If more lines wait
   than the list can hold, the oldest waiting ones go, and a notice is at this place.
-- For `dropped_entries`, the notice _Loki left out at least N lines_ is at the time of the drop. A filter helps.
-- TalkBack does not read each new line. It reads the start, the end and an error of the tail.
+- For `dropped_entries`, the notice _Loki left out at least N lines_ is at the time of the drop. A filter helps. Drops within
+  10 seconds are one notice, because a fast log has one in each message.
+- TalkBack does not read each new line or the number of lines per second. It reads a new state of the connection and an error.
+  _Stop_ has no announcement, because the button that has the focus changes to _Run_.
 
 The connection:
 
 - After a lost connection, the app tries again after 1, 2, 4, 8, 16 and then each 30 seconds. Without a network, it waits
-  for the network. After 10 minutes without success, it stops and shows the error with _Retry_.
-- After `reached tail max duration limit`, the app connects again at once and says nothing.
-- After each new connection, a normal query fills the gap. If the gap has more lines than the list can hold, the notice for
+  for the network. A network that comes makes the pause shorter, and a change of the network opens a new connection. After 10
+  minutes without success, the tail stops and shows the error with _Try again_.
+- An error that a new attempt cannot change ends the tail at once, for example a missing permission or an error in the query.
+- After `reached tail max duration limit`, the app connects again at once and says nothing. If the connection was open for
+  less than 30 seconds, the app waits as after a lost connection, so a wrong limit of Loki does not cause a loop.
+- After each connection opens, also the first one, a normal query fills the gap. It starts 10 seconds before the newest line,
+  because a slow sender can be late, and ends 5 minutes after the clock of the phone, which can be behind the server. If the gap has more lines than the list can hold, the notice for
   missing lines is there.
-- `max concurrent tail requests limit exceeded` ends the tail. The message says that too many tails are open on this Loki.
+- `max concurrent tail requests limit exceeded` ends the tail. The message says that too many tails are open on this Loki,
+  and has the button _Try again_.
 - `Bad Request` after a query that worked means that a proxy does not forward WebSockets. The message says this and links
   to the documentation.
 
@@ -81,6 +90,7 @@ In the background:
 - The tail pauses 5 seconds after the app leaves the foreground, so a rotation or a short look at another app does not
   close it. On return, the app connects again and fills the gap.
 - The screen stays on while the tail runs and the log screen is visible.
+- If Android ends the process, the screen runs the query again on return, but not live.
 - The app lock, another screen of the app and the end of the session close the connection. Another profile or a sign-out
   also removes the lines, as before.
 
@@ -89,28 +99,39 @@ In the background:
 `core:auth`:
 
 - A new contract `AuthenticatedStream` next to `AuthenticatedHttp`. `open(profile, request)` gives a flow with the
-  messages, and its last element is the reason for the end. The caller never sees the token.
+  messages, and its last element is the reason for the end. The caller never sees the token. A message has at most 8 MiB.
 - `Transport` opens the WebSocket with the same client, so the certificates, the rule against redirects and the errors stay
   the same. Status 401 renews the token one time, as in `SessionHttp`.
 - Grafana checks the token only when the connection opens. The app thus closes the connection itself when the session or
   the user ends.
 - The listener waits until the caller has read a message. A slow phone then slows the connection, and Loki drops and counts
   the lines. The app does not collect messages without a limit.
+- `SessionCredentials` renews the token and `SessionUsers` ends the connection when the user is gone. `SessionHttp` and
+  `SessionStream` share both.
 - The client sends a ping each 30 seconds, because it otherwise does not see a dead connection.
 
 `core:logs`:
 
 - `LogSource.tail(profile, source, expression, since)` gives a flow of `LogTail`: `Open`, `Lines(lines, dropped)` and
-  `Ended(error)`. It is a function of its own. `LogPage` has a limit and an end, which a tail does not have. This replaces
+  `Ended(reason)`. The reason is a `TailEnd` and not only an error, because the end of the permitted time, too many tails and a
+  missing WebSocket need a different action. It is a function of its own. `LogPage` has a limit and an end, which a tail does not have. This replaces
   the sentence in section 4.1 of [Loki logs](loki-logs.md) that `lines` can also give a tail.
-- `LogPaging` gets `withNewer(lines)`, which sorts, removes repeated lines and removes the oldest ones at the limit. The rule
-  for equal lines is the one of `with(page)`.
+- `LogPaging` gets `withNewer(lines, dropped)`, which sorts, removes repeated lines and removes the oldest ones at the limit. The rule
+  for equal lines is the one of `with(page)`. Each place where lines can be missing is a `LogGap` with its reason: the same
+  time, dropped by Loki, or skipped because of the size of the list.
 - A new class `LiveRuns` has the steps query, tail, gap and the waiting times. It has no Android and gets its clock from
-  outside, so the tests need no real time.
+  outside, so the tests need no real time. `LiveTail` has the connections, `Attempts` the waiting times, `GapQuery` the query
+  after each connection, and `LiveLines` the lines that wait.
+- `LiveLines` puts all lines since the last change into the list at once. At most 2 million characters wait for this. Above
+  it, the app reads no further message, and Loki counts what it drops.
+- `resultOf(query)` of the package `logql` says if a query gives lines or numbers.
 - `since` is the time of the newest line and not one nanosecond later, because more lines can have this time.
 
 `data:loki` implements `tail` and shares the parser of the streams with `lines`. `feature:logs` has the button, the state
-line and the button for waiting lines. No new module is necessary.
+line, the notices and the button for waiting lines. No new module is necessary.
+
+`DocumentationPage` of `core:ui` has the addresses of the documentation that the app opens. The app opens them without the
+question for a foreign address. An architecture test checks that the page and the heading exist.
 
 ## 5. Not included
 
@@ -126,8 +147,8 @@ line and the button for waiting lines. No new module is necessary.
 - `LogSourceContract` for `tail`, against the fake and against the test stack.
 - `Transport` with a server of the test: 101, 400, 401 with a renewed token, a redirect, an untrusted certificate, a server
   that is silent, and a sign-out during the tail.
-- `stackTest`: a Viewer gets a new line through Caddy and Grafana. A second Loki limit of 2 tails shows the error of the
-  third one. A script sends the lines, because the stack has only old ones.
+- `stackTest`: a Viewer gets a new line through Caddy and Grafana. The stack permits 2 tails, so the third one shows
+  the error. The test sends the lines itself, because the stack has only old ones.
 - Screen images: live, waiting lines, dropped lines, no network, and a wide window.
 - On a phone: a fast log with 100 lines per second, the change between Wi-Fi and mobile data, and the battery for 10 minutes.
 

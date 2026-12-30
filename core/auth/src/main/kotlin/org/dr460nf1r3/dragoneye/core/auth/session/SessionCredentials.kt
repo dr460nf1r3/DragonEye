@@ -35,19 +35,29 @@ internal class SessionCredentials(
 ) {
     private val renewals = ConcurrentHashMap<ProfileId, Mutex>()
 
-    suspend fun current(profile: Profile): Outcome<Credential> = credentialOf(profile) { it.isValidAt(clock.instant()) }
+    /**
+     * Does the [call] with the credential of the [profile], and one more time with another credential if Grafana
+     * refuses the first one.
+     */
+    suspend fun <T> use(
+        profile: Profile,
+        isRefused: (T) -> Boolean,
+        call: suspend (Credential) -> Outcome<T>,
+    ): Outcome<T> =
+        current(profile).then { credential ->
+            call(credential).then { answer ->
+                if (isRefused(answer)) replacing(credential, profile).then { call(it) } else Outcome.Success(answer)
+            }
+        }
 
-    /** Gives another credential than [refused], which the caller or a parallel call got before. */
-    suspend fun replacing(
+    private suspend fun current(profile: Profile): Outcome<Credential> =
+        credentialOf(profile) { it.isValidAt(clock.instant()) }
+
+    // The caller or a parallel call got the refused one before.
+    private suspend fun replacing(
         refused: Credential,
         profile: Profile,
     ): Outcome<Credential> = credentialOf(profile) { it != refused }
-
-    /** The login name of the session that works with this [profile], or null without one. */
-    suspend fun userOf(profile: Profile): Outcome<String?> =
-        vault.read().then { logins ->
-            Outcome.Success(logins.sessions[profile.id]?.takeIf { it.isFor(profile) }?.login)
-        }
 
     private suspend fun credentialOf(
         profile: Profile,

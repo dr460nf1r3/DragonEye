@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.logs.LogSettings
 import org.dr460nf1r3.dragoneye.core.logs.LogStream
 import org.dr460nf1r3.dragoneye.core.logs.line.withKeys
 import org.dr460nf1r3.dragoneye.core.logs.logql.toBuilderQuery
+import org.dr460nf1r3.dragoneye.core.logs.run.LiveState
 import org.dr460nf1r3.dragoneye.core.logs.run.LogResult
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LogDraft
@@ -79,11 +80,13 @@ internal fun openState(
     result: LogResult = LogResult(answerOf()),
     settings: LogSettings = LogSettings(),
     draft: LogDraft = LogDraft.forLink(LogSearch(expression)),
+    live: LiveState = LiveState(),
 ) = LogsState.Open(
     draft = draft,
     builder = draft.expression.toBuilderQuery(),
     period = TimeRange(start = LOGS_NOW - Duration.ofHours(1), end = LOGS_NOW),
     ranAt = LOGS_NOW,
     result = result,
+    live = live,
     settings = settings,
 )

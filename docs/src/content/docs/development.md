@@ -453,6 +453,7 @@ seconds. The module `testing:stack` has the parts that these tests need:
 | `StackAlert`      | An alert with a unique name that a test fires and resolves.                                                                                                                      |
 | `eventually`      | Repeats a read until the answer has the expected state.                                                                                                                          |
 | `StackHttp`       | Calls Grafana with the token of a test user.                                                                                                                                     |
+| `StackStream`     | Opens WebSockets through Grafana with the login of the app and the token of a Viewer.                                                                                            |
 | `ScriptedBrowser` | Does the browser part of a login and gives the redirect URI that the app receives.                                                                                               |
 
 ### Service URLs
@@ -557,6 +558,9 @@ Each start deletes `.dev/stack/loki`, because Loki would otherwise also have the
 the earlier starts. Lines that you send to Loki yourself are lost too. A query without
 `start` only reads the last hour, so it does not find the known lines if the stack runs
 for longer than that.
+
+The Loki of the stack permits two live tails at the same time, so that a test can reach the
+limit. A live tail in the app and one in Grafana are enough to get _Too many live tails_.
 
 If you change a line, also change the checks in `scripts/stack-test-logs.sh` and in
 `LogsPanelStackTest`.

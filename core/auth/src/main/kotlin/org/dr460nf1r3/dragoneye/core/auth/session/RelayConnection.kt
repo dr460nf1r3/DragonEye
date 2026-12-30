@@ -18,7 +18,6 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.then
-import java.net.HttpURLConnection
 
 /** Knows nothing about the sessions, so the login of Grafana cannot reach the relay. */
 internal class RelayConnection(
@@ -66,7 +65,7 @@ internal class RelayConnection(
     private fun urlOf(profile: Profile): Outcome<String> = profile.relayUrl?.let { Outcome.Success(it) } ?: NO_RELAY
 
     private fun responseOf(answer: Answer): Outcome<ApiResponse> =
-        if (answer.status == HttpURLConnection.HTTP_UNAUTHORIZED) {
+        if (answer.isUnauthorized) {
             Outcome.Failure(StackError.Forbidden(answer.field("message")))
         } else {
             answer.toResponse()

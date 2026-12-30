@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.logs.logql.BuilderQuery
 import org.dr460nf1r3.dragoneye.core.queryview.PeriodButton
 import org.dr460nf1r3.dragoneye.core.queryview.QueryField
 import org.dr460nf1r3.dragoneye.core.queryview.RunButton
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -82,9 +83,22 @@ private fun LogControls(
                 isRunning = state.result.isRunning,
                 onRun = actions.onRun,
                 onStop = actions.onStop,
+                isLive = state.live.isOn,
             )
         }
-        PeriodButton(window = draft.window, period = state.period, zone = zone, onChoose = actions.onShowWindow)
+        ChipRow {
+            PeriodButton(window = draft.window, period = state.period, zone = zone, onChoose = actions.onShowWindow)
+            if (state.live.isOn) {
+                LiveStatus(state.live)
+            } else {
+                SecondButton(
+                    text = stringResource(R.string.logs_live),
+                    onClick = actions.onLive,
+                    isEnabled = draft.canBeLive(),
+                    icon = R.drawable.logs_live,
+                )
+            }
+        }
     }
 }
 

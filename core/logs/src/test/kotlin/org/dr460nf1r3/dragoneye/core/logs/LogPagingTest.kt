@@ -103,7 +103,8 @@ class LogPagingTest {
             val paging = sourceOf(lines, maximum = 3).allPages(SAMPLE_PROFILE, query(limit = 3))
 
             assertEquals(listOf("new", "0", "1", "2", "old"), paging.lines.map { it.text })
-            assertEquals(setOf(4), paging.gaps)
+            val gap = LogGap(above = 4, time = start.plusNanos(5), reason = LogGap.Reason.SameTime)
+            assertEquals(listOf(gap), paging.gaps)
         }
 
     @Test

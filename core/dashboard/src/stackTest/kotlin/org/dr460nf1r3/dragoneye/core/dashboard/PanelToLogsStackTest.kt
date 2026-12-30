@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.query.promql.labelMatchersIn
 import org.dr460nf1r3.dragoneye.data.loki.ProxyLogSource
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.StackHttp
+import org.dr460nf1r3.dragoneye.testing.stack.StackStream
 import org.dr460nf1r3.dragoneye.testing.stack.StackUser
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
 import org.junit.Assert.assertEquals
@@ -25,7 +26,7 @@ import java.time.Duration
 class PanelToLogsStackTest {
     private val app = WiredApp()
     private val profile = TestStack.profile.copy(login = LoginMethod.ServiceAccount)
-    private val loki = ProxyLogSource(StackHttp(StackUser.VIEWER), ParserThreads())
+    private val loki = ProxyLogSource(StackHttp(StackUser.VIEWER), StackStream(), ParserThreads())
     private val now = Clock.systemUTC().instant()
     private val range = TimeRange(start = now - Duration.ofDays(7), end = now)
 

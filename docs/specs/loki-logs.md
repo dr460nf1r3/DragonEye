@@ -51,13 +51,13 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
 
 ## 4. Modules
 
-| Module         | Type    | Content                                                                                                                                                                                                                             |
-| -------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core:lezer`   | JVM     | The parser runtime. PromQL and LogQL use it.                                                                                                                                                                                        |
-| `core:logs`    | JVM     | `LogSource` contract, `LogLine`, `LogStream`, `LogLevel`, the paging, the LogQL parser tables, the selector builder, the level rule, the fields of a line, the run of a query, the selector for the labels of an alert (section 6). |
-| `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp`, the wire types of Loki.                                                                                                                                                                       |
-| `feature:logs` | Android | The log screen, the selector editor.                                                                                                                                                                                                |
-| `core:logview` | Android | The row and the detail of a line. The log screen and the logs panel use both.                                                                                                                                                       |
+| Module         | Type    | Content                                                                                                                                                                                                                                            |
+| -------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core:lezer`   | JVM     | The parser runtime. PromQL and LogQL use it.                                                                                                                                                                                                       |
+| `core:logs`    | JVM     | `LogSource` contract, `LogLine`, `LogStream`, `LogLevel`, the paging, the LogQL parser tables, the selector builder, the level rule, the fields of a line, the run of a query, the live tail, the selector for the labels of an alert (section 6). |
+| `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp` and `AuthenticatedStream`, the wire types of Loki.                                                                                                                                                            |
+| `feature:logs` | Android | The log screen, the selector editor.                                                                                                                                                                                                               |
+| `core:logview` | Android | The row and the detail of a line. The log screen and the logs panel use both.                                                                                                                                                                      |
 
 `core:dashboard` has the panel type `logs` (section 6.1), and `core:chart` draws it. `testing:fakes` has `FakeLogSource` and `LogSourceContract`.
 

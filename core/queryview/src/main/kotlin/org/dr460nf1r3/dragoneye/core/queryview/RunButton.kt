@@ -8,7 +8,7 @@ import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
 import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedButtonHeight
 
-/** Runs the query, or stops it while it runs. */
+/** Runs the query, or stops it while it runs. If it [isLive], the stop is the main action. */
 @Composable
 public fun RunButton(
     canRun: Boolean,
@@ -16,9 +16,17 @@ public fun RunButton(
     onRun: () -> Unit,
     onStop: () -> Unit,
     modifier: Modifier = Modifier,
+    isLive: Boolean = false,
 ) {
     val shared = modifier.heightIn(min = ConnectedButtonHeight)
-    if (isRunning) {
+    if (isLive) {
+        FirstButton(
+            text = stringResource(R.string.queryview_stop),
+            onClick = onStop,
+            modifier = shared,
+            icon = R.drawable.queryview_stop,
+        )
+    } else if (isRunning) {
         SecondButton(
             text = stringResource(R.string.queryview_stop),
             onClick = onStop,

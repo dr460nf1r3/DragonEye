@@ -25,7 +25,7 @@ public class LokiVariables
         private val http: AuthenticatedHttp,
         private val threads: ParserThreads,
     ) : SourceVariables {
-        private val logs = ProxyLogSource(http, threads)
+        private val labels = LokiLabels(http, threads)
         override val hasGroups: Boolean = false
 
         /** The Loki plugin does not have the operators for many values, so a link to Grafana could not use them. */
@@ -44,7 +44,7 @@ public class LokiVariables
             profile: Profile,
             scope: SourceVariables.Scope,
         ): Outcome<List<String>> =
-            logs.labelNames(
+            labels.names(
                 profile = profile,
                 source = scope.source,
                 range = scope.range,
@@ -56,7 +56,7 @@ public class LokiVariables
             label: String,
             scope: SourceVariables.Scope,
         ): Outcome<List<String>> =
-            logs.labelValues(
+            labels.values(
                 profile = profile,
                 source = scope.source,
                 label = label,
@@ -83,11 +83,11 @@ public class LokiVariables
                 }
 
                 LokiVariableQuery.Names -> {
-                    logs.labelNames(profile = profile, source = query.source, range = query.range)
+                    labels.names(profile = profile, source = query.source, range = query.range)
                 }
 
                 is LokiVariableQuery.Values -> {
-                    logs.labelValues(
+                    labels.values(
                         profile = profile,
                         source = query.source,
                         label = wanted.label,

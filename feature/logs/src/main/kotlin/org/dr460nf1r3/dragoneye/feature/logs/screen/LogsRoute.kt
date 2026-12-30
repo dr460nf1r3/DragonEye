@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
@@ -31,6 +32,11 @@ internal fun LogsRoute(
         if (text.text.toString() != drafts.expression) text.setTextAndPlaceCursorAtEnd(drafts.expression)
         snapshotFlow { text.text.toString() }.collect(drafts::type)
     }
+    val live = viewModel.live
+    LifecycleStartEffect(live) {
+        live.show(isVisible = true)
+        onStopOrDispose { live.show(isVisible = false) }
+    }
     LogsScreen(
         state = if (isSignedOut) state.signedOut() else state,
         text = text,
@@ -47,6 +53,9 @@ internal fun LogsRoute(
                 onShowWindow = viewModel::show,
                 onRun = { viewModel.run() },
                 onStop = viewModel::stop,
+                onLive = live::start,
+                onRetryLive = live::retry,
+                onFollow = live::follow,
                 onRefresh = viewModel::refresh,
                 onLoadOlder = viewModel::loadOlder,
                 onFilter = viewModel::filter,
