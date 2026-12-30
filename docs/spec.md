@@ -635,6 +635,8 @@ A window is wide from 600 dp, which is the medium window size class. `WindowWidt
 
 The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenColumn`, `ListWithDetail`, `Section`, `ChipRow`, `ConnectedChoice`, `Choices`, `ListRow`, `RadioRow`, `CheckRow`, `SwitchRow`, `CardColumn`, `ChoiceSheet`, `ChoicePage`, `ChoiceForm`, `AddressHost`, `AddButton`, `EdgeTextButton`, `EqualButtons`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
 
+A component that more than one place needs is in `core:ui`, and no feature builds it from the parts of Material again. Section 8.3 has the rule of detekt that enforces it.
+
 ### 5.3 Platform features
 
 DragonEye uses the newest features of Android and Jetpack that fit the app. `compileSdk` and `targetSdk` follow the latest stable API level. Compatibility code exists only down to the minimum SDK.
@@ -1196,14 +1198,16 @@ Rules for DragonEye:
 | `HardcodedSpacing`   | A `dp` value in `padding`, `spacedBy`, `offset`, `Spacer` or an argument such as `contentPadding`           | Use the named role of `MaterialTheme.spacing`                          |
 | `NotNullAssertion`   | `!!` outside tests                                                                                          | Use a safe call or a typed error                                       |
 | `DeprecatedM3`       | `SegmentedButton`, `BottomAppBar`, `DropdownMenu`, `ExposedDropdownMenuBox`                                 | Use the Expressive replacement                                         |
-| `UnsharedComponent`  | A menu, a sheet, a list row or a top app bar of Material outside `core:ui`                                  | Use the shared component, which has the design of section 5.2          |
+| `UnsharedComponent`  | A component of Material outside `core:ui`, and also `BasicTextField`, `Dialog` and `Popup`                  | Use the shared component, or add one to `core:ui`                      |
 | `SidewaysScroll`     | `LazyRow`, `horizontalScroll` and `ScrollingChipRow` outside `core:ui`                                      | Use `ChipRow`, or a sheet with the choices below each other            |
 | `TokenInLog`         | A token or `Authorization` value passed to the logger                                                       | Log the token state, not its value                                     |
 | `RegexForAndroid`    | A regular expression that ICU, the engine of Android, refuses or reads in another way than the JVM          | Escape the brace, or write the class such as `[0-9]`                   |
 
 `HardcodedSpacing` also finds the value in a calculation and behind a constant of the same file. It does not look at `size`, `heightIn`, `BorderStroke` and other sizes, and it permits `0.dp`. The parts of a chart whose size the ported calculations depend on are exempt in `config/detekt/detekt.yml`.
 
-`UnsharedComponent` keeps a design choice in one place. The shared component sets it, for example the title line of a page, the close button of a sheet or the centred icon of a row, and a feature cannot leave it out. The rules for components read the imports, so they do not find a full name in the code. The layout of the shared components has its own tests and reference images, because no rule can see if a layout is good.
+`UnsharedComponent` enforces that a component is shared as soon as a second place needs it. The shared component in `core:ui` sets the design, for example the title line of a page, the close button of a sheet or the centred icon of a row, and a feature cannot leave it out. The rule refuses each component of Material that it does not know, so a component of a later release is refused too. Only the parts that a component is made of are permitted everywhere: `Text`, `Icon`, `IconButton`, `Surface`, `Scaffold`, `SnackbarHost`, the dividers and the progress indicators.
+
+The option `exceptions` in `config/detekt/detekt.yml` names each direct use that is left, with the issue that removes it or with the reason why only one place needs it. Two entries for the same component mean that it needs a shared one. A `Surface` that looks like a card is not found, because the rule reads only the imports. For the same reason, the rules for components do not find a full name in the code. The layout of the shared components has its own tests and reference images, because no rule can see if a layout is good.
 
 The panels of `config/detekt/detekt.yml` can scroll sideways, because a table and a line of a log lose their meaning if they wrap.
 
@@ -1261,6 +1265,7 @@ Limits:
 - A test waits with `waitFor` of `testing:screens`, not with `waitUntil` of Compose (section 9.1).
 - Each image that a page of the documentation links is dark and has the surfaces of the DragonEye scheme. The test names the images that have other surfaces: the widgets and the watch (section 9.3).
 - The main colours of the DragonEye theme are the ones of the documentation in `docs/src/styles/colors.css`.
+- Each exception of `UnsharedComponent` is necessary: the file exists and still imports the component.
 - No two drawables have the same content. An icon of two modules is in `core:ui`, or in `core:look` if the watch shows it.
 - Each store with data of a profile is a `ProfileData` in the set of the app (section 4.7).
 - Only `jsonIn` of `core:model` reads JSON of any form, because it has the limits for a text of a server. `relay` and `testing:stack` are exempt.

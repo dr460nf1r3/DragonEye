@@ -136,6 +136,7 @@ compose-rules-detekt = { module = "io.nlopez.compose.rules:detekt", version.ref 
 detekt-api = { module = "dev.detekt:detekt-api", version.ref = "detekt" }
 detekt-rules-ruleauthors = { module = "dev.detekt:detekt-rules-ruleauthors", version.ref = "detekt" }
 detekt-test = { module = "dev.detekt:detekt-test", version.ref = "detekt" }
+detekt-test-utils = { module = "dev.detekt:detekt-test-utils", version.ref = "detekt" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebase-messaging" }
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }

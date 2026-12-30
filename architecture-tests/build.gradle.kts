@@ -18,6 +18,7 @@ tasks.test {
                     "**/src/main/res/values*/*.xml",
                     "**/*.gradle.kts",
                     "NOTICE.md",
+                    "config/detekt/detekt.yml",
                     "docs/spec.md",
                     "docs/src/content/docs/images/**",
                     "docs/src/styles/colors.css",
