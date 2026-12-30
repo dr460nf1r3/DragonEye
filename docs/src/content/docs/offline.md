@@ -27,6 +27,8 @@ An alert list and a news panel show _Not in the saved data_.
 
 The annotations and the alert states of a dashboard are part of its saved data, without the
 authors of the annotations. They are from the last time that you opened the dashboard.
+If a filter was missing in an annotation query or the
+answer was not complete, the menu of the dashboard has _Annotations_ with the reason.
 
 ## What the screens show
 

@@ -256,7 +256,8 @@ The permission is read from the classic answer, because the newer dashboard API 
 - A switch starts with the value of the dashboard. "Alert states" starts on.
 - A change is valid while the dashboard is open and is not saved, as for the time range. A query is known by its name.
 - The notices of sections 3 and 5 are in this sheet. The menu entry has the mark of the worst one.
-- The offline view of a dashboard does not have this menu entry, because its events are fixed.
+- The offline view of a dashboard has this menu entry only if its events have a notice. The sheet then has the notices and
+  no switch, because the events are fixed.
 
 ## 9. Modules
 
@@ -289,6 +290,11 @@ The snackbar for a change and its "Undo" is `NoticeEffect` of `core:ui`, which t
   it was active at the end.
 - It contains nothing else. The author, the ID, the dashboard and the panel of an annotation are missing, because the
   offline view cannot change it. The labels and the rule of an alert are missing, because they show the monitoring.
+- The snapshot also contains the notices about the events: a query that the app does not run, an answer with as many
+  annotations as the limit, a missing filter, and missing alerts. The answer for one panel in full screen only adds
+  notices, because it does not speak for the other panels.
+- The notice of a denied query is not kept. The offline view then has no events of this query and does not say why.
+- If the events do not fit into the size limit, their notices are left out too.
 - If a query of a round fails, the snapshot keeps its events and its age. A panel result that is saved before the events
   arrive also keeps them.
 - If Grafana denies a query, its kept events are deleted, because the user must not see them any more.

@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
@@ -124,11 +125,25 @@ class KeptDashboardTest {
     }
 
     @Test
+    fun `reads back what the events do not show`() {
+        val notices =
+            listOf(
+                EventNotice.Unsupported("Tickets"),
+                EventNotice.Limited("Notes", limit = 100),
+                EventNotice.Unfiltered("Outages"),
+                EventNotice.AlertsIncomplete,
+            )
+        val snapshot = snapshotOf(PanelData(emptyList(), emptyMap())).copy(eventNotices = notices)
+
+        assertEquals(notices, KEPT_DASHBOARD.decode(KEPT_DASHBOARD.encode(snapshot)).eventNotices)
+    }
+
+    @Test
     fun `reads a snapshot of a version without annotations`() {
         val snapshot = snapshotOf(PanelData(frames = emptyList(), errors = emptyMap()))
         val text = KEPT_DASHBOARD.encode(snapshot)
 
-        assertFalse("events" in text || "annotations" in text || "annotationRights" in text)
+        assertFalse("events" in text || "eventNotices" in text || "annotations" in text || "annotationRights" in text)
         assertEquals(snapshot, KEPT_DASHBOARD.decode(text))
     }
 

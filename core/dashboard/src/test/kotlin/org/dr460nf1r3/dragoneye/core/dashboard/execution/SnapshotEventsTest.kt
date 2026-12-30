@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.execution
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
@@ -14,8 +15,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.events.annotation
 import org.dr460nf1r3.dragoneye.core.dashboard.events.chart
 import org.dr460nf1r3.dragoneye.core.dashboard.events.query
 import org.dr460nf1r3.dragoneye.core.dashboard.events.requestOf
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertStates
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery.Source
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
@@ -59,6 +63,40 @@ class SnapshotEventsTest {
         }
 
     @Test
+    fun `keeps what the events do not show`() =
+        runTest {
+            val bench = benchWithResults()
+            val resolved = bench.resolve(dashboard(rowOf(chart("1"), chart("2")), isStarred = true))
+            val limited = query(Source.ThisDashboard(limit = 1), name = "Notes")
+            val foreign = query(Source.Unsupported, name = "Tickets")
+            bench.annotations.answer = { Outcome.Success(listOf(annotation("newest"))) }
+            bench.viewer.panels(viewOf(resolved, "1", "2")).last()
+            bench.viewer.events(requestOf(resolved, limited, foreign)).last()
+            val expected = listOf(EventNotice.Limited("Notes", limit = 1), EventNotice.Unsupported("Tickets"))
+            assertEquals(expected, bench.saved()?.eventNotices)
+
+            bench.viewer.events(requestOf(resolved, limited).copy(panel = PanelKey("2"))).last()
+            assertEquals("One panel does not speak for the others", expected, bench.saved()?.eventNotices)
+
+            bench.viewer.events(requestOf(resolved, limited)).last()
+            assertEquals(expected.take(1), bench.saved()?.eventNotices)
+        }
+
+    @Test
+    fun `an outage after a start of the app keeps the notices of the snapshot`() =
+        runTest {
+            val bench = benchWithResults()
+            bench.alerts.states = Outcome.Success(AlertStates(emptyMap(), isIncomplete = true))
+            val resolved = bench.saveNote()
+            bench.results.forget(SAMPLE_PROFILE.id, ProfileEnd.SESSION_ENDED)
+
+            bench.loadLater(resolved)
+
+            assertEquals(START.plusSeconds(360), bench.saved()?.takenAt)
+            assertEquals(listOf(EventNotice.AlertsIncomplete), bench.saved()?.eventNotices)
+        }
+
+    @Test
     fun `an outage of the events keeps the snapshot as it is`() =
         runTest {
             val bench = benchWithResults()
@@ -98,8 +136,7 @@ class SnapshotEventsTest {
             val resolved = bench.resolve(dashboard(rowOf(chart("1")), isStarred = true))
             bench.viewer.events(requestOf(resolved, query(OWN))).last()
 
-            advanceTimeBy(6.minutes)
-            bench.viewer.panels(viewOf(resolved, "1")).last()
+            bench.loadLater(resolved)
 
             assertEquals(START.plusSeconds(360), bench.saved()?.takenAt)
             assertEquals(listOf("kept"), bench.savedNotes())
@@ -114,8 +151,7 @@ class SnapshotEventsTest {
             val zoomed = requestOf(resolved, query(OWN)).copy(window = TimeWindow(from = "now-5m", to = "now"))
             bench.viewer.events(zoomed).last()
 
-            advanceTimeBy(6.minutes)
-            bench.viewer.panels(viewOf(resolved, "1")).last()
+            bench.loadLater(resolved)
 
             assertEquals(listOf("kept"), bench.savedNotes())
         }
@@ -164,7 +200,10 @@ class SnapshotEventsTest {
                 val bench = benchWithResults()
                 val view = viewOf(bench.saveNote(), "1")
                 bench.results.forget(ProfileId("office"), end)
-                assertEquals(setOf(PanelKey("1")), bench.results.eventsOf(view)?.keys)
+                assertEquals(
+                    setOf(PanelKey("1")),
+                    bench.results.eventsOf(view)?.run { byPanel.keys },
+                )
                 bench.results.forget(SAMPLE_PROFILE.id, end)
                 assertNull(bench.results.eventsOf(view))
             }
@@ -177,6 +216,12 @@ class SnapshotEventsTest {
 
     private suspend fun EngineBench.savedNotes() =
         saved()?.run { events.values.flatten().map { (it as ChartEvent.Annotation).text } }
+
+    // The results in memory are too old by then.
+    private suspend fun EngineBench.loadLater(resolved: ResolvedDashboard) {
+        delay(6.minutes)
+        viewer.panels(viewOf(resolved, "1")).last()
+    }
 
     // The offline copy has one panel and the annotation "kept".
     private suspend fun EngineBench.saveNote(): ResolvedDashboard {

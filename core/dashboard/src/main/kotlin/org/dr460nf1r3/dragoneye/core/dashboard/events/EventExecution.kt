@@ -6,7 +6,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.waitFor
 import org.dr460nf1r3.dragoneye.core.dashboard.kept.SnapshotWriter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EventRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import javax.inject.Inject
@@ -28,15 +27,16 @@ internal class EventExecution
                     val range = period.rangeOf(request.window)
                     val events = range?.let { reader.read(request, period, it) } ?: DashboardEvents()
                     emit(events)
-                    if (events.isComplete) keep(request.view(), events)
+                    if (events.isComplete) keep(request, events)
                 } while (waitFor(request.refresh))
             }
 
         private suspend fun keep(
-            view: DashboardView,
+            request: EventRequest,
             events: DashboardEvents,
         ) {
-            val hasNews = results.keepEvents(view, events.byPanel)
+            val view = request.view()
+            val hasNews = results.keepEvents(view, events, onlyPanel = request.panel)
             if (hasNews && results.session(view)?.run { this.results.isNotEmpty() } == true) snapshots.save(view)
         }
     }

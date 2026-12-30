@@ -21,7 +21,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationRights
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
+import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.ui.address.Address
 import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
 import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
@@ -33,6 +35,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardViewModel
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.panelScreen
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
+import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.dr460nf1r3.dragoneye.testing.screens.settle
@@ -185,6 +188,18 @@ class EventScreenTest {
 
         compose.onNodeWithText("Deployments: A filter is missing").assertIsDisplayed()
         compose.onNodeWithText("The charts show more annotations than you chose.", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a dashboard without a connection also says that an annotation query has no filter`() {
+        val saved = snapshot(ANNOTATED).copy(eventNotices = listOf(EventNotice.Unfiltered("Deployments")))
+        screens.viewer.opened = Outcome.Success(OpenDashboard.Snapshot(saved))
+        showDashboard()
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Annotations").performClick()
+
+        compose.onNodeWithText("Deployments: A filter is missing").assertIsDisplayed()
+        compose.onNodeWithText("Alert states").assertDoesNotExist()
     }
 
     private fun chart() = compose.onNodeWithContentDescription("node-1", substring = true)
