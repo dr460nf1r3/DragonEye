@@ -10,22 +10,6 @@
         <item quantity="one">%1$d firing</item>
         <item quantity="other">%1$d firing</item>
     </plurals>
-    <plurals name="surface_critical">
-        <item quantity="one">%1$d critical</item>
-        <item quantity="other">%1$d critical</item>
-    </plurals>
-    <plurals name="surface_warning">
-        <item quantity="one">%1$d warning</item>
-        <item quantity="other">%1$d warning</item>
-    </plurals>
-    <plurals name="surface_info">
-        <item quantity="one">%1$d info</item>
-        <item quantity="other">%1$d info</item>
-    </plurals>
-    <plurals name="surface_other">
-        <item quantity="one">%1$d other</item>
-        <item quantity="other">%1$d other</item>
-    </plurals>
     <plurals name="surface_more">
         <item quantity="one">%1$d more</item>
         <item quantity="other">%1$d more</item>

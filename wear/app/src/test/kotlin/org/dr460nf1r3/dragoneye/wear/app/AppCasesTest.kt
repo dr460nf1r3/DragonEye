@@ -6,13 +6,13 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
+import org.dr460nf1r3.dragoneye.core.wear.WatchState
 import org.dr460nf1r3.dragoneye.testing.fakes.ALERT_OVER
 import org.dr460nf1r3.dragoneye.testing.fakes.ALL_CLEAR
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERT
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERTS
 import org.dr460nf1r3.dragoneye.testing.fakes.WATCH_CASES
 import org.dr460nf1r3.dragoneye.testing.fakes.WatchCase
-import org.dr460nf1r3.dragoneye.testing.screens.WATCH_LARGE
 import org.dr460nf1r3.dragoneye.wear.app.alerts.AlertScreen
 import org.dr460nf1r3.dragoneye.wear.app.alerts.AlertsReactions
 import org.dr460nf1r3.dragoneye.wear.app.alerts.AlertsScreen
@@ -24,9 +24,12 @@ import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.annotation.Config
 
+// So high that the list has all its parts at once.
+private const val WHOLE_LIST = "w227dp-h2000dp-round-watch"
+
 /** The list, an open alert and the dimmed display in each state of the data. `TileCasesTest` has the same cases. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
-@Config(qualifiers = WATCH_LARGE)
+@Config(qualifiers = WHOLE_LIST)
 class AppCasesTest(
     private val case: WatchCase,
 ) {
@@ -37,7 +40,10 @@ class AppCasesTest(
     private val target = PhoneTarget(SAMPLE_WATCH_ALERTS.profile, SAMPLE_WATCH_ALERT.fingerprint)
 
     @Test
-    fun `the list only says what the watch knows`() = says(case.says) { AlertsScreen(shown, AlertsReactions()) }
+    fun `the list only says what the watch knows, and good news one time for each profile that has them`() =
+        says(case.says, allClears = shown.groups.count { it is WatchState.Empty }) {
+            AlertsScreen(shown, AlertsReactions())
+        }
 
     @Test
     fun `the dimmed display only says what the watch knows`() = says(case.says) { AmbientScreen { shown } }
@@ -50,13 +56,13 @@ class AppCasesTest(
 
     private fun says(
         text: String?,
+        allClears: Int = if (text == ALL_CLEAR) 1 else 0,
         screen: @Composable () -> Unit,
     ) {
         compose.setContent { WatchFrame(screen) }
-        text?.let { compose.onNode(hasText(it)).assertExists() }
-        (setOf(ALL_CLEAR, ALERT_OVER) - setOfNotNull(text)).forEach { other ->
-            compose.onAllNodes(hasText(other)).assertCountEquals(0)
-        }
+        if (text != null && text != ALL_CLEAR) compose.onNode(hasText(text)).assertExists()
+        compose.onAllNodes(hasText(ALL_CLEAR)).assertCountEquals(allClears)
+        compose.onAllNodes(hasText(ALERT_OVER)).assertCountEquals(if (text == ALERT_OVER) 1 else 0)
     }
 
     companion object {

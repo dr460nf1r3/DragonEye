@@ -13,9 +13,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import androidx.wear.compose.foundation.AmbientMode
 import androidx.wear.compose.foundation.LocalAmbientModeManager
-import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.navigation3.rememberSwipeDismissableSceneStrategy
-import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
 import org.dr460nf1r3.dragoneye.core.wear.readAt
 import org.dr460nf1r3.dragoneye.wear.app.action.ActionHaptics
@@ -29,7 +27,7 @@ import org.dr460nf1r3.dragoneye.wear.app.alerts.AlertsScreen
 import org.dr460nf1r3.dragoneye.wear.app.alerts.AlertsState
 import org.dr460nf1r3.dragoneye.wear.app.alerts.AlertsViewModel
 import org.dr460nf1r3.dragoneye.wear.app.alerts.AmbientScreen
-import org.dr460nf1r3.dragoneye.wear.app.alerts.ProfilesScreen
+import org.dr460nf1r3.dragoneye.wear.app.look.AppFrame
 import org.dr460nf1r3.dragoneye.wear.app.look.WatchTheme
 import org.dr460nf1r3.dragoneye.wear.app.place.PlacesViewModel
 import org.dr460nf1r3.dragoneye.wear.app.place.WatchPlace
@@ -49,7 +47,6 @@ internal fun WatchApp(
     val isDimmed = LocalAmbientModeManager.current?.currentAmbientMode is AmbientMode.Ambient
     LookEffect(isReady = state !is AlertsState.Loading, isDimmed = isDimmed, onLook = alerts::refreshOld)
     ActionHaptics(result)
-    val target = state::target
     val lastResult = rememberLast(result)
     WatchTheme {
         Dimmable(isDimmed, dimmed = { AmbientScreen(alerts::stateNow) }) {
@@ -64,18 +61,11 @@ internal fun WatchApp(
                                 state = state,
                                 reactions =
                                     AlertsReactions(
-                                        onAlert = { alert -> target(alert)?.let { places.open(WatchPlace.Alert(it)) } },
-                                        onProfiles = { places.open(WatchPlace.Profiles) },
+                                        onAlert = { target -> places.open(WatchPlace.Alert(target)) },
                                         onRefresh = alerts::refresh,
-                                        onPhone = { target(null)?.let(action::open) },
+                                        onPhone = action::open,
                                     ),
                             )
-                        }
-                        entry<WatchPlace.Profiles> {
-                            ProfilesScreen(state) { profile ->
-                                alerts.choose(profile)
-                                places.leave(WatchPlace.Profiles)
-                            }
                         }
                         entry<WatchPlace.Alert> { place ->
                             AlertScreen(
@@ -85,7 +75,7 @@ internal fun WatchApp(
                                 reactions =
                                     AlertsReactions(
                                         onAct = { kind -> action.act(place.target, kind) },
-                                        onPhone = { action.open(place.target) },
+                                        onPhone = action::open,
                                     ),
                             )
                         }
@@ -119,7 +109,7 @@ private fun Dimmable(
     content: @Composable () -> Unit,
 ) {
     val states = rememberSaveableStateHolder()
-    AppScaffold {
+    AppFrame {
         if (isDimmed) dimmed() else states.SaveableStateProvider("content", content)
     }
 }
@@ -131,9 +121,6 @@ private fun rememberLast(state: ActionState?): ActionState? {
     if (state != null) last = state
     return last
 }
-
-private fun AlertsState.target(alert: Fingerprint?) =
-    (this as? AlertsState.Shown)?.profile?.let { PhoneTarget(it, alert) }
 
 private fun AlertsState.isUnsure(
     target: PhoneTarget,

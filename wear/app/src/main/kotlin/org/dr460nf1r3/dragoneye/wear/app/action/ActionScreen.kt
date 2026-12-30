@@ -1,25 +1,11 @@
 package org.dr460nf1r3.dragoneye.wear.app.action
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.wear.compose.material3.CircularProgressIndicator
-import androidx.wear.compose.material3.CircularProgressIndicatorDefaults
-import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
-import androidx.wear.compose.material3.Text
 import androidx.wear.tooling.preview.devices.WearDevices
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.notify.NotificationAction
@@ -30,6 +16,7 @@ import org.dr460nf1r3.dragoneye.wear.app.look.TimeLeft
 import org.dr460nf1r3.dragoneye.wear.app.look.WatchList
 import org.dr460nf1r3.dragoneye.wear.app.look.WatchTexts
 import org.dr460nf1r3.dragoneye.wear.app.look.WatchTheme
+import org.dr460nf1r3.dragoneye.wear.app.look.WorkInProgress
 import org.dr460nf1r3.dragoneye.wear.app.look.hint
 import org.dr460nf1r3.dragoneye.wear.app.look.openOnPhone
 import org.dr460nf1r3.dragoneye.wear.app.look.rememberWatchTexts
@@ -42,15 +29,15 @@ internal fun ActionScreen(
     val texts = rememberWatchTexts()
     when (state) {
         ActionState.Sending -> {
-            Working(stringResource(R.string.watch_sending))
+            WorkInProgress(stringResource(R.string.watch_sending))
         }
 
         ActionState.TakingBack -> {
-            Working(stringResource(R.string.watch_undoing))
+            WorkInProgress(stringResource(R.string.watch_undoing))
         }
 
         ActionState.Opening -> {
-            Working(stringResource(R.string.watch_opening))
+            WorkInProgress(stringResource(R.string.watch_opening))
         }
 
         is ActionState.Done -> {
@@ -99,23 +86,6 @@ internal fun ActionHaptics(state: ActionState?) {
     val feeling = state?.feeling
     SideEffect(feeling) {
         feeling?.let(haptics::performHapticFeedback)
-    }
-}
-
-@Composable
-private fun Working(text: String) {
-    ScreenScaffold { padding ->
-        CircularProgressIndicator(
-            Modifier.fillMaxSize().padding(CircularProgressIndicatorDefaults.FullScreenPadding),
-        )
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-            Text(
-                text = text,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
     }
 }
 

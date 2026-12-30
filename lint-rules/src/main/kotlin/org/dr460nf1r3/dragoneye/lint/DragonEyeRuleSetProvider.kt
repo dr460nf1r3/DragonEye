@@ -26,6 +26,7 @@ class DragonEyeRuleSetProvider : RuleSetProvider {
                 { config -> SuppressionWithoutReason(config, Clock.systemDefaultZone()) },
                 ::TokenInLog,
                 ::UnsharedComponent,
+                ::UnsharedWearComponent,
                 ::VagueClassName,
                 ::WallClockAccess,
             ),

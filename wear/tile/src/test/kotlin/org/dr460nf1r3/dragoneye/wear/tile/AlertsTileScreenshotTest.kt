@@ -38,7 +38,7 @@ class AlertsTileScreenshotTest {
 
     @Test
     @Config(qualifiers = WATCH_LARGE)
-    fun `large display`() = picture("AlertsTile_large", TWO.copy(profile = "Home"))
+    fun `large display`() = picture("AlertsTile_large", TWO)
 
     @Test
     @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
@@ -69,16 +69,21 @@ class AlertsTileScreenshotTest {
     @Test
     @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
     fun `alerts that nobody read in german with the largest font`() =
-        picture("AlertsTile_not_read_german", Glance(WatchState.NotRead(alerts = null, problem = null), "Home"))
+        picture("AlertsTile_not_read_german", glanceOf(WatchState.NotRead(alerts = null, problem = null)))
+
+    @Test
+    @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
+    fun `current counts next to a profile without data in german with the largest font`() =
+        picture("AlertsTile_part_german", PART)
 
     @Test
     @Config(qualifiers = WATCH_SMALL)
-    fun `nothing from the phone`() = picture("AlertsTile_missing", Glance(WatchState.Missing))
+    fun `nothing from the phone`() = picture("AlertsTile_missing", glanceOf(WatchState.Missing))
 
     @Test
     @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
     fun `message in german with the largest font`() =
-        picture("AlertsTile_update_german", Glance(WatchState.UpdatePhone))
+        picture("AlertsTile_update_german", glanceOf(WatchState.UpdatePhone))
 
     private fun picture(
         name: String,

@@ -753,16 +753,32 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `surface/src/main/res/drawable/surface_shortcut_alerts.xml`
 - `surface/src/main/res/drawable/surface_shortcut_dashboard.xml`
 - `surface/src/main/res/drawable/surface_shortcut_silence.xml`
+- `wear/tile/src/main/res/drawable/complication_no_phone.xml`
+
+## Material Shapes, Apache-2.0
+
+These drawables are the outlines of `MaterialShapes` in
+[Compose Material 3](https://developer.android.com/jetpack/androidx/releases/compose-material3), converted to
+vector drawables. `SeverityOutlineTest` compares them with the library. The text of the licence is at
+<https://www.apache.org/licenses/LICENSE-2.0.txt>.
+
+- `core/look/src/main/res/drawable/look_shape_critical.xml`
+- `core/look/src/main/res/drawable/look_shape_info.xml`
+- `core/look/src/main/res/drawable/look_shape_neutral.xml`
+- `core/look/src/main/res/drawable/look_shape_ok.xml`
+- `core/look/src/main/res/drawable/look_shape_warning.xml`
 
 ## Drawings of DragonEye
 
 These drawables were drawn for this project and are not from an icon set.
 
-| File                                                         | Content                              |
-| ------------------------------------------------------------ | ------------------------------------ |
-| `core/look/src/main/res/drawable/ic_launcher_background.xml` | Background of the launcher icon      |
-| `core/look/src/main/res/drawable/ic_launcher_foreground.xml` | Eye of the launcher icon             |
-| `core/look/src/main/res/drawable/ic_launcher_monochrome.xml` | Eye of the themed launcher icon      |
-| `docs/logo.svg`                                              | Launcher icon for the readme         |
-| `app/src/main/res/drawable/splash_eye.xml`                   | Animated eye at the start of the app |
-| `core/ui/src/main/res/drawable/ui_eye.xml`                   | Eye in the status bar                |
+| File                                                           | Content                                     |
+| -------------------------------------------------------------- | ------------------------------------------- |
+| `core/look/src/main/res/drawable/ic_launcher_background.xml`   | Background of the launcher icon             |
+| `core/look/src/main/res/drawable/ic_launcher_foreground.xml`   | Eye of the launcher icon                    |
+| `core/look/src/main/res/drawable/ic_launcher_monochrome.xml`   | Eye of the themed launcher icon             |
+| `docs/logo.svg`                                                | Launcher icon for the readme                |
+| `app/src/main/res/drawable/splash_eye.xml`                     | Animated eye at the start of the app        |
+| `core/ui/src/main/res/drawable/ui_eye.xml`                     | Eye in the status bar                       |
+| `wear/tile/src/main/res/drawable/complication_eye.xml`         | Eye of the complication                     |
+| `wear/tile/src/main/res/drawable/complication_eye_outline.xml` | Eye of the complication on a dimmed display |

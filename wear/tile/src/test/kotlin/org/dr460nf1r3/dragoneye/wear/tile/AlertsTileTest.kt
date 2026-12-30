@@ -25,7 +25,7 @@ class AlertsTileTest {
     fun `current counts become old by themselves`() {
         val (current, old) = entries(COUNTS)
 
-        assertEquals(COUNTS.next?.run { from.toEpochMilli() }, current.validity?.endMillis)
+        assertEquals(COUNTS.later.single().run { from.toEpochMilli() }, current.validity?.endMillis)
         assertNull(old.validity)
         current.shows().onElement(hasText("DiskFull")).assertExists()
         current.shows().onElement(hasText("Old data")).assertDoesNotExist()
@@ -84,23 +84,16 @@ class AlertsTileTest {
     }
 
     @Test
-    fun `the title is the profile of a phone with several`() {
-        entries(COUNTS.copy(profile = "Home"))
-            .first()
-            .shows()
-            .onElement(hasText("Home"))
-            .assertExists()
-        entries(COUNTS)
-            .first()
-            .shows()
-            .onElement(hasText("Alerts"))
-            .assertExists()
+    fun `current counts next to a profile without data say what is missing`() {
+        val tile = entries(PART).first().shows()
+
+        listOf("DiskFull", "Signed out").forEach { tile.onElement(hasText(it)).assertExists() }
     }
 
     @Test
     fun `a message has one layout for all times, in the language of the watch`() {
         val german = Configuration(context.resources.configuration).apply { setLocale(Locale.GERMAN) }
-        val glance = Glance(WatchState.Missing)
+        val glance = glanceOf(WatchState.Missing)
 
         val entry = entries(glance, context.createConfigurationContext(german)).single()
 

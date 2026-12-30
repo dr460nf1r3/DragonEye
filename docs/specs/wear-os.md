@@ -19,18 +19,20 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 - Wear Compose Material 3 1.7.2 (Apache-2.0): The watch screens.
 - Wear Tiles, ProtoLayout Material 3 1.6.2, 1.4.2 (Apache-2.0): The tile.
 - Complications data source 1.3.0 (Apache-2.0): The complication.
+- Complications rendering 1.2.1 (Apache-2.0): Only for the images of the complication in the tests. This is the last stable
+  version. The library is deprecated since 1.3.0-alpha07 in favour of the Watch Face Format.
 - `play-services-wearable` 20.0.1 (proprietary): The link, in `full` only.
 
 ## 3. Modules
 
-| Module       | Type    | Content                                                                                                  |
-| ------------ | ------- | -------------------------------------------------------------------------------------------------------- |
-| `core:wear`  | JVM     | The format of the messages, their limits, the rules of the phone for a request, the ports of both sides. |
-| `core:look`  | Android | Launcher icon, backup rules, and the colour, icon and word of a severity, without a Material library.    |
-| `wear:phone` | Android | The phone side of the Data Layer. `app` has it as `fullImplementation` only.                             |
-| `wear:watch` | Android | The watch side of the Data Layer.                                                                        |
-| `wear:app`   | Android | The watch application: alert list, alert detail, confirmation.                                           |
-| `wear:tile`  | Android | The tile and the complication.                                                                           |
+| Module       | Type    | Content                                                                                                      |
+| ------------ | ------- | ------------------------------------------------------------------------------------------------------------ |
+| `core:wear`  | JVM     | The format of the messages, their limits, the rules of the phone for a request, the ports of both sides.     |
+| `core:look`  | Android | Launcher icon, backup rules, and the colour, shape, icon and word of a severity, without a Material library. |
+| `wear:phone` | Android | The phone side of the Data Layer. `app` has it as `fullImplementation` only.                                 |
+| `wear:watch` | Android | The watch side of the Data Layer.                                                                            |
+| `wear:app`   | Android | The watch application: alert list, alert detail, confirmation.                                               |
+| `wear:tile`  | Android | The tile and the complication.                                                                               |
 
 - `wear:phone` and `wear:watch` are the only modules of the feature with a Google library. One shared module
   would put both services into both APKs.
@@ -58,8 +60,8 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 ## 5. Watch application
 
-- The start screen is the alert list of the active profile, with the highest severity first. A profile
-  chip changes the profile when more than one exists.
+- The start screen is the alert list of all profiles, each with the highest severity first. If more than one profile exists,
+  each one is a group below its name. There is no choice of a profile, because it hid the alerts of the others.
 - The detail of an alert shows name, severity, start, summary and at most four labels that say where the alert is.
 - The detail has the actions "Acknowledge", "Silence 1h" and "Open on phone". With the app lock on, the list has
   no names, and the watch shows the counts and "Open on phone" only.
@@ -73,9 +75,26 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 ## 6. Tile and complication
 
-- The tile shows the count of firing alerts by severity and the name of the most severe alert. A tap opens the watch application.
-- The complication shows the count of the active alerts (short text type). A ranged value needs an upper limit, which a
+- Both count the active alerts of all profiles. A tap opens the watch application.
+- The tile shows the counts by severity and the name of the most severe alert.
+- The complication has three types, and the watch face chooses one of them. A ranged value needs an upper limit, which a
   count of alerts does not have.
+
+| Type                | Content                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------- |
+| `WEIGHTED_ELEMENTS` | A ring with a part for each severity, the dragon eye and the total                     |
+| `SHORT_TEXT`        | The dragon eye and the total                                                           |
+| `LONG_TEXT`         | The name of the most severe alert as the title, and the counts by severity as the text |
+
+| State               | Ring                       | Icon              | Total |
+| ------------------- | -------------------------- | ----------------- | ----- |
+| Alerts              | The colours of `core:look` | Dragon eye        | 14    |
+| Alerts, and a doubt | The colours of `core:look` | Dragon eye        | 14?   |
+| Only old alerts     | Grey                       | Dragon eye        | 14?   |
+| No alerts           | Green                      | Check             | 0     |
+| An old zero         | Grey                       | Dragon eye        | –     |
+| No data             | Grey                       | Crossed-out phone | –     |
+
 - Both read the data item. Only without any item, for example after the installation, they send a `Refresh` to the phone.
 
 ## 7. Actions and the locks
@@ -237,8 +256,14 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 - `SeverityPalette` of `core:look` has the colours of the severities. Each application gives it the roles of its own Material
   library, so the colours cannot differ and no APK gets both libraries. An architecture test checks the second part.
-- The shapes of the severities stay in `core:ui`, because they are the ones of `MaterialShapes`, which only the library of
-  the phone has. The watch shows the icon and the word of a severity.
+- A severity has the same shape as on the phone: a diamond is critical, a triangle is a warning, a rounded square is an
+  information, a circle is a good state and a flat hexagon is a neutral state. The word for the severity is next to the mark.
+- The shapes on the phone are the ones of `MaterialShapes`, which only the library of the phone has. `core:look` thus has
+  one drawable for each of them, which the application and the tile of the watch show with a tint. The paths come from the
+  polygons of the library. `SeverityOutlineTest` in `core:ui` draws both and compares them, so a new version of the library
+  cannot change only the phone.
+- The icon fills half of the mark, on the phone and on the watch (`MARK_ICON_SHARE`). A mark has 32 dp on the tile and
+  26 dp in the application, because a larger one breaks the word "Warnung" on a small display with the largest font.
 - Type and spacing roles are not shared. The margins of a round display are a share of its width, and Compose for Wear OS
   has its own type scale for it.
 - The brand colours are not shared either. The watch uses the colours of the watch face, as the phone uses the ones of the
@@ -339,8 +364,16 @@ case does not compile without a text. The list, the screen of an alert, the dimm
 | `Incomplete`                 | The counts, and in the list "Not all alerts"        | Not all alerts, or suppressed                |
 | `Active`                     | The counts                                          | Over, suppressed, or names missing or hidden |
 | `Empty`                      | No active alerts                                    | Over, suppressed, or names missing or hidden |
-| Another profile is shown     | The state of that profile                           | Another profile                              |
+| `ProfileGone`                | It does not occur                                   | Profile is gone                              |
 
+- `PhoneData.statesOf` gives one state for each profile. The profile with the worst active alert is first, and the others keep an order
+  that does not depend on the phone. The list has a group for each state. An item that is missing or broken has a state too, `NotRead`
+  without `alerts`, and its group has the name "Another profile".
+- The dimmed display, the tile and the complication have no space for each profile, so `WatchOverview` puts the states together:
+  - The counts are the sum of all profiles, also of the old ones.
+  - `doubt` is the first state in the order of the list whose alerts of now the watch does not know. These surfaces must show the
+    doubt, and they never say "No active alerts" with one.
+  - The counts are only old if none of them is from current data. The time is the one of the oldest answer.
 - `Empty` also counts for a profile with only silenced or suppressed alerts. "No active alerts" is true for it on each surface, and
   the list has the silenced alerts below this title. "No alerts" would be wrong.
 - The mapping is in `wear:tile`, because `wear:app` depends on this module already. Its strings are there too.
@@ -349,8 +382,9 @@ case does not compile without a text. The list, the screen of an alert, the dimm
   surfaces are internal to two modules.
 - A failed read of the Data Layer is not an empty one. The watch keeps the last data, marks it as old with the text "Watch error",
   and reads again after 1 second, and then with longer pauses up to 1 minute. The last data is only in memory.
-- The watch never guesses the active profile. If its item is missing or broken, the state is `NotRead`, and the user can choose
-  another profile.
+- The phone always has an active profile. If no item says that it is the active one, an item is missing.
+- The table is about one state. With several profiles, "No active alerts" is in the list as often as there are profiles in the state
+  `Empty`. `AppCasesTest` counts them.
 - An open alert belongs to its profile. It stays on the screen if the phone changes the active profile, and its actions go to its
   own profile.
 
@@ -385,17 +419,27 @@ case does not compile without a text. The list, the screen of an alert, the dimm
   the reason, for example "No phone" or "Update the phone". TalkBack says each of them, also after a refresh of a list. There the
   edge button has the reason too, because the text at the top can be out of sight. The edge button sends the request again. The answer that the
   phone has no profile is no failure and keeps the text for all three.
-- Without any item, the app and the tile send a `Refresh` without a profile when they open. The phone then reads the alerts
-  of all profiles. If one of them fails, the answer is its failure, and the others still get their items. The profile is
+- The app always sends a `Refresh` without a profile, and so does the tile when it opens without any item. The phone then reads
+  the alerts of all profiles. If one of them fails, the answer is its failure, and the others still get their items. The profile is
   nullable instead of a second type of request, so the format has one refresh and the phone one path for it. The tile waits at most 2 seconds for them, because the system waits for
   the tile.
 - An answer without content is `NoAnswer` and not a refusal. The phone gives it to a node that it does not know, but also after a defect
   during a request, and the change can be saved then.
 - An item without content shows its reason, for example "Signed out". An open alert disappears with it.
-- The app asks for new data when the user opens it, if the data is older than a minute or the last attempt failed. A
+- The app asks for new data when the user opens it, if the data of a profile is older than a minute or its last attempt failed. A
   failed request keeps the old alerts on the screen, with their age and the reason.
-- The chosen profile is not saved. After a new start the watch shows the active profile of the phone. With the app lock,
-  the profiles have numbers.
+- With one profile, the list has no name of a profile. With several, the heading of a group has the name, and below it the age of the
+  data or the reason why there is none. Both are one element for TalkBack, because "As of 10:08" alone does not say whose data it
+  is. The gap above the name is larger than the one below it.
+- With the app lock, the profiles have numbers in the order of their IDs, so a number stays when another profile becomes the
+  first one. The reason and "Open on phone" are one time at the end of the list. The button opens the first profile without names.
+- The key of a row is the URI of its `PhoneTarget`, which has the profile and the fingerprint. Two profiles can have an alert with the
+  same fingerprint, and a list with two equal keys stops the app. Each tap gives the `PhoneTarget` of its row.
+- `PhoneEnd.isOfOneProfile` is true for the ends that come from the server of a profile: signed out, not reachable, server error. The
+  phone writes them into the item of the profile, so with several profiles only its group shows them. The other ends are about the
+  connection. They are one time at the top of the list, and the edge button has them for TalkBack.
+- Only the package `wear.app.look` uses the Material library of the watch. The other packages take their parts from it, and the
+  detekt rule `UnsharedWearComponent` refuses a direct import.
 - With the app lock, an open alert closes its content at once when the new item arrives, and only the counts stay.
 - Each action has a screen of its own, which shows the answer. The user can leave it, and the request goes on. An answer
   that comes later does not open the screen again.
@@ -424,7 +468,8 @@ case does not compile without a text. The list, the screen of an alert, the dimm
 
 - Wear OS 6 keeps each app on the dimmed display if its target is SDK 36 or later. Everybody near the user can read it, so
   the app does not leave its normal screen there.
-- The dimmed display has the counts by severity and the time of the data, as with the app lock. It has no name of an alert or
+- The dimmed display has the counts by severity and the time of the data, as with the app lock. With several profiles, the counts
+  are the sum. If there is a doubt, its reason is below the counts, unless the time says already that the data is old. It has no name of an alert or
   of a profile and no button. The text is grey, and no area is lit, because the display could burn in.
 - It changes only when Wear OS wakes the app for it, which is about one time in a minute. New data waits for that.
 - The open screen comes back when the user looks at the watch again. If the data is older than a minute then, the app asks for
@@ -439,17 +484,32 @@ case does not compile without a text. The list, the screen of an alert, the dimm
 
 ### Tile and complication
 
-- Both show the active profile of the phone. The tile has its name as the title if the phone has more than one profile and
-  the app lock is off.
-- The system changes to the old content by itself, because the tile and the complication have two entries on their
-  timeline. The current one ends at `WatchAlerts.currentUntil`.
+- Both count the alerts of all profiles, and the tile has the title "Alerts". A surface with one profile would hide a critical
+  alert of another one.
+- The system changes to the old content by itself. Each profile becomes old at its own time (`WatchAlerts.currentUntil`),
+  so the timeline of the tile and of the complication has one more entry for each of these times.
+- If the watch does not know the current alerts of a profile, for example because it is signed out, the counts have a doubt.
+  The complication then has a question mark after each number and says the reason in its description.
 - An old tile says "Old data" and has the date and the time of the last answer. It has no name of an alert, and without an
-  alert it has no green mark. An old complication has a question mark after the number, for example "12?", and the
-  neutral icon.
+  alert it has no green mark. An old complication has a question mark after the number, for example "12?", and a
+  grey ring.
 - After a failed read of the watch, the tile waits at most 2 seconds for the next one.
 - Without data the tile gives the reason in one line, and the complication has a dash. A tap opens the app, which says
   more.
 - A count over 999 is "999+", because a short text has at most seven characters.
+- `ComplicationContent` is the only decision about what the complication says. The three types only choose from it.
+- A severity gets at least 8 % of the number of alerts as its weight. Without this, one critical alert next to 300 warnings
+  would not be visible in the ring.
+- The title of the long text is the name of the most severe alert, and "Old data" if all counts are old. Without the names, it
+  is the reason of a doubt, or there is no title.
+- The question mark of the long text is at each number and not at the end, because a watch face can cut the end.
+- The colours of the ring do not say anything to a screen reader. The description of each type thus has the counts by severity.
+- Each icon has an `ambientImage`, because a watch face can show no icon on the dimmed display without one. The one of the
+  dragon eye is an outline, because a lit area could burn in. The check and the phone consist of thin lines, so they use the
+  same drawable.
+- The watch face sets the font, the size and all colours except the ones of the ring. A face in the Watch Face Format can change
+  these too, and it needs version 2 of the format for the ring. The reference images `Complication_*` come from the renderer of
+  the library, which draws the text of the wide type above its title.
 - `wear:watch` has no empty default for the set of `PhoneDataObserver`. The watch app does not build if nothing updates
   the tile.
 - The watch asks for an update of both when an item of the phone changes. The phone writes the same content at most every

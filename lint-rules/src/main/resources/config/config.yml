@@ -28,6 +28,8 @@ dragoneye:
   UnsharedComponent:
     active: true
     exceptions: []
+  UnsharedWearComponent:
+    active: true
   VagueClassName:
     active: true
   WallClockAccess:

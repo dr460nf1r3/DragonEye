@@ -12,12 +12,15 @@ import androidx.wear.protolayout.material3.materialScopeWithResources
 import androidx.wear.tiles.TileBuilders.Tile
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.model.Dated
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.WatchAlert
 import org.dr460nf1r3.dragoneye.core.wear.WatchAlerts
 import org.dr460nf1r3.dragoneye.core.wear.WatchContent
+import org.dr460nf1r3.dragoneye.core.wear.WatchOverview
+import org.dr460nf1r3.dragoneye.core.wear.WatchState
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERT
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERTS
 import java.time.Duration
@@ -28,6 +31,16 @@ internal val SEVERAL =
     mapOf(AlertSeverity.CRITICAL to 2, AlertSeverity.WARNING to 128, AlertSeverity.INFO to 4, AlertSeverity.OTHER to 1)
 internal val NOTHING = watchAlerts(emptyList(), counts = emptyMap()).glance()
 internal val COUNTS = watchAlerts(listOf(SAMPLE_WATCH_ALERT)).glance()
+
+private val SIGNED_OUT =
+    SAMPLE_WATCH_ALERTS.copy(
+        profile = ProfileId("club"),
+        isActive = false,
+        reading = Reading(problem = ReadProblem.SIGNED_OUT),
+    )
+
+/** An alert of one profile, and another profile without a session. */
+internal val PART = PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS, SIGNED_OUT)).toGlance(READ_AT)
 
 /** What the surfaces show at the [now], with the end of the current data. */
 internal fun WatchAlerts.glance(
@@ -44,6 +57,9 @@ internal fun watchAlerts(
             last = Dated(WatchContent(counts, alerts?.let { WatchContent.Details(it, it.size) }), READ_AT),
         ),
 )
+
+/** A state that does not change by itself. */
+internal fun glanceOf(state: WatchState) = Glance(WatchOverview(listOf(state)))
 
 /** Longer than data is current. */
 internal val LATER: Instant = READ_AT + Duration.ofMinutes(31)

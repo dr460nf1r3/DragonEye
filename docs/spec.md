@@ -173,7 +173,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                                                                                      |
 | `core:diagram`            | Android | The plane with its gestures, and the drawing of the node graph, the map, the canvas, the flame graph and the trace                                                                               |
 | `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError`                                                                                                                     |
-| `core:look`               | Android | What the app of the phone and the app of the watch both show, without a Material library: the launcher icon, the backup rules, the colour, icon and word of a severity                           |
+| `core:look`               | Android | What the app of the phone and the app of the watch both show, without a Material library: the launcher icon, the backup rules, the colour, shape, icon and word of a severity                    |
 | `core:wear`               | JVM     | What the phone and the watch send to each other, the rules of the phone for a request of the watch, and the ports of both sides                                                                  |
 | `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                                                                         |
 | `data:github`             | JVM     | The newest release on GitHub, without `core:auth` and thus without a credential                                                                                                                  |
@@ -1195,25 +1195,28 @@ Forbidden APIs, through the detekt rules `ForbiddenMethodCall`, `ForbiddenImport
 
 Rules for DragonEye:
 
-| Rule                 | Forbids                                                                                                     | Correction in the message                                              |
-| -------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| `AllocationInDraw`   | `Path()`, `Stroke(`, a brush, a measured text or a new list in a drawing, also in the functions of its file | Make it with the layout or in `drawWithCache`                          |
-| `HardcodedMotion`    | `tween(`, inline spring values and `animateItem()`                                                          | Use `MaterialTheme.motionScheme`, or `Modifier.itemMotion` for an item |
-| `HardcodedColor`     | `Color(0x...)` outside the theme module                                                                     | Use a colour role                                                      |
-| `HardcodedTextStyle` | `fontSize` and `TextStyle(` outside the theme module                                                        | Use `MaterialTheme.typography`                                         |
-| `HardcodedSpacing`   | A `dp` value in `padding`, `spacedBy`, `offset`, `Spacer` or an argument such as `contentPadding`           | Use the named role of `MaterialTheme.spacing`                          |
-| `NotNullAssertion`   | `!!` outside tests                                                                                          | Use a safe call or a typed error                                       |
-| `DeprecatedM3`       | `SegmentedButton`, `BottomAppBar`, `DropdownMenu`, `ExposedDropdownMenuBox`                                 | Use the Expressive replacement                                         |
-| `UnsharedComponent`  | A component of Material outside `core:ui`, and also `BasicTextField`, `Dialog` and `Popup`                  | Use the shared component, or add one to `core:ui`                      |
-| `SidewaysScroll`     | `LazyRow`, `horizontalScroll` and `ScrollingChipRow` outside `core:ui`                                      | Use `ChipRow`, or a sheet with the choices below each other            |
-| `TokenInLog`         | A token or `Authorization` value passed to the logger                                                       | Log the token state, not its value                                     |
-| `RegexForAndroid`    | A regular expression that ICU, the engine of Android, refuses or reads in another way than the JVM          | Escape the brace, or write the class such as `[0-9]`                   |
+| Rule                    | Forbids                                                                                                     | Correction in the message                                              |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `AllocationInDraw`      | `Path()`, `Stroke(`, a brush, a measured text or a new list in a drawing, also in the functions of its file | Make it with the layout or in `drawWithCache`                          |
+| `HardcodedMotion`       | `tween(`, inline spring values and `animateItem()`                                                          | Use `MaterialTheme.motionScheme`, or `Modifier.itemMotion` for an item |
+| `HardcodedColor`        | `Color(0x...)` outside the theme module                                                                     | Use a colour role                                                      |
+| `HardcodedTextStyle`    | `fontSize` and `TextStyle(` outside the theme module                                                        | Use `MaterialTheme.typography`                                         |
+| `HardcodedSpacing`      | A `dp` value in `padding`, `spacedBy`, `offset`, `Spacer` or an argument such as `contentPadding`           | Use the named role of `MaterialTheme.spacing`                          |
+| `NotNullAssertion`      | `!!` outside tests                                                                                          | Use a safe call or a typed error                                       |
+| `DeprecatedM3`          | `SegmentedButton`, `BottomAppBar`, `DropdownMenu`, `ExposedDropdownMenuBox`                                 | Use the Expressive replacement                                         |
+| `UnsharedComponent`     | A component of Material outside `core:ui`, and also `BasicTextField`, `Dialog` and `Popup`                  | Use the shared component, or add one to `core:ui`                      |
+| `UnsharedWearComponent` | Any import of `androidx.wear.compose.material3` outside the package `wear.app.look`                         | Use a composable of `wear.app.look`, or add one there                  |
+| `SidewaysScroll`        | `LazyRow`, `horizontalScroll` and `ScrollingChipRow` outside `core:ui`                                      | Use `ChipRow`, or a sheet with the choices below each other            |
+| `TokenInLog`            | A token or `Authorization` value passed to the logger                                                       | Log the token state, not its value                                     |
+| `RegexForAndroid`       | A regular expression that ICU, the engine of Android, refuses or reads in another way than the JVM          | Escape the brace, or write the class such as `[0-9]`                   |
 
 `HardcodedSpacing` also finds the value in a calculation and behind a constant of the same file. It does not look at `size`, `heightIn`, `BorderStroke` and other sizes, and it permits `0.dp`. The parts of a chart whose size the ported calculations depend on are exempt in `config/detekt/detekt.yml`.
 
 `UnsharedComponent` enforces that a component is shared as soon as a second place needs it. The shared component in `core:ui` sets the design, for example the title line of a page, the close button of a sheet or the centred icon of a row, and a feature cannot leave it out. The rule refuses each component of Material that it does not know, so a component of a later release is refused too. Only the parts that a component is made of are permitted everywhere: `Text`, `Icon`, `IconButton`, `Surface`, `Scaffold`, `SnackbarHost`, the dividers and the progress indicators.
 
 The option `exceptions` in `config/detekt/detekt.yml` names each direct use that is left, with the issue that removes it or with the reason why only one place needs it. Two entries for the same component mean that it needs a shared one. A `Surface` that looks like a card is not found, because the rule reads only the imports. For the same reason, the rules for components do not find a full name in the code. The layout of the shared components has its own tests and reference images, because no rule can see if a layout is good.
+
+`UnsharedWearComponent` is the same for the watch, whose screens do not use `core:ui`. It has no list of names, so it also refuses a component of a later version of the library.
 
 The panels of `config/detekt/detekt.yml` can scroll sideways, because a table and a line of a log lose their meaning if they wrap.
 

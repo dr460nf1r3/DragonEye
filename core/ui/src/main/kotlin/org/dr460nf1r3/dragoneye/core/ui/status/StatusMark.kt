@@ -18,12 +18,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.look.MARK_ICON_SHARE
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.look.icon
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
-
-private const val ICON_SHARE = 0.5f
 
 /**
  * Shows a [severity] by shape, icon and colour. A change morphs the shape.
@@ -51,7 +50,7 @@ public fun StatusMark(
             painter = painterResource(severity.icon),
             contentDescription = contentDescription,
             tint = MaterialTheme.colorScheme.iconColorOn(severity),
-            modifier = Modifier.size(size * ICON_SHARE),
+            modifier = Modifier.size(size * MARK_ICON_SHARE),
         )
     }
 }

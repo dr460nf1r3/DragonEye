@@ -12,7 +12,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.PhoneLink
 import org.dr460nf1r3.dragoneye.core.wear.WatchRequest
@@ -37,8 +36,6 @@ internal class AlertsViewModel
         private val phone: PhoneLink,
         private val clock: Clock,
     ) : ViewModel() {
-        // Only in memory, so the watch follows the phone when it starts again.
-        private val choice = MutableStateFlow<ProfileId?>(null)
         private val refresh = MutableStateFlow<Refresh?>(null)
 
         // The age of the data changes without an event.
@@ -51,19 +48,14 @@ internal class AlertsViewModel
             }
 
         val state: StateFlow<AlertsState> =
-            combine(flow = phone.data, flow2 = choice, flow3 = refresh, flow4 = minutes) { data, choice, refresh, _ ->
-                AlertsState.Shown(
-                    data = data,
-                    now = clock.instant(),
-                    choice = choice,
-                    isRefreshing = refresh is Refresh.Running,
-                    problem = refresh.problemWith(data),
-                )
+            combine(flow = phone.data, flow2 = refresh, flow3 = minutes) { data, refresh, _ ->
+                val shown =
+                    AlertsState.Shown(data = data, now = clock.instant(), isRefreshing = refresh is Refresh.Running)
+                shown
+                    .copy(
+                        problem = refresh.problemWith(data)?.takeUnless { it.isOfOneProfile && shown.groups.size > 1 },
+                    )
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(KEEP_FOR.inWholeMilliseconds), AlertsState.Loading)
-
-        fun choose(profile: ProfileId) {
-            choice.value = profile
-        }
 
         /** The [state] with the age that its data has at this moment. */
         fun stateNow(): AlertsState {
@@ -74,22 +66,16 @@ internal class AlertsViewModel
         /** Asks the phone if the user looks at something that is not from this minute. */
         fun refreshOld() {
             val state = state.value
-            val isNew = state is AlertsState.Shown && state.state.isFromThisMinute()
+            val isNew = state is AlertsState.Shown && state.groups.all { it.isFromThisMinute() }
             if (!isNew) refresh()
         }
 
         fun refresh() {
-            when (val state = state.value) {
-                is AlertsState.Shown -> if (state.state.isRefreshable) ask(state.profile)
-                AlertsState.Loading -> Unit
-            }
-        }
-
-        private fun ask(profile: ProfileId?) {
-            if (refresh.value is Refresh.Running) return
+            val state = state.value
+            if (state !is AlertsState.Shown || !state.isRefreshable || refresh.value is Refresh.Running) return
             refresh.value = Refresh.Running
             viewModelScope.launch {
-                val end = phone.send(WatchRequest.Refresh(profile)).toEnd()?.takeUnless { it.isNothingToRead(profile) }
+                val end = phone.send(WatchRequest.Refresh()).toEnd()?.takeUnless { it.isNothingToRead }
                 refresh.value = end?.toFailure(phone.data.first())
             }
         }
@@ -99,14 +85,11 @@ internal class AlertsViewModel
                 Duration.between(last.readAt, clock.instant()) <= NEW_FOR
     }
 
-/** Without the same version, the phone cannot answer. */
-internal val WatchState.isRefreshable: Boolean get() = this != WatchState.UpdateWatch && this != WatchState.UpdatePhone
-
 internal fun Refresh?.problemWith(data: PhoneData): PhoneEnd? =
     (this as? Refresh.Failed)?.takeIf { it.data == data }?.end
 
-// Without a profile in the request, the phone has none at all, which is no failure.
-internal fun PhoneEnd.isNothingToRead(profile: ProfileId?) = profile == null && this == PhoneEnd.PROFILE_GONE
+// The request has no profile, so the phone has none at all, which is no failure.
+internal val PhoneEnd.isNothingToRead: Boolean get() = this == PhoneEnd.PROFILE_GONE
 
 internal fun PhoneEnd.toFailure(data: PhoneData) =
     Refresh.Failed(end = if (isUnsure) PhoneEnd.NOT_REFRESHED else this, data = data)

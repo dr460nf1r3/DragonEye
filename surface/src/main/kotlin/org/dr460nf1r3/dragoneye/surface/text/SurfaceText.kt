@@ -6,6 +6,7 @@ import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.look.counted
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.surface.AlertCounts
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceContent
@@ -44,7 +45,7 @@ internal class SurfaceText
         fun count(
             severity: AlertSeverity,
             count: Int,
-        ): String = quantity(words = severity.label, count = count)
+        ): String = quantity(words = severity.counted, count = count)
 
         fun more(count: Int): String = quantity(words = R.plurals.surface_more, count = count)
 
@@ -92,16 +93,6 @@ internal class SurfaceText
             return text.nearMoment(instant, now = clock.instant())
         }
     }
-
-@get:PluralsRes
-internal val AlertSeverity.label: Int
-    get() =
-        when (this) {
-            AlertSeverity.CRITICAL -> R.plurals.surface_critical
-            AlertSeverity.WARNING -> R.plurals.surface_warning
-            AlertSeverity.INFO -> R.plurals.surface_info
-            AlertSeverity.OTHER -> R.plurals.surface_other
-        }
 
 @get:StringRes
 internal val SurfaceContent.Reason.text: Int

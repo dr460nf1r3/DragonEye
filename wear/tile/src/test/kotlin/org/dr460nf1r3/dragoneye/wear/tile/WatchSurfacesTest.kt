@@ -39,7 +39,7 @@ class WatchSurfacesTest {
         packages.addIntentFilterForActivity(activity, launcher)
 
         val entries = app.tileFor(COUNTS).first.entries()
-        val tap = alertsComplication(app, COUNTS).defaultComplicationData.tapAction
+        val taps = TYPES.map { checkNotNull(alertsComplication(app, it, COUNTS)).defaultComplicationData.tapAction }
 
         assertEquals(2, entries.size)
         entries.forEach { entry ->
@@ -47,6 +47,6 @@ class WatchSurfacesTest {
                 .onElement(hasClickable(launchAction(activity)))
                 .assertExists()
         }
-        assertEquals(activity, shadowOf(tap).savedIntent.component)
+        taps.forEach { tap -> assertEquals(activity, shadowOf(tap).savedIntent.component) }
     }
 }

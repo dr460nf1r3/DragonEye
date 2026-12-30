@@ -218,6 +218,17 @@ class WatchRequestsTest {
             assertEquals(1, bench.details()?.run { alerts.size })
         }
 
+    /** The item of the other profile has its reason, and nothing else tells the watch about this one. */
+    @Test
+    fun `alerts that do not reach the watch are the answer before the failure of another profile`() =
+        runTest {
+            var reads = 0
+            bench.outlet.isBroken = true
+            bench.whileReading = { bench.server.error = if (++reads == 1) StackError.SignedOut else null }
+
+            assertAnswer(WatchAnswer.NotWritten, bench.send(WatchRequest.Refresh()))
+        }
+
     @Test
     fun `a phone without any profile says so`() =
         runTest {

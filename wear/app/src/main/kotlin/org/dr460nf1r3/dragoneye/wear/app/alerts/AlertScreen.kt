@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.wear.app.alerts
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.tooling.preview.devices.WearDevices
 import org.dr460nf1r3.dragoneye.core.look.look
 import org.dr460nf1r3.dragoneye.core.look.title
@@ -11,9 +10,9 @@ import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
 import org.dr460nf1r3.dragoneye.core.wear.WatchAlert
 import org.dr460nf1r3.dragoneye.core.wear.WatchState
 import org.dr460nf1r3.dragoneye.core.wear.find
-import org.dr460nf1r3.dragoneye.core.wear.stateOf
 import org.dr460nf1r3.dragoneye.core.wear.stateWithout
 import org.dr460nf1r3.dragoneye.wear.app.R
+import org.dr460nf1r3.dragoneye.wear.app.look.ClockOnly
 import org.dr460nf1r3.dragoneye.wear.app.look.EdgeAction
 import org.dr460nf1r3.dragoneye.wear.app.look.TextLook
 import org.dr460nf1r3.dragoneye.wear.app.look.WatchList
@@ -26,7 +25,6 @@ import org.dr460nf1r3.dragoneye.wear.app.look.rememberWatchTexts
 import org.dr460nf1r3.dragoneye.wear.tile.words
 import java.time.Instant
 
-/** The [target] can be in another profile than the one of the list. */
 @Composable
 internal fun AlertScreen(
     shown: AlertsState,
@@ -36,7 +34,7 @@ internal fun AlertScreen(
 ) {
     when (shown) {
         AlertsState.Loading -> {
-            ScreenScaffold {}
+            ClockOnly()
         }
 
         is AlertsState.Shown -> {
@@ -44,14 +42,18 @@ internal fun AlertScreen(
             val alert = shown.data.find(target)
             if (alert == null) {
                 WatchList(edge = null) {
-                    hint(texts, shown.data.stateWithout(target, shown.choice, shown.now).words, isAnnounced = true)
-                    openOnPhone(texts, reactions.onPhone)
+                    hint(texts, shown.data.stateWithout(target, shown.now).words, isAnnounced = true)
+                    openOnPhone(texts) { reactions.onPhone(target) }
                 }
             } else {
-                val state = shown.data.stateOf(target.profile, shown.now)
-                KnownAlert(alert = alert, now = shown.now, isUnsure = isUnsure, reactions = reactions) {
-                    (state as? WatchState.Old)?.let { age(texts, shown, it) }
-                }
+                val old = shown.groups.filterIsInstance<WatchState.Old>().find { it.alerts.profile == target.profile }
+                KnownAlert(
+                    alert = alert,
+                    now = shown.now,
+                    isUnsure = isUnsure,
+                    onAct = reactions.onAct,
+                    onPhone = { reactions.onPhone(target) },
+                ) { old?.let { age(texts, shown, it) } }
             }
         }
     }
@@ -62,21 +64,22 @@ private fun KnownAlert(
     alert: WatchAlert,
     now: Instant,
     isUnsure: Boolean,
-    reactions: AlertsReactions,
+    onAct: (NotificationAction) -> Unit,
+    onPhone: () -> Unit,
     age: WatchListScope.() -> Unit,
 ) {
     val texts = rememberWatchTexts()
     val isOpen = !alert.isSilenced && !isUnsure
     val acknowledge =
-        EdgeAction(texts.textOf(R.string.watch_acknowledge)) { reactions.onAct(NotificationAction.ACKNOWLEDGE) }
+        EdgeAction(texts.textOf(R.string.watch_acknowledge)) { onAct(NotificationAction.ACKNOWLEDGE) }
     WatchList(edge = acknowledge.takeIf { isOpen }) {
         facts(texts, alert, now)
         age()
         if (isUnsure) text(texts.textOf(R.string.watch_wait), TextLook.ALARM)
         if (isOpen) {
-            button(texts.textOf(R.string.watch_silence)) { reactions.onAct(NotificationAction.SILENCE_ONE_HOUR) }
+            button(texts.textOf(R.string.watch_silence)) { onAct(NotificationAction.SILENCE_ONE_HOUR) }
         }
-        openOnPhone(texts, reactions.onPhone)
+        openOnPhone(texts, onPhone)
     }
 }
 

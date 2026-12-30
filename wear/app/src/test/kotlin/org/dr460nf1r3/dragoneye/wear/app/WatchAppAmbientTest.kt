@@ -90,7 +90,7 @@ class WatchAppAmbientTest : WatchAppUser() {
 
         ambient.wake()
         compose.onNode(hasText("Old, as of", substring = true)).assertExists()
-        assertEquals(listOf(WatchRequest.Refresh(SAMPLE_WATCH_ALERTS.profile)), phone.requests)
+        assertEquals(listOf(WatchRequest.Refresh()), phone.requests)
     }
 
     private fun tick() {

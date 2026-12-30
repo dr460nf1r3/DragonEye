@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.look
 
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 
@@ -25,6 +26,17 @@ public val AlertSeverity.title: Int
             AlertSeverity.WARNING -> R.string.look_warning
             AlertSeverity.INFO -> R.string.look_info
             AlertSeverity.OTHER -> R.string.look_other
+        }
+
+/** The number of alerts and the word, for example "2 critical". The number is a text, because it can be "999+". */
+@get:PluralsRes
+public val AlertSeverity.counted: Int
+    get() =
+        when (this) {
+            AlertSeverity.CRITICAL -> R.plurals.look_counted_critical
+            AlertSeverity.WARNING -> R.plurals.look_counted_warning
+            AlertSeverity.INFO -> R.plurals.look_counted_info
+            AlertSeverity.OTHER -> R.plurals.look_counted_other
         }
 
 /** The word for an alert whose label has this [severity]. */

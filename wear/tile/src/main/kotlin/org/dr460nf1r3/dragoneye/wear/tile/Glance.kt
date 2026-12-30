@@ -1,37 +1,22 @@
 package org.dr460nf1r3.dragoneye.wear.tile
 
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
-import org.dr460nf1r3.dragoneye.core.wear.WatchAlert
-import org.dr460nf1r3.dragoneye.core.wear.WatchState
-import org.dr460nf1r3.dragoneye.core.wear.stateOf
+import org.dr460nf1r3.dragoneye.core.wear.WatchOverview
+import org.dr460nf1r3.dragoneye.core.wear.changesAfter
+import org.dr460nf1r3.dragoneye.core.wear.overviewAt
 import java.time.Instant
 
 /** What the user can read in a second. The tile and the complication show the same. */
 internal data class Glance(
-    val state: WatchState,
-    /** Null if the watch has only one profile, or if the app lock hides the name. */
-    val profile: String? = null,
-    /** Null if the state only changes with new data. */
-    val next: Next? = null,
+    val now: WatchOverview,
+    /** The system changes to them by itself, because the app does not run then. */
+    val later: List<Change> = emptyList(),
 ) {
-    /** The system changes to it by itself, because the app does not run then. */
-    data class Next(
+    data class Change(
         val from: Instant,
-        val state: WatchState,
+        val overview: WatchOverview,
     )
 }
 
-internal fun PhoneData.toGlance(now: Instant): Glance {
-    val state = stateOf(choice = null, now)
-    val isOnly = (this as? PhoneData.Alerts)?.isOnlyProfile ?: true
-    val end = state.alerts?.currentUntil?.takeIf { it > now }
-    return Glance(
-        state = state,
-        profile = state.alerts?.name.takeUnless { isOnly },
-        next = end?.let { Glance.Next(it, stateOf(choice = null, it)) },
-    )
-}
-
-/** Null without details, or if no alert is active. */
-internal val WatchState.Known.worst: WatchAlert?
-    get() = last.value.details?.run { alerts.find { !it.isSilenced } }
+internal fun PhoneData.toGlance(now: Instant): Glance =
+    Glance(now = overviewAt(now), later = changesAfter(now).map { Glance.Change(it, overviewAt(it)) })

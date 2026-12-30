@@ -33,7 +33,7 @@ class GlanceSourceTest {
     @Test
     fun `the system waits at most 2 seconds for a phone that writes nothing`() =
         runTest {
-            assertEquals(Glance(WatchState.Missing), phone.glanceAt { READ_AT })
+            assertEquals(glanceOf(WatchState.Missing), phone.glanceAt { READ_AT })
             assertEquals(2_000L, currentTime)
         }
 

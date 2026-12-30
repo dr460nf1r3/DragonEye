@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.core.wear
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.model.Dated
-import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.model.isCurrentAt
 import java.time.Instant
@@ -13,7 +12,7 @@ import java.time.Instant
  * alert, [Over].
  */
 public sealed interface WatchState {
-    /** The item of the shown profile. Null if there is none, or if the state is about an alert. */
+    /** The item of the profile. Null if there is none, or if the state is about an alert. */
     public val alerts: WatchAlerts? get() = null
 
     /** The active alerts, the worst severity first. Empty also if the watch does not know them. */
@@ -35,8 +34,8 @@ public sealed interface WatchState {
         val problem: ReadProblem?,
     ) : WatchState
 
-    /** The open alert belongs to a profile that the watch does not show. */
-    public data object OtherProfile : WatchState
+    /** The phone does not have the profile of the open alert any more. */
+    public data object ProfileGone : WatchState
 
     /** The open alert can be there, but the item has only counts. */
     public data class Nameless(
@@ -82,32 +81,47 @@ public sealed interface WatchState {
     ) : Known
 }
 
-/** The state of the profile that the user chose, or of the active one. */
-public fun PhoneData.stateOf(
-    choice: ProfileId?,
-    now: Instant,
-): WatchState =
+/** False if the watch does not know the alerts of now. */
+public val WatchState.isCurrent: Boolean get() = this is WatchState.Known && this !is WatchState.Old
+
+private val worstFirst: Comparator<WatchState> = compareBy(nullsLast()) { it.counts.keys.minOrNull() }
+
+/**
+ * The state of each profile, the one with the worst active alert first. The others keep an order that does not depend
+ * on the phone, so a list does not jump. A missing or broken item has a state too, because it can have the worst alert.
+ */
+public fun PhoneData.statesOf(now: Instant): List<WatchState> =
     when (this) {
-        PhoneData.Missing -> WatchState.Missing
-        PhoneData.UpdateWatch -> WatchState.UpdateWatch
-        PhoneData.UpdatePhone -> WatchState.UpdatePhone
-        PhoneData.Unreadable -> WatchState.Unreadable
-        is PhoneData.Alerts -> shown(choice).stateAt(now, isReadable)
+        is PhoneData.Alerts -> {
+            val items = if (hasEachProfile) sortedProfiles else sortedProfiles + null
+            items.map { it.stateAt(now, isReadable) }.sortedWith(worstFirst)
+        }
+
+        PhoneData.Missing -> {
+            listOf(WatchState.Missing)
+        }
+
+        PhoneData.UpdateWatch -> {
+            listOf(WatchState.UpdateWatch)
+        }
+
+        PhoneData.UpdatePhone -> {
+            listOf(WatchState.UpdatePhone)
+        }
+
+        PhoneData.Unreadable -> {
+            listOf(WatchState.Unreadable)
+        }
     }
 
 /** The state for the screen of an alert that [find] does not find. */
 public fun PhoneData.stateWithout(
     target: PhoneTarget,
-    choice: ProfileId?,
     now: Instant,
 ): WatchState {
-    val state = stateOf(choice, now)
-    val profile = state.alerts?.profile
-    return when {
-        profile != null && profile != target.profile -> WatchState.OtherProfile
-        state is WatchState.Known -> state.without(target.alert)
-        else -> state
-    }
+    val states = statesOf(now)
+    val state = states.find { it.alerts?.profile == target.profile } ?: states.find { it.alerts == null }
+    return if (state is WatchState.Known) state.without(target.alert) else state ?: WatchState.ProfileGone
 }
 
 private fun WatchState.Known.without(alert: Fingerprint?): WatchState {

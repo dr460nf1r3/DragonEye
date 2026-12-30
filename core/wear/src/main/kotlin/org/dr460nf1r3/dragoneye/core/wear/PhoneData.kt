@@ -23,8 +23,11 @@ public sealed interface PhoneData {
         /** False if a later read of the watch failed. The [profiles] are then the ones from before it. */
         val isReadable: Boolean = true,
     ) : PhoneData {
-        /** If not, a surface needs the name of the profile. */
-        val isOnlyProfile: Boolean get() = isComplete && profiles.singleOrNull()?.isActive == true
+        /** In an order that does not depend on the phone. */
+        val sortedProfiles: List<WatchAlerts> get() = profiles.sortedBy { it.profile.value }
+
+        /** The phone always has an active profile, so without one an item is missing. */
+        internal val hasEachProfile: Boolean get() = isComplete && profiles.any { it.isActive }
     }
 
     public companion object {
@@ -48,10 +51,6 @@ public fun PhoneData.afterFailedRead(): PhoneData =
         is PhoneData.Alerts -> copy(isReadable = false)
         PhoneData.Missing, PhoneData.Unreadable, PhoneData.UpdatePhone, PhoneData.UpdateWatch -> PhoneData.Unreadable
     }
-
-/** The one with this ID, or the active one if the user chose none or it does not exist now. Never a guess. */
-public fun PhoneData.Alerts.shown(choice: ProfileId?): WatchAlerts? =
-    profiles.find { it.profile == choice } ?: profiles.find { it.isActive }
 
 /** When the phone read the alerts of the [profile]. */
 public fun PhoneData.readAt(profile: ProfileId): Instant? = itemOf(profile)?.run { reading.last?.readAt }
