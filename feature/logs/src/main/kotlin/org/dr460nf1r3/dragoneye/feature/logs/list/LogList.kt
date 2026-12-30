@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.logs.line.KeyedLine
 import org.dr460nf1r3.dragoneye.core.logs.run.LogResult
 import org.dr460nf1r3.dragoneye.core.logview.LogLineRow
+import org.dr460nf1r3.dragoneye.core.queryview.NumbersCard
 import org.dr460nf1r3.dragoneye.core.queryview.OldResultNotice
 import org.dr460nf1r3.dragoneye.core.queryview.RunError
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
@@ -56,7 +57,9 @@ internal fun LogList(
         state = list,
     ) {
         item(key = "editor") { Box(Modifier.padding(bottom = MaterialTheme.spacing.sectionGap)) { content() } }
-        if (answer == null) {
+        if (state.isForNumbers) {
+            item(key = "numbers") { NumbersCard(actions.onOpenNumbers) }
+        } else if (answer == null) {
             item(key = "state") { Box(Modifier.fillParentMaxHeight(STATE_SHARE)) { NoAnswer(result, actions) } }
         } else {
             problem(state, answer, actions)

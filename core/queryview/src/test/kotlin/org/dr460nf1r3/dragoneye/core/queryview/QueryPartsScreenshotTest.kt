@@ -56,5 +56,6 @@ private fun Parts() {
             onChoose = {},
         )
         OldResultNotice(problem = StackError.SignedOut, oldQuery = "up", onRun = {}, onSignIn = {})
+        NumbersCard(onOpenConsole = {})
     }
 }

@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.console.consoleQuery
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget
 import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
@@ -62,7 +63,16 @@ internal fun Navigator.openRule(alert: Alert) {
 
 internal fun Navigator.openQuery(panel: PanelExpression) {
     val mode = if (panel.isGraph) ConsoleQuery.Mode.GRAPH else ConsoleQuery.Mode.TABLE
-    open(ConsoleKey(ConsoleQuery(expression = panel.expression, mode = mode, window = panel.window)))
+    val source = panel.lokiSource
+    val query =
+        ConsoleQuery(
+            expression = panel.expression,
+            mode = mode,
+            window = panel.window,
+            language = if (source == null) QueryLanguage.PROMQL else QueryLanguage.LOGQL,
+            source = source,
+        )
+    open(ConsoleKey(query))
 }
 
 internal fun Navigator.openAlertsOf(rule: List<LabelMatcher>) = open(AlertListKey(rule))

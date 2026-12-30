@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.queryview.QueryField
 import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
 import org.dr460nf1r3.dragoneye.feature.query.R
@@ -17,23 +18,24 @@ import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 @Composable
 internal fun QueryEditor(
     text: TextFieldState,
+    language: QueryLanguage,
     place: CursorPlace,
     choice: SuggestionChoice,
-    isListOpen: Boolean,
     actions: ConsoleActions,
     modifier: Modifier = Modifier,
 ) {
+    val isLogql = language == QueryLanguage.LOGQL
     QueryField(
         text = text,
-        description = stringResource(R.string.console_editor),
-        sample = stringResource(R.string.console_editor_sample),
+        description = stringResource(if (isLogql) R.string.console_editor_logql else R.string.console_editor),
+        sample = stringResource(if (isLogql) R.string.console_editor_logql_sample else R.string.console_editor_sample),
         onRun = actions.onRun,
         modifier = modifier,
         fieldModifier = Modifier.onPreviewKeyEvent { choice.handle(it, actions) },
         textModifier = with(place) { Modifier.cursorText() },
         scroll = place.scroll,
         onTextLayout = { place.layout = it },
-    ) { ListButton(isListOpen, actions) }
+    ) { ListButton(choice.isOpen, actions) }
 }
 
 @Composable

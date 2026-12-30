@@ -21,6 +21,7 @@ import kotlinx.coroutines.runBlocking
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery.Mode
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
@@ -74,6 +75,17 @@ class QueryLogScreenTest {
         compose.onNodeWithText("{}").performClick()
 
         assertEquals(listOf("{}") to emptyList<NavKey>(), logs to opened)
+    }
+
+    @Test
+    fun `a log query for numbers opens in the console`() {
+        runBlocking { environment.run("vector(1)", Mode.GRAPH, language = QueryLanguage.LOGQL) }
+        show()
+        compose.onNodeWithText("Graph · LogQL", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("vector(1)").performClick()
+
+        val numbers = ConsoleQuery("vector(1)", Mode.GRAPH, language = QueryLanguage.LOGQL)
+        assertEquals(listOf(ConsoleKey(numbers)), opened)
     }
 
     @Test

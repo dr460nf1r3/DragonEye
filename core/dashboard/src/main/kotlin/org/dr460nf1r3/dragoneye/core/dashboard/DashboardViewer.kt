@@ -57,7 +57,7 @@ public interface DashboardViewer {
     /** What the charts show next to their data. It repeats at each refresh, as [panels] does. */
     public fun events(request: EventRequest): Flow<DashboardEvents>
 
-    /** The queries of the [panel] that go to the Prometheus of the profile. */
+    /** The queries of the [panel] for the query console, for the Prometheus of the profile or for a Loki. */
     public suspend fun expressions(
         view: DashboardView,
         panel: PanelKey,

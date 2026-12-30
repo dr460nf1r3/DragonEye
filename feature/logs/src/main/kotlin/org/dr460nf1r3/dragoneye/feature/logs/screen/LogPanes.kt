@@ -68,7 +68,7 @@ internal fun LogPanes(
         }
         ListWithDetail(
             insets = insets,
-            detail = pane.takeIf { isWide && !answer?.lines.isNullOrEmpty() },
+            detail = pane.takeIf { isWide && !state.isForNumbers && !answer?.lines.isNullOrEmpty() },
         ) { listInsets ->
             Box {
                 LogList(

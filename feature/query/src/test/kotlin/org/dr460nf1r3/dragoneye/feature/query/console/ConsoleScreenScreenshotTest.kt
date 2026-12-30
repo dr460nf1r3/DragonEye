@@ -1,26 +1,17 @@
 package org.dr460nf1r3.dragoneye.feature.query.console
 
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.ui.text.TextRange
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.completion.Completion
-import org.dr460nf1r3.dragoneye.core.query.completion.CompletionList
-import org.dr460nf1r3.dragoneye.core.query.console.Console
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
-import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
-import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
-import org.dr460nf1r3.dragoneye.testing.screens.picture
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.ZoneOffset
 import kotlin.math.sin
 
 private val TABLE = ConsoleQuery("""up{job="node"}""")
@@ -52,6 +43,14 @@ private val ENTRIES =
         Completion(kind = Completion.Kind.KEYWORD, label = "smoothed", insertion = "smoothed"),
     )
 
+private val ROWS_WITH_VALUE_FIRST =
+    CONSOLE_TABLE.copy(fields = CONSOLE_TABLE.fields.run { takeLast(1) + drop(1).dropLast(1) + first() })
+private val SERIES =
+    arrayOf(
+        series("web-1:9100") { 0.4 + sin(it / 6.0) / 5 },
+        series("web-2:9100") { 0.2 + sin(it / 9.0) / 10 },
+    )
+
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = PHONE)
@@ -59,11 +58,14 @@ class ConsoleScreenScreenshotTest {
     private val empty = open(ConsoleQuery())
     private val completion =
         open(ConsoleQuery("sum(node)")).copy(suggestions = suggestions(ENTRIES, error = null))
-    private val table = open(TABLE, result = ConsoleResult(answer(TABLE)))
-    private val graph = open(GRAPH, result = ConsoleResult(answer(GRAPH)))
+    private val table = open(TABLE, result = ConsoleResult(answer(TABLE, ROWS_WITH_VALUE_FIRST)))
+    private val graph = open(GRAPH, result = ConsoleResult(answer(GRAPH, *SERIES)))
     private val wrong = open(ConsoleQuery("sum("), result = ConsoleResult(problem = ERROR))
     private val nothing =
-        open(TABLE, result = ConsoleResult(answer(TABLE).run { copy(data = data.copy(emptyList())) }))
+        open(
+            TABLE,
+            result = ConsoleResult(answer(TABLE, ROWS_WITH_VALUE_FIRST).run { copy(data = data.copy(emptyList())) }),
+        )
 
     @Test
     fun empty() = screen("Empty", empty)
@@ -155,7 +157,10 @@ class ConsoleScreenScreenshotTest {
 
     @Test
     fun errorAboveResult() =
-        screen("Error_above_result", wrong.copy(result = ConsoleResult(answer(TABLE), problem = ERROR)))
+        screen(
+            "Error_above_result",
+            wrong.copy(result = ConsoleResult(answer(TABLE, ROWS_WITH_VALUE_FIRST), problem = ERROR)),
+        )
 
     @Test
     fun noResult() = screen("No_result", nothing)
@@ -171,56 +176,4 @@ class ConsoleScreenScreenshotTest {
     @Test
     @Config(qualifiers = WIDE)
     fun noResultWide() = screen("No_result_wide", nothing)
-
-    private fun open(
-        query: ConsoleQuery,
-        result: ConsoleResult = ConsoleResult(),
-    ) = ConsoleState.Open(query = query, period = CONSOLE_RANGE, result = result)
-
-    private fun suggestions(
-        entries: List<Completion>,
-        error: StackError?,
-    ) = Suggestions(CompletionList(start = 4, end = 8, entries = entries, error = error), isManual = false)
-
-    private fun answer(query: ConsoleQuery): ConsoleResult.Answer {
-        val state =
-            when (query.mode) {
-                ConsoleQuery.Mode.TABLE -> {
-                    ready(
-                        CONSOLE_TABLE
-                            .copy(fields = CONSOLE_TABLE.fields.run { takeLast(1) + drop(1).dropLast(1) + first() }),
-                    )
-                }
-
-                ConsoleQuery.Mode.GRAPH -> {
-                    ready(
-                        series("web-1:9100") { 0.4 + sin(it / 6.0) / 5 },
-                        series("web-2:9100") { 0.2 + sin(it / 9.0) / 10 },
-                    )
-                }
-            }
-        val panel = Console(FakeDashboardViewer()).panel(SAMPLE_PROFILE, query)
-        return ConsoleResult.Answer(
-            query = query,
-            panel = panel,
-            data = state.data,
-            range = state.range,
-            readAt = CONSOLE_NOW,
-        )
-    }
-
-    private fun screen(
-        name: String,
-        state: ConsoleState.Open,
-        cursor: Int = 0,
-    ) = picture("Console_$name") {
-        AtTime(CONSOLE_NOW) {
-            ConsoleScreen(
-                state = state,
-                text = TextFieldState(state.query.expression, TextRange(cursor)),
-                zone = ZoneOffset.UTC,
-                actions = ConsoleActions(),
-            )
-        }
-    }
 }

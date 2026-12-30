@@ -9,7 +9,10 @@ private const val MAX_PAST = 100
 public fun QueryLog.withRun(
     query: ConsoleQuery,
     at: Instant,
-): QueryLog = withNewest(QueryLog.Past(query.expression.trim(), query.mode, at))
+): QueryLog =
+    withNewest(
+        QueryLog.Past(expression = query.expression.trim(), mode = query.mode, ranAt = at, language = query.language),
+    )
 
 /** The same as [withRun] for a LogQL query that gives lines. */
 public fun QueryLog.withLogRun(
@@ -26,7 +29,10 @@ public fun QueryLog.withPast(entry: QueryLog.Past): QueryLog =
 public fun QueryLog.withSaved(
     name: String,
     query: ConsoleQuery,
-): QueryLog = withSaved(QueryLog.Saved(name = name, expression = query.expression, mode = query.mode))
+): QueryLog =
+    withSaved(
+        QueryLog.Saved(name = name, expression = query.expression, mode = query.mode, language = query.language),
+    )
 
 /** The same as [withSaved] for a LogQL query that gives lines. A name is for one query, in whichever language. */
 public fun QueryLog.withSavedLogs(

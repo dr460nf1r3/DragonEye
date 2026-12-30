@@ -73,6 +73,18 @@ class GrafanaPanelQueriesTest {
         }
 
     @Test
+    fun `Loki does not get the legend that it does not know`() =
+        runTest {
+            val target = target("A").copy(legend = "__auto", loki = LokiOptions(maxLines = 40))
+
+            queries.run(SAMPLE_PROFILE, request(target))
+            assertEquals("", sentQuery().text("legendFormat"))
+            http.requests.clear()
+            queries.run(SAMPLE_PROFILE, request(target.copy(legend = "{{job}}")))
+            assertEquals("{{job}}", sentQuery().text("legendFormat"))
+        }
+
+    @Test
     fun `sends the labels of the groups`() =
         runTest {
             queries.run(SAMPLE_PROFILE, request(target("A", model = "{}").copy(groups = listOf("job", "zone"))))

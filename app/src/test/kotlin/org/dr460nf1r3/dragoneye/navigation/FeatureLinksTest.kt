@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.target.ScrapeTarget
 import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
@@ -90,6 +91,19 @@ class FeatureLinksTest {
             ConsoleKey(ConsoleQuery("up", ConsoleQuery.Mode.TABLE, window)),
             opened { openQuery(graph.copy(isGraph = false)) },
         )
+        assertEquals(
+            ConsoleKey(logGraph(window).copy(expression = "up")),
+            opened { openQuery(graph.copy(lokiSource = "loki-2")) },
+        )
+    }
+
+    @Test
+    fun `the logs and the console lead to each other with the query, the period and the data source`() {
+        val window = TimeWindow(from = "now-7d", to = "now-1d")
+        val search = LogSearch("vector(1)", window, source = "loki-2")
+
+        assertEquals(ConsoleKey(logGraph(window)), opened { logsLinks(CommonLinks()).onOpenNumbers(search) })
+        assertEquals(LogsKey(search), opened { openLogs(logGraph(window)) })
     }
 
     @Test
@@ -166,6 +180,15 @@ class FeatureLinksTest {
 
         assertEquals(listOf(SilenceListKey, AlertKey("a1")), backStack)
     }
+
+    private fun logGraph(window: TimeWindow) =
+        ConsoleQuery(
+            expression = "vector(1)",
+            mode = ConsoleQuery.Mode.GRAPH,
+            window = window,
+            language = QueryLanguage.LOGQL,
+            source = "loki-2",
+        )
 
     private fun alertOf(generatorUrl: String?) =
         Alert(

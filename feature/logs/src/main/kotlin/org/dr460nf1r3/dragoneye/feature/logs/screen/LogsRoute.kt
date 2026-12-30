@@ -57,6 +57,7 @@ internal fun LogsRoute(
                 onRetryLive = live::retry,
                 onFollow = live::follow,
                 onRefresh = viewModel::refresh,
+                onOpenNumbers = { links.onOpenNumbers(viewModel.search) },
                 onLoadOlder = viewModel::loadOlder,
                 onFilter = viewModel::filter,
                 onChangeSettings = viewModel::change,

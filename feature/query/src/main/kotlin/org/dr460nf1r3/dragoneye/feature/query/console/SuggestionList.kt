@@ -29,6 +29,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.visibleName
+import org.dr460nf1r3.dragoneye.core.model.visibleQuery
+import org.dr460nf1r3.dragoneye.core.model.visibleStart
 import org.dr460nf1r3.dragoneye.core.query.completion.Completion
 import org.dr460nf1r3.dragoneye.core.query.completion.CompletionList
 import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
@@ -127,13 +130,13 @@ private fun SuggestionRow(
         KindMark(entry.kind)
         Column(Modifier.weight(1f)) {
             Text(
-                text = entry.label,
+                text = remember(entry) { entry.shownLabel() },
                 style = MaterialTheme.typography.bodyMediumEmphasized.copy(fontFamily = FontFamily.Monospace),
                 color = if (isChosen) colors.primary else Color.Unspecified,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            val explanation = listOf(entry.detail, entry.documentation).filter { it.isNotBlank() }.joinToString(" · ")
+            val explanation = remember(entry) { entry.explanation() }
             if (explanation.isNotEmpty()) {
                 Text(
                     text = explanation,
@@ -146,6 +149,12 @@ private fun SuggestionRow(
         }
     }
 }
+
+private fun Completion.shownLabel(): String =
+    if (kind == Completion.Kind.HISTORY) visibleQuery(label) else visibleName(label)
+
+private fun Completion.explanation(): String =
+    visibleStart(listOf(detail, documentation).filter { it.isNotBlank() }.joinToString(" · "))
 
 @Composable
 private fun KindMark(kind: Completion.Kind) {

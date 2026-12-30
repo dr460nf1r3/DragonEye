@@ -7,9 +7,13 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.logs.LogLine
+import org.dr460nf1r3.dragoneye.core.logs.LogStream
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.query.MetricMetadata
 import org.dr460nf1r3.dragoneye.core.query.PromqlCatalog
+import org.dr460nf1r3.dragoneye.core.query.completion.LogqlCompletion
 import org.dr460nf1r3.dragoneye.core.query.completion.PromqlCompletion
 import org.dr460nf1r3.dragoneye.core.query.console.Console
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
@@ -19,6 +23,7 @@ import org.dr460nf1r3.dragoneye.core.queryview.QueryPeriods
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePromqlCatalog
@@ -35,11 +40,13 @@ internal val CONSOLE_RANGE = TimeRange(start = CONSOLE_NOW.minusSeconds(3600), e
 internal const val CONSOLE_WIDTH = 700
 
 /** The view model on top of the fakes. The panel engine answers when the test calls [answer]. */
-internal class ConsoleEnvironment {
+internal class ConsoleEnvironment(
+    profile: Profile = SAMPLE_PROFILE,
+) {
     private val clock = Clock.fixed(CONSOLE_NOW, ZoneOffset.UTC)
     private val periods = QueryPeriods(clock, FakeDeviceZone(ZoneOffset.UTC))
     val sessions = FakeSessions()
-    val profiles = FakeProfileStore(SAMPLE_PROFILE)
+    val profiles = FakeProfileStore(profile)
     val viewer = FakeDashboardViewer()
     val logs = FakeQueryLogStore()
     val catalog =
@@ -47,6 +54,13 @@ internal class ConsoleEnvironment {
             metrics["node_load1"] = MetricMetadata(type = "gauge", help = "1m load average.")
             metrics["node_load5"] = MetricMetadata(type = "gauge", help = "5m load average.")
             labels["job"] = listOf("node", "prometheus")
+        }
+
+    /** The labels for LogQL. */
+    val loki =
+        FakeLogSource().apply {
+            val stream = LogStream(mapOf("app" to "web", "job" to "node"))
+            stored += LogLine(time = CONSOLE_NOW.minusSeconds(60), text = "", stream = stream)
         }
 
     fun open(
@@ -59,7 +73,13 @@ internal class ConsoleEnvironment {
         own = profiles.own(sessions),
         kept = KeptQueries(logs, clock),
         runs = QueryRuns(Console(viewer), periods),
-        search = SuggestionSearch(PromqlCompletion(names, FakeProfileOwners()), logs, periods),
+        search =
+            SuggestionSearch(
+                promql = PromqlCompletion(names, FakeProfileOwners()),
+                logql = LogqlCompletion(loki),
+                logs = logs,
+                periods = periods,
+            ),
     )
 
     fun answer(state: PanelState) {
@@ -110,7 +130,7 @@ internal fun series(
         ),
 )
 
-private fun field(
+internal fun field(
     name: String,
     column: Column,
 ) = Field(name = name, labels = emptyMap(), displayName = null, column = column)

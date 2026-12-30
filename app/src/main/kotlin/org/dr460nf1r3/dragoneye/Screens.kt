@@ -53,7 +53,12 @@ internal fun screensOf(
         alertEntries(navigator, transition, navigator.alertLinks(common))
         silenceEntries(navigator, common, onOpenAlert = navigator::openAlert)
         historyEntries(navigator, common, onOpenAlert = navigator::openAlert)
-        consoleEntries(navigator, common, isSignedOut)
+        consoleEntries(
+            navigator = navigator,
+            common = common,
+            onOpenLogs = navigator::openLogs,
+            isSignedOut = isSignedOut,
+        )
         logsEntries(navigator, navigator.logsLinks(common), isSignedOut)
         queryLogEntries(
             navigator = navigator,

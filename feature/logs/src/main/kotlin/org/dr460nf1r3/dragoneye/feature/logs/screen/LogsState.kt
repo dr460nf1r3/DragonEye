@@ -45,6 +45,8 @@ internal sealed interface LogsState {
         val settings: LogSettings = LogSettings(),
         val choices: LabelChoices = LabelChoices(),
         val kept: KeptState = KeptState(),
+        /** The user ran the [draft], and it gives numbers instead of lines. */
+        val isForNumbers: Boolean = false,
     ) : LogsState
 }
 

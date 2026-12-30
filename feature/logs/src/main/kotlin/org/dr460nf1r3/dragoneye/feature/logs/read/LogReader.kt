@@ -2,7 +2,9 @@ package org.dr460nf1r3.dragoneye.feature.logs.read
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.logs.LogQuery
@@ -34,6 +36,10 @@ internal class LogReader
         val result: StateFlow<LogResult> = runs.result
         val live: StateFlow<LiveState> = tail.state
         val settings: Flow<LogSettings> = store.settings
+        private val refused = MutableStateFlow<String?>(null)
+
+        /** The last query, if it gives numbers. Loki would calculate them only for an error. */
+        val numbers: StateFlow<String?> = refused.asStateFlow()
 
         /** The time of the last run. The rows leave out the date of this day. */
         var ranAt: Instant = clock.instant()
@@ -58,6 +64,7 @@ internal class LogReader
             draft: LogDraft,
             isLive: Boolean = false,
         ) {
+            refused.value = null
             ranAt = clock.instant()
             val range = rangeOf(draft.window)
             val query =
@@ -71,6 +78,10 @@ internal class LogReader
                 }
             tail.stop()
             if (isLive) tail.start(scope, profile, query) else runs.start(scope, profile, query)
+        }
+
+        fun refuse(numbers: String) {
+            refused.value = numbers
         }
 
         fun loadOlder(scope: CoroutineScope) {
@@ -90,6 +101,7 @@ internal class LogReader
         }
 
         fun forget() {
+            refused.value = null
             tail.forget()
         }
     }

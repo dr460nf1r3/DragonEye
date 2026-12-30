@@ -26,8 +26,13 @@ off.
 
 The mode _Code_ has the same query as LogQL text. You can write parsers and other
 stages there, for example `{job="nginx"} | json | status >= 500`. The builder cannot
-show such a query, so its button is off while the text has one. A query that gives
-numbers, such as `count_over_time`, does not work in this screen.
+show such a query, so its button is off while the text has one.
+
+A query that gives numbers, for example with `count_over_time`, does not run in this
+screen. Tap _Open in the query console_ to see it as a graph in the
+[query console](query-console.md#logql), with the same period.
+
+![The log screen with a query that gives numbers and the button for the query console](images/logs/numbers.png)
 
 If Loki refuses a query, its message is below the editor. The lines of the last query
 stay, with a note that names this query.

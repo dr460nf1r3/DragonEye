@@ -2,8 +2,8 @@
 title: Query console
 ---
 
-The console runs a PromQL query against the Prometheus of the active profile. The
-query goes through Grafana, so it needs no other login than the dashboards. To open it,
+The console runs a PromQL query against the Prometheus of the active profile, or a
+[LogQL query](#logql) against its Loki data source. The query goes through Grafana, so it needs no other login than the dashboards. To open it,
 tap _Query_ in the navigation.
 
 Write the query into the field at the top and tap _Run_. The action key of the
@@ -70,6 +70,39 @@ The step of a graph depends on the period and on the width of the screen, as on 
 dashboard. You can also use the variables `$__interval`, `$__rate_interval` and
 `$__range`. The variables of a dashboard are not available here.
 
+## LogQL
+
+The buttons _PromQL_ and _LogQL_ above the field change the language. Each language
+keeps its own text, and the view and the period are the same for both. A change of the
+language does not run a query.
+
+In LogQL, the console shows queries that give numbers, for example the number of error
+lines for each job:
+
+```logql
+sum by (job) (count_over_time({job=~".+"} |= "error" [$__auto]))
+```
+
+![The graph of a LogQL query with a series for each job](images/query-console/logql.png)
+
+The variable `$__auto` is the step in a graph and the complete period in a table. A
+table with `$__auto` thus counts all lines of the period, and the button for the
+period is also there for a table. With `$__interval`, a table only has the lines of the
+last step, so it is often empty. Loki does not know `$__rate_interval`. If the query
+has it, a note below the field says to use `$__auto`.
+
+The suggestions have the labels and the values from Loki, the functions, the parsers and
+filters, the durations and `$__auto`. The labels and values are the ones with a line in
+the chosen period. A label that a parser adds, for example `status` after `| json`, is
+not in the list, because Loki would have to read lines to find it. You can still write
+it yourself.
+
+If a query gives log lines, for example `{job="nginx"}`, the console does not run it.
+Tap _Open in the logs_ to see the lines in the [log screen](logs.md).
+
+If the profile has no Loki data source, _LogQL_ says so, and _Open the profile_ leads to
+the page where you can choose one.
+
 ## Keyboard
 
 With a hardware keyboard, the following keys are available:
@@ -86,7 +119,7 @@ With a hardware keyboard, the following keys are available:
 
 To save the query with a name, tap the bookmark in the top bar. If a query with this
 name exists, the app asks before it replaces the old one. The saved query has the
-expression and the view, but not the period.
+expression, its language and the view, but not the period.
 
 Each run is written into the history while you are signed in, also if the query fails. The clock in the top
 bar opens the history and the saved queries. Each profile has its own. If the session
@@ -94,7 +127,7 @@ ends, [the history and the text in the console are deleted](query-history.md#wit
 
 ## Problems
 
-If Prometheus refuses the query, its message is on the screen, for example
+If Prometheus or Loki refuses the query, its message is on the screen, for example
 `parse error: unclosed left parenthesis`. A result from before stays below the
 message. If it belongs to another query, that query is written above it.
 
@@ -104,4 +137,5 @@ If the list has the line _No names_, the stack did not answer. The functions are
 there, and the rest of the line has the reason.
 
 _No data_ means that the query is valid but matches no series. Check the names and the
-labels, or choose a longer period for a graph.
+labels, or choose a longer period for a graph. In LogQL, no line in the period matches
+the query.

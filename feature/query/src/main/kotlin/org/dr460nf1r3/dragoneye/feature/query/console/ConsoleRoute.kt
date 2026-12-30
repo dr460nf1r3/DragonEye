@@ -42,6 +42,7 @@ internal fun ConsoleRoute(
                 links = links,
                 onRun = { viewModel.run() },
                 onStop = viewModel::stop,
+                onShowLanguage = { language -> viewModel.show(language)?.let(text::apply) },
                 onShowMode = { viewModel.show(mode = it) },
                 onShowWindow = { viewModel.show(window = it) },
                 onMeasure = viewModel::measure,

@@ -12,7 +12,9 @@ window is wide enough, the lists are next to each other.
 ![The history with six queries and the time of their last run](images/query-history/history.png)
 ![Five saved queries in the order of their names](images/query-history/saved.png)
 
-The lists also have the queries of the [log screen](logs.md). They have the word _Logs_ below the text, and open there.
+The lists also have the queries of the [log screen](logs.md). They have the word
+_Logs_ below the text, and open there. A LogQL query from the console has the word _LogQL_ next to
+its view.
 
 Tap another query to open it in the console. It opens as the same kind of result, a table
 or a graph. The lists do not store the period, so a query always opens with the

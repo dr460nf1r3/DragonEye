@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.core.logs.logql.BuilderQuery
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.model.visibleName
 import org.dr460nf1r3.dragoneye.core.queryview.KeptButtons
+import org.dr460nf1r3.dragoneye.core.queryview.NoLogSource
 import org.dr460nf1r3.dragoneye.core.queryview.QueryScaffold
 import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
@@ -64,7 +65,7 @@ internal fun LogsScreen(
             }
 
             LogsState.NoSource -> {
-                NoSource(actions.links.onOpenProfile, Modifier.padding(insets))
+                NoLogSource(actions.links.onOpenProfile, Modifier.padding(insets))
             }
 
             is LogsState.Failed -> {
@@ -112,20 +113,6 @@ private fun RowScope.BarActions(
         }
     }
     OverflowMenu(Menu(listOfNotNull(display.takeIf { state is LogsState.Open }), links.common.menuEntries()))
-}
-
-@Composable
-private fun NoSource(
-    onOpenProfile: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    EmptyState(
-        title = stringResource(R.string.logs_no_source),
-        explanation = stringResource(R.string.logs_no_source_hint),
-        modifier = modifier,
-    ) {
-        FirstButton(stringResource(R.string.logs_open_profile), onOpenProfile)
-    }
 }
 
 @Composable

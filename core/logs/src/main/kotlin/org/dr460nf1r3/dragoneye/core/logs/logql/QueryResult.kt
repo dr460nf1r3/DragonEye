@@ -1,17 +1,24 @@
 package org.dr460nf1r3.dragoneye.core.logs.logql
 
-/** What Loki answers to a LogQL query. */
-public enum class QueryResult { LINES, NUMBERS, UNKNOWN }
+import org.dr460nf1r3.dragoneye.core.lezer.SyntaxNode
 
-/** `UNKNOWN` if the text has an error, because Loki decides about such a text. */
-public fun resultOf(query: String): QueryResult {
-    val tree = LogqlGrammar.parse(query)
-    val expression = tree.first("Expr")
-    val kinds = expression?.run { children.map { it.name } }.orEmpty()
+/** What Loki gives for a query. */
+public enum class QueryResult {
+    LINES,
+    NUMBERS,
+
+    /** The text is not a complete query, so only Loki can say what is wrong. */
+    UNKNOWN,
+}
+
+/** Loki itself replaces a macro for the range, such as `$__auto`, so it is not an error. */
+public fun resultOf(query: String): QueryResult = resultOf(LogqlGrammar.parse(query))
+
+internal fun resultOf(tree: SyntaxNode): QueryResult {
+    val nodes = tree.preorder().toList()
     return when {
-        tree.preorder().any { it.isError } -> QueryResult.UNKNOWN
-        "MetricExpr" in kinds -> QueryResult.NUMBERS
-        "LogExpr" in kinds -> QueryResult.LINES
-        else -> QueryResult.UNKNOWN
+        nodes.any { it.isError && it.parent("Range") == null } -> QueryResult.UNKNOWN
+        nodes.any { it.name == "MetricExpr" } -> QueryResult.NUMBERS
+        else -> QueryResult.LINES
     }
 }

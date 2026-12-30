@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.core.query.log.withLogRun
 import org.dr460nf1r3.dragoneye.core.query.log.withRun
@@ -35,9 +36,11 @@ internal class QueryLogEnvironment(
         expression: String,
         mode: ConsoleQuery.Mode = ConsoleQuery.Mode.TABLE,
         profile: ProfileId = HOME.id,
+        language: QueryLanguage = QueryLanguage.PROMQL,
     ) {
         runs++
-        store.update(profile) { it.withRun(ConsoleQuery(expression, mode), START.plusSeconds(runs * 60)) }
+        val query = ConsoleQuery(expression, mode, language = language)
+        store.update(profile) { it.withRun(query, START.plusSeconds(runs * 60)) }
     }
 
     suspend fun runLogs(expression: String) {

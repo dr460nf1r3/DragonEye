@@ -28,6 +28,8 @@ internal data class LogsActions(
     /** Says if the user reads the newest line. */
     val onFollow: (Boolean) -> Unit = {},
     val onRefresh: () -> Unit = {},
+    /** Opens the query of the editor in the query console. */
+    val onOpenNumbers: () -> Unit = {},
     val onLoadOlder: () -> Unit = {},
     val onFilter: (LineFilterRequest) -> Unit = {},
     val onChangeSettings: (change: (LogSettings) -> LogSettings) -> Unit = {},

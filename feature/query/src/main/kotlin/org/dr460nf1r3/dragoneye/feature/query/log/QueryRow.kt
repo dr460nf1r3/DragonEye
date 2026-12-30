@@ -17,12 +17,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.model.visibleQuery
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwipeAction
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwipeRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.rememberSwipeState
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.query.R
+import org.dr460nf1r3.dragoneye.feature.query.console.label
 import java.time.ZoneId
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
@@ -117,12 +119,11 @@ private val LoggedQuery.icon: Int
             null -> Icons.drawable.ui_log
         }
 
-// How the query shows its result.
+// How the query shows its result. A query for lines can only be LogQL.
 @Composable
 @ReadOnlyComposable
-private fun LoggedQuery.view(): String =
-    when (mode) {
-        ConsoleQuery.Mode.TABLE -> stringResource(R.string.query_table)
-        ConsoleQuery.Mode.GRAPH -> stringResource(R.string.query_graph)
-        null -> stringResource(R.string.query_logs)
-    }
+private fun LoggedQuery.view(): String {
+    val mode = mode ?: return stringResource(R.string.query_logs)
+    val view = stringResource(mode.label)
+    return if (language == QueryLanguage.LOGQL) "$view · ${stringResource(R.string.query_logql)}" else view
+}

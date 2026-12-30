@@ -43,7 +43,9 @@ internal class LogStates(
                 flow5 = reader.live,
                 transform = ::editorState,
             )
-        return combine(editor, kept.state(profile.id)) { state, kept -> state.copy(kept = kept) }
+        return combine(editor, kept.state(profile.id), reader.numbers) { state, kept, numbers ->
+            state.copy(kept = kept, isForNumbers = numbers == state.draft.expression)
+        }
     }
 
     private fun editorState(

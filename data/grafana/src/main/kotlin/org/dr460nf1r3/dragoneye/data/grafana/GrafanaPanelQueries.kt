@@ -100,13 +100,14 @@ public class GrafanaPanelQueries
                 "window" to JsonPrimitive(target.resampleWindow.orEmpty()),
             )
 
+        // Loki would write the automatic legend as it is, so the app makes these names.
         private fun resolvedLogQuery(
             target: Target,
             options: LokiOptions,
         ): Map<String, JsonElement> =
             mapOf(
                 "expr" to JsonPrimitive(target.expression),
-                "legendFormat" to JsonPrimitive(target.legend.orEmpty()),
+                "legendFormat" to JsonPrimitive(target.legend?.takeUnless { it == AUTOMATIC_LEGEND }.orEmpty()),
                 "queryType" to JsonPrimitive(if (target.isInstant) "instant" else "range"),
                 "maxLines" to JsonPrimitive(options.maxLines),
                 "step" to JsonPrimitive(target.minStep),

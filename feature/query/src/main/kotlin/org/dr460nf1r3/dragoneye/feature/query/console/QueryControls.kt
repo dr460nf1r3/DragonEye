@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.query.console
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.queryview.PeriodButton
 import org.dr460nf1r3.dragoneye.core.queryview.RunButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
@@ -19,7 +21,10 @@ import java.time.ZoneId
 
 private const val NOW = "now"
 
-/** Table or graph, the button that runs the query, and the period. A table of this moment does not need one. */
+/**
+ * Table or graph, the button that runs the query, and the period. A PromQL table of this moment does not need one, but
+ * `$__auto` is the whole period in a LogQL table.
+ */
 @Composable
 internal fun QueryControls(
     query: ConsoleQuery,
@@ -35,9 +40,7 @@ internal fun QueryControls(
                 options = ConsoleQuery.Mode.entries,
                 chosen = query.mode,
                 onChoose = actions.onShowMode,
-            ) { mode ->
-                stringResource(if (mode == ConsoleQuery.Mode.TABLE) R.string.query_table else R.string.query_graph)
-            }
+            ) { mode -> stringResource(mode.label) }
             RunButton(
                 canRun = query.expression.isNotBlank(),
                 isRunning = isRunning,
@@ -45,8 +48,17 @@ internal fun QueryControls(
                 onStop = actions.onStop,
             )
         }
-        if (query.mode == ConsoleQuery.Mode.GRAPH || query.window.to != NOW) {
+        val isOfThisMoment = query.mode == ConsoleQuery.Mode.TABLE && query.window.to == NOW
+        if (!isOfThisMoment || query.language == QueryLanguage.LOGQL) {
             PeriodButton(window = query.window, period = period, zone = zone, onChoose = actions.onShowWindow)
         }
     }
 }
+
+@get:StringRes
+internal val ConsoleQuery.Mode.label: Int
+    get() =
+        when (this) {
+            ConsoleQuery.Mode.TABLE -> R.string.query_table
+            ConsoleQuery.Mode.GRAPH -> R.string.query_graph
+        }

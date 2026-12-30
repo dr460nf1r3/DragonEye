@@ -3,13 +3,10 @@
     <string name="logs_title">Logs</string>
     <string name="logs_display">Display and limit</string>
     <string name="logs_no_profile_hint">Add a profile in the settings to read the logs of its stack.</string>
-    <string name="logs_no_source">No Loki data source</string>
-    <string name="logs_no_source_hint">The profile has no Loki data source. Choose one on the page of the profile to read the logs of the stack.</string>
     <string name="logs_no_labels">No matching labels</string>
     <string name="logs_no_labels_hint">Loki cannot search with any of these labels in this period: %1$s. You can choose other labels in the builder.</string>
     <string name="logs_no_labels_none">There is no label to search for. You can choose labels in the builder.</string>
     <string name="logs_build">Build a query</string>
-    <string name="logs_open_profile">Open the profile</string>
     <string name="logs_builder">Builder</string>
     <string name="logs_code">Code</string>
     <string name="logs_field">LogQL query</string>

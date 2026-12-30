@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.query.log
 
 import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.core.query.log.withPast
 import org.dr460nf1r3.dragoneye.core.query.log.withSaved
@@ -30,7 +31,11 @@ internal sealed interface LoggedQuery : QueryLog.Entry {
 }
 
 /** What the console opens. The log has no period, so it is the default one. */
-internal fun LoggedQuery.toConsoleQuery() = ConsoleQuery(expression, mode ?: ConsoleQuery.Mode.TABLE)
+internal fun LoggedQuery.toConsoleQuery() =
+    ConsoleQuery(expression = expression, mode = mode ?: ConsoleQuery.Mode.TABLE, language = language)
+
+/** The log screen has only one view, so it writes no mode. */
+internal val LoggedQuery.isForLines: Boolean get() = language == QueryLanguage.LOGQL && mode == null
 
 internal fun QueryLog.without(deleted: LoggedQuery): QueryLog =
     when (deleted) {

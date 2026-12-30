@@ -23,6 +23,9 @@ class FakeLogSource(
 
     /** Each query that was sent. */
     val queries = mutableListOf<LogQuery>()
+
+    /** Each request for labels, with the data source and the selector. */
+    val labelRequests = mutableListOf<String>()
     var failure: StackError? = null
 
     /** The number of all requests. */
@@ -58,7 +61,7 @@ class FakeLogSource(
         range: TimeRange,
         selector: String?,
     ): Outcome<List<String>> =
-        failure.also { asked++ }.orElse {
+        failureOf("names($source, ${selector ?: "all"})").orElse {
             labelsIn(range)
                 .map { it.key }
                 .distinct()
@@ -73,7 +76,7 @@ class FakeLogSource(
         range: TimeRange,
         selector: String?,
     ): Outcome<List<String>> =
-        failure.also { asked++ }.orElse {
+        failureOf("values($label, $source, ${selector ?: "all"})").orElse {
             labelsIn(range)
                 .filter { it.key == label }
                 .map { it.value }
@@ -81,6 +84,12 @@ class FakeLogSource(
                 .sorted()
                 .toList()
         }
+
+    private fun failureOf(request: String): StackError? {
+        asked++
+        labelRequests += request
+        return failure
+    }
 
     private fun pageOf(query: LogQuery): LogPage {
         val limit = query.limit.coerceAtMost(maximum)

@@ -9,4 +9,6 @@ data class LogsLinks(
     val onOpenLog: () -> Unit = {},
     /** The page of the active profile, which has the choice of the data source. */
     val onOpenProfile: () -> Unit = {},
+    /** Gets a query that gives numbers, which the query console shows. */
+    val onOpenNumbers: (LogSearch) -> Unit = {},
 )

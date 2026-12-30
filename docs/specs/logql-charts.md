@@ -37,23 +37,29 @@ The language:
   PromQL.
 - Each language keeps its own text, so a change of the language loses nothing. The mode and the period are the same for both.
 - A change of the language does not run a query. The old result stays until the next run, with the note about its query.
-- Without a Loki data source, _LogQL_ shows the message of the log screen and the button that leads to the profile.
+- Without a Loki data source, _LogQL_ shows the message of the log screen and the button that leads to the profile. A query
+  from a link or from the history stays in the field, and does not run.
 
 The result:
 
 - _Table_ sends an instant query, and _Graph_ sends a range query. The table has the value first, then the labels.
-- The period counts for both modes if the query has `$__auto`, because the table then has the whole period. The period button is
+- The period counts for both modes if the query has `$__auto`, because the table then has the whole period. The period
+  button is
   thus also visible for a table in LogQL.
 - The names of the series have only the labels that are different, as the names of PromQL series have.
 - An empty result says that no line matches the query. This is different from a series with the value 0.
 - An error shows the text of Loki, for example for more than 500 series.
-- A query with `$__rate_interval` shows a note before the run: LogQL has `$__auto` for this.
+- A query with `$__rate_interval` shows a note before the run: LogQL has `$__auto` for this. The note does not disable
+  _Run_.
 
 Queries for lines:
 
-- If the query in the console gives lines, _Run_ sends nothing. A card says _This query gives log lines_, and its button opens
-  the log screen with the query and the period.
-- If the query in the log screen gives numbers, the card says _This query gives numbers_, and its button opens the console as a
+- If the query in the console gives lines, _Run_ sends nothing. A card says _This query gives log lines_, and its button
+  opens
+  the log screen with the query and the period. The history gets no entry. If the user saves such a query, the entry has no
+  mode, so it opens the log screen.
+- If the query in the log screen gives numbers, the card says _This query gives numbers_, and its button opens the
+  console as a
   graph with the query, the period and the data source. This replaces the English error of the app.
 - The syntax tree decides this. A text with an error goes to Loki, because the message of Loki is better.
 
@@ -67,42 +73,54 @@ Completion:
 
 Links and history:
 
-- A panel with a Loki query for numbers has the action that opens it in the console, as a panel with a Prometheus query has.
-- The history and the saved queries have these queries as LogQL with the mode table or graph. A tap opens the console. A LogQL
-  entry without a mode has lines and opens the log screen, as before.
+- A panel with a Loki query for numbers has the action that opens it in the console, as a panel with a Prometheus query
+  has. This also applies to a Loki data source that is not the one of the profile, because the link has the UID.
+- The history and the saved queries have these queries as LogQL with the mode table or graph. A tap opens the console. A
+  LogQL entry without a mode has lines and opens the log screen, as before.
 - An older version of the app opens such an entry in the log screen, and shows its error for numbers.
 
 ## 4. In the code
 
 `core:query`:
 
-- `ConsoleQuery` gets `language: QueryLanguage = PROMQL` and `source: String? = null`. The defaults keep the saved state and
-  the backups valid. `source` is the UID of a data source from a link, with the rule of `LogSearch`.
+- `ConsoleQuery` gets `language: QueryLanguage = PROMQL` and `source: String? = null`. The defaults keep the saved state
+  and the backups valid. `source` is the UID of a data source from a link, with the rule of `LogSearch`: it only counts
+  for the profile that is active when the screen opens. The view model belongs to its owner and makes no request for
+  another one.
 - `Console.target` makes a target for each language. For LogQL it sets `LokiOptions`. The target keeps the legend
   `__auto`, so the app makes the names from the labels. `GrafanaPanelQueries` sends an empty `legendFormat` in this case,
   because Loki does not know `__auto`. A dashboard with this value then has better names too.
 - `withRun` and `withSaved` write the language of the query.
-- `LogqlCompletion` is next to `PromqlCompletion`, behind a common interface, and shares `CompletionList`, `TypedText` and
-  `SelectorText`. `core:query` gets the dependency on `core:logs` for the grammar and `LogSource`. `core:dashboard` already
-  depends on `core:logs`, so there is no circle. The graph in section 4.3 of the base specification changes.
+- `LogqlCompletion` is next to `PromqlCompletion`, behind the interface `QueryCompletion`. Both share `CompletionList`,
+  `TypedText` and the functions of `CompletionEntries.kt`. `data:loki` provides it, as `data:prometheus` provides the one
+  for PromQL, so `data:loki` depends on `core:query`. `core:query` gets the dependency on `core:logs` for the grammar and
+  `LogSource`. `core:dashboard` already depends on `core:logs`, so there is no circle. The graph in section 4.3 of the
+  base specification changes.
 
-`data:grafana`: `QueryAnswerParser` joins the series to one table only for Prometheus. An instant answer of Loki also has one
-frame for each series, and a table would show only the first one. The rule thus also applies to a LogQL target with the format
-`table`, which only the console sets.
+`data:grafana`: `QueryAnswerParser` joins the series to one table only for Prometheus. An instant answer of Loki also has
+one frame for each series, and a table would show only the first one. The rule thus also applies to a LogQL target with
+the format `table`, which only the console sets. The parser of a dashboard resets the format of a Loki query, because
+Grafana ignores it there.
 
-`core:logs`: a function `resultOf(query)` gives lines, numbers or unknown. `hasLineContent` uses it, so there is one rule.
+`core:logs`: `placeIn` finds the place of the cursor in the syntax tree. It is own code on the grammar, and no port of the
+Loki plugin. A function `resultOf(query)` gives lines, numbers or unknown. `hasLineContent` uses it, so there is one rule.
 
-`core:dashboard`: `PanelDetails.expressionsOf` also gives the Loki queries for numbers, with language and data source.
+`core:dashboard`: `PanelDetails.expressionsOf` also gives the Loki queries for numbers. `PanelExpression.lokiSource` is
+the UID of their data source, and it is null for PromQL. `core:dashboard` cannot use `QueryLanguage`, because
+`core:query` depends on it.
 
-`feature:query` has the buttons, the draft for each language and the card. The card is in `core:queryview`, because the log
-screen has it too. `app` connects both links in `FeatureLinks`.
+`feature:query` has the buttons, the draft for each language and the card. Both cards and the state without a Loki data
+source are in `core:queryview`, because the log screen has them too. `QueryRuns` changes the texts of a LogQL result with
+`visibleName` and `visibleText`, so the chart and the table show each hidden character as its number. `app` connects both
+links in `FeatureLinks`.
 
-The functions and parsers come from the LogQL documentation and the grammar 0.4.2. A file that is ported from
-`grafana/grafana-loki-datasource` (AGPL-3.0) needs its entry in `NOTICE.md`.
+The functions and parsers come from the LogQL documentation and the grammar 0.4.2. Their descriptions are own texts, so
+`NOTICE.md` has no entry for them.
 
 ## 5. Not included
 
-- A bar chart with the number of lines above the log list. The label for the level and the cost of this second query need their
+- A bar chart with the number of lines above the log list. The label for the level and the cost of this second query need
+  their
   own decision.
 - A builder for LogQL queries with numbers.
 - Several queries in one chart, and a query with PromQL and LogQL.
@@ -114,7 +132,8 @@ The functions and parsers come from the LogQL documentation and the grammar 0.4.
 - `resultOf` with the queries of `LogqlTreeTest`: lines, numbers, and a text with an error.
 - `LogqlCompletion`: each place of the cursor, a half-written label, a failure of Loki, and a selector in a function.
 - The history: an entry of each language and mode opens the correct screen. A file of version 0.2.0 stays readable.
-- `stackTest`: a Viewer gets a graph and a table from the known lines, with the correct names and numbers. `$__auto` has the whole
+- `stackTest`: a Viewer gets a graph and a table from the known lines, with the correct names and numbers. `$__auto` has
+  the whole
   period in the table. A LogQL error shows the text of Loki.
 - Screen images: graph, table, completion, no data source, and both cards.
 
