@@ -184,9 +184,6 @@ dragoneye:
       - "feature/settings/LocalNetworkDialog.kt: AlertDialog"
       - "feature/settings/ProfileTopBar.kt: AlertDialog"
       - "feature/silences/EndPicker.kt: DatePicker, DatePickerDialog"
-      # The two rows that react to a swipe still need a shared component.
-      - "feature/alerts/AlertRow.kt: SwipeToDismissBox"
-      - "feature/query/QueryRow.kt: SwipeToDismissBox"
       # Its buttons and its completion need another layout. It has the look of InputField.
       - "core/queryview/QueryField.kt: BasicTextField"
       # Only this place uses them.
