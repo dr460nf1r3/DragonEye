@@ -6,8 +6,6 @@
     <string name="history_last_month">30 Tage</string>
     <string name="history_dates">Datum</string>
     <string name="history_choose_dates">Tage wählen</string>
-    <string name="history_ok">OK</string>
-    <string name="history_cancel">Abbrechen</string>
     <string name="history_label">Label-Filter</string>
     <string name="history_label_add">Label-Filter hinzufügen</string>
     <string name="history_label_remove">Label-Filter %1$s entfernen</string>

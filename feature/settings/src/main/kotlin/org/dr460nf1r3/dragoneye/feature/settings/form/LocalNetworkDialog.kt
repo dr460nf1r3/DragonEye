@@ -1,12 +1,10 @@
 package org.dr460nf1r3.dragoneye.feature.settings.form
 
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import org.dr460nf1r3.dragoneye.core.ui.dialog.QuestionDialog
 import org.dr460nf1r3.dragoneye.core.ui.permission.rememberLocalNetworkRequest
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.settings.R
@@ -19,13 +17,14 @@ internal fun LocalNetworkDialog(
     modifier: Modifier = Modifier,
 ) {
     val request = rememberLocalNetworkRequest { onAnswer() }
-    AlertDialog(
-        onDismissRequest = onAnswer,
-        title = { Text(stringResource(R.string.settings_local_network)) },
-        text = { Text(stringResource(R.string.settings_local_network_text, host)) },
-        confirmButton = { TextButton(request) { Text(stringResource(R.string.settings_local_network_continue)) } },
-        dismissButton = { TextButton(onAnswer) { Text(stringResource(R.string.settings_not_now)) } },
+    QuestionDialog(
+        title = stringResource(R.string.settings_local_network),
+        text = stringResource(R.string.settings_local_network_text, host),
+        confirmLabel = stringResource(R.string.settings_local_network_continue),
+        onConfirm = request,
+        onDismiss = onAnswer,
         modifier = modifier,
+        dismissLabel = stringResource(R.string.settings_not_now),
     )
 }
 

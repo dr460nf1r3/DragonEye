@@ -6,8 +6,6 @@
     <string name="history_last_month">30 days</string>
     <string name="history_dates">Dates</string>
     <string name="history_choose_dates">Choose the days</string>
-    <string name="history_ok">OK</string>
-    <string name="history_cancel">Cancel</string>
     <string name="history_from_to" translatable="false">%1$s – %2$s</string>
     <string name="history_label">Label filter</string>
     <string name="history_label_sample" translatable="false">severity=critical</string>

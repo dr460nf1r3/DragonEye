@@ -12,7 +12,6 @@
     <string name="chart_zone">Zeiten in der Zeitzone %1$s</string>
     <string name="chart_wrong_order">Das Ende muss nach dem Start liegen.</string>
     <string name="chart_apply">Anwenden</string>
-    <string name="chart_cancel">Abbrechen</string>
     <string name="chart_ok">OK</string>
     <string name="chart_from_to">%1$s bis %2$s</string>
     <string name="chart_yesterday">Gestern</string>

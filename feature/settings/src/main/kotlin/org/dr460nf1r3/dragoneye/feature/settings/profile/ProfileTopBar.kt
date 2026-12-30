@@ -2,15 +2,13 @@ package org.dr460nf1r3.dragoneye.feature.settings.profile
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.ui.dialog.DeletionDialog
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
@@ -50,14 +48,12 @@ internal fun DeleteDialog(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_delete_title, name)) },
-        text = { Text(stringResource(R.string.settings_delete_text)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm) { Text(stringResource(R.string.settings_delete_confirm)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_keep)) } },
+    DeletionDialog(
+        title = stringResource(R.string.settings_delete_title, name),
+        text = stringResource(R.string.settings_delete_text),
+        onDelete = onConfirm,
+        onDismiss = onDismiss,
         modifier = modifier,
+        dismissLabel = stringResource(R.string.settings_keep),
     )
 }

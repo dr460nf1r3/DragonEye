@@ -63,6 +63,13 @@ class SeverityColorTest {
     }
 
     @Test
+    fun `the text of a button that deletes is readable`() {
+        schemes.forEach { (name, scheme) ->
+            assertContrast("$name delete", scheme.onError to scheme.error, minimum = TEXT)
+        }
+    }
+
+    @Test
     fun `the contrast of the system makes marks and text stronger`() {
         listOf(
             ThemeContrast.MEDIUM to (TEXT to 7f),

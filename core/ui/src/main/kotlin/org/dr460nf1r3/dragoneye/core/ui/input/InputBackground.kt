@@ -23,10 +23,10 @@ internal fun RaisedInputs(content: @Composable () -> Unit) {
     InputsOn(InputBackground.RAISED, content)
 }
 
-/** For the fields in a dialog, whose own colour is the usual container of a field. */
+/** For the fields in a dialog, which sets it itself. Its own colour is the usual container of a field. */
 @NonRestartableComposable
 @Composable
-public fun DialogInputs(content: @Composable () -> Unit) {
+internal fun DialogInputs(content: @Composable () -> Unit) {
     InputsOn(InputBackground.DIALOG, content)
 }
 

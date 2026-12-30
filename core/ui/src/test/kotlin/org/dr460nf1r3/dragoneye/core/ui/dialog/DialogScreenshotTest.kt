@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.ui.time
+package org.dr460nf1r3.dragoneye.core.ui.dialog
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
@@ -10,24 +10,29 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.time.LocalTime
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class TimeDialogScreenshotTest {
+@Config(qualifiers = PHONE)
+class DialogScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
 
     @Test
-    @Config(qualifiers = PHONE)
-    fun phone() = dialog("Time")
+    fun deletion() = compose.windowPicture("Dialog_deletion") { Deletion() }
 
     @Test
     @Config(qualifiers = PHONE_DARK)
-    fun dark() = dialog("Time_dark")
+    fun deletionDark() = compose.windowPicture("Dialog_deletion_dark") { Deletion() }
 
-    private fun dialog(name: String) =
-        compose.windowPicture(name) {
-            TimeDialog(title = "Starts at", time = LocalTime.of(22, 0), onChoose = {}, onDismiss = {})
-        }
+    @Test
+    @Config(fontScale = 2f)
+    fun deletionInLargeFont() = compose.windowPicture("Dialog_deletion_large_font") { Deletion() }
+
+    @Test
+    fun question() = compose.windowPicture("Dialog_question") { Question() }
+
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun questionDark() = compose.windowPicture("Dialog_question_dark") { Question() }
 }

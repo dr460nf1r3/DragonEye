@@ -123,7 +123,6 @@
     <string name="dashboards_delete">Delete</string>
     <string name="dashboards_save">Save</string>
     <string name="dashboards_saving">Saving…</string>
-    <string name="dashboards_cancel">Cancel</string>
     <string name="dashboards_undo">Undo</string>
     <string name="dashboards_annotation_answer_lost">Grafana may have saved the annotation or not. Look for it in the chart before you add it again.</string>
 </resources>

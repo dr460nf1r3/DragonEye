@@ -12,7 +12,6 @@
     <string name="chart_zone">Times are in %1$s</string>
     <string name="chart_wrong_order">The end must be after the start.</string>
     <string name="chart_apply">Apply</string>
-    <string name="chart_cancel">Cancel</string>
     <string name="chart_ok">OK</string>
     <string name="chart_from_to">%1$s to %2$s</string>
     <string name="chart_yesterday">Yesterday</string>

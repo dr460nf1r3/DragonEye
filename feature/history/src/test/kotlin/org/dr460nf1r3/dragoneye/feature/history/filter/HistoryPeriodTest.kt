@@ -22,11 +22,9 @@ class HistoryPeriodTest {
 
     @Test
     fun `the picker opens with the chosen days`() {
-        val range = daysFrom(first = LocalDate.of(2026, 12, 24), last = LocalDate.of(2026, 12, 26), zone = berlin)
+        val first = LocalDate.of(2026, 12, 24)
+        val last = LocalDate.of(2026, 12, 26)
 
-        assertEquals(
-            listOf("2026-12-24T00:00:00Z", "2026-12-26T00:00:00Z").map { Instant.parse(it).toEpochMilli() },
-            listOf(range.start, range.end).map { it.toPickerMillis(berlin) },
-        )
+        assertEquals(first..last, HistoryPeriod.Dates(daysFrom(first, last, zone = berlin)).daysIn(berlin))
     }
 }

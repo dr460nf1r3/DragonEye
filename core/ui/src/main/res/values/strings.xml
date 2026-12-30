@@ -87,6 +87,7 @@
     <string name="ui_silence">Silence</string>
     <string name="ui_ok">OK</string>
     <string name="ui_cancel">Cancel</string>
+    <string name="ui_delete">Delete</string>
     <string name="ui_less_than_minute">&lt; 1 min</string>
     <string name="ui_no_profile">No profile</string>
     <string name="ui_name_and_value" translatable="false">%1$s: %2$s</string>
