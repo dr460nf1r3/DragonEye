@@ -133,8 +133,8 @@ See [section 9.4](docs/spec.md#94-skills) of the specification.
   and that list may only shrink.
 - Do not duplicate code. jscpd scans the whole tree and fails on each clone.
   Extract the shared part instead of raising the limits in `.jscpd.json`.
-- When the same mistake occurs two times, add a check that makes it impossible.
-  The message of the check names the correction.
+- A UI component that a second place needs goes into `core:ui`. detekt refuses a direct use of Material in a feature.
+- When the same mistake occurs two times, add a check that makes it impossible. Its message names the correction.
 - An exception to a rule goes into the configuration file of the tool, with a
   comment that gives the reason. There are no baseline files.
 - Comments say why, and only when the code cannot show it. `TODO`, `HACK`,

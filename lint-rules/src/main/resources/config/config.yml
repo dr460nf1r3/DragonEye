@@ -27,6 +27,7 @@ dragoneye:
     active: true
   UnsharedComponent:
     active: true
+    exceptions: []
   VagueClassName:
     active: true
   WallClockAccess:

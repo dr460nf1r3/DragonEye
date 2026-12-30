@@ -9,5 +9,6 @@ dependencies {
 
     testImplementation(libs.detekt.api)
     testImplementation(libs.detekt.test)
+    testImplementation(libs.detekt.test.utils)
     testImplementation(libs.junit)
 }
