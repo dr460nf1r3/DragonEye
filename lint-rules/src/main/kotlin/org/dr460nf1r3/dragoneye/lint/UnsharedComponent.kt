@@ -123,6 +123,7 @@ class UnsharedComponent(
                         "TopAppBar",
                         "TwoRowsTopAppBar",
                     ),
+                "SwipeRow" to listOf("SwipeToDismissBox"),
                 "SwitchRow" to listOf("Switch"),
                 "TimeDialog" to listOf("TimePicker", "TimePickerDialog"),
             ).flatMap { (shared, wrapped) -> wrapped.map { it to shared } }.toMap()
