@@ -89,7 +89,7 @@ private fun LogControls(
         ChipRow {
             PeriodButton(window = draft.window, period = state.period, zone = zone, onChoose = actions.onShowWindow)
             if (state.live.isOn) {
-                LiveStatus(state.live)
+                LiveStatus(live = state.live, modifier = Modifier.weight(1f))
             } else {
                 SecondButton(
                     text = stringResource(R.string.logs_live),

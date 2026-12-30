@@ -40,15 +40,21 @@
     <string name="logs_gap">Hier können Zeilen fehlen</string>
     <string name="logs_gap_hint">Der Zeitpunkt darüber hat mehr Zeilen, als Loki in einer Antwort liefert.</string>
     <string name="logs_live">Live</string>
-    <string name="logs_live_connecting">Verbindung wird aufgebaut</string>
-    <string name="logs_live_no_network">Wartet auf das Netzwerk</string>
+    <string name="logs_live_connecting">Verbindet</string>
+    <string name="logs_live_no_network">Kein Netzwerk</string>
+    <string name="logs_live_no_network_spoken">Wartet auf das Netzwerk</string>
     <string name="logs_live_rate">\u0020· %1$s</string>
     <plurals name="logs_live_lines">
+        <item quantity="one">%1$,d Zeile/s</item>
+        <item quantity="other">%1$,d Zeilen/s</item>
+    </plurals>
+    <string name="logs_live_slow">&lt;1 Zeile/s</string>
+    <plurals name="logs_live_lines_spoken">
         <item quantity="one">%1$,d Zeile pro Sekunde</item>
         <item quantity="other">%1$,d Zeilen pro Sekunde</item>
     </plurals>
-    <string name="logs_live_slow">weniger als 1 Zeile pro Sekunde</string>
-    <string name="logs_live_quiet">keine neuen Zeilen</string>
+    <string name="logs_live_slow_spoken">weniger als 1 Zeile pro Sekunde</string>
+    <string name="logs_live_quiet_spoken">keine neuen Zeilen</string>
     <plurals name="logs_live_waiting">
         <item quantity="one">%1$,d neue Zeile</item>
         <item quantity="other">%1$,d neue Zeilen</item>
