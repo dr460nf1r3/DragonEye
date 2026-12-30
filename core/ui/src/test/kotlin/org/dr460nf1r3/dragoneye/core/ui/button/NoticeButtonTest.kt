@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
 import org.dr460nf1r3.dragoneye.core.ui.theme.BRAND_SCHEMES
@@ -44,6 +45,18 @@ class NoticeButtonTest {
     @Test
     fun `the button is readable on each area with a meaning`() =
         assertReadable { NoticeButton(text = "Continue", onClick = {}) }
+
+    @Test
+    fun `the button with a menu is readable on each area with a meaning`() =
+        assertReadable {
+            SplitButton(
+                text = "Continue",
+                onClick = {},
+                menu = Menu(),
+                menuDescription = "Periods",
+                isOnSeverity = true,
+            )
+        }
 
     private fun assertReadable(button: @Composable () -> Unit) {
         compose.setContent {
