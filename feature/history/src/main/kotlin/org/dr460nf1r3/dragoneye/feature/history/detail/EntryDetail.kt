@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +14,8 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertOccurrence
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.look.look
 import org.dr460nf1r3.dragoneye.core.look.title
+import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
@@ -88,12 +88,10 @@ private fun DetailActions(
     val fingerprint = entry.occurrence.fingerprint
     ChipRow {
         if (entry.ending == Ending.Firing) {
-            Button(onClick = { actions.onOpenAlert(fingerprint) }) { Text(stringResource(R.string.history_open_alert)) }
+            FirstButton(stringResource(R.string.history_open_alert), onClick = { actions.onOpenAlert(fingerprint) })
         }
         if (!isOneAlert) {
-            FilledTonalButton(onClick = { actions.onOpenHistory(fingerprint) }) {
-                Text(stringResource(R.string.history_all_times))
-            }
+            SecondButton(stringResource(R.string.history_all_times), onClick = { actions.onOpenHistory(fingerprint) })
         }
     }
 }

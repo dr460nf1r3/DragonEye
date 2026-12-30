@@ -2,10 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.silences.form
 
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -13,6 +10,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.silence.ManyAlertsDialog
@@ -115,10 +114,8 @@ private fun SavedSilence(
     ) {
         state.error?.let { ErrorCard(error = it, onRetry = null, onSignIn = actions.onSignIn) }
         ChipRow {
-            OutlinedButton(actions.onUndo, enabled = state.isUndoPossible) {
-                Text(stringResource(R.string.silences_undo))
-            }
-            Button(actions.onDone) { Text(stringResource(R.string.silences_done)) }
+            SecondButton(stringResource(R.string.silences_undo), actions.onUndo, isEnabled = state.isUndoPossible)
+            FirstButton(stringResource(R.string.silences_done), actions.onDone)
         }
     }
 }

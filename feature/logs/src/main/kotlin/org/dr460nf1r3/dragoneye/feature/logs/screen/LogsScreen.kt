@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.model.visibleName
 import org.dr460nf1r3.dragoneye.core.queryview.KeptButtons
 import org.dr460nf1r3.dragoneye.core.queryview.QueryScaffold
+import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.navigation.menuEntries
@@ -125,7 +124,7 @@ private fun NoSource(
         explanation = stringResource(R.string.logs_no_source_hint),
         modifier = modifier,
     ) {
-        Button(onOpenProfile) { Text(stringResource(R.string.logs_open_profile)) }
+        FirstButton(stringResource(R.string.logs_open_profile), onOpenProfile)
     }
 }
 
@@ -145,7 +144,7 @@ private fun NoLabels(
             },
         modifier = modifier,
     ) {
-        Button(onBuild) { Text(stringResource(R.string.logs_build)) }
+        FirstButton(stringResource(R.string.logs_build), onBuild)
     }
 }
 

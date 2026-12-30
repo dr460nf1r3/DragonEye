@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ListItemDefaults
@@ -20,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.AlertGroup
+import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
 import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
@@ -203,6 +203,6 @@ private fun NoMatch(onClear: () -> Unit) {
         explanation = stringResource(R.string.alerts_no_match_hint),
         modifier = Modifier.height(EMPTY_HEIGHT),
     ) {
-        Button(onClick = onClear) { Text(stringResource(R.string.alerts_clear_filters)) }
+        FirstButton(stringResource(R.string.alerts_clear_filters), onClear)
     }
 }

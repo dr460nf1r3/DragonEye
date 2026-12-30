@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -16,6 +15,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.health.HealthProblem
 import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.FactRow
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
@@ -68,21 +68,13 @@ private fun ProblemLine(
 ) {
     val action: (@Composable () -> Unit)? =
         if (problem == HealthProblem.TARGETS_DOWN) {
-            { OpenButton(R.string.health_show_targets, actions.onOpenTargets) }
+            { FirstButton(stringResource(R.string.health_show_targets), actions.onOpenTargets) }
         } else if (problem == HealthProblem.RULES_FAIL) {
-            { OpenButton(R.string.health_show_rules, actions.onOpenRules) }
+            { FirstButton(stringResource(R.string.health_show_rules), actions.onOpenRules) }
         } else {
             null
         }
     NoticeCard(severity = problem.severity, title = fact.label, explanation = fact.value, content = action)
-}
-
-@Composable
-private fun OpenButton(
-    @StringRes label: Int,
-    onClick: () -> Unit,
-) {
-    Button(onClick) { Text(stringResource(label)) }
 }
 
 @get:StringRes

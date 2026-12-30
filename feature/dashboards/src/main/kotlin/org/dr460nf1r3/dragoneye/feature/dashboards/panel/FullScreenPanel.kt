@@ -6,13 +6,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.chart.PanelTouch
@@ -30,6 +27,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.DiagramInput
 import org.dr460nf1r3.dragoneye.core.diagram.LargePanelDiagram
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.EqualButtons
 import org.dr460nf1r3.dragoneye.core.ui.state.KeptNotice
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
@@ -150,13 +148,7 @@ private fun PanelDrawing(
 
 @Composable
 private fun BrowserButton(onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick) {
-        Icon(painterResource(Icons.drawable.ui_browser), contentDescription = null)
-        Text(
-            stringResource(R.string.dashboards_open_in_grafana),
-            Modifier.padding(start = MaterialTheme.spacing.iconGap),
-        )
-    }
+    SecondButton(stringResource(R.string.dashboards_open_in_grafana), onClick, icon = Icons.drawable.ui_browser)
 }
 
 @Composable

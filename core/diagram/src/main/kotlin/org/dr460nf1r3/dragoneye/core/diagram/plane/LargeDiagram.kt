@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.card.LostNotice
 import org.dr460nf1r3.dragoneye.core.diagram.card.Selection
 import org.dr460nf1r3.dragoneye.core.diagram.card.rememberIsScreenRead
 import org.dr460nf1r3.dragoneye.core.diagram.card.rememberSelection
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
@@ -51,10 +50,11 @@ internal fun LargeDiagram(
                 stringResource(if (it) R.string.diagram_list else R.string.diagram_plane)
             }
             if (!isList) {
-                TextButton(
+                SecondButton(
+                    text = stringResource(R.string.diagram_show_all),
                     onClick = { control.perform(PlaneCommand.SHOW_ALL) },
-                    enabled = state.isMoved,
-                ) { Text(stringResource(R.string.diagram_show_all)) }
+                    isEnabled = state.isMoved,
+                )
             }
         }
         if (isList) {

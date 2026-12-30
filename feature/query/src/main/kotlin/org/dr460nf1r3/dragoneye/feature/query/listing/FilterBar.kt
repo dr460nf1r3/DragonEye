@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
 import org.dr460nf1r3.dragoneye.core.ui.choice.SearchField
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
@@ -96,6 +98,6 @@ internal fun LazyItemScope.NoMatch(
         explanation = stringResource(explanation),
         modifier = Modifier.fillParentMaxHeight(EMPTY_SHARE),
     ) {
-        Button(onClick = onClear) { Text(stringResource(R.string.listing_clear_filter)) }
+        FirstButton(stringResource(R.string.listing_clear_filter), onClear)
     }
 }

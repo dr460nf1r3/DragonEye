@@ -4,9 +4,7 @@ import android.content.ClipData
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +17,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.ui.R
+import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
@@ -45,17 +45,16 @@ internal fun AddressSheet(
             page?.let { Destination(it) }
             CompleteAddress(shown)
             ChipRow {
-                if (page != null) Button(onClick = { onOpen(page.address) }) { Text(stringResource(R.string.ui_open)) }
-                OutlinedButton(
+                if (page != null) FirstButton(stringResource(R.string.ui_open), onClick = { onOpen(page.address) })
+                SecondButton(
+                    text = stringResource(R.string.ui_copy_address),
                     onClick = {
                         scope.launch {
                             clipboard.setClipEntry(ClipEntry(ClipData.newPlainText(null, shown)))
                             onDismiss()
                         }
                     },
-                ) {
-                    Text(stringResource(R.string.ui_copy_address))
-                }
+                )
             }
         }
     }

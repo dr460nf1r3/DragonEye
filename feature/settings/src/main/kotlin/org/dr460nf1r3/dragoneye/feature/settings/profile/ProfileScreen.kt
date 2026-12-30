@@ -3,9 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.settings.profile
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +20,8 @@ import org.dr460nf1r3.dragoneye.core.kept.RefreshInterval
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.ui.button.OtherButton
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
@@ -120,14 +120,12 @@ private fun ProfileContent(
         }
         ChipRow {
             if (!state.isActive) {
-                OutlinedButton(onClick = { onAction(ProfileAction.Activate) }) {
-                    Text(stringResource(R.string.settings_activate))
-                }
+                SecondButton(stringResource(R.string.settings_activate), onClick = { onAction(ProfileAction.Activate) })
             }
             if (state.session !is SessionState.SignedOut) {
-                OutlinedButton(onClick = { onAction(ProfileAction.SignOut) }) {
-                    Text(stringResource(R.string.settings_sign_out))
-                }
+                val text = stringResource(R.string.settings_sign_out)
+                val signOut = { onAction(ProfileAction.SignOut) }
+                if (state.isActive) SecondButton(text, signOut) else OtherButton(text, signOut)
             }
         }
     }

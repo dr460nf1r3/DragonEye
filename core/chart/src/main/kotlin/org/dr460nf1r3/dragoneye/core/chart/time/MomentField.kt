@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.R
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
@@ -46,12 +46,8 @@ public fun MomentField(
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.headingGap), modifier = modifier) {
         Text(label, style = MaterialTheme.typography.titleSmall)
         ChipRow {
-            FilledTonalButton(onClick = { picker = Picker.DATE }) {
-                Text(time.date(moment.toInstant()))
-            }
-            FilledTonalButton(onClick = { picker = Picker.TIME }) {
-                Text(time.clock(moment.toInstant()))
-            }
+            SecondButton(time.date(moment.toInstant()), onClick = { picker = Picker.DATE })
+            SecondButton(time.clock(moment.toInstant()), onClick = { picker = Picker.TIME })
         }
     }
     val close = { picker = null }

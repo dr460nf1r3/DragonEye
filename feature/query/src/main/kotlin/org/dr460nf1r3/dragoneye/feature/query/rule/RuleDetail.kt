@@ -8,8 +8,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,6 +23,8 @@ import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.query.console.alertMatchers
 import org.dr460nf1r3.dragoneye.core.query.console.consoleQuery
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
+import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
@@ -99,13 +99,15 @@ private fun Links(
     modifier: Modifier = Modifier,
 ) {
     ChipRow(modifier) {
-        Button(onClick = { actions.onOpenConsole(rule.consoleQuery()) }) {
-            Text(stringResource(R.string.rules_open_console))
-        }
+        FirstButton(
+            text = stringResource(R.string.rules_open_console),
+            onClick = { actions.onOpenConsole(rule.consoleQuery()) },
+        )
         if (rule is Rule.Alerting && rule.state == Rule.State.FIRING) {
-            FilledTonalButton(onClick = { actions.onOpenAlerts(rule.alertMatchers()) }) {
-                Text(stringResource(R.string.rules_show_alerts))
-            }
+            SecondButton(
+                text = stringResource(R.string.rules_show_alerts),
+                onClick = { actions.onOpenAlerts(rule.alertMatchers()) },
+            )
         }
     }
 }
