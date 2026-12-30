@@ -986,7 +986,7 @@ scripts/tests/          tests of the scripts
 AGENTS.md
 cliff.toml
 renovate.json
-.github/workflows/      ci.yml and docs.yml
+.github/workflows/      ci.yml, docs.yml and gradient-worker.yml
 ```
 
 ### 7.2 Development shell
@@ -1113,6 +1113,7 @@ Rules for all jobs:
 - The job names are stable. The flake check `pipeline` compares them with the table in the user documentation.
 - `scripts/check-pipeline.sh` is the flake check `pipeline`. It reads each workflow and each composite action, and it has a list of the permitted files. A new file fails until somebody adds it to the list.
 - Each action is pinned to a commit digest. The default permission is `contents: read`. The script has the permissions of each job that needs others, and only the job `Release` and the job that deploys the website can write.
+- `gradient-worker.yml` is not a part of the pipeline. The Gradient server at `public.gradient.ci` starts it for its builds and sends it the commands. It thus has no secret and no access to the repository, and its only permission is `id-token: write` for the login to the server. The flake check `pipeline` refuses more.
 - Each checkout has `persist-credentials: false`, so the token of the job is not in `.git/config`.
 - A shell script gets the values of GitHub through environment variables, because an expression in the script would become a part of it. No script traces its commands, because a trace prints secrets.
 - A new push stops the run of a pull request. Nothing stops a run for `main` or for a tag, or a manual run. The event is a part of the concurrency group, so a manual run of a branch does not share the group of its pull request.

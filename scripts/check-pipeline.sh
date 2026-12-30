@@ -31,6 +31,7 @@ export GIT_CEILING_DIRECTORIES=${work%/*}
 patch=.github/enable-triggers.patch
 ci=json/.github/workflows/ci.yml.json
 docs=json/.github/workflows/docs.yml.json
+worker=json/.github/workflows/gradient-worker.yml.json
 manual='.on == {workflow_dispatch: null}'
 website='.on == {workflow_dispatch: null, workflow_call: null}'
 final='.on == {workflow_dispatch: null, pull_request: null,
@@ -53,7 +54,8 @@ else
 fi
 
 # A new file has rules of its own, so somebody has to add it here on purpose.
-workflows=(.github/workflows/ci.yml .github/workflows/docs.yml)
+pipeline=(.github/workflows/ci.yml .github/workflows/docs.yml)
+workflows=("${pipeline[@]}" .github/workflows/gradient-worker.yml)
 actions=(.github/actions/gradle-cache/action.yml .github/actions/setup-nix/action.yml)
 mirror=.github/actions/gradle-cache/maven-central-mirror.init.gradle.kts
 unknown=$(find .github/workflows .github/actions ! -type d | grep --invert-match --line-regexp --fixed-strings \
@@ -93,9 +95,11 @@ for file in "${workflows[@]}" "${actions[@]}"; do
 done
 for file in "${workflows[@]}"; do
 	json=json/$file.json
-	rule "$file must only have the permission contents: read" '.permissions == {contents: "read"}' "$json"
 	rule "$file must not have environment variables or defaults for all jobs" \
 		'has("env") or has("defaults") | not' "$json"
+done
+for file in "${pipeline[@]}"; do
+	rule "$file must only have the permission contents: read" '.permissions == {contents: "read"}' "json/$file.json"
 done
 trace='\bset +-[a-z]*x|-o +xtrace|\bbash +-[a-z]*x'
 ! grep --recursive --line-number --extended-regexp "$trace" .github/workflows .github/actions "$root"/scripts/*.sh >&2 ||
@@ -205,6 +209,15 @@ rule "the job pipeline-result must run after a failed job" '.jobs["pipeline-resu
 rule "the job pipeline-result must give the ref and the event to its script, which knows the jobs that may be skipped" \
 	".jobs[\"pipeline-result\"].steps[-1].run
 		== \"scripts/pipeline-result.sh \\\"\$GITHUB_REF\\\" \\\"\$GITHUB_EVENT_NAME\\\" <<<\\\"\$NEEDS\\\"\"" "$ci"
+
+# The worker runs what the Gradient server sends, so its run must not reach the repository or the release.
+rule "gradient-worker.yml must start only manually, which is how the Gradient server starts it" \
+	'.on | keys == ["workflow_dispatch"]' "$worker"
+rule "gradient-worker.yml must only have the permission id-token: write, which is its login to the Gradient server" \
+	'.permissions == {"id-token": "write", contents: "none"}' "$worker"
+rule "gradient-worker.yml must only have the job worker, without own permissions or an environment" \
+	'(.jobs | keys == ["worker"]) and (.jobs.worker | has("permissions") or has("environment") | not)' "$worker"
+rule "gradient-worker.yml must not name a secret" 'tostring | test("\\bsecrets\\b|github\\.token"; "i") | not' "$worker"
 
 page=docs/src/content/docs/development.md
 documented=$(awk '/^#/ { inside = /^### Jobs$/ } inside && /^\| `/ { print }' "$root/$page" | cut -d '`' -f 2 | sort)
