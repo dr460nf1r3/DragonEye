@@ -5,7 +5,7 @@ title: Histogram
 A histogram shows how the values of a panel spread. The horizontal axis has the buckets,
 and the height of a bar is the number of values in its bucket.
 
-![A histogram in full screen, with the durations of the requests of two services in blue and orange bars](images/histogram/full-screen.png)
+![A histogram in full screen, with the durations of the requests of two services in amber and light blue bars](images/histogram/full-screen.png)
 
 If the query returns series, the app counts their values. If the query already returns
 buckets, e.g. a Prometheus query with the format _Heatmap_ or a native histogram, the app

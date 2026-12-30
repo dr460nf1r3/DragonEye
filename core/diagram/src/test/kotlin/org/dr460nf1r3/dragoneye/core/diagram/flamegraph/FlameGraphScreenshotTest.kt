@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.DiagramPictures
 import org.dr460nf1r3.dragoneye.core.diagram.SMALL_PHONE
 import org.dr460nf1r3.dragoneye.core.diagram.dataOf
 import org.dr460nf1r3.dragoneye.core.diagram.panelOf
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -35,12 +36,15 @@ class FlameGraphScreenshotTest {
     fun card() = pictures().small("flame_graph_card")
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun functions() = pictures().large("flame_graph_functions")
 
     @Test
     fun light() = pictures().touched("flame_graph_light", "Graph", "By value")
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun dark() = pictures().touched("flame_graph_dark", QUERY, sign = hasText(FOCUS))
 

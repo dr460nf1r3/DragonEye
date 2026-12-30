@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.query.log
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery.Mode
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -85,6 +86,7 @@ class QueryLogScreenScreenshotTest {
     fun history() = screen("history")
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun historyDark() = screen("history_dark")
 
@@ -96,6 +98,7 @@ class QueryLogScreenScreenshotTest {
     fun saved() = screen("saved", shown = ShownList.SAVED)
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun savedDark() = screen("saved_dark", shown = ShownList.SAVED)
 

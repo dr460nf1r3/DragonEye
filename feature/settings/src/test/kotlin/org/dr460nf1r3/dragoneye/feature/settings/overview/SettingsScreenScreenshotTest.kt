@@ -2,12 +2,15 @@ package org.dr460nf1r3.dragoneye.feature.settings.overview
 
 import androidx.compose.runtime.Composable
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.model.Appearance
+import org.dr460nf1r3.dragoneye.core.model.ThemeColors
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.feature.settings.DRAGON
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.WORK
 import org.dr460nf1r3.dragoneye.feature.settings.offline.SavedData
 import org.dr460nf1r3.dragoneye.feature.settings.update.UpdatesState
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -41,8 +44,9 @@ class SettingsScreenScreenshotTest {
     fun light() = capture("Settings_light", filled)
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = TALL_DARK)
-    fun dark() = capture("Settings_dark", filled)
+    fun dark() = capture("Settings_dark", filled.copy(appearance = Appearance(colors = ThemeColors.BRAND)))
 
     @Test
     @Config(qualifiers = GERMAN + TALL)

@@ -34,6 +34,7 @@ import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
+import org.dr460nf1r3.dragoneye.testing.screens.imageColors
 import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
@@ -90,7 +91,7 @@ internal class ShownChart(
 
     init {
         compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) {
+            DragonEyeTheme(isMotionRemoved = true, colors = imageColors()) {
                 CompositionLocalProvider(
                     LocalHapticFeedback provides haptics,
                     LocalInspectionMode provides !isCalculating,

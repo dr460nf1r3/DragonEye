@@ -13,7 +13,8 @@ import org.dr460nf1r3.dragoneye.feature.health.allAre
 import org.dr460nf1r3.dragoneye.feature.health.loaded
 import org.dr460nf1r3.dragoneye.feature.health.refused
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
-import org.dr460nf1r3.dragoneye.testing.screens.PHONE
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
+import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.picture
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,7 +74,8 @@ class StackHealthScreenScreenshotTest {
     fun problemsWide() = screen("Problems_wide", PROBLEMS)
 
     @Test
-    @Config(qualifiers = PHONE)
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun targetDown() {
         val targets = Reading.Known(PrometheusHealth.Share(failed = 1, total = 5))
         screen("Target_down", HEALTHY.copy(prometheus = HEALTHY.prometheus.copy(targets = targets)))

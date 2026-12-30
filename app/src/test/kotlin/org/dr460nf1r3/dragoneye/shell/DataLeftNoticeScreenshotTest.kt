@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.shell
 
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.picture
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -12,8 +13,9 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class DataLeftNoticeScreenshotTest {
     @Test
-    @Config(qualifiers = "w400dp-h500dp-notnight-xhdpi")
-    fun `above a screen`() = capture("DataLeft_light")
+    @DocumentationImage
+    @Config(qualifiers = "w400dp-h500dp-night-xhdpi")
+    fun `above a screen`() = capture("DataLeft")
 
     @Test
     @Config(qualifiers = "de-w400dp-h500dp-night-xhdpi")

@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.SampleFiles
 import org.dr460nf1r3.dragoneye.core.diagram.dataOf
 import org.dr460nf1r3.dragoneye.core.diagram.fieldOf
 import org.dr460nf1r3.dragoneye.core.diagram.panelOf
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -36,9 +37,12 @@ class NodeGraphScreenshotTest {
     fun card() = pictures().small("node_graph_card")
 
     @Test
-    fun light() = pictures().large("node_graph_light")
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
+    fun phone() = pictures().large("node_graph_shop")
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun dark() = pictures().large("node_graph_dark", element = "checkout")
 

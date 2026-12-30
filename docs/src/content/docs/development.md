@@ -136,7 +136,7 @@ change with them. To add an image to a page, link it in the directory of the pag
 ```sh
 cd docs/src/content/docs
 mkdir -p images/alerts
-ln -s ../../../../../../feature/alerts/src/test/screenshots/List_phone.png images/alerts/list.png
+ln -s ../../../../../../feature/alerts/src/test/screenshots/List_brand_dark.png images/alerts/list.png
 ```
 
 Then add it to the page with an alt text and the path `images/alerts/list.png`. If
@@ -144,6 +144,19 @@ the image is wide, end the name of the link with `-wide.png`, otherwise it is sh
 with the width of a phone. If you rename or delete a reference image, the check of
 the documentation names the page with the broken link. To run only this check, use
 `scripts/check-docs-images.sh`.
+
+The images show the dark theme with the DragonEye colours. The test of such an image needs
+the annotation `@DocumentationImage` and qualifiers for the night:
+
+```kotlin
+@Test
+@DocumentationImage
+@Config(qualifiers = PHONE_DARK)
+fun offline() = screen("List_offline", OFFLINE)
+```
+
+All other images have the colours of the wallpaper. If a page links an image that is light or
+has other colours, an architecture test fails and names the image.
 
 The preview of a page on GitHub may not show the images, because they are symbolic
 links. See [Documentation](#documentation) for a preview that has them.

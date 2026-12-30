@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.chart.plot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import org.dr460nf1r3.dragoneye.core.chart.PanelScene
 import org.dr460nf1r3.dragoneye.core.chart.ShownChart
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -51,6 +52,8 @@ class XyChartPicturesTest {
     }
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun fullScreen() = tapped("Xy_full_screen", rooms())
 
     @Test

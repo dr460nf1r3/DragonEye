@@ -9,11 +9,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
-import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.variableview.VariableButton
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.ButtonPair
 import org.dr460nf1r3.dragoneye.testing.fakes.customVariable
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -46,6 +46,8 @@ class LinkScreenshotTest {
     val compose = createComposeRule()
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun point() = links("Link_point", POINT)
 
     @Test
@@ -57,6 +59,7 @@ class LinkScreenshotTest {
     fun pointRefused() = links("Link_point_unsafe_german", POINT.copy(links = POINT.links + REFUSED))
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun list() =
         compose.windowPicture("Links_list_dark") {
@@ -87,12 +90,7 @@ class LinkScreenshotTest {
     private fun links(
         name: String,
         value: PointedValue,
-    ) {
-        compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) { PointSheet(value, onOpen = {}, onDismiss = {}) }
-        }
-        compose.windowPicture(name)
-    }
+    ) = compose.windowPicture(name) { PointSheet(value, onOpen = {}, onDismiss = {}) }
 }
 
 @Composable

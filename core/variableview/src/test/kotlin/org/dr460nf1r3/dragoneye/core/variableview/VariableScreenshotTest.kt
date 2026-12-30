@@ -25,6 +25,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.customVariable
 import org.dr460nf1r3.dragoneye.testing.fakes.filterVariable
 import org.dr460nf1r3.dragoneye.testing.fakes.option
 import org.dr460nf1r3.dragoneye.testing.fakes.switchVariable
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -92,6 +93,7 @@ class VariableScreenshotTest {
     fun all() = list("Variables_all")
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun allDark() = list("Variables_all_dark")
 
@@ -129,6 +131,7 @@ class VariableScreenshotTest {
     fun several() = sheet("Variable_several", arrayOf(HOST), "Host: web-1.example, web-2.example +1")
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun severalDark() = sheet("Variable_several_dark", arrayOf(HOST), "Host: web-1.example, web-2.example +1")
 
@@ -152,10 +155,13 @@ class VariableScreenshotTest {
     }
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun failed() = sheet("Variable_failed", arrayOf(FAILED), "Disk: sda")
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun refused() = sheet("Variable_refused", arrayOf(REFUSED), "Site: berlin")
 
     @Test
@@ -170,6 +176,7 @@ class VariableScreenshotTest {
         sheet("Filter_operator_german", arrayOf(ONE_FILTER), "job = node", "Filter hinzufügen", "zone")
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun filterValue() = sheet("Filter_value", arrayOf(FILTERS), "filters: 2 filters", "job = node")
 
@@ -180,6 +187,7 @@ class VariableScreenshotTest {
     }
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun suggestions() = incomplete("Filter_incomplete", tap = "Add filter")
 

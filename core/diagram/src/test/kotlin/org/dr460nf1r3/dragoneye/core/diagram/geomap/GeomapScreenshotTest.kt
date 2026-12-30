@@ -18,10 +18,12 @@ import org.dr460nf1r3.dragoneye.core.diagram.SampleFiles
 import org.dr460nf1r3.dragoneye.core.diagram.dataOf
 import org.dr460nf1r3.dragoneye.core.diagram.fieldOf
 import org.dr460nf1r3.dragoneye.core.diagram.panelOf
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
+import org.dr460nf1r3.dragoneye.testing.screens.WIDE_DARK
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,7 +49,9 @@ class GeomapScreenshotTest {
     fun card() = world().small("geomap_card")
 
     @Test
-    fun light() = world().large("geomap_light")
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
+    fun phone() = world().large("geomap_world")
 
     @Test
     @Config(qualifiers = PHONE_DARK)
@@ -80,7 +84,8 @@ class GeomapScreenshotTest {
             .small("geomap_no_places")
 
     @Test
-    @Config(qualifiers = WIDE)
+    @DocumentationImage
+    @Config(qualifiers = WIDE_DARK)
     fun network() {
         val figure =
             MapFigure.Network(

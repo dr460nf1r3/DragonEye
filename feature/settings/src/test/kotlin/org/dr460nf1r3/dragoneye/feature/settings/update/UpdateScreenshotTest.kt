@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.update.CheckFailure
 import org.dr460nf1r3.dragoneye.core.update.changelogLines
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -28,6 +29,7 @@ class UpdateScreenshotTest {
     fun noticeInLight() = section("Updates_notice_light", on.copy(notice = NOTICE))
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun noticeInDark() = section("Updates_notice_dark", on.copy(notice = NOTICE))
 
@@ -36,7 +38,9 @@ class UpdateScreenshotTest {
     fun noticeInGerman() = section("Updates_notice_german", on.copy(notice = NOTICE))
 
     @Test
-    fun noticeWithWatch() = section("Updates_watch_light", on.copy(notice = NOTICE.copy(watchFile = WATCH_FILE)))
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
+    fun noticeWithWatch() = section("Updates_watch", on.copy(notice = NOTICE.copy(watchFile = WATCH_FILE)))
 
     @Test
     @Config(qualifiers = GERMAN + PHONE_DARK)
@@ -52,7 +56,9 @@ class UpdateScreenshotTest {
     fun off() = section("Updates_off_dark", UpdatesState(installed = "1.2.0"))
 
     @Test
-    fun sheetInLight() = sheet("Changes_light", CHANGES)
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
+    fun changes() = sheet("Changes", CHANGES)
 
     @Test
     @Config(qualifiers = PHONE_DARK)
@@ -86,6 +92,7 @@ class UpdateScreenshotTest {
     fun updatedCardInGerman() = framed("Start_updated_german") { UpdatedCard(changes = OWN_CHANGES, onClose = {}) }
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun updatedCard() = framed("Start_updated_dark") { UpdatedCard(changes = OWN_CHANGES, onClose = {}) }
 

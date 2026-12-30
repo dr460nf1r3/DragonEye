@@ -5,6 +5,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems.Kind
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
+import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.junit.Test
 import org.robolectric.annotation.Config
 
@@ -45,6 +47,8 @@ class DashboardListPicturesTest : ListPictures() {
     override val panels = listOf(FULL, WITHOUT_HEADINGS, EMPTY, OLD_FOLDER)
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun fullScreen() = inFullScreen("Dashboard_list_full_screen", FULL)
 
     @Test

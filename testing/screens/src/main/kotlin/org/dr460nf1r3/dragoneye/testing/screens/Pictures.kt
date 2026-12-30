@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.testing.screens
 
 import android.app.UiModeManager
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -27,11 +29,12 @@ const val PHONE_DARK = "w400dp-h860dp-night-xhdpi"
 /** In front of the other qualifiers, for example of [PHONE]. */
 const val GERMAN = "de-rDE-"
 const val WIDE = "w900dp-h800dp-land-notnight-xhdpi"
+const val WIDE_DARK = "w900dp-h800dp-land-night-xhdpi"
 
 /** Compares the [content] with the reference image of that name in the module, and checks its touch targets. */
 fun picture(
     name: String,
-    colors: ThemeColors = ThemeColors.WALLPAPER,
+    colors: ThemeColors = imageColors(),
     content: @Composable () -> Unit,
 ) {
     var problems = emptyList<String>()
@@ -81,11 +84,12 @@ fun ComposeContentTestRule.windowPicture(name: String) {
     assertTouchTargets()
 }
 
+/** The theme fills the window, so the background of a sheet or a dialog is not the white one of the test activity. */
 fun ComposeContentTestRule.windowPicture(
     name: String,
     content: @Composable () -> Unit,
 ) {
-    setContent { Themed(content = content) }
+    setContent { Themed { Box(Modifier.fillMaxSize()) { content() } } }
     windowPicture(name)
 }
 
@@ -97,10 +101,11 @@ fun ComposeContentTestRule.windowPicture(
 fun Themed(
     modifier: Modifier = Modifier,
     haptics: HapticFeedback = LocalHapticFeedback.current,
+    colors: ThemeColors = imageColors(),
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(LocalHapticFeedback provides haptics, LocalInspectionMode provides true) {
-        DragonEyeTheme(isMotionRemoved = true) { Surface(modifier, content = content) }
+        DragonEyeTheme(isMotionRemoved = true, colors = colors) { Surface(modifier, content = content) }
     }
 }
 

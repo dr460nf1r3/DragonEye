@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.settings.onboarding
 import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileForm
 import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileFormState
 import org.dr460nf1r3.dragoneye.feature.settings.form.captureForm
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -18,7 +19,9 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = PHONE)
 class OnboardingScreenshotTest {
     @Test
-    fun welcome() = picture("Onboarding_welcome_light") { WelcomeScreen(onStart = {}) }
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
+    fun welcome() = picture("Onboarding_welcome") { WelcomeScreen(onStart = {}) }
 
     @Test
     @Config(qualifiers = GERMAN + PHONE)
@@ -32,6 +35,7 @@ class OnboardingScreenshotTest {
     fun question() = captureQuestion("Onboarding_updates_light")
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun questionInDark() = captureQuestion("Onboarding_updates_dark")
 

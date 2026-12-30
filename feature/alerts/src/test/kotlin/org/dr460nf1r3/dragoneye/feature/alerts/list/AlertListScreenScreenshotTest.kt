@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.matcher
 import org.dr460nf1r3.dragoneye.feature.alerts.screenPicture
 import org.dr460nf1r3.dragoneye.feature.alerts.show
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -61,18 +62,22 @@ class AlertListScreenScreenshotTest {
     fun wide() = screen("List_wide")
 
     @Test
-    @Config(qualifiers = GERMAN + PHONE)
+    @DocumentationImage
+    @Config(qualifiers = GERMAN + PHONE_DARK)
     fun german() = screen("List_german")
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun `high contrast`() = highContrastPicture("List_high_contrast") { Content() }
 
     @Test
     fun `DragonEye colours`() = picture("List_brand", ThemeColors.BRAND) { Content() }
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
-    fun `DragonEye colours in the dark theme`() = picture("List_brand_dark", ThemeColors.BRAND) { Content() }
+    fun `DragonEye colours in the dark theme`() = screen("List_brand_dark")
 
     @Test
     fun grouped() =
@@ -105,6 +110,8 @@ class AlertListScreenScreenshotTest {
     fun noAlertmanager() = screen("List_no_alertmanager", AlertListState.NoAlertmanager)
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun kept() = screen("List_kept", KEPT)
 
     @Test
@@ -146,6 +153,7 @@ class AlertListScreenScreenshotTest {
     fun undo() = window("List_undo", ActionState(notice = ACKNOWLEDGED))
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun undoInDark() = window("List_undo_dark", ActionState(notice = ACKNOWLEDGED))
 

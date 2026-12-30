@@ -22,7 +22,8 @@ one.
 The widgets keep the wallpaper colours with both choices.
 
 The colours of the severities do not depend on this choice, so a critical alert is red
-with each wallpaper. The lines of a chart have the colours of Grafana.
+with each wallpaper. The lines of a chart start
+with the main colour of your choice, unless the dashboard sets a colour.
 
 ## Contrast
 

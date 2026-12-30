@@ -40,6 +40,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
 import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogs
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -100,6 +101,8 @@ class FullScreenPanelScreenScreenshotTest {
     val compose = createComposeRule()
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun phone() = screen("Panel_phone", CONTENT)
 
     @Test
@@ -138,6 +141,8 @@ class FullScreenPanelScreenScreenshotTest {
     }
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun timeline() {
         val options = PERCENT.copy(color = FieldColor(mode = "thresholds", fixed = null))
         val states = panel(key = "cpu", title = "CPU load", content = TIMELINE, options = options)
@@ -150,9 +155,13 @@ class FullScreenPanelScreenScreenshotTest {
     }
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun logs() = screen("Panel_logs", linesOf("A"))
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun logsMenu() = openMenu(name = "Panel_logs_menu", button = "More")
 
     @Test
@@ -208,6 +217,8 @@ class FullScreenPanelScreenScreenshotTest {
     }
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun transformations() {
         val load = FieldOptions(unit = "percent", min = 0.0, max = 100.0)
         val background =
@@ -248,6 +259,8 @@ class FullScreenPanelScreenScreenshotTest {
     }
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun withoutDrawing() = screen("Panel_without_drawing", WITHOUT_DRAWING)
 
     @Test

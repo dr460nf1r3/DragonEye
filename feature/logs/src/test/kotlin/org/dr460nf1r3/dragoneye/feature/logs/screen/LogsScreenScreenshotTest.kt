@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.feature.logs.answerOf
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LabelChoices
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LogDraft
 import org.dr460nf1r3.dragoneye.feature.logs.openState
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -59,6 +60,7 @@ class LogsScreenScreenshotTest {
     fun lines() = screen("lines", lines)
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun linesDark() = screen("lines_dark", lines)
 
@@ -206,6 +208,7 @@ class LogsScreenScreenshotTest {
     fun noLabels() = screen("no_labels", noLabels)
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun noLabelsDark() = screen("no_labels_dark", noLabels)
 
@@ -231,6 +234,7 @@ class LogsScreenScreenshotTest {
     fun line() = openLine("line")
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun lineDark() = openLine("line_dark")
 

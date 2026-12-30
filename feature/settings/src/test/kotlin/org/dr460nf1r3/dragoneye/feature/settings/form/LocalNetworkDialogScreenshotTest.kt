@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.settings.form
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -20,6 +21,8 @@ class LocalNetworkDialogScreenshotTest {
     val compose = createComposeRule()
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun phone() = explanation("ProfileForm_local_network")
 
     @Test

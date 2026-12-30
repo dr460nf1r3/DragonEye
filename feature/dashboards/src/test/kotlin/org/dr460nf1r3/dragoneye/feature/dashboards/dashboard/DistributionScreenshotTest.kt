@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelScreen
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelState
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -39,6 +40,8 @@ class DistributionScreenshotTest {
     private val query = PanelExpression(refId = "A", expression = "up", isGraph = true, window = LAST_3_HOURS)
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun phone() = dashboard("Dashboard_distributions")
 
     @Test
@@ -50,12 +53,18 @@ class DistributionScreenshotTest {
     fun grid() = dashboard("Dashboard_distributions_grid")
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun statusHistory() = fullScreen("Panel_status_history", CHECKS, CHECK_RESULT)
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun histogram() = fullScreen("Panel_histogram", LATENCY, LATENCY_RESULT)
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun heatmap() = fullScreen("Panel_heatmap", REQUESTS, REQUEST_RESULT)
 
     private fun dashboard(name: String) = distribution(name) { DashboardAtNow(DISTRIBUTIONS) }

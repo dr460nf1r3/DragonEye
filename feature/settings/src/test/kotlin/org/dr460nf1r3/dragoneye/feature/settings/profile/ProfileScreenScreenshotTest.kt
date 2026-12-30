@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.feature.settings.OLD_PROMETHEUS
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginState
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginStep
 import org.dr460nf1r3.dragoneye.feature.settings.offline.BackgroundRefresh
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -58,6 +59,7 @@ class ProfileScreenScreenshotTest {
     fun `signed in`() = capture("Profile_light", signedIn)
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = TALL_NIGHT)
     fun `signed in at night`() = capture("Profile_dark", signedIn)
 
@@ -86,10 +88,11 @@ class ProfileScreenScreenshotTest {
         capture("Profile_browser_light", signedOut, LoginState.Running(HOME.id, LoginStep.BROWSER))
 
     @Test
-    @Config(qualifiers = PHONE)
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun `asks for the user name and the password`() =
         capture(
-            "Profile_password_light",
+            "Profile_password",
             signedOut.copy(profile = HOME.copy(login = LoginMethod.Password)),
             LoginState.Ended(HOME.id, LoginResult.WrongCredentials),
         )

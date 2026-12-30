@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.feature.history.filter.daysFrom
 import org.dr460nf1r3.dragoneye.feature.history.minutesAgo
 import org.dr460nf1r3.dragoneye.feature.history.occurrence
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -69,6 +70,7 @@ class HistoryScreenScreenshotTest {
     fun timeline() = screen("Timeline", open(CONTENT, FILTER))
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun dark() = screen("Timeline_dark", open(CONTENT, FILTER))
 
@@ -98,6 +100,7 @@ class HistoryScreenScreenshotTest {
     fun oneAlert() = screen("One_alert", open(oneAlert), isOneAlert = true)
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun oneAlertDark() = screen("One_alert_dark", open(oneAlert), isOneAlert = true)
 

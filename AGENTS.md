@@ -19,7 +19,7 @@ your task before you start.
   refresh in the background. `surface/`: widgets, tile, shortcuts. `update/`: the daily check for a new version.
 - `relay/`: the relay service of section 4.6. It shares `core:alerts` and `core:notify`.
 - `testing/`: only for tests. `fakes/`: a fake for each contract of a JVM module. `stack/`: login
-  and HTTP client for the `stackTest` suites. `screens/`: the reference images of the screens.
+  and HTTP client for the `stackTest` suites. `screens/`: the reference images, for the docs with `@DocumentationImage`.
   `baselineprofile/`: records the baseline profile of the app on a device.
 - `lint-rules/`: the custom detekt rules of section 8.3. A gap is a role of `MaterialTheme.spacing` (section 5.2).
 - `architecture-tests/`: the Konsist tests of section 8.4. They read the source of all modules and `NOTICE.md`.

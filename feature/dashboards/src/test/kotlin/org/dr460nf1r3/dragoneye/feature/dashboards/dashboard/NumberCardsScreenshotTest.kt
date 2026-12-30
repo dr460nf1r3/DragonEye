@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.BARS_AND_TABLE
 import org.dr460nf1r3.dragoneye.feature.dashboards.NUMBERS
 import org.dr460nf1r3.dragoneye.feature.dashboards.SMALL_TABLET
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -18,6 +19,8 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = PHONE)
 class NumberCardsScreenshotTest {
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun numbers() = dashboardPicture("Dashboard_numbers", NUMBERS)
 
     @Test

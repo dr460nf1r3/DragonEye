@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.ui.address
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -25,6 +26,7 @@ class AddressScreenshotTest {
     fun `a page`() = picture(name = "Address", address = "https://wiki.example.org/runbooks/node-down?host=web-1")
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun `a page with warnings`() = picture(name = "Address_warnings_dark", address = FOREIGN)
 

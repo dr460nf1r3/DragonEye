@@ -6,7 +6,7 @@ Both panels have a row for each series, and the colour of a row shows its state 
 time. A state timeline joins equal values to one bar. A status history has a block for
 each sample, so you can also see how often a value was measured.
 
-![A status history with a row for each of three services, and red and orange blocks where a probe failed or was slow](images/status-history/dashboard.png)
+![A status history with a row for each of three services, and red and yellow blocks where a probe failed or was slow](images/status-history/dashboard.png)
 
 A state has a mark and a text next to its colour if there is enough space. If the blocks are too
 narrow for a mark, neighbouring blocks with the same problem have one mark together. Blocks that are

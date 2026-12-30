@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.kept.RefreshInterval
 import org.dr460nf1r3.dragoneye.core.kept.RefreshRun
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.picture
 import org.junit.Test
@@ -35,7 +36,8 @@ class RefreshSectionScreenshotTest {
     private val early = each.copy(lastRun = RefreshRun(NOW, RefreshRun.End.UNREACHABLE, dashboards = 1))
 
     @Test
-    @Config(qualifiers = SHORT)
+    @DocumentationImage
+    @Config(qualifiers = SHORT_DARK)
     fun hourly() = section("Refresh_on", each)
 
     @Test

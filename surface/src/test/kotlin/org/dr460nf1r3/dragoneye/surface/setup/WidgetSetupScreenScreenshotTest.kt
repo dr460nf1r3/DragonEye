@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.surface.setup.SetupState.Content
 import org.dr460nf1r3.dragoneye.surface.setup.SetupState.Step
 import org.dr460nf1r3.dragoneye.testing.fakes.customVariable
 import org.dr460nf1r3.dragoneye.testing.fakes.switchVariable
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -83,6 +84,8 @@ class WidgetSetupScreenScreenshotTest {
     fun profiles() = screen("Setup_profiles", PROFILES)
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun dashboards() = screen("Setup_dashboards", DASHBOARDS)
 
     @Test
@@ -101,6 +104,7 @@ class WidgetSetupScreenScreenshotTest {
     fun logLines() = screen("Setup_logLines", PANELS)
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun logLinesInTheDark() = screen("Setup_logLines_dark", PANELS)
 
@@ -109,6 +113,8 @@ class WidgetSetupScreenScreenshotTest {
     fun logLinesInGerman() = screen("Setup_logLines_german", PANELS)
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun values() = screen("Setup_values", VARIABLES)
 
     @Test

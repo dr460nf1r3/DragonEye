@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelScreen
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelState
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -102,6 +103,7 @@ class EventScreenshotTest {
     fun panel() = picture("Events_panel") { AtTime(NOW) { FullScreenPanelScreen(PANEL, onAction = {}) } }
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun darkPanel() = picture("Events_panel_dark") { AtTime(NOW) { FullScreenPanelScreen(PANEL, onAction = {}) } }
 
@@ -126,6 +128,8 @@ class EventScreenshotTest {
         }
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun details() = desk("Events_details", details(OWN))
 
     @Test
@@ -158,6 +162,8 @@ class EventScreenshotTest {
     fun deletion() = desk("Events_deletion", details(OWN).copy(asked = OWN))
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun form() = desk("Events_form", FORM)
 
     @Test
@@ -181,6 +187,8 @@ class EventScreenshotTest {
     fun switches() = sheet("Events_switches", SETTINGS)
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun switchesWithNotices() = sheet("Events_switches_notices", PROBLEMS)
 
     @Test

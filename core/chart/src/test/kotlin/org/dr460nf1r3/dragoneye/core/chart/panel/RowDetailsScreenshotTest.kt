@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -37,6 +38,7 @@ class RowDetailsScreenshotTest(
     }
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = "w400dp-h600dp-night")
     fun dark() {
         captureRow("dark")
