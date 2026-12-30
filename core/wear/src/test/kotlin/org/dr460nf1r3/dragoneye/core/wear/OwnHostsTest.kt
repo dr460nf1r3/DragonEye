@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
+import java.util.Base64
 
 /** No spelling of the address of the server leaves the phone. */
 @RunWith(Parameterized::class)
@@ -33,7 +34,7 @@ class OwnHostsTest(
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
-        fun spellings() = encoded() + written() + ofOtherServers()
+        fun spellings() = encoded() + inBase64() + written() + ofOtherServers() + inFormsOfUrl()
 
         private fun encoded() =
             spellingsOf(
@@ -52,6 +53,46 @@ class OwnHostsTest(
                 "entity of HTML" to "https:&#x2f;&#47;grafana&#46;example&#46;org",
                 "quoted-printable" to "https:=2F=2Fgrafana=2Eexample.org",
             )
+
+        private fun inBase64() =
+            spellingsOf(
+                server = GRAFANA,
+                "Base64" to base64("https://grafana.example.org/d/1"),
+                "Base64 of only the host" to base64("grafana.example.org"),
+                "Base64 for a URL" to base64("https://grafana.example.org/?a=~~~>>>", Base64.getUrlEncoder()),
+                "Base64 without padding" to base64("https://grafana.example.org/").trimEnd('='),
+                "Base64 in a parameter" to "to=${base64("grafana.example.org")}&x=1",
+                "Base64 in a path" to "/link/${base64("grafana.example.org")}/show",
+                "Base64 after a dash" to "id-${base64("grafana.example.org")}",
+                "Base64 in percent" to base64("//grafana.example.org").replace(oldValue = "=", newValue = "%3D"),
+                "percent in Base64" to base64("https%3A%2F%2Fgrafana%2Eexample.org"),
+                "Base64 two times" to base64(base64("https://grafana.example.org")),
+                "Base64 of upper case" to base64("HTTPS://GRAFANA.EXAMPLE.ORG"),
+                "Basic login" to base64("dragon:secret@grafana.example.org"),
+                "JSON Web Token" to "${base64("{}")}.${base64("""{"iss":"https://grafana.example.org"}""")}.c2ln",
+            ) +
+                spellingsOf(server = "http://grafana:3000", "one word in Base64" to base64("http://grafana:3000/d")) +
+                spellingsOf(server = "http://10.0.0.1", "IPv4 in Base64" to base64("http://10.0.0.1/"))
+
+        private fun base64(
+            text: String,
+            encoder: Base64.Encoder = Base64.getEncoder(),
+        ) = encoder.encodeToString(text.encodeToByteArray())
+
+        private fun inFormsOfUrl() =
+            spellingsOf(
+                server = "http://192.168.1.10:3000",
+                "IPv4 as a decimal number" to "http:3232235786",
+                "IPv4 as a hexadecimal number" to "0xC0A8010A:3000",
+                "IPv4 as an octal number" to "030052000412",
+                "IPv4 with octal parts" to "0300.0250.01.012",
+                "IPv4 with hexadecimal parts" to "0xc0.0xa8.0x1.0xa",
+                "IPv4 of three parts with a port" to "192.168.266:3000",
+                "IPv4 of two parts" to "//192.11010314/d",
+                "IPv4 as a number in percent" to "%33232235786",
+            ) +
+                spellingsOf(server = "http://3232235786", "number in the settings" to "192.168.1.10") +
+                spellingsOf(server = "http://192.168.266", "three parts in the settings" to "192.168.1.10")
 
         private fun written() =
             spellingsOf(

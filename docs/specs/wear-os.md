@@ -193,13 +193,22 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
   replaces such an address.
 - The hosts of Grafana, the relay and the identity provider of the profile do not leave the phone. `OwnHosts` does not look for the
   spelling of the settings. It decodes each word until nothing changes (percent, also more than one time, the escapes of JSON and
-  of a shell, HTML entities, quoted-printable), makes wide letters normal, removes invisible characters, and compares each name in
+  of a shell, HTML entities, quoted-printable, Base64 with both alphabets and with or without padding), makes wide letters normal, removes invisible characters, and compares each name in
   its ASCII form and each IPv6 address with all of its groups. A pattern for each spelling would always miss the next one.
-- The whole word goes and not only the host, because nobody can say where an encoded address ends. A word that has more than
-  eight layers of encoding goes too, because nobody knows what it says. A subdomain of the host goes as well.
-- The search does not know a host in Base64, in a hash or with spaces between its letters, or an IPv4 address as one number.
+- The whole word goes and not only the host, because nobody can say where an encoded address ends. A word of which the decoders
+  can make more than 64 forms goes too, because nobody knows what it says. A subdomain of the host goes as well.
+- Single letters with spaces between them are one word, and so are two names with a dot between them that has a space on both
+  sides. All of these letters go, also one that stands before or after the host.
+- An IPv4 address is compared as four decimal numbers. One number for the whole address and hexadecimal or octal parts are the
+  same address, as in a URL. The forms with two or three parts, for example `10.1` for `10.0.0.1`, can also be a version or a
+  measured value. They only count with a port or after `//` or `@`.
+- The search reads the first 4,000 characters of a text, and the last word of them does not go to the watch. A summary can have
+  any length, and without this limit the time of the search would grow with its square.
+- Some spellings stay unknown, and this is a decision. A hash of a host cannot be decoded, and only somebody who already
+  guesses the host can compare it. The search also has no decoder for each other encoding, for example Base32 or hexadecimal
+  text, and does not join a host that spaces cut into longer parts.
 - A host of one word, for example `grafana`, is often the name of a program too. In a name and a summary it is thus only removed
-  with its port or after `//`. A profile whose name is such a host has only a number on the watch.
+  with its port or after `//` or `@`. Without this rule, the watch could not say which program has a problem. A profile whose name is such a host has only a number on the watch.
 - A name has at most 100 characters, a summary 200 and a value of a label 60. With these limits, 50 alerts are smaller
   than 100 KB, also with Chinese text, which needs three bytes for each character.
 - Active alerts come before silenced ones, and in both parts the highest severity is first. The item has the total,

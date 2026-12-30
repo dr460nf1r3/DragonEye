@@ -16,9 +16,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
 
 ## Wear OS
 
-- **Low** `core:wear` `OwnHosts.kt` and `TextDecoder.kt`: the search for the host of the profile in a text for the watch does not find a host in
-  Base64, in a hash, with spaces between its letters, or an IPv4 address as one number. A host of one word such as
-  `grafana` is only found with a port, `//` or `@`.
 - **Low** `core:wear` `WatchActions.kt`: if the phone stops a write after 8 seconds and the server still runs it later, a refresh between
   the two can remove the mark _No answer_ too early.
 - **Low** `core:wear` `WatchContent.kt`: with more than 300 suppressed alerts, the watch says _Not all alerts_ for the others.
