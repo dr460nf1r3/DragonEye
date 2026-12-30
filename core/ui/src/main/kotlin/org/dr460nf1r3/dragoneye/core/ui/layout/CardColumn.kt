@@ -10,7 +10,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
-/** The content of a card or of another coloured surface. The [gap] is `itemGap` for elements that are alike. */
+/**
+ * The content of a surface with a colour of its own, for example the large area at the top of a screen. A neutral card
+ * is a [ContentCard]. The [gap] is `itemGap` for elements that are alike.
+ */
 @Composable
 public fun CardColumn(
     modifier: Modifier = Modifier,

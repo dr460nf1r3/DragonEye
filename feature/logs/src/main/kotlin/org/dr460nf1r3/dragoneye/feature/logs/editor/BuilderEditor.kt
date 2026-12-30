@@ -2,15 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.logs.editor
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,15 +10,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.alerts.literalOf
 import org.dr460nf1r3.dragoneye.core.logs.logql.BuilderQuery
 import org.dr460nf1r3.dragoneye.core.model.visibleQuery
+import org.dr460nf1r3.dragoneye.core.ui.label.ActionChip
+import org.dr460nf1r3.dragoneye.core.ui.label.Pill
+import org.dr460nf1r3.dragoneye.core.ui.label.PillText
 import org.dr460nf1r3.dragoneye.core.ui.label.RemovableChip
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
-import org.dr460nf1r3.dragoneye.core.ui.layout.MaxChipWidth
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.logs.R
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
@@ -44,8 +37,12 @@ internal fun BuilderEditor(
     val matchers = query.matchers
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap), modifier = modifier) {
         ChipRow {
-            matchers.forEachIndexed { index, matcher -> MatcherChip(matcher, onClick = { open = index }) }
-            AddLabelChip(onClick = { open = matchers.size })
+            matchers.forEachIndexed { index, matcher -> Pill(rememberText(matcher), onClick = { open = index }) }
+            ActionChip(
+                text = stringResource(R.string.logs_add_label),
+                onClick = { open = matchers.size },
+                icon = Icons.drawable.ui_add,
+            )
         }
         LineFilterField(onAdd = { onChange(query.copy(lineFilters = query.lineFilters + it)) })
         if (query.lineFilters.isNotEmpty() || query.labelFilters.isNotEmpty()) FilterChips(query, onChange)
@@ -71,64 +68,39 @@ internal fun BuilderEditor(
 }
 
 @Composable
-private fun MatcherChip(
-    matcher: LabelMatcher,
-    onClick: () -> Unit,
-) {
-    InputChip(
-        selected = true,
-        onClick = onClick,
-        label = {
-            Text(remember(matcher) { visibleQuery(matcher.toString()) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        },
-        shape = CircleShape,
-        modifier = Modifier.widthIn(max = MaxChipWidth),
-    )
-}
-
-@Composable
-private fun AddLabelChip(onClick: () -> Unit) {
-    AssistChip(
-        onClick = onClick,
-        label = { Text(stringResource(R.string.logs_add_label)) },
-        leadingIcon = {
-            Icon(
-                painter = painterResource(Icons.drawable.ui_add),
-                contentDescription = null,
-                modifier = Modifier.size(AssistChipDefaults.IconSize),
-            )
-        },
-        shape = CircleShape,
-    )
-}
-
-@Composable
 private fun FilterChips(
     query: BuilderQuery,
     onChange: (BuilderQuery) -> Unit,
 ) {
     ChipRow {
         query.lineFilters.forEachIndexed { index, filter ->
-            FilterChip(filter.toString()) { onChange(query.copy(lineFilters = query.lineFilters.without(index))) }
+            RemovableFilter(filter.toString()) { onChange(query.copy(lineFilters = query.lineFilters.without(index))) }
         }
         query.labelFilters.forEachIndexed { index, filter ->
-            FilterChip("| $filter") { onChange(query.copy(labelFilters = query.labelFilters.without(index))) }
+            RemovableFilter("| $filter") { onChange(query.copy(labelFilters = query.labelFilters.without(index))) }
         }
     }
 }
 
 @Composable
-private fun FilterChip(
+private fun RemovableFilter(
     filter: String,
     onRemove: () -> Unit,
 ) {
     val shown = remember(filter) { visibleQuery(filter) }
     RemovableChip(
-        text = shown,
+        text = PillText(shown),
         description = stringResource(R.string.logs_remove_filter, shown),
         onRemove = onRemove,
-        modifier = Modifier.widthIn(max = MaxChipWidth),
     )
 }
+
+// The chip has a part of the query, so it keeps the notation of LogQL.
+@Composable
+private fun rememberText(matcher: LabelMatcher): PillText =
+    remember(matcher) {
+        val name = matcher.name + matcher.operation.symbol
+        PillText(value = visibleQuery(literalOf(matcher.value)), name = visibleQuery(name))
+    }
 
 private fun <T> List<T>.without(index: Int): List<T> = filterIndexed { i, _ -> i != index }

@@ -4,17 +4,13 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
@@ -25,8 +21,11 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
-import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
+import org.dr460nf1r3.dragoneye.core.ui.button.OtherButton
+import org.dr460nf1r3.dragoneye.core.ui.label.Pill
+import org.dr460nf1r3.dragoneye.core.ui.label.toPillText
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.ContentCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.silences.R
@@ -46,21 +45,9 @@ internal fun SilenceCard(
     modifier: Modifier = Modifier,
 ) {
     val isOver = silence.state == SilenceState.EXPIRED
-    val colors = MaterialTheme.colorScheme
-    Card(
-        onClick = onOpen,
-        shape = MaterialTheme.shapes.large,
-        colors =
-            CardDefaults.cardColors(
-                containerColor = if (isOver) colors.surfaceContainerLow else colors.surfaceContainerHigh,
-                contentColor = if (isOver) colors.onSurfaceVariant else colors.onSurface,
-            ),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        CardColumn {
-            Description(silence, isEndAssumed, zone)
-            Actions(isOver, onExtend = onExtend, onExpire = onExpire)
-        }
+    ContentCard(onOpen = onOpen, modifier = modifier, isActive = !isOver) {
+        Description(silence, isEndAssumed, zone)
+        Actions(isOver, onExtend = onExtend, onExpire = onExpire)
     }
 }
 
@@ -98,7 +85,7 @@ private fun Actions(
             text = stringResource(if (isOver) R.string.silences_repeat else R.string.silences_extend),
             onChoose = onExtend,
         )
-        if (!isOver) TextButton(onExpire) { Text(stringResource(R.string.silences_expire)) }
+        if (!isOver) OtherButton(stringResource(R.string.silences_expire), onExpire)
     }
 }
 
@@ -145,16 +132,7 @@ private fun Matchers(
     silence: Silence,
     modifier: Modifier = Modifier,
 ) {
-    val spacing = MaterialTheme.spacing
     ChipRow(modifier) {
-        silence.matchers.forEach { matcher ->
-            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-                Text(
-                    text = matcher.toString(),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = spacing.chipPadding, vertical = spacing.lineGap),
-                )
-            }
-        }
+        silence.matchers.forEach { matcher -> Pill(matcher.toPillText()) }
     }
 }

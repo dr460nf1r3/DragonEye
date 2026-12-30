@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -35,8 +34,12 @@ import org.dr460nf1r3.dragoneye.core.model.serverLine
 import org.dr460nf1r3.dragoneye.core.model.serverText
 import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
+import org.dr460nf1r3.dragoneye.core.ui.button.OtherButton
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
+import org.dr460nf1r3.dragoneye.core.ui.label.Pill
+import org.dr460nf1r3.dragoneye.core.ui.label.PillText
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
@@ -145,13 +148,23 @@ private fun AnnotationFacts(
     val text = rememberPlainText(annotation)
     if (!text.isNullOrEmpty()) LinkedText(text)
     Fact(name = stringResource(R.string.dashboards_event_time), value = annotation.period(zone))
-    if (annotation.tags.isNotEmpty()) {
-        Fact(
-            name = stringResource(R.string.dashboards_event_tags),
-            value = annotation.tags.joinToString { serverLine(it) },
-        )
-    }
+    if (annotation.tags.isNotEmpty()) Tags(annotation)
     annotation.author?.let { Fact(name = stringResource(R.string.dashboards_event_author), value = serverLine(it)) }
+}
+
+@Composable
+private fun Tags(annotation: ChartEvent.Annotation) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap),
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+    ) {
+        Text(
+            text = stringResource(R.string.dashboards_event_tags),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelLarge,
+        )
+        ChipRow { annotation.tags.forEach { Pill(PillText(serverLine(it))) } }
+    }
 }
 
 @Composable
@@ -192,13 +205,19 @@ private fun AnnotationButtons(
     if (shown.isEditable || shown.isDeletable) {
         ChipRow {
             if (shown.isEditable) {
-                OutlinedButton(onClick = { onAction(AnnotationAction.Edit(annotation)) }, enabled = isEnabled) {
-                    Text(stringResource(R.string.dashboards_edit))
-                }
+                SecondButton(
+                    text = stringResource(R.string.dashboards_edit),
+                    onClick = { onAction(AnnotationAction.Edit(annotation)) },
+                    isEnabled = isEnabled,
+                )
             }
             if (shown.isDeletable) {
-                OutlinedButton(onClick = { onAction(AnnotationAction.AskDeletion(annotation)) }, enabled = isEnabled) {
-                    Text(stringResource(R.string.dashboards_delete))
+                val text = stringResource(R.string.dashboards_delete)
+                val ask = { onAction(AnnotationAction.AskDeletion(annotation)) }
+                if (shown.isEditable) {
+                    OtherButton(text, ask, isEnabled = isEnabled)
+                } else {
+                    SecondButton(text, ask, isEnabled = isEnabled)
                 }
             }
         }

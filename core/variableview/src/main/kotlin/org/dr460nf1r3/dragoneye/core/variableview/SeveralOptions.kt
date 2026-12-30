@@ -1,10 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.variableview
 
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +15,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
+import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** Several options at once. They are only a choice with the button at the end, so the panels load one time. */
@@ -52,11 +51,11 @@ internal fun ColumnScope.SeveralOptions(
         onToggle = { chosen = chosen.toggled(it) },
         modifier = Modifier.weight(1f, fill = false),
     )
-    Button(
+    MainButton(
+        text = stringResource(R.string.variableview_apply),
         onClick = { onApply(chosen) },
-        enabled = isEmptyAllowed || chosen.isAll || chosen.options.isNotEmpty(),
-        modifier = Modifier.fillMaxWidth(),
-    ) { Text(stringResource(R.string.variableview_apply)) }
+        isEnabled = isEmptyAllowed || chosen.isAll || chosen.options.isNotEmpty(),
+    )
 }
 
 /** The options are in the order in which the user chose them. */

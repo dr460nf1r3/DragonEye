@@ -8,8 +8,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,18 +23,20 @@ import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.query.console.alertMatchers
 import org.dr460nf1r3.dragoneye.core.query.console.consoleQuery
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
+import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
-import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
+import org.dr460nf1r3.dragoneye.core.ui.layout.ContentCard
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
+import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
-import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
 import org.dr460nf1r3.dragoneye.core.ui.theme.Spacing
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
@@ -99,13 +99,15 @@ private fun Links(
     modifier: Modifier = Modifier,
 ) {
     ChipRow(modifier) {
-        Button(onClick = { actions.onOpenConsole(rule.consoleQuery()) }) {
-            Text(stringResource(R.string.rules_open_console))
-        }
+        FirstButton(
+            text = stringResource(R.string.rules_open_console),
+            onClick = { actions.onOpenConsole(rule.consoleQuery()) },
+        )
         if (rule is Rule.Alerting && rule.state == Rule.State.FIRING) {
-            FilledTonalButton(onClick = { actions.onOpenAlerts(rule.alertMatchers()) }) {
-                Text(stringResource(R.string.rules_show_alerts))
-            }
+            SecondButton(
+                text = stringResource(R.string.rules_show_alerts),
+                onClick = { actions.onOpenAlerts(rule.alertMatchers()) },
+            )
         }
     }
 }
@@ -115,14 +117,12 @@ private fun EvaluationError(
     error: String,
     modifier: Modifier = Modifier,
 ) {
-    val (color, onColor) = MaterialTheme.colorScheme.containerOf(Severity.CRITICAL)
-    Surface(
-        color = color,
-        contentColor = onColor,
-        shape = MaterialTheme.shapes.large,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        SelectionContainer { Text(error, Modifier.padding(MaterialTheme.spacing.cardPadding)) }
+    SelectionContainer(modifier) {
+        NoticeCard(
+            severity = Severity.CRITICAL,
+            title = stringResource(R.string.rules_evaluation_failed),
+            explanation = error,
+        )
     }
 }
 
@@ -200,19 +200,13 @@ private fun AlertCard(
     val state = stringResource(alert.state.label)
     val title =
         alert.since?.let { stringResource(R.string.rules_since, state, timeText(time.zone).moment(it)) } ?: state
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = MaterialTheme.shapes.large,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        CardColumn(gap = MaterialTheme.spacing.itemGap) {
-            Row(Modifier, Arrangement.spacedBy(MaterialTheme.spacing.markGap), Alignment.CenterVertically) {
-                StatusMark(alert.state.mark, contentDescription = null, size = 24.dp)
-                Text(title, style = MaterialTheme.typography.titleSmallEmphasized)
-            }
-            Text(stringResource(R.string.rules_value, alert.value))
-            alert.annotations["summary"]?.let { Text(it) }
-            LabelChips(Labels(alert.labels - NAME_LABEL))
+    ContentCard(modifier, gap = MaterialTheme.spacing.itemGap) {
+        Row(Modifier, Arrangement.spacedBy(MaterialTheme.spacing.markGap), Alignment.CenterVertically) {
+            StatusMark(alert.state.mark, contentDescription = null, size = 24.dp)
+            Text(title, style = MaterialTheme.typography.titleSmallEmphasized)
         }
+        Text(stringResource(R.string.rules_value, alert.value))
+        alert.annotations["summary"]?.let { Text(it) }
+        LabelChips(Labels(alert.labels - NAME_LABEL))
     }
 }

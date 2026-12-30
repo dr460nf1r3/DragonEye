@@ -37,6 +37,25 @@ class UnsharedComponentTest {
     }
 
     @Test
+    fun `names the shared buttons`() {
+        rule.assertFinds(
+            "import androidx.compose.material3.Button",
+            "import androidx.compose.material3.FilledTonalButton",
+            "import androidx.compose.material3.OutlinedButton",
+            correction = "Use MainButton, FirstButton, SecondButton, OtherButton or NoticeButton of core:ui",
+        )
+    }
+
+    @Test
+    fun `names the shared dialog`() {
+        rule.assertFinds(
+            "import androidx.compose.material3.AlertDialog",
+            "import androidx.compose.material3.BasicAlertDialog",
+            correction = "Use QuestionDialog or DeletionDialog of core:ui",
+        )
+    }
+
+    @Test
     fun `names the shared row of a list`() {
         rule.assertFinds(
             "import androidx.compose.material3.ListItem",
@@ -75,8 +94,6 @@ class UnsharedComponentTest {
     @Test
     fun `asks for a shared component if there is none yet`() {
         rule.assertFinds(
-            "import androidx.compose.material3.AlertDialog",
-            "import androidx.compose.material3.Card",
             "import androidx.compose.material3.ComponentOfTheNextRelease",
             "import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel",
             "import androidx.compose.ui.window.Dialog",

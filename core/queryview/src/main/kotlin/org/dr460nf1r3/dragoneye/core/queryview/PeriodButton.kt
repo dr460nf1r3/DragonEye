@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.queryview
 
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,12 +20,7 @@ public fun PeriodButton(
     onChoose: (TimeWindow) -> Unit,
 ) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
-    TimeButton(
-        window = window,
-        zone = zone,
-        onClick = { isOpen = true },
-        colors = ButtonDefaults.filledTonalButtonColors(),
-    )
+    TimeButton(window = window, zone = zone, onClick = { isOpen = true })
     if (isOpen) {
         TimeSheet(
             window = window,

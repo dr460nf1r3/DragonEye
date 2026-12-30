@@ -5,11 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -18,14 +14,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter.Operator
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
-import org.dr460nf1r3.dragoneye.core.ui.layout.ChipLabel
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
+import org.dr460nf1r3.dragoneye.core.ui.label.Pill
+import org.dr460nf1r3.dragoneye.core.ui.label.PillText
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
@@ -108,17 +105,9 @@ private fun ChosenParts(
 ) {
     if (draft.label == null) return
     ChipRow {
-        InputChip(
-            selected = true,
-            onClick = { onChange(draft.copy(label = null)) },
-            label = { ChipLabel(draft.label) },
-        )
+        Pill(PillText(draft.label), onClick = { onChange(draft.copy(label = null)) })
         draft.operator?.let { operator ->
-            InputChip(
-                selected = true,
-                onClick = { onChange(draft.copy(operator = null)) },
-                label = { ChipLabel(operator.words()) },
-            )
+            Pill(PillText(operator.words()), onClick = { onChange(draft.copy(operator = null)) })
         }
     }
 }
@@ -178,8 +167,10 @@ private fun ColumnScope.Values(
 
 @Composable
 private fun RemoveButton(onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Icon(painterResource(Icons.drawable.ui_delete), contentDescription = null)
-        Text(stringResource(R.string.variableview_remove_filter))
-    }
+    SecondButton(
+        text = stringResource(R.string.variableview_remove_filter),
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        icon = Icons.drawable.ui_delete,
+    )
 }

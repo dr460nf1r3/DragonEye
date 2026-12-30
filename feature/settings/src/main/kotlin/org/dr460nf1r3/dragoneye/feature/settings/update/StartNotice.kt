@@ -1,8 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.settings.update
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,9 +12,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
+import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
+import org.dr460nf1r3.dragoneye.core.ui.button.NoticeButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.state.Notice
-import org.dr460nf1r3.dragoneye.core.ui.state.NoticeButton
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.update.StartCard
 import org.dr460nf1r3.dragoneye.feature.settings.R
@@ -82,7 +81,7 @@ internal fun UpdatedCard(
         modifier = modifier,
     ) {
         ChipRow(Modifier.fillMaxWidth()) {
-            Button(onClick = { isOpen = true }) { Text(stringResource(R.string.settings_updates_news)) }
+            FirstButton(stringResource(R.string.settings_updates_news), onClick = { isOpen = true })
             NoticeButton(stringResource(R.string.settings_updated_close), onClose)
         }
     }

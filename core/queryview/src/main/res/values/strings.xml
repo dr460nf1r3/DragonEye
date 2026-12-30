@@ -10,7 +10,6 @@
     <string name="queryview_replace">Replace the saved query?</string>
     <string name="queryview_replace_hint">A query with the name “%1$s” exists. Its expression is lost if you replace it.</string>
     <string name="queryview_replace_confirm">Replace</string>
-    <string name="queryview_cancel">Cancel</string>
     <string name="queryview_not_kept">Not saved. %1$s</string>
     <string name="queryview_saved">Saved as “%1$s”</string>
     <string name="queryview_open_log">History and saved queries</string>

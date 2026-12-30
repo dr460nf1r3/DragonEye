@@ -1,9 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.listing
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
@@ -15,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsItems.Problem
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.moment
@@ -40,12 +39,11 @@ internal fun NewsRows(
             explanation = listOfNotNull(place, stringResource(R.string.dashboards_news_locked_hint)).joinToString(" "),
             isLarge = isLarge,
         ) {
-            Button(
+            FirstButton(
+                text = stringResource(R.string.dashboards_news_load),
                 onClick = { onAction(ListingAction.PermitFeed(items.host)) },
                 modifier = Modifier.padding(top = MaterialTheme.spacing.itemGap),
-            ) {
-                Text(stringResource(R.string.dashboards_news_load))
-            }
+            )
         }
     } else if (problem != null) {
         PanelMessage(Severity.WARNING, problem.text(items.host), modifier)

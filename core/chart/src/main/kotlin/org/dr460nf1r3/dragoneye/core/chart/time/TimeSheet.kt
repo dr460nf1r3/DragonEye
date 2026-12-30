@@ -2,10 +2,7 @@ package org.dr460nf1r3.dragoneye.core.chart.time
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +14,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.label.ChoiceChip
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
@@ -98,11 +96,10 @@ private fun QuickTimes(
     Section(stringResource(group.title), modifier) {
         ChipRow {
             group.windows.forEach { window ->
-                FilterChip(
-                    selected = window == chosen,
+                ChoiceChip(
+                    text = window.text(zone),
+                    isChosen = window == chosen,
                     onClick = { onChoose(window) },
-                    label = { Text(window.text(zone)) },
-                    shape = CircleShape,
                 )
             }
         }

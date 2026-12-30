@@ -4,9 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.model.visibleName
+import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
+import org.dr460nf1r3.dragoneye.core.ui.button.OtherButton
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
 import org.dr460nf1r3.dragoneye.feature.logs.R
@@ -63,6 +63,7 @@ internal fun ValueStep(
             options = LabelMatcher.Operation.entries,
             chosen = operation,
             onChoose = { operation = it },
+            isFilled = true,
         ) { stringResource(it.meaning) }
         LiteralField(
             text = text,
@@ -71,9 +72,9 @@ internal fun ValueStep(
             problem = R.string.logs_wrong_regex.takeIf { !matcher.isValid },
         )
         ChipRow(Modifier.fillMaxWidth()) {
-            Button(onClick = done, enabled = matcher.isValid) { Text(stringResource(R.string.logs_apply)) }
-            TextButton(onRename) { Text(stringResource(R.string.logs_other_label)) }
-            onRemove?.let { TextButton(it) { Text(stringResource(R.string.logs_remove)) } }
+            FirstButton(stringResource(R.string.logs_apply), done, isEnabled = matcher.isValid)
+            SecondButton(stringResource(R.string.logs_other_label), onRename)
+            onRemove?.let { OtherButton(stringResource(R.string.logs_remove), it) }
         }
     }
 }

@@ -21,9 +21,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.error
-import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import org.dr460nf1r3.dragoneye.core.ui.state.SilentProblemText
 
 /** For the field itself, so TalkBack reads the problem with it. */
 internal fun Modifier.inputField(parts: InputParts): Modifier =
@@ -77,7 +77,7 @@ private fun supportingText(parts: InputParts): (@Composable () -> Unit)? {
     val problem = parts.problem?.takeIf { parts.hasRoomForProblem }
     return when {
         problem != null -> {
-            { Text(problem, Modifier.semantics { hideFromAccessibility() }) }
+            { SilentProblemText(problem) }
         }
 
         parts.hint != null -> {

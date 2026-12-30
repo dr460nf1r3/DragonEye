@@ -179,7 +179,6 @@
     <string name="settings_delete">Delete profile</string>
     <string name="settings_delete_title">Delete %1$s?</string>
     <string name="settings_delete_text">The app signs out and removes the profile and its saved dashboards from this phone. The server does not change.</string>
-    <string name="settings_delete_confirm">Delete</string>
     <string name="settings_keep">Keep</string>
     <string name="settings_activate">Use this profile</string>
     <string name="settings_sign_in">Sign in</string>

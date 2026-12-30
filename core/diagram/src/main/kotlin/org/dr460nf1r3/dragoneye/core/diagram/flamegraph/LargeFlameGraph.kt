@@ -8,10 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +27,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.card.FactCard
 import org.dr460nf1r3.dragoneye.core.diagram.card.LoseMissing
 import org.dr460nf1r3.dragoneye.core.diagram.card.LostNotice
 import org.dr460nf1r3.dragoneye.core.diagram.card.rememberIsScreenRead
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
@@ -108,10 +106,11 @@ private fun ColumnScope.FlameGraph(
     listOfNotNull(state.focus.lost, state.selected.lost).distinct().forEach { LostNotice(it) }
     AppearingCard(view.chosen) { call ->
         FactCard(title = call.name, facts = StableList(call.facts)) {
-            FilledTonalButton(
+            SecondButton(
+                text = stringResource(R.string.diagram_focus),
                 onClick = { state.focus.choose(call.path, call.name) },
-                enabled = call.path != view.choice.focus,
-            ) { Text(stringResource(R.string.diagram_focus)) }
+                isEnabled = call.path != view.choice.focus,
+            )
         }
     }
 }
@@ -142,7 +141,7 @@ private fun GraphControls(
         }
     }
     if (state.focus.identity.isNotEmpty()) {
-        OutlinedButton(onClick = { state.focus.clear() }) { Text(stringResource(R.string.diagram_reset)) }
+        SecondButton(stringResource(R.string.diagram_reset), onClick = { state.focus.clear() })
     }
 }
 

@@ -1,14 +1,11 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.event
 
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.event.name
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.ui.dialog.DeletionDialog
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import java.time.ZoneId
@@ -69,11 +66,10 @@ private fun DeleteAnnotationDialog(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text(stringResource(R.string.dashboards_annotation_delete_question)) },
-        text = { Text(stringResource(R.string.dashboards_annotation_delete_hint, annotation.name())) },
-        confirmButton = { Button(onConfirm) { Text(stringResource(R.string.dashboards_delete)) } },
-        dismissButton = { TextButton(onCancel) { Text(stringResource(R.string.dashboards_cancel)) } },
+    DeletionDialog(
+        title = stringResource(R.string.dashboards_annotation_delete_question),
+        text = stringResource(R.string.dashboards_annotation_delete_hint, annotation.name()),
+        onDelete = onConfirm,
+        onDismiss = onCancel,
     )
 }

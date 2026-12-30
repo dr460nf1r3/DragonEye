@@ -1,16 +1,11 @@
 package org.dr460nf1r3.dragoneye.feature.settings.form
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
 import androidx.compose.runtime.Composable
@@ -25,6 +20,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
@@ -131,20 +127,12 @@ private fun FormContent(
             isTrusted = state.form.areUserCertificatesTrusted,
             onChange = { actions.onChange(state.form.copy(areUserCertificatesTrusted = it)) },
         )
-        Button(
+        MainButton(
+            text = stringResource(if (state.isNew) R.string.settings_save_new else R.string.settings_save),
             onClick = actions.onSave,
-            enabled = state.relay.tokenField(relayToken) != TokenField.ENTER_AGAIN,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = ButtonDefaults.MediumContainerHeight)
-                    .testTag(SetupTags.PROFILE_SAVE),
-        ) {
-            Text(
-                text = stringResource(if (state.isNew) R.string.settings_save_new else R.string.settings_save),
-                style = MaterialTheme.typography.labelLargeEmphasized,
-            )
-        }
+            modifier = Modifier.testTag(SetupTags.PROFILE_SAVE),
+            isEnabled = state.relay.tokenField(relayToken) != TokenField.ENTER_AGAIN,
+        )
     }
 }
 

@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.silences.form
 
+import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
 import org.dr460nf1r3.dragoneye.core.model.NetworkState
@@ -34,7 +35,14 @@ private const val WHOLE_FORM_NIGHT = "w400dp-h1640dp-night-xhdpi"
 
 private val COUNTED =
     SilenceFormState.Editing(
-        form = SilenceForm(matchers = listOf(DISK, NODES), end = NOW + HOUR, creator = "Dragon", comment = "New disks"),
+        form =
+            SilenceForm(
+                matchers = listOf(DISK, NODES),
+                end = NOW + HOUR,
+                creator = "Dragon",
+                comment = "New disks",
+                period = SilencePeriod.ONE_HOUR,
+            ),
         isNew = true,
         matched = MatchedAlerts.Found(List(7) { alert("DiskFull", instance = "node-$it") }),
     )

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
+import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.model.InstantSerializer
 import java.time.Instant
 
@@ -16,10 +17,18 @@ internal data class SilenceForm(
     val end: Instant,
     val creator: String,
     val comment: String,
+    /** The choice that gave the [end]. Null if the end is a chosen time, or the one of a silence that exists. */
+    val period: SilencePeriod? = null,
 )
 
-internal fun SilenceDraft.toForm(): SilenceForm =
-    SilenceForm(matchers = matchers, end = end, creator = creator, comment = comment)
+internal fun SilenceFormStart.toForm(): SilenceForm =
+    SilenceForm(
+        matchers = draft.matchers,
+        end = draft.end,
+        creator = draft.creator,
+        comment = draft.comment,
+        period = period,
+    )
 
 /** Keeps the parts of the [base] that the form does not show. A space in the value of a label has a meaning. */
 internal fun SilenceForm.toDraft(base: SilenceDraft): SilenceDraft =

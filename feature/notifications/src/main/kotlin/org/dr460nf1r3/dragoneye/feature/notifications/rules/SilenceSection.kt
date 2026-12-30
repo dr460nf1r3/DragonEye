@@ -1,21 +1,15 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.rules
 
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.notify.SilenceRule
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
-import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.feature.notifications.R
 
@@ -61,16 +55,12 @@ private fun LeadRow(
     shape: Shape,
 ) {
     ButtonsRow(name = stringResource(R.string.notifications_lead), shape = shape) {
-        ChipRow(Modifier.selectableGroup()) {
-            SilenceRule.LEADS.forEach { lead ->
-                ToggleButton(
-                    checked = lead == minutes,
-                    onCheckedChange = { onChoose(lead) },
-                    modifier = Modifier.semantics { role = Role.RadioButton },
-                    colors = buttonColors(),
-                ) { Text(leadText(lead)) }
-            }
-        }
+        ConnectedChoice(
+            options = SilenceRule.LEADS,
+            chosen = minutes,
+            onChoose = onChoose,
+            isFilled = true,
+        ) { leadText(it) }
     }
 }
 

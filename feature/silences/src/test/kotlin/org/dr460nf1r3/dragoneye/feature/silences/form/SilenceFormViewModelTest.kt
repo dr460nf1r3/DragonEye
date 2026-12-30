@@ -218,11 +218,15 @@ class SilenceFormViewModelTest {
     fun `the text survives the end of the process`() {
         silences.silences += first
         val saved = SavedStateHandle()
-        edit("first", saved).type { copy(comment = "Longer than expected", matchers = listOf(NODES)) }
+        edit("first", saved).apply {
+            type { copy(comment = "Longer than expected", matchers = listOf(NODES)) }
+            endAfter(SilencePeriod.ONE_DAY)
+        }
 
-        val form = edit("first", saved).editing()
+        val form = edit("first", saved).editing().form
 
-        assertEquals("Longer than expected" to listOf(NODES), form.form.comment to form.form.matchers)
+        assertEquals("Longer than expected" to listOf(NODES), form.comment to form.matchers)
+        assertEquals(SilencePeriod.ONE_DAY, form.period)
     }
 
     @Test

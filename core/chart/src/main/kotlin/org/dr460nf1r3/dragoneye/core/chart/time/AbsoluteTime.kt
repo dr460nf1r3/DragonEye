@@ -2,8 +2,6 @@ package org.dr460nf1r3.dragoneye.core.chart.time
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +14,8 @@ import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
+import org.dr460nf1r3.dragoneye.core.ui.state.ProblemText
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import java.time.Instant
 import java.time.ZoneId
@@ -47,20 +47,12 @@ internal fun AbsoluteTime(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (window == null) {
-            Text(
-                text = stringResource(R.string.chart_wrong_order),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
-        Button(
+        if (window == null) ProblemText(R.string.chart_wrong_order)
+        MainButton(
+            text = stringResource(R.string.chart_apply),
             onClick = { window?.let(onChoose) },
-            enabled = window != null,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(R.string.chart_apply))
-        }
+            isEnabled = window != null,
+        )
     }
 }
 

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -30,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import org.dr460nf1r3.dragoneye.core.look.R
+import org.dr460nf1r3.dragoneye.core.ui.button.EdgeTextButton
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -143,7 +143,7 @@ private fun TextAtStart(
     text: String,
     onClick: () -> Unit,
 ) {
-    VisibleSizes { EdgeTextButton(onClick) { Text(text) } }
+    VisibleSizes { EdgeTextButton(text, onClick) }
 }
 
 @Composable

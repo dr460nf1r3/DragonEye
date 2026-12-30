@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -23,7 +22,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.NAME_LABEL
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
-import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
+import org.dr460nf1r3.dragoneye.core.ui.layout.ContentCard
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.status.shownAlertName
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -47,20 +46,13 @@ internal fun MatchedAlertsCard(
         )
         return
     }
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        val spacing = MaterialTheme.spacing
-        CardColumn(gap = spacing.itemGap) {
-            Text(
-                text = matched.summary(),
-                style = MaterialTheme.typography.titleLargeEmphasized,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            if (matched is MatchedAlerts.Found) Alerts(matched, actions.onOpenAlert)
-        }
+    ContentCard(modifier, gap = MaterialTheme.spacing.itemGap) {
+        Text(
+            text = matched.summary(),
+            style = MaterialTheme.typography.titleLargeEmphasized,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        if (matched is MatchedAlerts.Found) Alerts(matched, actions.onOpenAlert)
     }
 }
 

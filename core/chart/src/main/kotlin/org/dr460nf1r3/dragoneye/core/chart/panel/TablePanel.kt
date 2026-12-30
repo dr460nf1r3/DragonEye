@@ -3,9 +3,7 @@ package org.dr460nf1r3.dragoneye.core.chart.panel
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -21,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.TableColumn
 import org.dr460nf1r3.dragoneye.core.chart.data.tableColumns
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.ui.label.ChoiceChip
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScrollingChipRow
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
@@ -43,10 +42,10 @@ internal fun TablePanel(
         if (frames.size > 1) {
             ScrollingChipRow(contentPadding = PaddingValues(bottom = MaterialTheme.spacing.itemGap)) {
                 itemsIndexed(frames) { index, choice ->
-                    FilterChip(
-                        selected = choice === frame,
+                    ChoiceChip(
+                        text = choice.name ?: choice.refId,
+                        isChosen = choice === frame,
                         onClick = { selected = index },
-                        label = { Text(choice.name ?: choice.refId) },
                     )
                 }
             }

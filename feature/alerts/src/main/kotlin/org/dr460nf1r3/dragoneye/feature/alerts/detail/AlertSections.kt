@@ -2,26 +2,19 @@ package org.dr460nf1r3.dragoneye.feature.alerts.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
-import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
+import org.dr460nf1r3.dragoneye.core.ui.button.OtherButton
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.ContentCard
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.state.message
@@ -46,14 +39,12 @@ internal fun SilenceCard(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(onClick = onOpen, modifier = modifier.fillMaxWidth()) {
-        CardColumn(gap = MaterialTheme.spacing.itemGap) {
-            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap)) {
-                Text(silence.text(time), style = MaterialTheme.typography.titleSmall)
-                Text(silence.comment, style = MaterialTheme.typography.bodyMedium)
-            }
-            SilenceActions(silence = silence, isRunning = isRunning, onEvent = onEvent)
+    ContentCard(onOpen = onOpen, modifier = modifier, gap = MaterialTheme.spacing.itemGap) {
+        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap)) {
+            Text(silence.text(time), style = MaterialTheme.typography.titleSmall)
+            Text(silence.comment, style = MaterialTheme.typography.bodyMedium)
         }
+        SilenceActions(silence = silence, isRunning = isRunning, onEvent = onEvent)
     }
 }
 
@@ -64,20 +55,16 @@ private fun SilenceActions(
     onEvent: (ActionEvent) -> Unit,
 ) {
     ChipRow {
-        FilledTonalButton(
-            onClick = {
-                onEvent(ActionEvent.Start(AlertAction.Extend(silence, SilencePeriod.ONE_HOUR)))
-            },
-            enabled = !isRunning,
-        ) {
-            Text(stringResource(R.string.alerts_extend))
-        }
-        OutlinedButton(
+        SecondButton(
+            text = stringResource(R.string.alerts_extend),
+            onClick = { onEvent(ActionEvent.Start(AlertAction.Extend(silence, SilencePeriod.ONE_HOUR))) },
+            isEnabled = !isRunning,
+        )
+        OtherButton(
+            text = stringResource(R.string.alerts_end),
             onClick = { onEvent(ActionEvent.Start(AlertAction.EndSilence(silence))) },
-            enabled = !isRunning,
-        ) {
-            Text(stringResource(R.string.alerts_end))
-        }
+            isEnabled = !isRunning,
+        )
     }
 }
 
@@ -105,25 +92,17 @@ internal fun Annotations(
             }
         }
         ChipRow {
-            OutlinedButton(onOpenRule) { Text(stringResource(R.string.alerts_show_rule)) }
-            OutlinedButton(onShowLogs) { Text(stringResource(R.string.alerts_show_logs)) }
-            (links + listOfNotNull(generator)).forEach { (name, url) -> LinkButton(name) { onOpenLink(url) } }
+            SecondButton(stringResource(R.string.alerts_show_rule), onOpenRule)
+            OtherButton(stringResource(R.string.alerts_show_logs), onShowLogs)
+            (links + listOfNotNull(generator)).forEach { (name, url) ->
+                OtherButton(
+                    text = name,
+                    onClick = { onOpenLink(url) },
+                    icon = Icons.drawable.ui_browser,
+                    isOneLine = true,
+                )
+            }
         }
-    }
-}
-
-@Composable
-private fun LinkButton(
-    text: String,
-    onClick: () -> Unit,
-) {
-    OutlinedButton(onClick) {
-        Icon(
-            painter = painterResource(Icons.drawable.ui_browser),
-            contentDescription = null,
-            modifier = Modifier.padding(end = ButtonDefaults.IconSpacing).size(ButtonDefaults.IconSize),
-        )
-        Text(text)
     }
 }
 
@@ -144,7 +123,7 @@ internal fun EarlierSection(
             is Occurrences.Failed -> Text(occurrences.error.message().let { "${it.title}. ${it.explanation}" })
             is Occurrences.Found -> Found(occurrences, time)
         }
-        FilledTonalButton(onClick = onOpenHistory) { Text(stringResource(R.string.alerts_all_occurrences)) }
+        SecondButton(stringResource(R.string.alerts_all_occurrences), onOpenHistory)
     }
 }
 

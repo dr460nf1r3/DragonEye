@@ -287,7 +287,7 @@ private fun RowHeader(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(sides),
         ) {
-            Icon(painterResource(Icons.drawable.ui_drop_down), contentDescription = null, Modifier.rotate(turn))
+            Icon(painterResource(Icons.drawable.ui_expand), contentDescription = null, Modifier.rotate(turn))
             Text(
                 text = title.ifBlank { stringResource(R.string.dashboards_unnamed_row) },
                 style = MaterialTheme.typography.titleMediumEmphasized,

@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,7 +16,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -33,6 +30,8 @@ import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.ui.button.OtherButton
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
@@ -98,7 +97,7 @@ private fun CellDetails(
         }
         VisibleSizes {
             Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.chipGap)) {
-                cell.links.forEach { link -> LinkButton(link, view.touch) }
+                cell.links.forEachIndexed { index, link -> LinkButton(link, view.touch, isFirst = index == 0) }
             }
         }
     }
@@ -126,17 +125,28 @@ private fun CellFact(
 private fun LinkButton(
     link: ResolvedLink,
     touch: PanelTouch?,
+    isFirst: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val refused = link.target as? ResolvedLink.Target.Refused
+    val open: () -> Unit = { touch?.run { onLink(link) } }
+    val icon = link.target.icon
     Column(modifier) {
-        FilledTonalButton(onClick = { touch?.run { onLink(link) } }, enabled = refused == null) {
-            Icon(painterResource(link.target.icon), contentDescription = null)
-            Text(
+        if (isFirst) {
+            SecondButton(
                 text = link.shownTitle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = MaterialTheme.spacing.iconGap),
+                onClick = open,
+                isEnabled = refused == null,
+                icon = icon,
+                isOneLine = true,
+            )
+        } else {
+            OtherButton(
+                text = link.shownTitle,
+                onClick = open,
+                isEnabled = refused == null,
+                icon = icon,
+                isOneLine = true,
             )
         }
         if (refused != null) {
@@ -151,7 +161,8 @@ private fun LinkButton(
     }
 }
 
-private val ResolvedLink.Target.icon: Int
+/** The drawable for the kind of the target. */
+public val ResolvedLink.Target.icon: Int
     @DrawableRes get() =
         when (this) {
             is ResolvedLink.Target.Browser -> Icons.drawable.ui_browser

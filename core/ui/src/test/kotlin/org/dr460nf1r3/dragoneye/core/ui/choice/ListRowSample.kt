@@ -50,7 +50,7 @@ private fun AlertSample(hint: String?) {
     ListRow(
         onClick = {},
         leadingContent = { StatusMark(Severity.WARNING, contentDescription = null) },
-        trailingContent = { Icon(painterResource(R.drawable.ui_drop_down), contentDescription = null) },
+        trailingContent = { Icon(painterResource(R.drawable.ui_expand), contentDescription = null) },
         supportingContent = hint?.let { { Text(it) } },
     ) { Text("Swap is filling up") }
 }

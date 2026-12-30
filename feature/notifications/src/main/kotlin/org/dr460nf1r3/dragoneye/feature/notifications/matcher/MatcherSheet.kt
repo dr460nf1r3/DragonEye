@@ -1,7 +1,5 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.matcher
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -9,10 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.isPermitted
+import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.matcher.MatcherFields
@@ -53,10 +51,10 @@ internal fun MatcherSheet(
                 },
                 problem = R.string.notifications_matchers_large.takeIf { isRefused && !hasInvalid },
             )
-            Button(
+            MainButton(
+                text = stringResource(R.string.notifications_matchers_save),
                 onClick = { if (draft.isPermitted()) onSave(draft) else isRefused = true },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text(stringResource(R.string.notifications_matchers_save)) }
+            )
         }
     }
 }

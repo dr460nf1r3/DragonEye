@@ -85,7 +85,7 @@ class HistoryScreenTest {
         compose.waitForIdle()
         assertEquals(listOf(LabelMatcher(name = "severity", value = "warning")), lastMatchers())
 
-        compose.onNodeWithText("severity=\"warning\"").performClick()
+        compose.onNodeWithText("severity = warning").performClick()
         compose.waitForIdle()
         assertEquals(emptyList<LabelMatcher>(), lastMatchers())
     }

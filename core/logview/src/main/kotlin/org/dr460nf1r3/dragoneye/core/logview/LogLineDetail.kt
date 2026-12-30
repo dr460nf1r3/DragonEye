@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.logs.line.LineField
 import org.dr460nf1r3.dragoneye.core.logs.line.level
 import org.dr460nf1r3.dragoneye.core.logs.logql.FilterPlace
 import org.dr460nf1r3.dragoneye.core.logs.logql.LineFilterRequest
+import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
 import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
@@ -99,7 +99,7 @@ private fun CopyLine(
     modifier: Modifier = Modifier,
 ) {
     if (text.canBeCopied()) {
-        Button(onClick = { onCopy(text) }, modifier = modifier) { Text(stringResource(R.string.logview_copy_line)) }
+        FirstButton(stringResource(R.string.logview_copy_line), onClick = { onCopy(text) }, modifier = modifier)
     } else {
         Text(stringResource(R.string.logview_too_long), modifier)
     }

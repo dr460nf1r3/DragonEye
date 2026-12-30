@@ -1,7 +1,5 @@
 package org.dr460nf1r3.dragoneye.feature.settings.onboarding
 
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -9,6 +7,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
+import org.dr460nf1r3.dragoneye.core.ui.button.mainButtonSize
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.SetupTags
@@ -47,17 +47,13 @@ internal fun UpdateQuestionScreen(
         modifier = modifier,
         onBack = onBack,
     ) {
-        val colors = ButtonDefaults.filledTonalButtonColors()
-        PageButton(onClick = { onChoose(true) }, colors = colors) {
-            Text(stringResource(R.string.settings_updates_turn_on))
-        }
-        PageButton(
+        val size = Modifier.mainButtonSize()
+        SecondButton(stringResource(R.string.settings_updates_turn_on), onClick = { onChoose(true) }, modifier = size)
+        SecondButton(
+            text = stringResource(R.string.settings_not_now),
             onClick = { onChoose(false) },
-            modifier = Modifier.testTag(SetupTags.UPDATES_DECLINE),
-            colors = colors,
-        ) {
-            Text(stringResource(R.string.settings_not_now))
-        }
+            modifier = size.testTag(SetupTags.UPDATES_DECLINE),
+        )
     }
 }
 

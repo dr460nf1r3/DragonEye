@@ -1,12 +1,8 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RichTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
@@ -16,7 +12,6 @@ import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -24,10 +19,11 @@ import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
+import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.MenuButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
-import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelAction.ShowLogs
@@ -45,18 +41,12 @@ internal fun RowScope.ZoomActions(
 
 @Composable
 internal fun ResetZoomButton(onClick: () -> Unit) {
-    OutlinedButton(onClick = onClick) {
-        Icon(painterResource(R.drawable.dashboards_reset_zoom), contentDescription = null)
-        Text(
-            stringResource(R.string.dashboards_reset_zoom),
-            Modifier.padding(start = MaterialTheme.spacing.iconGap),
-        )
-    }
+    SecondButton(stringResource(R.string.dashboards_reset_zoom), onClick, icon = R.drawable.dashboards_reset_zoom)
 }
 
 @Composable
 internal fun ApplyRangeButton(onClick: () -> Unit) {
-    Button(onClick = onClick) { Text(stringResource(R.string.dashboards_apply_range)) }
+    FirstButton(stringResource(R.string.dashboards_apply_range), onClick)
 }
 
 @Composable

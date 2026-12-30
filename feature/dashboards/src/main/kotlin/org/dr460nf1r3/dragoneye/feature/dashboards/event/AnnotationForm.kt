@@ -1,13 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.event
 
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -15,10 +9,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import org.dr460nf1r3.dragoneye.core.chart.time.MomentField
+import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
 import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
+import org.dr460nf1r3.dragoneye.core.ui.state.ProblemText
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
@@ -84,13 +80,7 @@ private fun TimeFields(
             onChange = { input.end = it.toInstant() },
         )
     }
-    if (input.isWrongOrder) {
-        Text(
-            text = stringResource(R.string.dashboards_annotation_wrong_order),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-        )
-    }
+    if (input.isWrongOrder) ProblemText(R.string.dashboards_annotation_wrong_order)
 }
 
 @Composable
@@ -98,14 +88,9 @@ private fun SaveButton(
     form: EventSheet.Form,
     onSave: () -> Unit,
 ) {
-    Button(
+    MainButton(
+        text = stringResource(if (form.isBusy) R.string.dashboards_saving else R.string.dashboards_save),
         onClick = onSave,
-        enabled = form.isSaveable,
-        modifier = Modifier.heightIn(min = ButtonDefaults.MediumContainerHeight).fillMaxWidth(),
-    ) {
-        Text(
-            text = stringResource(if (form.isBusy) R.string.dashboards_saving else R.string.dashboards_save),
-            style = MaterialTheme.typography.titleMediumEmphasized,
-        )
-    }
+        isEnabled = form.isSaveable,
+    )
 }

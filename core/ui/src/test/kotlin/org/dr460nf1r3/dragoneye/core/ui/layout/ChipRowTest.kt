@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.core.ui.layout
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,6 +16,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.label.ChoiceChip
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -101,5 +101,5 @@ private fun Chip(
     name: String,
     onClick: () -> Unit = {},
 ) {
-    FilterChip(selected = false, onClick = onClick, label = { Text(name) }, modifier = Modifier.width(ITEM_WIDTH))
+    ChoiceChip(text = name, isChosen = false, onClick = onClick, modifier = Modifier.width(ITEM_WIDTH))
 }

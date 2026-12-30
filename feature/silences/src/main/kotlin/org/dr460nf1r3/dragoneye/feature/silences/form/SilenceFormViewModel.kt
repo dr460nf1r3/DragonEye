@@ -66,7 +66,7 @@ internal class SilenceFormViewModel
         /** The silence then ends this long after now. */
         fun endAfter(period: SilencePeriod) {
             val editing = state.value as? SilenceFormState.Editing ?: return
-            change(editing.form.copy(end = clock.instant() + period.duration))
+            change(editing.form.copy(end = clock.instant() + period.duration, period = period))
         }
 
         fun save() = save(isConfirmed = false)

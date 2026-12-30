@@ -22,6 +22,8 @@ import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
 import java.time.Clock
 import javax.inject.Inject
 
+private val FIRST_PERIOD = SilencePeriod.ONE_HOUR
+
 /** Reads what the form needs before the user can edit it. */
 internal class SilenceFormLoader
     @Inject
@@ -47,7 +49,7 @@ internal class SilenceFormLoader
                 when {
                     silence != null -> edit(profile, SilenceId(silence), creator)
                     fingerprint != null -> silenceAlert(profile, Fingerprint(fingerprint), creator)
-                    else -> Outcome.Success(SilenceFormStart(profile, empty(creator), before = null))
+                    else -> Outcome.Success(newSilence(profile, empty(creator)))
                 }
             }
 
@@ -66,10 +68,10 @@ internal class SilenceFormLoader
             creator: String,
         ): SilenceFormStart =
             if (state == SilenceState.EXPIRED) {
-                val copy = drafts.extend(this, SilencePeriod.ONE_HOUR.duration)
-                SilenceFormStart(profile, copy.copy(creator = creator), before = null)
+                val copy = drafts.extend(this, FIRST_PERIOD.duration)
+                newSilence(profile, copy.copy(creator = creator))
             } else {
-                SilenceFormStart(profile, toDraft(), before = this)
+                SilenceFormStart(profile = profile, draft = toDraft(), before = this, period = null)
             }
 
         private suspend fun silenceAlert(
@@ -79,17 +81,23 @@ internal class SilenceFormLoader
         ): Outcome<SilenceFormStart?> =
             source.alerts(profile).then { all ->
                 val alerts = all.filter { it.fingerprint == fingerprint }
-                val draft = drafts.silence(alerts = alerts, end = inOneHour(), creator = creator, comment = "")
-                Outcome.Success(draft?.let { SilenceFormStart(profile, it, before = null) })
+                val draft = drafts.silence(alerts = alerts, end = firstEnd(), creator = creator, comment = "")
+                Outcome.Success(draft?.let { newSilence(profile, it) })
             }
 
         private fun empty(creator: String): SilenceDraft =
             SilenceDraft(
                 matchers = listOf(LabelMatcher(name = "", value = "")),
-                end = inOneHour(),
+                end = firstEnd(),
                 creator = creator,
                 comment = "",
             )
 
-        private fun inOneHour() = clock.instant() + SilencePeriod.ONE_HOUR.duration
+        // Each draft of a new silence ends after the first period.
+        private fun newSilence(
+            profile: Profile,
+            draft: SilenceDraft,
+        ) = SilenceFormStart(profile = profile, draft = draft, before = null, period = FIRST_PERIOD)
+
+        private fun firstEnd() = clock.instant() + FIRST_PERIOD.duration
     }

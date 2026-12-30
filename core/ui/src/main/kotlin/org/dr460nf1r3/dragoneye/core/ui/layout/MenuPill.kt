@@ -55,7 +55,7 @@ internal fun MenuPill(
                     modifier = Modifier.weight(1f, fill = false).then(ShrinkingText),
                 )
                 Icon(
-                    painter = painterResource(R.drawable.ui_drop_down),
+                    painter = painterResource(R.drawable.ui_expand),
                     contentDescription = null,
                     modifier = Modifier.size(ButtonDefaults.IconSize),
                 )

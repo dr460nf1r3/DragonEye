@@ -39,7 +39,7 @@ internal class SilenceFormEditor(
     fun open(start: SilenceFormStart) {
         this.start = start
         val before = start.before
-        val form = saved.get<SavedState>(FORM)?.let { decodeFromSavedState<SilenceForm>(it) } ?: start.draft.toForm()
+        val form = saved.get<SavedState>(FORM)?.let { decodeFromSavedState<SilenceForm>(it) } ?: start.toForm()
         val pendingStart = if (before?.state == SilenceState.PENDING) before.start else null
         show(SilenceFormState.Editing(form, isNew = before == null, start = pendingStart).counted(start.draft))
     }

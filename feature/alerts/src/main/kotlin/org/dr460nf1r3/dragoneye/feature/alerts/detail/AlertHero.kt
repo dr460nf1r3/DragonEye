@@ -4,18 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SplitButtonDefaults
-import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -26,10 +21,11 @@ import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.look.look
 import org.dr460nf1r3.dragoneye.core.look.title
+import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
+import org.dr460nf1r3.dragoneye.core.ui.button.SplitButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
-import org.dr460nf1r3.dragoneye.core.ui.layout.MenuAnchor
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
 import org.dr460nf1r3.dragoneye.core.ui.status.shownAlertName
@@ -44,7 +40,6 @@ import org.dr460nf1r3.dragoneye.feature.alerts.action.SilenceEnd
 import org.dr460nf1r3.dragoneye.feature.alerts.action.title
 import org.dr460nf1r3.dragoneye.feature.alerts.component.quietReason
 import org.dr460nf1r3.dragoneye.feature.alerts.component.startText
-import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private val HERO_MARK = 56.dp
 
@@ -79,7 +74,7 @@ internal fun AlertHero(
                     },
             )
             Text(alert.summary ?: shownAlertName(alert.name), style = MaterialTheme.typography.headlineSmallEmphasized)
-            Actions(alert = alert, isRunning = isRunning, onEvent = onEvent)
+            Actions(alert = alert, isOnSeverity = quiet == null, isRunning = isRunning, onEvent = onEvent)
         }
     }
 }
@@ -108,19 +103,19 @@ private fun Header(
 @Composable
 private fun Actions(
     alert: Alert,
+    isOnSeverity: Boolean,
     isRunning: Boolean,
     onEvent: (ActionEvent) -> Unit,
 ) {
     ChipRow {
         if (alert.state != AlertState.SILENCED) {
-            Button(
+            FirstButton(
+                text = stringResource(R.string.alerts_acknowledge),
                 onClick = { onEvent(ActionEvent.Start(AlertAction.Acknowledge(listOf(alert)))) },
-                enabled = !isRunning,
-            ) {
-                Text(stringResource(R.string.alerts_acknowledge))
-            }
+                isEnabled = !isRunning,
+            )
         }
-        SilenceButton(alert = alert, isEnabled = !isRunning, onEvent = onEvent)
+        SilenceButton(alert = alert, isOnSeverity = isOnSeverity, isEnabled = !isRunning, onEvent = onEvent)
         if (isRunning) {
             val description = stringResource(R.string.alerts_running)
             LoadingIndicator(Modifier.semantics { contentDescription = description })
@@ -132,6 +127,7 @@ private fun Actions(
 @Composable
 private fun SilenceButton(
     alert: Alert,
+    isOnSeverity: Boolean,
     isEnabled: Boolean,
     onEvent: (ActionEvent) -> Unit,
 ) {
@@ -141,28 +137,12 @@ private fun SilenceButton(
             val silence = AlertAction.SilenceAlerts(listOf(alert), SilenceEnd.After(period), comment)
             Menu.Entry(stringResource(period.title), onClick = { onEvent(ActionEvent.Start(silence)) })
         }
-    MenuAnchor(Menu(periods)) { isOpen, onOpenChange ->
-        SplitButtonLayout(
-            leadingButton = {
-                SplitButtonDefaults.TonalLeadingButton(
-                    onClick = { onEvent(ActionEvent.ChooseSilence(listOf(alert))) },
-                    enabled = isEnabled,
-                ) {
-                    Text(stringResource(R.string.alerts_silence))
-                }
-            },
-            trailingButton = {
-                SplitButtonDefaults.TonalTrailingButton(
-                    checked = isOpen,
-                    onCheckedChange = onOpenChange,
-                    enabled = isEnabled,
-                ) {
-                    Icon(
-                        painter = painterResource(Icons.drawable.ui_expand),
-                        contentDescription = stringResource(R.string.alerts_periods),
-                    )
-                }
-            },
-        )
-    }
+    SplitButton(
+        text = stringResource(R.string.alerts_silence),
+        onClick = { onEvent(ActionEvent.ChooseSilence(listOf(alert))) },
+        menu = Menu(periods),
+        menuDescription = stringResource(R.string.alerts_periods),
+        isEnabled = isEnabled,
+        isOnSeverity = isOnSeverity,
+    )
 }

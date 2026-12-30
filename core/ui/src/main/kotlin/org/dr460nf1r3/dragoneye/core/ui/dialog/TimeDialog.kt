@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.ui.time
+package org.dr460nf1r3.dragoneye.core.ui.dialog
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.padding

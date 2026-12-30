@@ -711,7 +711,6 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `core/ui/src/main/res/drawable/ui_dashboard.xml`
 - `core/ui/src/main/res/drawable/ui_delete.xml`
 - `core/ui/src/main/res/drawable/ui_done.xml`
-- `core/ui/src/main/res/drawable/ui_drop_down.xml`
 - `core/ui/src/main/res/drawable/ui_expand.xml`
 - `core/ui/src/main/res/drawable/ui_health.xml`
 - `core/ui/src/main/res/drawable/ui_history.xml`
@@ -730,7 +729,6 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `feature/dashboards/src/main/res/drawable/dashboards_reset_zoom.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_star.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_star_filled.xml`
-- `feature/history/src/main/res/drawable/history_add.xml`
 - `feature/logs/src/main/res/drawable/logs_display.xml`
 - `feature/query/src/main/res/drawable/query_log_graph.xml`
 - `feature/query/src/main/res/drawable/query_log_table.xml`

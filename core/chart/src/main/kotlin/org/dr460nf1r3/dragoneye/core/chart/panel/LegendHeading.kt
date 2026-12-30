@@ -3,9 +3,6 @@ package org.dr460nf1r3.dragoneye.core.chart.panel
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.event.times
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 private const val POINT_SHARE = 0.02
@@ -31,9 +29,7 @@ internal fun LegendHeading(
     Row(modifier.fillMaxWidth().heightIn(min = height), verticalAlignment = Alignment.CenterVertically) {
         title(Modifier.weight(1f))
         events.range?.let { range ->
-            FilledTonalButton(onClick = { events.add(range) }, contentPadding = ButtonDefaults.SmallContentPadding) {
-                Text(stringResource(R.string.chart_add_annotation))
-            }
+            SecondButton(stringResource(R.string.chart_add_annotation), onClick = { events.add(range) })
         }
     }
 }

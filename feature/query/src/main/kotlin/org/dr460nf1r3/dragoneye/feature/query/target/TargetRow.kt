@@ -62,7 +62,7 @@ internal fun TargetRow(
         },
         trailingContent = {
             Icon(
-                painter = painterResource(Icons.drawable.ui_drop_down),
+                painter = painterResource(Icons.drawable.ui_expand),
                 contentDescription = null,
                 modifier = Modifier.graphicsLayer { rotationZ = turn },
             )

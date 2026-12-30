@@ -22,10 +22,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import org.dr460nf1r3.dragoneye.core.model.BearerToken
 import org.dr460nf1r3.dragoneye.core.model.RedirectUri
+import org.dr460nf1r3.dragoneye.core.ui.button.EdgeTextButton
 import org.dr460nf1r3.dragoneye.core.ui.choice.Choice
 import org.dr460nf1r3.dragoneye.core.ui.choice.Choices
 import org.dr460nf1r3.dragoneye.core.ui.choice.Options
-import org.dr460nf1r3.dragoneye.core.ui.layout.EdgeTextButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -87,15 +87,11 @@ private fun AdvancedSection(
     val isOpen = isOpened || hasProblem
     val state = stringResource(if (isOpen) R.string.settings_open else R.string.settings_closed)
     EdgeTextButton(
+        text = stringResource(R.string.settings_advanced),
         onClick = { isOpened = !isOpen },
         modifier = Modifier.semantics { stateDescription = state },
-    ) {
-        Text(stringResource(R.string.settings_advanced))
-        Icon(
-            painterResource(if (isOpen) Icons.drawable.ui_collapse else Icons.drawable.ui_expand),
-            contentDescription = null,
-        )
-    }
+        icon = if (isOpen) Icons.drawable.ui_collapse else Icons.drawable.ui_expand,
+    )
     AnimatedVisibility(visible = isOpen) {
         Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sectionGap)) { content() }
     }
@@ -170,9 +166,10 @@ private fun ParameterFields(
                 onRemove = { onChange(parameters.filterIndexed { i, _ -> i != index }) },
             )
         }
-        EdgeTextButton(onClick = { onChange(parameters + FormParameter()) }) {
-            Text(stringResource(R.string.settings_add_parameter))
-        }
+        EdgeTextButton(
+            text = stringResource(R.string.settings_add_parameter),
+            onClick = { onChange(parameters + FormParameter()) },
+        )
     }
 }
 
