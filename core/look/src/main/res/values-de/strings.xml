@@ -5,4 +5,20 @@
     <string name="look_info">Info</string>
     <string name="look_other">Andere</string>
     <string name="look_unnamed_alert">Alert ohne Namen</string>
+    <plurals name="look_counted_critical">
+        <item quantity="one">%1$s kritisch</item>
+        <item quantity="other">%1$s kritisch</item>
+    </plurals>
+    <plurals name="look_counted_warning">
+        <item quantity="one">%1$s Warnung</item>
+        <item quantity="other">%1$s Warnungen</item>
+    </plurals>
+    <plurals name="look_counted_info">
+        <item quantity="one">%1$s Info</item>
+        <item quantity="other">%1$s Infos</item>
+    </plurals>
+    <plurals name="look_counted_other">
+        <item quantity="one">%1$s anderer</item>
+        <item quantity="other">%1$s andere</item>
+    </plurals>
 </resources>

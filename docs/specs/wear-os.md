@@ -19,6 +19,8 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 - Wear Compose Material 3 1.7.2 (Apache-2.0): The watch screens.
 - Wear Tiles, ProtoLayout Material 3 1.6.2, 1.4.2 (Apache-2.0): The tile.
 - Complications data source 1.3.0 (Apache-2.0): The complication.
+- Complications rendering 1.2.1 (Apache-2.0): Only for the images of the complication in the tests. This is the last stable
+  version. The library is deprecated since 1.3.0-alpha07 in favour of the Watch Face Format.
 - `play-services-wearable` 20.0.1 (proprietary): The link, in `full` only.
 
 ## 3. Modules
@@ -73,9 +75,26 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 ## 6. Tile and complication
 
-- The tile shows the count of firing alerts by severity and the name of the most severe alert. A tap opens the watch application.
-- The complication shows the count of the active alerts (short text type). A ranged value needs an upper limit, which a
+- Both count the active alerts of all profiles. A tap opens the watch application.
+- The tile shows the counts by severity and the name of the most severe alert.
+- The complication has three types, and the watch face chooses one of them. A ranged value needs an upper limit, which a
   count of alerts does not have.
+
+| Type                | Content                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------- |
+| `WEIGHTED_ELEMENTS` | A ring with a part for each severity, the dragon eye and the total                     |
+| `SHORT_TEXT`        | The dragon eye and the total                                                           |
+| `LONG_TEXT`         | The name of the most severe alert as the title, and the counts by severity as the text |
+
+| State               | Ring                       | Icon              | Total |
+| ------------------- | -------------------------- | ----------------- | ----- |
+| Alerts              | The colours of `core:look` | Dragon eye        | 14    |
+| Alerts, and a doubt | The colours of `core:look` | Dragon eye        | 14?   |
+| Only old alerts     | Grey                       | Dragon eye        | 14?   |
+| No alerts           | Green                      | Check             | 0     |
+| An old zero         | Grey                       | Dragon eye        | –     |
+| No data             | Grey                       | Crossed-out phone | –     |
+
 - Both read the data item. Only without any item, for example after the installation, they send a `Refresh` to the phone.
 
 ## 7. Actions and the locks
@@ -465,17 +484,32 @@ case does not compile without a text. The list, the screen of an alert, the dimm
 
 ### Tile and complication
 
-- Both show the active profile of the phone. The tile has its name as the title if the phone has more than one profile and
-  the app lock is off.
-- The system changes to the old content by itself, because the tile and the complication have two entries on their
-  timeline. The current one ends at `WatchAlerts.currentUntil`.
+- Both count the alerts of all profiles, and the tile has the title "Alerts". A surface with one profile would hide a critical
+  alert of another one.
+- The system changes to the old content by itself. Each profile becomes old at its own time (`WatchAlerts.currentUntil`),
+  so the timeline of the tile and of the complication has one more entry for each of these times.
+- If the watch does not know the current alerts of a profile, for example because it is signed out, the counts have a doubt.
+  The complication then has a question mark after each number and says the reason in its description.
 - An old tile says "Old data" and has the date and the time of the last answer. It has no name of an alert, and without an
-  alert it has no green mark. An old complication has a question mark after the number, for example "12?", and the
-  neutral icon.
+  alert it has no green mark. An old complication has a question mark after the number, for example "12?", and a
+  grey ring.
 - After a failed read of the watch, the tile waits at most 2 seconds for the next one.
 - Without data the tile gives the reason in one line, and the complication has a dash. A tap opens the app, which says
   more.
 - A count over 999 is "999+", because a short text has at most seven characters.
+- `ComplicationContent` is the only decision about what the complication says. The three types only choose from it.
+- A severity gets at least 8 % of the number of alerts as its weight. Without this, one critical alert next to 300 warnings
+  would not be visible in the ring.
+- The title of the long text is the name of the most severe alert, and "Old data" if all counts are old. Without the names, it
+  is the reason of a doubt, or there is no title.
+- The question mark of the long text is at each number and not at the end, because a watch face can cut the end.
+- The colours of the ring do not say anything to a screen reader. The description of each type thus has the counts by severity.
+- Each icon has an `ambientImage`, because a watch face can show no icon on the dimmed display without one. The one of the
+  dragon eye is an outline, because a lit area could burn in. The check and the phone consist of thin lines, so they use the
+  same drawable.
+- The watch face sets the font, the size and all colours except the ones of the ring. A face in the Watch Face Format can change
+  these too, and it needs version 2 of the format for the ring. The reference images `Complication_*` come from the renderer of
+  the library, which draws the text of the wide type above its title.
 - `wear:watch` has no empty default for the set of `PhoneDataObserver`. The watch app does not build if nothing updates
   the tile.
 - The watch asks for an update of both when an item of the phone changes. The phone writes the same content at most every

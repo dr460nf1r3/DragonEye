@@ -18,7 +18,7 @@
         <service
             android:name=".AlertsComplicationService"
             android:exported="true"
-            android:icon="@drawable/look_warning"
+            android:icon="@drawable/complication_eye"
             android:label="@string/complication_title"
             android:permission="com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER">
             <intent-filter>
@@ -26,7 +26,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.support.wearable.complications.SUPPORTED_TYPES"
-                android:value="SHORT_TEXT" />
+                android:value="WEIGHTED_ELEMENTS,SHORT_TEXT,LONG_TEXT" />
             <!-- Zero is never. The app asks for an update when the phone sends something. -->
             <meta-data
                 android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"

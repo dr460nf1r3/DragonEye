@@ -2,72 +2,92 @@ package org.dr460nf1r3.dragoneye.wear.tile
 
 import android.content.Context
 import android.graphics.drawable.Icon
+import androidx.compose.ui.graphics.toArgb
+import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationText
+import androidx.wear.watchface.complications.data.ComplicationType
+import androidx.wear.watchface.complications.data.LongTextComplicationData
 import androidx.wear.watchface.complications.data.MonochromaticImage
 import androidx.wear.watchface.complications.data.PlainComplicationText
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
+import androidx.wear.watchface.complications.data.WeightedElementsComplicationData
 import androidx.wear.watchface.complications.datasource.ComplicationDataTimeline
 import androidx.wear.watchface.complications.datasource.TimeInterval
 import androidx.wear.watchface.complications.datasource.TimelineEntry
-import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
-import org.dr460nf1r3.dragoneye.core.look.Severity
-import org.dr460nf1r3.dragoneye.core.look.icon
-import org.dr460nf1r3.dragoneye.core.look.look
-import org.dr460nf1r3.dragoneye.core.wear.WatchOverview
-import org.dr460nf1r3.dragoneye.core.wear.WatchState
 
-/** The last content is the default, so the watch face changes to it by itself when the others end. */
+// One critical alert next to 300 warnings would be too small to see.
+private const val LEAST_SHARE = 0.08f
+
+// The manifest has the same types.
+private val BUILDERS =
+    mapOf(
+        ComplicationType.WEIGHTED_ELEMENTS to Context::ring,
+        ComplicationType.SHORT_TEXT to Context::shortText,
+        ComplicationType.LONG_TEXT to Context::longText,
+    )
+
+/**
+ * Null for a [type] that the manifest does not have. The last content is the default, so the watch face changes to it
+ * by itself when the others end.
+ */
 internal fun alertsComplication(
     context: Context,
+    type: ComplicationType,
     glance: Glance,
-): ComplicationDataTimeline {
-    val contents = glance.timeline { context.shortText(it) }
+): ComplicationDataTimeline? {
+    val contents = glance.timeline { context.complicationData(type, context.contentOf(it)) }
+    val last = contents.last ?: return null
     val limited =
-        contents.limited.map { (from, until, data) -> TimelineEntry(TimeInterval(start = from, end = until), data) }
-    return ComplicationDataTimeline(contents.last, limited)
+        contents.limited.mapNotNull { (from, until, data) ->
+            data?.let { TimelineEntry(TimeInterval(start = from, end = until), it) }
+        }
+    return ComplicationDataTimeline(last, limited)
 }
 
-// An old zero is no good news, so it has no number.
-private fun Context.shortText(overview: WatchOverview): ShortTextComplicationData {
-    val counts = overview.counts
-    return if (counts.isEmpty()) withoutCount(overview.state) else active(counts, overview.isOld, overview.doubt)
-}
+internal fun Context.complicationData(
+    type: ComplicationType,
+    content: ComplicationContent,
+): ComplicationData? = BUILDERS[type]?.invoke(this, content)
 
-private fun Context.withoutCount(state: WatchState): ShortTextComplicationData {
-    val words = state.words
-    return shortText(
-        text = if (state is WatchState.Empty) "0" else getString(R.string.complication_none),
-        description = getString(words.title),
-        mark = words.mark,
-    )
-}
-
-internal fun Context.active(
-    counts: Map<AlertSeverity, Int>,
-    isOld: Boolean = false,
-    doubt: WatchState? = null,
-): ShortTextComplicationData {
-    val total = counts.values.sum()
-    val text = shorten(total)
-    val description = resources.getQuantityString(R.plurals.complication_active, total, total)
-    val mark = if (isOld) Severity.NEUTRAL else counts.keys.first().look
-    if (doubt == null) return shortText(text = text, description = description, mark = mark)
-    return shortText(
-        text = getString(R.string.complication_doubt_count, text),
-        description = getString(R.string.complication_doubt, description, getString(doubt.words.title)),
-        mark = mark,
-    )
-}
-
-private fun Context.shortText(
-    text: String,
-    description: String,
-    mark: Severity,
-): ShortTextComplicationData =
-    ShortTextComplicationData
-        .Builder(text = text.plain(), contentDescription = description.plain())
-        .setMonochromaticImage(MonochromaticImage.Builder(Icon.createWithResource(this, mark.icon)).build())
+private fun Context.ring(content: ComplicationContent): ComplicationData {
+    val palette = severityPalette()
+    val least = content.parts.values.sum() * LEAST_SHARE
+    val elements =
+        content.parts.map { (severity, count) ->
+            WeightedElementsComplicationData.Element(
+                weight = count.toFloat().coerceAtLeast(least),
+                color = palette.colorsFor(severity).mark.toArgb(),
+            )
+        }
+    return WeightedElementsComplicationData
+        .Builder(elements, contentDescription = content.description.plain())
+        .setText(content.number.plain())
+        .setMonochromaticImage(imageOf(content.icon))
         .setTapAction(openAppLater(this))
+        .build()
+}
+
+private fun Context.shortText(content: ComplicationContent): ComplicationData =
+    ShortTextComplicationData
+        .Builder(text = content.number.plain(), contentDescription = content.description.plain())
+        .setMonochromaticImage(imageOf(content.icon))
+        .setTapAction(openAppLater(this))
+        .build()
+
+private fun Context.longText(content: ComplicationContent): ComplicationData {
+    val description = sentences(content.name, content.description)
+    return LongTextComplicationData
+        .Builder(text = content.words.plain(), contentDescription = description.plain())
+        .setTitle((content.name ?: content.doubt)?.plain())
+        .setMonochromaticImage(imageOf(content.icon))
+        .setTapAction(openAppLater(this))
+        .build()
+}
+
+private fun Context.imageOf(icon: ComplicationIcon): MonochromaticImage =
+    MonochromaticImage
+        .Builder(Icon.createWithResource(this, icon.normal))
+        .setAmbientImage(Icon.createWithResource(this, icon.dimmed))
         .build()
 
 private fun String.plain(): ComplicationText = PlainComplicationText.Builder(this).build()

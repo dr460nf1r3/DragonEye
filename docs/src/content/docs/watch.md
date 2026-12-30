@@ -131,18 +131,46 @@ connection is still bad.
 
 ![The tile with 2 critical alerts and 12 warnings, and the name of the worst alert](images/watch/tile-round.png)
 
-The tile shows the active profile of the phone: the number of alerts by severity, the name
-of the worst alert and the time of the data. Silenced alerts are not in the number. To add
-the tile, touch and hold a tile on the watch and tap the button to add one. A tap on the
-tile opens the app.
+The tile shows the alerts of all profiles together: the number of alerts by severity, the name of
+the worst alert and the time of the oldest data. Silenced alerts are not in the number. To add the tile, touch and hold a tile on the
+watch and tap the button to add one. A tap on the tile opens the app.
+
+If the watch does not know the current alerts of one of the profiles, for example because it is signed
+out, the last line of the tile gives the reason instead of the time. The numbers can then be wrong.
 
 ## Complication
 
-The complication _Active alerts_ has the number of the alerts that are not silenced. To add
-it, edit the watch face and choose DragonEye for one of its places. The watch face must have
-a place for a short text. A question mark after the number, for example `12?`, says that
-the number is old. A dash says that there is no number, or that the last number was zero and is
-old.
+![A watch face with the wide complication at the top, the short one on the left and the ring on the right](images/watch/complication-round.png)
+
+The complication _Active alerts_ has the number of the alerts of all profiles that are not silenced. To
+add it, edit the watch face and choose DragonEye for one of its places. A tap on the complication opens
+the app. The watch face decides which of these types it shows:
+
+- A ring around the number, with a part for each severity in the colour that it has in the app. A
+  severity with few alerts gets a larger part than its share, so that you can see it.
+- A short text with the number.
+- A wide text with the name of the worst alert and the number of alerts by severity. With the
+  [app lock](#app-lock) on, it only has the numbers.
+
+If you cannot choose DragonEye, the place of the watch face supports none of these types.
+
+| Ring    | Icon              | Number | Meaning                                                                         |
+| ------- | ----------------- | ------ | ------------------------------------------------------------------------------- |
+| Colours | Eye               | `14`   | 14 active alerts                                                                |
+| Colours | Eye               | `14?`  | The alerts of at least one profile are old or missing                           |
+| Grey    | Eye               | `14?`  | All alerts are old                                                              |
+| Green   | Check             | `0`    | No active alerts                                                                |
+| Grey    | Eye               | `–`    | The last number was zero and is old, or the watch has only a part of the alerts |
+| Grey    | Crossed-out phone | `–`    | The watch has no alerts of the phone. Tap to see why                            |
+
+![The same watch face with old alerts. The ring is grey, and each number has a question mark](images/watch/complication-old-round.png)
+
+On the dimmed display, the eye is only an outline:
+
+![The same watch face on the dimmed display](images/watch/complication-dimmed-round.png)
+
+The watch face sets the font, the size and most of the colours, so the complication can look different
+on your watch. Some watch faces do not support the ring, and some replace its colours.
 
 ## Refresh
 

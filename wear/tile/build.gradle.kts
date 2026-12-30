@@ -37,6 +37,7 @@ dependencies {
     testImplementation(project(":testing:fakes"))
     testImplementation(project(":testing:screens"))
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.wear.complications.rendering)
     testImplementation(libs.androidx.wear.protolayout.testing)
     testImplementation(libs.androidx.wear.tiles.renderer)
     testImplementation(libs.guava)

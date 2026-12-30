@@ -14,6 +14,7 @@ biometric = "1.4.0"
 browser = "1.10.0"
 collection = "1.7.0"
 complications = "1.3.0"
+complications-rendering = "1.2.1"
 compose-bom = "2026.12.00"
 compose-lints = "1.6.1"
 compose-rules = "0.7.0"
@@ -113,6 +114,7 @@ androidx-test-runner = { module = "androidx.test:runner", version.ref = "android
 androidx-test-uiautomator = { module = "androidx.test.uiautomator:uiautomator", version.ref = "uiautomator" }
 androidx-wear-complications = { module = "androidx.wear.watchface:watchface-complications-data-source-ktx", version.ref = "complications" }
 androidx-wear-complications-data = { module = "androidx.wear.watchface:watchface-complications-data", version.ref = "complications" }
+androidx-wear-complications-rendering = { module = "androidx.wear.watchface:watchface-complications-rendering", version.ref = "complications-rendering" }
 androidx-wear-complications-source = { module = "androidx.wear.watchface:watchface-complications-data-source", version.ref = "complications" }
 androidx-wear-compose-foundation = { module = "androidx.wear.compose:compose-foundation", version.ref = "wear-compose" }
 androidx-wear-compose-material3 = { module = "androidx.wear.compose:compose-material3", version.ref = "wear-compose" }

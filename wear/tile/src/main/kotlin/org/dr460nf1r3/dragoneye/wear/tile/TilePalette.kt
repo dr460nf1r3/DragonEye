@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.wear.protolayout.material3.ColorScheme
+import androidx.wear.protolayout.material3.dynamicColorScheme
 import androidx.wear.protolayout.types.LayoutColor
 import androidx.wear.protolayout.types.argb
 import org.dr460nf1r3.dragoneye.core.look.SeverityColors
@@ -14,6 +15,9 @@ import org.dr460nf1r3.dragoneye.core.look.ThemeContrast
 internal val Color.forLayout: LayoutColor get() = toArgb().argb
 
 private val LayoutColor.color: Color get() = Color(staticArgb)
+
+/** For the complication, which has no scope with a colour scheme. */
+internal fun Context.severityPalette(): SeverityPalette = dynamicColorScheme(this).toPalette(this)
 
 /** The same colours as in the app of the watch. */
 internal fun ColorScheme.toPalette(context: Context): SeverityPalette =
