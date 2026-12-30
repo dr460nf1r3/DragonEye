@@ -2,13 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.logs.editor
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,12 +10,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.literalOf
 import org.dr460nf1r3.dragoneye.core.logs.logql.BuilderQuery
 import org.dr460nf1r3.dragoneye.core.model.visibleQuery
+import org.dr460nf1r3.dragoneye.core.ui.label.ActionChip
 import org.dr460nf1r3.dragoneye.core.ui.label.Pill
 import org.dr460nf1r3.dragoneye.core.ui.label.PillText
 import org.dr460nf1r3.dragoneye.core.ui.label.RemovableChip
@@ -44,7 +38,11 @@ internal fun BuilderEditor(
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap), modifier = modifier) {
         ChipRow {
             matchers.forEachIndexed { index, matcher -> Pill(rememberText(matcher), onClick = { open = index }) }
-            AddLabelChip(onClick = { open = matchers.size })
+            ActionChip(
+                text = stringResource(R.string.logs_add_label),
+                onClick = { open = matchers.size },
+                icon = Icons.drawable.ui_add,
+            )
         }
         LineFilterField(onAdd = { onChange(query.copy(lineFilters = query.lineFilters + it)) })
         if (query.lineFilters.isNotEmpty() || query.labelFilters.isNotEmpty()) FilterChips(query, onChange)
@@ -67,22 +65,6 @@ internal fun BuilderEditor(
             onDismiss = close,
         )
     }
-}
-
-@Composable
-private fun AddLabelChip(onClick: () -> Unit) {
-    AssistChip(
-        onClick = onClick,
-        label = { Text(stringResource(R.string.logs_add_label)) },
-        leadingIcon = {
-            Icon(
-                painter = painterResource(Icons.drawable.ui_add),
-                contentDescription = null,
-                modifier = Modifier.size(AssistChipDefaults.IconSize),
-            )
-        },
-        shape = CircleShape,
-    )
 }
 
 @Composable

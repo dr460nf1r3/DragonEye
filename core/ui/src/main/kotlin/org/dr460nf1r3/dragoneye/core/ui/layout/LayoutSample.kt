@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -18,6 +16,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.input.InputField
+import org.dr460nf1r3.dragoneye.core.ui.label.ActionChip
+import org.dr460nf1r3.dragoneye.core.ui.label.ChoiceChip
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -76,7 +76,7 @@ private fun LazyListScope.rows(below: Modifier) {
 private fun SampleChips() {
     ChipRow {
         STATES.forEachIndexed { index, state ->
-            FilterChip(selected = index == 0, onClick = {}, label = { Text(state) })
+            ChoiceChip(state, isChosen = index == 0, onClick = {})
         }
     }
 }
@@ -90,7 +90,7 @@ internal fun SampleFacts(modifier: Modifier = Modifier) {
             InputField(rememberTextFieldState("node"), "Label")
             ConnectedChoice(options = STATES, chosen = STATES.first(), onChoose = {}) { it }
             ScrollingChipRow(contentPadding = PaddingValues()) {
-                items(STATES.size) { AssistChip(onClick = {}, label = { Text(STATES[it]) }) }
+                items(STATES.size) { ActionChip(STATES[it], onClick = {}) }
             }
         }
     }

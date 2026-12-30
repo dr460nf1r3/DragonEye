@@ -1,16 +1,10 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.list
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -18,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
@@ -26,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.toLabelMatcher
 import org.dr460nf1r3.dragoneye.core.ui.button.EdgeTextButton
 import org.dr460nf1r3.dragoneye.core.ui.input.InputAction
 import org.dr460nf1r3.dragoneye.core.ui.input.InputField
+import org.dr460nf1r3.dragoneye.core.ui.label.ChoiceChip
 import org.dr460nf1r3.dragoneye.core.ui.label.PillText
 import org.dr460nf1r3.dragoneye.core.ui.label.RemovableChip
 import org.dr460nf1r3.dragoneye.core.ui.label.toPillText
@@ -95,11 +89,10 @@ private fun Chips(
     Section(stringResource(title)) {
         ChipRow {
             options.all.forEach { option ->
-                FilterChip(
-                    selected = option in options.chosen,
+                ChoiceChip(
+                    text = option,
+                    isChosen = option in options.chosen,
                     onClick = { onToggle(option) },
-                    label = { Text(option) },
-                    shape = CircleShape,
                 )
             }
         }

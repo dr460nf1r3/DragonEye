@@ -2,26 +2,17 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.event
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.model.serverLine
 import org.dr460nf1r3.dragoneye.core.ui.input.InputAction
 import org.dr460nf1r3.dragoneye.core.ui.input.InputField
+import org.dr460nf1r3.dragoneye.core.ui.label.ActionChip
 import org.dr460nf1r3.dragoneye.core.ui.label.PillText
 import org.dr460nf1r3.dragoneye.core.ui.label.RemovableChip
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
@@ -65,12 +56,12 @@ internal fun TagFields(
                     )
                 }
                 proposals.forEach { tag ->
-                    SuggestionChip(
+                    ActionChip(
+                        text = serverLine(tag),
                         onClick = {
                             input.text.clearText()
                             input.add(tag)
                         },
-                        label = { Text(serverLine(tag), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     )
                 }
             }
