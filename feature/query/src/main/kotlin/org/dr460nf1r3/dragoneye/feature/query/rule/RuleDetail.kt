@@ -27,9 +27,9 @@ import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
 import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
-import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
+import org.dr460nf1r3.dragoneye.core.ui.layout.ContentCard
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
@@ -202,19 +202,13 @@ private fun AlertCard(
     val state = stringResource(alert.state.label)
     val title =
         alert.since?.let { stringResource(R.string.rules_since, state, timeText(time.zone).moment(it)) } ?: state
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = MaterialTheme.shapes.large,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        CardColumn(gap = MaterialTheme.spacing.itemGap) {
-            Row(Modifier, Arrangement.spacedBy(MaterialTheme.spacing.markGap), Alignment.CenterVertically) {
-                StatusMark(alert.state.mark, contentDescription = null, size = 24.dp)
-                Text(title, style = MaterialTheme.typography.titleSmallEmphasized)
-            }
-            Text(stringResource(R.string.rules_value, alert.value))
-            alert.annotations["summary"]?.let { Text(it) }
-            LabelChips(Labels(alert.labels - NAME_LABEL))
+    ContentCard(modifier, gap = MaterialTheme.spacing.itemGap) {
+        Row(Modifier, Arrangement.spacedBy(MaterialTheme.spacing.markGap), Alignment.CenterVertically) {
+            StatusMark(alert.state.mark, contentDescription = null, size = 24.dp)
+            Text(title, style = MaterialTheme.typography.titleSmallEmphasized)
         }
+        Text(stringResource(R.string.rules_value, alert.value))
+        alert.annotations["summary"]?.let { Text(it) }
+        LabelChips(Labels(alert.labels - NAME_LABEL))
     }
 }

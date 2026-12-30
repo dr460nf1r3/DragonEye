@@ -4,14 +4,11 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
@@ -27,8 +24,7 @@ import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.button.EdgeTextButton
 import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.input.InputField
-import org.dr460nf1r3.dragoneye.core.ui.input.RaisedInputs
-import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
+import org.dr460nf1r3.dragoneye.core.ui.layout.ContentCard
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.MenuAnchor
 import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
@@ -86,29 +82,21 @@ private fun MatcherCard(
     modifier: Modifier = Modifier,
 ) {
     val hasName = matcher.name.isNotBlank()
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.large,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        RaisedInputs {
-            CardColumn {
-                NameRow(
-                    name = matcher.name,
-                    problem = R.string.ui_matcher_no_label.takeIf { hasProblem && !hasName },
-                    onChange = { onChange(matcher.copy(name = it)) },
-                    onRemove = onRemove,
-                )
-                OperationMenu(matcher.operation, onChoose = { onChange(matcher.copy(operation = it)) })
-                InputField(
-                    value = matcher.value,
-                    onValueChange = { onChange(matcher.copy(value = it)) },
-                    label = stringResource(R.string.ui_matcher_value),
-                    problem = if (hasProblem && hasName) stringResource(R.string.ui_matcher_wrong_regex) else null,
-                    keyboardOptions = LITERAL,
-                )
-            }
-        }
+    ContentCard(modifier) {
+        NameRow(
+            name = matcher.name,
+            problem = R.string.ui_matcher_no_label.takeIf { hasProblem && !hasName },
+            onChange = { onChange(matcher.copy(name = it)) },
+            onRemove = onRemove,
+        )
+        OperationMenu(matcher.operation, onChoose = { onChange(matcher.copy(operation = it)) })
+        InputField(
+            value = matcher.value,
+            onValueChange = { onChange(matcher.copy(value = it)) },
+            label = stringResource(R.string.ui_matcher_value),
+            problem = if (hasProblem && hasName) stringResource(R.string.ui_matcher_wrong_regex) else null,
+            keyboardOptions = LITERAL,
+        )
     }
 }
 

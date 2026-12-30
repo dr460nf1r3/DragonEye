@@ -16,10 +16,10 @@ internal enum class InputBackground {
     DIALOG,
 }
 
-/** For the fields on a card. The pages of a sheet already have it. */
+/** For the fields on a card, which sets it itself. The pages of a sheet do the same. */
 @NonRestartableComposable
 @Composable
-public fun RaisedInputs(content: @Composable () -> Unit) {
+internal fun RaisedInputs(content: @Composable () -> Unit) {
     InputsOn(InputBackground.RAISED, content)
 }
 

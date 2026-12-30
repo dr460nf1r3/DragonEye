@@ -3,9 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.health.stack
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -16,7 +14,7 @@ import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.health.HealthProblem
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
-import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
+import org.dr460nf1r3.dragoneye.core.ui.layout.ContentCard
 import org.dr460nf1r3.dragoneye.core.ui.layout.FactRow
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
@@ -33,28 +31,21 @@ internal fun ServiceCard(
     modifier: Modifier = Modifier,
 ) {
     val report = content.report
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        CardColumn(gap = MaterialTheme.spacing.itemGap) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier =
-                    Modifier.semantics(mergeDescendants = true) { heading() },
-            ) {
-                StatusMark(report.severity, contentDescription = stringResource(report.severity.label))
-                Text(stringResource(report.service.label), style = MaterialTheme.typography.titleLargeEmphasized)
-            }
-            report.gaps.forEach { GapLine(report.service, it) }
-            content.facts.forEach { fact ->
-                if (fact.problem == null) {
-                    FactRow(fact.label) { Text(fact.value, style = MaterialTheme.typography.bodyLarge) }
-                } else {
-                    ProblemLine(fact, fact.problem, actions)
-                }
+    ContentCard(modifier, gap = MaterialTheme.spacing.itemGap) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.semantics(mergeDescendants = true) { heading() },
+        ) {
+            StatusMark(report.severity, contentDescription = stringResource(report.severity.label))
+            Text(stringResource(report.service.label), style = MaterialTheme.typography.titleLargeEmphasized)
+        }
+        report.gaps.forEach { GapLine(report.service, it) }
+        content.facts.forEach { fact ->
+            if (fact.problem == null) {
+                FactRow(fact.label) { Text(fact.value, style = MaterialTheme.typography.bodyLarge) }
+            } else {
+                ProblemLine(fact, fact.problem, actions)
             }
         }
     }

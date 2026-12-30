@@ -2,9 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.alerts.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,8 +13,8 @@ import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.ui.button.OtherButton
 import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
-import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.ContentCard
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.state.message
@@ -41,14 +39,12 @@ internal fun SilenceCard(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(onClick = onOpen, modifier = modifier.fillMaxWidth()) {
-        CardColumn(gap = MaterialTheme.spacing.itemGap) {
-            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap)) {
-                Text(silence.text(time), style = MaterialTheme.typography.titleSmall)
-                Text(silence.comment, style = MaterialTheme.typography.bodyMedium)
-            }
-            SilenceActions(silence = silence, isRunning = isRunning, onEvent = onEvent)
+    ContentCard(onOpen = onOpen, modifier = modifier, gap = MaterialTheme.spacing.itemGap) {
+        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap)) {
+            Text(silence.text(time), style = MaterialTheme.typography.titleSmall)
+            Text(silence.comment, style = MaterialTheme.typography.bodyMedium)
         }
+        SilenceActions(silence = silence, isRunning = isRunning, onEvent = onEvent)
     }
 }
 
