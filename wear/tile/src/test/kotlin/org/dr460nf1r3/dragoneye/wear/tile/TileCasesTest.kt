@@ -43,9 +43,8 @@ class TileCasesTest(
     @Test
     fun `each type of the complication only says what the watch knows`() {
         TYPES.forEach { type ->
-            val timeline = checkNotNull(alertsComplication(context, type, glance))
-            val later = timeline.defaultComplicationData
-            val now = timeline.timelineEntries.firstOrNull()?.complicationData ?: later
+            val now = checkNotNull(alertsComplication(context, type, glance.now))
+            val later = checkNotNull(alertsComplication(context, type, glance.end))
 
             assertEquals(type, now.type)
             assertShows(expected(), now.shownIn(context), type)

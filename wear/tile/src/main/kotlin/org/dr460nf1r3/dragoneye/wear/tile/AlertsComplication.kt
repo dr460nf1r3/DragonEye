@@ -11,9 +11,7 @@ import androidx.wear.watchface.complications.data.MonochromaticImage
 import androidx.wear.watchface.complications.data.PlainComplicationText
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
 import androidx.wear.watchface.complications.data.WeightedElementsComplicationData
-import androidx.wear.watchface.complications.datasource.ComplicationDataTimeline
-import androidx.wear.watchface.complications.datasource.TimeInterval
-import androidx.wear.watchface.complications.datasource.TimelineEntry
+import org.dr460nf1r3.dragoneye.core.wear.WatchOverview
 
 // One critical alert next to 300 warnings would be too small to see.
 private const val LEAST_SHARE = 0.08f
@@ -27,22 +25,14 @@ private val BUILDERS =
     )
 
 /**
- * Null for a [type] that the manifest does not have. The last content is the default, so the watch face changes to it
- * by itself when the others end.
+ * Null for a [type] that the manifest does not have. This is no timeline, because the watch face of a Pixel Watch
+ * crashed with one.
  */
 internal fun alertsComplication(
     context: Context,
     type: ComplicationType,
-    glance: Glance,
-): ComplicationDataTimeline? {
-    val contents = glance.timeline { context.complicationData(type, context.contentOf(it)) }
-    val last = contents.last ?: return null
-    val limited =
-        contents.limited.mapNotNull { (from, until, data) ->
-            data?.let { TimelineEntry(TimeInterval(start = from, end = until), it) }
-        }
-    return ComplicationDataTimeline(last, limited)
-}
+    overview: WatchOverview,
+): ComplicationData? = context.complicationData(type, context.contentOf(overview))
 
 internal fun Context.complicationData(
     type: ComplicationType,

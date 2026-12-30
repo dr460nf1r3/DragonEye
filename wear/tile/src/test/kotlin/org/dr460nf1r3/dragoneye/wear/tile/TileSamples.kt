@@ -61,6 +61,9 @@ internal fun watchAlerts(
 /** A state that does not change by itself. */
 internal fun glanceOf(state: WatchState) = Glance(WatchOverview(listOf(state)))
 
+/** What the surfaces show when all data is old. */
+internal val Glance.end: WatchOverview get() = later.lastOrNull()?.overview ?: now
+
 /** Longer than data is current. */
 internal val LATER: Instant = READ_AT + Duration.ofMinutes(31)
 
