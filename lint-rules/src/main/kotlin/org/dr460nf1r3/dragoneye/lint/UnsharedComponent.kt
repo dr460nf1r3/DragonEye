@@ -92,6 +92,15 @@ class UnsharedComponent(
                 "CheckRow" to listOf("Checkbox"),
                 "ChoiceSheet" to listOf("ModalBottomSheet"),
                 "ConnectedChoice" to listOf("ButtonGroup", "ToggleButton"),
+                "InputField, SecretInputField or SearchField" to
+                    listOf(
+                        "BasicSecureTextField",
+                        "BasicTextField",
+                        "OutlinedSecureTextField",
+                        "OutlinedTextField",
+                        "SecureTextField",
+                        "TextField",
+                    ),
                 "ListRow, RadioRow, CheckRow or SwitchRow" to listOf("ListItem", "SegmentedListItem"),
                 "MenuButton, OverflowMenu or MenuAnchor" to
                     listOf(

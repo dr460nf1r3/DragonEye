@@ -50,8 +50,7 @@ internal fun RestorePasswordForm(
             isEnabled = !page.isBusy,
             onDone = submit,
             modifier = Modifier.semantics { contentType = ContentType.Password },
-            hint = problem?.let { stringResource(it) },
-            isError = problem != null,
+            problem = problem?.let { stringResource(it) },
         )
         BackupButton(R.string.settings_restore_open, submit, isBusy = page.isBusy)
     }

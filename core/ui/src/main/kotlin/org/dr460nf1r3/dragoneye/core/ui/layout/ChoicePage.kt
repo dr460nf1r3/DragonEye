@@ -12,6 +12,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import org.dr460nf1r3.dragoneye.core.ui.input.InputBackground
+import org.dr460nf1r3.dragoneye.core.ui.input.InputsOn
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /**
@@ -29,7 +31,7 @@ public fun ChoicePage(
     action: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    PageFrame(modifier.padding(bottom = MaterialTheme.spacing.sheetMargin)) {
+    PageFrame(isInSheet = onClose != null, modifier.padding(bottom = MaterialTheme.spacing.sheetMargin)) {
         SheetHeader(title = title, onClose = onClose, explanation = explanation, mark = mark, action = action)
         content()
     }
@@ -45,7 +47,7 @@ public fun ChoiceForm(
     gap: Dp = MaterialTheme.spacing.partGap,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    PageFrame(modifier) {
+    PageFrame(isInSheet = onClose != null, modifier) {
         SheetHeader(title = title, onClose = onClose, explanation = explanation)
         Column(
             verticalArrangement = Arrangement.spacedBy(gap),
@@ -62,14 +64,17 @@ public fun ChoiceForm(
 
 @Composable
 private fun PageFrame(
+    isInSheet: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     VisibleSizes {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap),
-            modifier = modifier.fillMaxWidth().imePadding().padding(horizontal = MaterialTheme.spacing.sheetMargin),
-            content = content,
-        )
+        InputsOn(if (isInSheet) InputBackground.RAISED else InputBackground.SCREEN) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap),
+                modifier = modifier.fillMaxWidth().imePadding().padding(horizontal = MaterialTheme.spacing.sheetMargin),
+                content = content,
+            )
+        }
     }
 }

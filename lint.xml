@@ -5,9 +5,9 @@
     <issue id="AndroidGradlePluginVersion" severity="ignore" />
     <issue id="GradleDependency" severity="ignore" />
     <issue id="NewerVersionAvailable" severity="ignore" />
-    <!-- The same list as in detekt.yml. A calculation of a panel is deep below the border that shows its failure, and
-         only the app has a log. -->
+    <!-- The same list as in detekt.yml. A page of a sheet tells its fields the colour behind them. A calculation of a
+         panel is deep below the border that shows its failure, and only the app has a log. -->
     <issue id="ComposeCompositionLocalUsage">
-        <option name="allowed-composition-locals" value="LocalPanelFailure,LocalPanelLogger" />
+        <option name="allowed-composition-locals" value="LocalInputBackground,LocalPanelFailure,LocalPanelLogger" />
     </issue>
 </lint>

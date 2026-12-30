@@ -18,9 +18,15 @@ Compose:
   CompositionLocalAllowlist:
     # The clock of the phone is a setting like the locale, which each text reads from the composition too.
     # A calculation of a panel is deep below the border that shows its failure, and only the app has a log.
-    # The same two are in lint.xml.
+    # A page of a sheet tells its fields the colour behind them, and a feature with a field does not know where it is.
+    # All except the clock are also in lint.xml.
     allowedCompositionLocals:
-      ["LocalDeviceClock", "LocalPanelFailure", "LocalPanelLogger"]
+      [
+        "LocalDeviceClock",
+        "LocalInputBackground",
+        "LocalPanelFailure",
+        "LocalPanelLogger",
+      ]
 
 complexity:
   CyclomaticComplexMethod:
@@ -91,22 +97,6 @@ dragoneye:
       - "**/test/**" # A test can put any content into the component that it tests.
     # The direct uses that are left. The architecture tests fail if one of them is not necessary any more.
     exceptions:
-      # #29 gives all input fields one look.
-      - "core/queryview/QueryField.kt: BasicTextField"
-      - "core/queryview/SaveDialog.kt: OutlinedTextField"
-      - "core/variableview/ValueChoice.kt: OutlinedTextField"
-      - "feature/alerts/FilterSheet.kt: OutlinedTextField"
-      - "feature/alerts/SilenceSheet.kt: OutlinedTextField"
-      - "feature/dashboards/AnnotationForm.kt: OutlinedTextField"
-      - "feature/dashboards/TagFields.kt: OutlinedTextField"
-      - "feature/history/LabelFilter.kt: OutlinedTextField"
-      - "feature/logs/ChoiceList.kt: OutlinedTextField"
-      - "feature/logs/LineFilterField.kt: OutlinedTextField"
-      - "feature/query/FilterBar.kt: OutlinedTextField"
-      - "feature/settings/CredentialForm.kt: OutlinedTextField"
-      - "feature/settings/FormTextField.kt: OutlinedTextField"
-      - "feature/settings/SecretField.kt: OutlinedSecureTextField"
-      - "feature/silences/SilenceFields.kt: OutlinedTextField"
       # #33 gives all chips one look.
       - "core/chart/TablePanel.kt: FilterChip"
       - "core/chart/TimeSheet.kt: FilterChip"
@@ -197,6 +187,8 @@ dragoneye:
       # The two rows that react to a swipe still need a shared component.
       - "feature/alerts/AlertRow.kt: SwipeToDismissBox"
       - "feature/query/QueryRow.kt: SwipeToDismissBox"
+      # Its buttons and its completion need another layout. It has the look of InputField.
+      - "core/queryview/QueryField.kt: BasicTextField"
       # Only this place uses them.
       - "app/NavigationFrame.kt: ShortNavigationBar, ShortNavigationBarItem, WideNavigationRail, WideNavigationRailItem"
       - "feature/alerts/GroupHeading.kt: FilledTonalIconButton"

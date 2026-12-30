@@ -5,11 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +33,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.isSearchedByServer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.offeredChoice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.selectionText
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -82,13 +81,11 @@ private fun TypedValue(
         onChoose(VariableValue.Chosen(listOf(VariableOption(text = typed, value = typed))))
     }
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap)) {
-        OutlinedTextField(
+        InputField(
             state = text,
-            label = { Text(stringResource(R.string.variableview_value)) },
-            lineLimits = TextFieldLineLimits.SingleLine,
+            label = stringResource(R.string.variableview_value),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             onKeyboardAction = { apply() },
-            modifier = Modifier.fillMaxWidth(),
         )
         Button(onClick = apply, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.variableview_apply))

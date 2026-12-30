@@ -25,6 +25,8 @@ class LintFileTest {
     private companion object {
         val RULES = listOf("<issue", "<ignore", "<option")
 
+        const val COMPOSITION_LOCALS = "LocalInputBackground,LocalPanelFailure,LocalPanelLogger"
+
         val EXCEPTIONS =
             mapOf(
                 "lint.xml" to
@@ -33,7 +35,7 @@ class LintFileTest {
                         """<issue id="GradleDependency" severity="ignore" />""",
                         """<issue id="NewerVersionAvailable" severity="ignore" />""",
                         """<issue id="ComposeCompositionLocalUsage">""",
-                        """<option name="allowed-composition-locals" value="LocalPanelFailure,LocalPanelLogger" />""",
+                        """<option name="allowed-composition-locals" value="$COMPOSITION_LOCALS" />""",
                     ),
                 "wear/phone/lint.xml" to
                     listOf("""<issue id="ExportedService">""", """<ignore path="src/main/AndroidManifest.xml" />"""),

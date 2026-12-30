@@ -60,9 +60,21 @@ class UnsharedComponentTest {
     }
 
     @Test
+    fun `names the shared text field`() {
+        rule.assertFinds(
+            "import androidx.compose.foundation.text.BasicSecureTextField",
+            "import androidx.compose.foundation.text.BasicTextField",
+            "import androidx.compose.material3.OutlinedSecureTextField",
+            "import androidx.compose.material3.OutlinedTextField",
+            "import androidx.compose.material3.SecureTextField",
+            "import androidx.compose.material3.TextField",
+            correction = "Use InputField, SecretInputField or SearchField of core:ui",
+        )
+    }
+
+    @Test
     fun `asks for a shared component if there is none yet`() {
         rule.assertFinds(
-            "import androidx.compose.foundation.text.BasicTextField",
             "import androidx.compose.material3.AlertDialog",
             "import androidx.compose.material3.Card",
             "import androidx.compose.material3.ComponentOfTheNextRelease",

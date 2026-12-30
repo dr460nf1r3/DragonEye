@@ -1,21 +1,16 @@
 package org.dr460nf1r3.dragoneye.feature.settings.login
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedSecureTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.ui.input.InputAction
+import org.dr460nf1r3.dragoneye.core.ui.input.SecretInputField
 import org.dr460nf1r3.dragoneye.feature.settings.R
 
 /** A field for a password or a token. The user can show the text that they typed. */
@@ -27,26 +22,24 @@ internal fun SecretField(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
     hint: String? = null,
-    isError: Boolean = false,
+    problem: String? = null,
 ) {
     var isVisible by remember { mutableStateOf(false) }
-    OutlinedSecureTextField(
+    SecretInputField(
         state = state,
-        enabled = isEnabled,
-        label = { Text(label) },
-        supportingText = hint?.let { { Text(it) } },
-        isError = isError,
-        textObfuscationMode = if (isVisible) TextObfuscationMode.Visible else TextObfuscationMode.RevealLastTyped,
+        label = label,
+        isVisible = isVisible,
+        modifier = modifier,
+        isEnabled = isEnabled,
+        hint = hint,
+        problem = problem,
+        action =
+            InputAction(
+                icon = if (isVisible) R.drawable.settings_hide else R.drawable.settings_show,
+                description = stringResource(if (isVisible) R.string.settings_hide else R.string.settings_show),
+                onClick = { isVisible = !isVisible },
+            ),
         onKeyboardAction = { onDone() },
-        trailingIcon = {
-            IconButton(onClick = { isVisible = !isVisible }) {
-                Icon(
-                    painterResource(if (isVisible) R.drawable.settings_hide else R.drawable.settings_show),
-                    stringResource(if (isVisible) R.string.settings_hide else R.string.settings_show),
-                )
-            }
-        },
-        modifier = modifier.fillMaxWidth(),
     )
 }
 

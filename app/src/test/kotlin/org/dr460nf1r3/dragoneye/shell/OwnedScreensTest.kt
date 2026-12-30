@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
@@ -33,6 +32,7 @@ import org.dr460nf1r3.dragoneye.backEvent
 import org.dr460nf1r3.dragoneye.core.auth.owner.ScreenOwner
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
@@ -48,6 +48,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 private const val EDITOR = "editor"
+private const val EDITOR_LABEL = "Note"
 private const val LINK = "linked_host"
 private const val TYPED = "typed_host"
 private val HOME = ProfileId("home")
@@ -242,7 +243,7 @@ class OwnedScreensTest {
     private fun showsOnlyTheEmptyStart(next: String) {
         compose.waitForIdle()
         compose.onNodeWithText("start").assertIsDisplayed()
-        editor.assertTextEquals("")
+        editor.assertTextEquals(EDITOR_LABEL, "")
         assertEquals("saved for $next", emptyList<String>(), savedTexts())
         assertEquals(
             "back leaves the app for $next",
@@ -311,7 +312,7 @@ private fun Screen(
     viewModel<ScreenModel> { newModel() }
     Column {
         Text(title)
-        TextField(rememberTextFieldState(), Modifier.testTag(EDITOR))
+        InputField(rememberTextFieldState(), EDITOR_LABEL, Modifier.testTag(EDITOR))
         Button(onClick = { navigator.open(ConsoleKey(ConsoleQuery(LINK))) }) { Text("open query") }
         Button(onClick = { navigator.open(ProfileKey("home")) }) { Text("open profile") }
     }

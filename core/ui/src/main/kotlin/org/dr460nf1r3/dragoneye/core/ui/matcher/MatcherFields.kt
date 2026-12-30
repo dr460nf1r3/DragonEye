@@ -11,7 +11,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,12 +20,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.ui.R
+import org.dr460nf1r3.dragoneye.core.ui.input.InputField
+import org.dr460nf1r3.dragoneye.core.ui.input.RaisedInputs
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.EdgeTextButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
@@ -90,22 +90,23 @@ private fun MatcherCard(
         shape = MaterialTheme.shapes.large,
         modifier = modifier.fillMaxWidth(),
     ) {
-        CardColumn {
-            NameRow(
-                name = matcher.name,
-                problem = R.string.ui_matcher_no_label.takeIf { hasProblem && !hasName },
-                onChange = { onChange(matcher.copy(name = it)) },
-                onRemove = onRemove,
-            )
-            OperationMenu(matcher.operation, onChoose = { onChange(matcher.copy(operation = it)) })
-            LiteralField(
-                text = matcher.value,
-                label = R.string.ui_matcher_value,
-                isWrong = hasProblem && hasName,
-                onChange = { onChange(matcher.copy(value = it)) },
-                modifier = Modifier.fillMaxWidth(),
-                problem = R.string.ui_matcher_wrong_regex.takeIf { hasProblem && hasName },
-            )
+        RaisedInputs {
+            CardColumn {
+                NameRow(
+                    name = matcher.name,
+                    problem = R.string.ui_matcher_no_label.takeIf { hasProblem && !hasName },
+                    onChange = { onChange(matcher.copy(name = it)) },
+                    onRemove = onRemove,
+                )
+                OperationMenu(matcher.operation, onChoose = { onChange(matcher.copy(operation = it)) })
+                InputField(
+                    value = matcher.value,
+                    onValueChange = { onChange(matcher.copy(value = it)) },
+                    label = stringResource(R.string.ui_matcher_value),
+                    problem = if (hasProblem && hasName) stringResource(R.string.ui_matcher_wrong_regex) else null,
+                    keyboardOptions = LITERAL,
+                )
+            }
         }
     }
 }
@@ -120,18 +121,19 @@ private fun NameRow(
     modifier: Modifier = Modifier,
 ) {
     val spacing = MaterialTheme.spacing
-    val message = problem?.let { stringResource(it) }
     Column(verticalArrangement = Arrangement.spacedBy(spacing.lineGap), modifier = modifier) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(spacing.itemGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            LiteralField(
-                text = name,
-                label = R.string.ui_matcher_label,
-                isWrong = problem != null,
-                onChange = onChange,
-                modifier = Modifier.weight(1f).semantics { message?.let(::error) },
+            InputField(
+                value = name,
+                onValueChange = onChange,
+                label = stringResource(R.string.ui_matcher_label),
+                modifier = Modifier.weight(1f),
+                problem = problem?.let { stringResource(it) },
+                hasRoomForProblem = false,
+                keyboardOptions = LITERAL,
             )
             IconButton(onRemove, Modifier.iconAtEnd()) {
                 Icon(
@@ -142,27 +144,6 @@ private fun NameRow(
         }
         problem?.let { ProblemText(it, Modifier.padding(start = spacing.cardPadding)) }
     }
-}
-
-@Composable
-private fun LiteralField(
-    text: String,
-    @StringRes label: Int,
-    isWrong: Boolean,
-    onChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    @StringRes problem: Int? = null,
-) {
-    OutlinedTextField(
-        value = text,
-        onValueChange = onChange,
-        modifier = modifier,
-        singleLine = true,
-        isError = isWrong,
-        keyboardOptions = LITERAL,
-        label = { Text(stringResource(label)) },
-        supportingText = problem?.let { { Text(stringResource(it)) } },
-    )
 }
 
 @Composable

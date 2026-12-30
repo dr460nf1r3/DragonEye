@@ -56,13 +56,14 @@ internal fun RelayFields(
             keyboard = ADDRESS,
         )
         if (state.form.relayUrl.isNotBlank()) {
+            val hint = state.relay.hint(field)
             SecretField(
                 state = token,
                 label = stringResource(R.string.settings_relay_token),
                 isEnabled = true,
                 onDone = onSave,
-                hint = state.relay.hint(field),
-                isError = state.relay.isTokenWrong,
+                hint = hint,
+                problem = hint.takeIf { state.relay.isTokenWrong },
             )
         }
         problem?.let {

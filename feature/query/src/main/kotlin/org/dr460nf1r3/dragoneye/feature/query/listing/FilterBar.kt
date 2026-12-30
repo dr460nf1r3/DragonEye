@@ -3,20 +3,15 @@ package org.dr460nf1r3.dragoneye.feature.query.listing
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.choice.SearchField
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
@@ -48,23 +44,8 @@ internal fun FilterBar(
     val search by rememberUpdatedState(onSearch)
     LaunchedEffect(text) { snapshotFlow { text.text.toString() }.collect { search(it) } }
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
-        OutlinedTextField(
-            state = text,
-            shape = CircleShape,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            label = { Text(stringResource(hint)) },
-            leadingIcon = { Icon(painterResource(Icons.drawable.ui_search), contentDescription = null) },
-            trailingIcon = { if (text.text.isNotEmpty()) ClearSearch(text) },
-            modifier = Modifier.fillMaxWidth(),
-        )
+        SearchField(text, stringResource(hint))
         ChipRow { content() }
-    }
-}
-
-@Composable
-private fun ClearSearch(text: TextFieldState) {
-    IconButton(onClick = text::clearText) {
-        Icon(painterResource(Icons.drawable.ui_clear), stringResource(R.string.listing_clear_search))
     }
 }
 

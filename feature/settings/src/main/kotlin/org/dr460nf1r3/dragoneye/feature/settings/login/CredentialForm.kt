@@ -5,13 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -24,6 +22,7 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.SetupTags
@@ -48,17 +47,15 @@ internal fun PasswordForm(
         modifier = modifier,
         secretType = ContentType.Password,
     ) {
-        OutlinedTextField(
+        InputField(
             state = userName,
-            enabled = isEnabled,
-            label = { Text(stringResource(R.string.settings_user_name)) },
-            lineLimits = TextFieldLineLimits.SingleLine,
-            keyboardOptions = USER_NAME,
+            label = stringResource(R.string.settings_user_name),
             modifier =
                 Modifier
-                    .fillMaxWidth()
                     .testTag(SetupTags.LOGIN_USER_NAME)
                     .semantics { contentType = ContentType.Username },
+            isEnabled = isEnabled,
+            keyboardOptions = USER_NAME,
         )
     }
 }
