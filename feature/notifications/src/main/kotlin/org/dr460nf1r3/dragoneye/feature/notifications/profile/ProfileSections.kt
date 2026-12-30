@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.notify.POLLING_PERIODS
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
 import org.dr460nf1r3.dragoneye.core.notify.PushWay
 import org.dr460nf1r3.dragoneye.core.ui.choice.Choice
@@ -19,8 +20,6 @@ import org.dr460nf1r3.dragoneye.feature.notifications.R
 import org.dr460nf1r3.dragoneye.feature.notifications.matcher.MatcherSection
 import org.dr460nf1r3.dragoneye.feature.notifications.overview.NotificationSettingsActions
 import java.time.ZoneId
-
-private val PERIODS = listOf(15, 30, 60)
 
 /** The part of the screen that is only about the active profile. */
 @Composable
@@ -134,7 +133,7 @@ private fun PollingSection(
             options =
                 Options(
                     choices =
-                        PERIODS.map { period ->
+                        POLLING_PERIODS.map { period ->
                             Choice<Int?>(
                                 value = period,
                                 name =
