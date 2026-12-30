@@ -23,6 +23,7 @@ import org.dr460nf1r3.dragoneye.core.ui.label.RemovableChip
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.history.R
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun LabelFilter(
@@ -71,7 +72,7 @@ private fun MatcherField(
         problem = if (isWrong) stringResource(R.string.history_label_wrong) else null,
         action =
             InputAction(
-                icon = R.drawable.history_add,
+                icon = Icons.drawable.ui_add,
                 description = stringResource(R.string.history_label_add),
                 isEnabled = text.text.isNotBlank(),
                 onClick = add,

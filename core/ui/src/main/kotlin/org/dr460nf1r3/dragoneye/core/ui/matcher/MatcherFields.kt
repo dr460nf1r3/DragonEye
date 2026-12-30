@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,10 +24,11 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.ui.R
+import org.dr460nf1r3.dragoneye.core.ui.button.EdgeTextButton
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.input.RaisedInputs
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
-import org.dr460nf1r3.dragoneye.core.ui.layout.EdgeTextButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.MenuAnchor
 import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
@@ -64,10 +64,11 @@ public fun MatcherFields(
             )
         }
         problem?.let { ProblemText(it) }
-        EdgeTextButton(onClick = { onChange(matchers.items + LabelMatcher(name = "", value = "")) }) {
-            Icon(painterResource(R.drawable.ui_add), contentDescription = null)
-            Text(stringResource(R.string.ui_matcher_add), Modifier.padding(start = MaterialTheme.spacing.iconGap))
-        }
+        EdgeTextButton(
+            text = stringResource(R.string.ui_matcher_add),
+            onClick = { onChange(matchers.items + LabelMatcher(name = "", value = "")) },
+            icon = R.drawable.ui_add,
+        )
     }
 }
 
@@ -158,13 +159,12 @@ private fun OperationMenu(
             Menu.Entry(choice.text(), onClick = { onChoose(choice) }, isChosen = choice == operation)
         }
     MenuAnchor(Menu(entries), modifier) { _, onOpenChange ->
-        FilledTonalButton(
+        SecondButton(
+            text = operation.text(),
             onClick = { onOpenChange(true) },
             modifier = Modifier.semantics { contentDescription = description },
-        ) {
-            Text(operation.text(), Modifier.weight(1f, fill = false))
-            Icon(painterResource(R.drawable.ui_expand), contentDescription = null)
-        }
+            hasMenu = true,
+        )
     }
 }
 

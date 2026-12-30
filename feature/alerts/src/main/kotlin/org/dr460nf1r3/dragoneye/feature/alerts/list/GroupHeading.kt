@@ -4,10 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -41,7 +41,11 @@ internal fun GroupHeading(
         Row(
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.chipGap),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = modifier.fillMaxWidth().headingItem(isFirst = false).heightIn(min = ButtonDefaults.MinHeight),
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .headingItem(isFirst = false)
+                    .heightIn(min = IconButtonDefaults.smallContainerSize().height),
         ) {
             SectionHeading(title, Modifier.weight(1f))
             if (open.isNotEmpty()) {

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,10 +16,11 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
+import org.dr460nf1r3.dragoneye.core.ui.button.NoticeButton
 import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
-import org.dr460nf1r3.dragoneye.core.ui.state.NoticeButton
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
@@ -85,10 +85,10 @@ private fun NewVersion(
     ) {
         ChipRow(Modifier.fillMaxWidth()) {
             notice.changes.page?.let { page ->
-                Button(onClick = { actions.onOpenPage(page) }) { Text(stringResource(R.string.settings_updates_page)) }
+                FirstButton(stringResource(R.string.settings_updates_page), onClick = { actions.onOpenPage(page) })
             }
             NoticeButton(
-                label = stringResource(R.string.settings_updates_news),
+                text = stringResource(R.string.settings_updates_news),
                 onClick = { actions.onOpenChanges(ShownChanges.NEWEST) },
             )
         }

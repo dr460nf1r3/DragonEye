@@ -15,9 +15,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import org.dr460nf1r3.dragoneye.core.ui.R
+import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
+import org.dr460nf1r3.dragoneye.core.ui.button.NoticeButton
 import org.dr460nf1r3.dragoneye.core.ui.navigation.openAppSettings
-import org.dr460nf1r3.dragoneye.core.ui.state.ActionButton
-import org.dr460nf1r3.dragoneye.core.ui.state.NoticeButton
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /**
@@ -42,14 +42,14 @@ public fun LocalNetworkButton(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
         modifier = modifier,
     ) {
-        ActionButton(label = R.string.ui_local_network_allow, onClick = request)
+        FirstButton(stringResource(R.string.ui_local_network_allow), onClick = request)
         if (isRefused) {
             Text(
                 text = stringResource(R.string.ui_local_network_refused),
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
             )
-            NoticeButton(label = stringResource(R.string.ui_app_settings), onClick = context::openAppSettings)
+            NoticeButton(text = stringResource(R.string.ui_app_settings), onClick = context::openAppSettings)
         }
     }
 }

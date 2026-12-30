@@ -35,7 +35,7 @@ internal fun PoolMenu(
             label = { Text(overview.poolLabel()) },
             trailingIcon = {
                 Icon(
-                    painter = painterResource(Icons.drawable.ui_drop_down),
+                    painter = painterResource(Icons.drawable.ui_expand),
                     contentDescription = null,
                     modifier = Modifier.size(FilterChipDefaults.IconSize),
                 )

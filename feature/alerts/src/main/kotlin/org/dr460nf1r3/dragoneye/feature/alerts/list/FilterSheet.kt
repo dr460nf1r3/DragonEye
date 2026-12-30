@@ -24,12 +24,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.toLabelMatcher
+import org.dr460nf1r3.dragoneye.core.ui.button.EdgeTextButton
 import org.dr460nf1r3.dragoneye.core.ui.input.InputAction
 import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
-import org.dr460nf1r3.dragoneye.core.ui.layout.EdgeTextButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.alerts.R
@@ -77,9 +77,10 @@ internal fun FilterForm(
             MatcherField(onAdd = { onChoose(choice.withMatcher(it)) })
             MatcherChips(choice, onChoose)
         }
-        EdgeTextButton(onClick = { onChoose(choice.withoutFilters()) }) {
-            Text(stringResource(R.string.alerts_clear_filters))
-        }
+        EdgeTextButton(
+            text = stringResource(R.string.alerts_clear_filters),
+            onClick = { onChoose(choice.withoutFilters()) },
+        )
     }
 }
 

@@ -17,10 +17,10 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.button.NoticeButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorAction
-import org.dr460nf1r3.dragoneye.core.ui.state.NoticeButton
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -77,7 +77,7 @@ private fun SummaryButtons(
             ErrorAction(error = error, onRetry = actions.onRefresh, onSignIn = actions.onSignIn)
         }
         NoticeButton(
-            label = stringResource(R.string.health_check_again),
+            text = stringResource(R.string.health_check_again),
             onClick = actions.onRefresh,
             isEnabled = !isRefreshing,
         )

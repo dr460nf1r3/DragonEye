@@ -173,7 +173,7 @@ private fun readableColors(): ListItemColors =
 
 @Composable
 private fun OpenArrow() {
-    Icon(painterResource(Icons.drawable.ui_drop_down), contentDescription = null)
+    Icon(painterResource(Icons.drawable.ui_expand), contentDescription = null)
 }
 
 @Composable
