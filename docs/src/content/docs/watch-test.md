@@ -29,13 +29,13 @@ device. Uninstall it first, which deletes its data.
 
 ## Steps
 
-Sign in to a profile with at least one firing alert, for example of the
+Sign in to two profiles, the active one with at least one firing alert, for example of the
 [test stack](development.md#test-stack), and turn the app lock off.
 
 | Step                                                                                       | Expected result                                                                                           |
 | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| 1. Open the app on the watch                                                               | The alerts of the phone, with the time of the data                                                        |
-| 2. Swipe the app away on the phone, then tap _Refresh_ on the watch                        | The time changes                                                                                          |
+| 1. Open the app on the watch                                                               | The alerts of both profiles, each with its name and the time of the data                                  |
+| 2. Swipe the app away on the phone, then tap _Refresh_ on the watch                        | The time of both profiles changes                                                                         |
 | 3. Add the tile and the complication                                                       | Both have the number of the alert list                                                                    |
 | 4. Tap the tile and then the complication                                                  | The app opens                                                                                             |
 | 5. Lock the phone. Acknowledge an alert on the watch                                       | _Acknowledged_, and the silence is in Alertmanager                                                        |
@@ -43,11 +43,11 @@ Sign in to a profile with at least one firing alert, for example of the
 | 7. Silence an alert for one hour and wait for more than 10 seconds                         | The offer goes away, the alert is silenced on both devices, and the numbers of tile and complication fall |
 | 8. Tap _Open on phone_                                                                     | The phone opens the alert after you unlock it                                                             |
 | 9. Turn off _Actions from the watch_ and acknowledge an alert                              | _Turned off_, and no silence                                                                              |
-| 10. Turn on the app lock on the phone while an alert is open on the watch                  | The names disappear. The numbers stay                                                                     |
+| 10. Turn on the app lock on the phone while an alert is open on the watch                  | The names disappear, also the ones of the profiles. The numbers stay                                      |
 | 11. Turn off Bluetooth and Wi-Fi of the phone and tap _Refresh_                            | _No phone_ or _No answer from the phone_. The old alerts stay                                             |
 | 12. Wait for more than 30 minutes without a connection                                     | The tile says _Old data_, and the complication has a question mark                                        |
-| 13. Connect again, then sign out on the phone                                              | _Signed out_ on the watch, without an alert. The tile says the same                                       |
-| 14. Sign in again, open an alert on the watch, then change the active profile on the phone | The alert stays. After a swipe back, the list has the alerts of the new profile                           |
+| 13. Connect again, then sign out of one profile on the phone                               | _Signed out_ below the name of this profile, without an alert. The other profile keeps its alerts         |
+| 14. Sign in again, open an alert on the watch, then change the active profile on the phone | The alert stays. After a swipe back, the list has the same alerts as before                               |
 | 15. Change the time of the watch by 5 minutes by hand, then acknowledge an alert           | _Clocks differ_, and no silence                                                                           |
 | 16. Correct the time, then uninstall the app of the phone                                  | _Nothing from the phone_ on the watch                                                                     |
 

@@ -48,8 +48,12 @@ public class WatchRequests
             val wanted = profiles.profiles.first().filter { request.profile == null || it.id == request.profile }
             val isClosed = request.after?.let { actions.close(it) } != false
             val answers = coroutineScope { wanted.map { async { refresh.refresh(it) } }.awaitAll() }
-            return answers.find { it !is WatchAnswer.Refreshed }
+            return answers.failure()
                 ?: answers.singleOrNull()?.takeIf { isClosed }
                 ?: if (answers.isEmpty()) WatchAnswer.Refused(Refusal.NO_PROFILE) else WatchAnswer.Refreshed()
         }
     }
+
+// The item of a profile has the reason of each other failure, so this one is the first to say.
+private fun List<WatchAnswer>.failure(): WatchAnswer? =
+    find { it == WatchAnswer.NotWritten } ?: find { it !is WatchAnswer.Refreshed }

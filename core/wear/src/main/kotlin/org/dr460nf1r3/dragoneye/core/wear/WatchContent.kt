@@ -36,7 +36,7 @@ public data class WatchContent(
     }
 }
 
-private val worstFirst =
+internal val worstAlertFirst: Comparator<WatchAlert> =
     compareBy(WatchAlert::isSilenced, WatchAlert::severity).thenByDescending(WatchAlert::startedAt)
 
 /** The list has no suppressed alert, because nobody can act on it. */
@@ -48,7 +48,7 @@ internal fun List<Alert>.forWatch(hosts: OwnHosts): WatchContent {
                 listed
                     .asSequence()
                     .map { it.forWatch(hosts) }
-                    .sortedWith(worstFirst)
+                    .sortedWith(worstAlertFirst)
                     .take(MAX_ALERTS)
                     .toList(),
             total = listed.size,

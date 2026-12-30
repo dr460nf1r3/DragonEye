@@ -58,8 +58,8 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 ## 5. Watch application
 
-- The start screen is the alert list of the active profile, with the highest severity first. A profile
-  chip changes the profile when more than one exists.
+- The start screen is the alert list of all profiles, each with the highest severity first. If more than one profile exists,
+  each one is a group below its name. There is no choice of a profile, because it hid the alerts of the others.
 - The detail of an alert shows name, severity, start, summary and at most four labels that say where the alert is.
 - The detail has the actions "Acknowledge", "Silence 1h" and "Open on phone". With the app lock on, the list has
   no names, and the watch shows the counts and "Open on phone" only.
@@ -339,8 +339,16 @@ case does not compile without a text. The list, the screen of an alert, the dimm
 | `Incomplete`                 | The counts, and in the list "Not all alerts"        | Not all alerts, or suppressed                |
 | `Active`                     | The counts                                          | Over, suppressed, or names missing or hidden |
 | `Empty`                      | No active alerts                                    | Over, suppressed, or names missing or hidden |
-| Another profile is shown     | The state of that profile                           | Another profile                              |
+| `ProfileGone`                | It does not occur                                   | Profile is gone                              |
 
+- `PhoneData.statesOf` gives one state for each profile. The profile with the worst active alert is first, and the others keep an order
+  that does not depend on the phone. The list has a group for each state. An item that is missing or broken has a state too, `NotRead`
+  without `alerts`, and its group has the name "Another profile".
+- The dimmed display, the tile and the complication have no space for each profile, so `WatchOverview` puts the states together:
+  - The counts are the sum of all profiles, also of the old ones.
+  - `doubt` is the first state in the order of the list whose alerts of now the watch does not know. These surfaces must show the
+    doubt, and they never say "No active alerts" with one.
+  - The counts are only old if none of them is from current data. The time is the one of the oldest answer.
 - `Empty` also counts for a profile with only silenced or suppressed alerts. "No active alerts" is true for it on each surface, and
   the list has the silenced alerts below this title. "No alerts" would be wrong.
 - The mapping is in `wear:tile`, because `wear:app` depends on this module already. Its strings are there too.
@@ -349,8 +357,9 @@ case does not compile without a text. The list, the screen of an alert, the dimm
   surfaces are internal to two modules.
 - A failed read of the Data Layer is not an empty one. The watch keeps the last data, marks it as old with the text "Watch error",
   and reads again after 1 second, and then with longer pauses up to 1 minute. The last data is only in memory.
-- The watch never guesses the active profile. If its item is missing or broken, the state is `NotRead`, and the user can choose
-  another profile.
+- The phone always has an active profile. If no item says that it is the active one, an item is missing.
+- The table is about one state. With several profiles, "No active alerts" is in the list as often as there are profiles in the state
+  `Empty`. `AppCasesTest` counts them.
 - An open alert belongs to its profile. It stays on the screen if the phone changes the active profile, and its actions go to its
   own profile.
 
@@ -385,17 +394,27 @@ case does not compile without a text. The list, the screen of an alert, the dimm
   the reason, for example "No phone" or "Update the phone". TalkBack says each of them, also after a refresh of a list. There the
   edge button has the reason too, because the text at the top can be out of sight. The edge button sends the request again. The answer that the
   phone has no profile is no failure and keeps the text for all three.
-- Without any item, the app and the tile send a `Refresh` without a profile when they open. The phone then reads the alerts
-  of all profiles. If one of them fails, the answer is its failure, and the others still get their items. The profile is
+- The app always sends a `Refresh` without a profile, and so does the tile when it opens without any item. The phone then reads
+  the alerts of all profiles. If one of them fails, the answer is its failure, and the others still get their items. The profile is
   nullable instead of a second type of request, so the format has one refresh and the phone one path for it. The tile waits at most 2 seconds for them, because the system waits for
   the tile.
 - An answer without content is `NoAnswer` and not a refusal. The phone gives it to a node that it does not know, but also after a defect
   during a request, and the change can be saved then.
 - An item without content shows its reason, for example "Signed out". An open alert disappears with it.
-- The app asks for new data when the user opens it, if the data is older than a minute or the last attempt failed. A
+- The app asks for new data when the user opens it, if the data of a profile is older than a minute or its last attempt failed. A
   failed request keeps the old alerts on the screen, with their age and the reason.
-- The chosen profile is not saved. After a new start the watch shows the active profile of the phone. With the app lock,
-  the profiles have numbers.
+- With one profile, the list has no name of a profile. With several, the heading of a group has the name, and below it the age of the
+  data or the reason why there is none. Both are one element for TalkBack, because "As of 10:08" alone does not say whose data it
+  is. The gap above the name is larger than the one below it.
+- With the app lock, the profiles have numbers in the order of their IDs, so a number stays when another profile becomes the
+  first one. The reason and "Open on phone" are one time at the end of the list. The button opens the first profile without names.
+- The key of a row is the URI of its `PhoneTarget`, which has the profile and the fingerprint. Two profiles can have an alert with the
+  same fingerprint, and a list with two equal keys stops the app. Each tap gives the `PhoneTarget` of its row.
+- `PhoneEnd.isOfOneProfile` is true for the ends that come from the server of a profile: signed out, not reachable, server error. The
+  phone writes them into the item of the profile, so with several profiles only its group shows them. The other ends are about the
+  connection. They are one time at the top of the list, and the edge button has them for TalkBack.
+- Only the package `wear.app.look` uses the Material library of the watch. The other packages take their parts from it, and the
+  detekt rule `UnsharedWearComponent` refuses a direct import.
 - With the app lock, an open alert closes its content at once when the new item arrives, and only the counts stay.
 - Each action has a screen of its own, which shows the answer. The user can leave it, and the request goes on. An answer
   that comes later does not open the screen again.
@@ -424,7 +443,8 @@ case does not compile without a text. The list, the screen of an alert, the dimm
 
 - Wear OS 6 keeps each app on the dimmed display if its target is SDK 36 or later. Everybody near the user can read it, so
   the app does not leave its normal screen there.
-- The dimmed display has the counts by severity and the time of the data, as with the app lock. It has no name of an alert or
+- The dimmed display has the counts by severity and the time of the data, as with the app lock. With several profiles, the counts
+  are the sum. If there is a doubt, its reason is below the counts, unless the time says already that the data is old. It has no name of an alert or
   of a profile and no button. The text is grey, and no area is lit, because the display could burn in.
 - It changes only when Wear OS wakes the app for it, which is about one time in a minute. New data waits for that.
 - The open screen comes back when the user looks at the watch again. If the data is older than a minute then, the app asks for

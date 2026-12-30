@@ -26,7 +26,7 @@ import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.look.icon
 import org.dr460nf1r3.dragoneye.core.look.look
 import org.dr460nf1r3.dragoneye.core.look.title
-import org.dr460nf1r3.dragoneye.core.wear.WatchState
+import org.dr460nf1r3.dragoneye.core.wear.WatchOverview
 import org.dr460nf1r3.dragoneye.core.look.R as LookR
 
 // The icons of core:look are drawn for this size.
@@ -41,16 +41,15 @@ private const val WIDE_DIGITS = 2
 
 internal fun Context.shorten(count: Int): String = if (count > MAX_COUNT) getString(R.string.tile_many) else "$count"
 
-/** The counts, or the words for a state without them. The [oldTime] is the one of old data. */
+/** The counts, or the words for an overview without them. The [oldTime] is the one of old data. */
 internal fun MaterialScope.glanceContent(
     context: Context,
-    state: WatchState,
+    overview: WatchOverview,
     oldTime: String?,
 ): LayoutElement {
-    val active = state.counts
-    val first = if (active.isEmpty()) words(context, state.words) else listOf(counts(context, active))
-    val worst = (state as? WatchState.Known)?.worst
-    val below = oldTime?.let { old(context, it) } ?: worst?.let { line(it.name ?: context.unnamed()) }
+    val active = overview.counts
+    val first = if (active.isEmpty()) words(context, overview.state.words) else listOf(counts(context, active))
+    val below = oldTime?.let { old(context, it) } ?: overview.worst?.let { line(it.name ?: context.unnamed()) }
     return stack(first + listOfNotNull(below))
 }
 

@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.WatchAlert
+import org.dr460nf1r3.dragoneye.core.wear.WatchAlerts
 import org.dr460nf1r3.dragoneye.core.wear.WatchContent
 import java.time.Duration
 import java.time.Instant
@@ -20,7 +21,7 @@ private const val NOT_READ = "Alerts not fetched"
 private const val SUPPRESSED = "Alert is suppressed"
 private const val INCOMPLETE = "Not all alerts"
 private const val OLD = "Old data"
-private const val OTHER_PROFILE = "Another profile"
+private const val PROFILE_GONE = "Profile is gone"
 private const val HIDDEN = "Names are hidden"
 private const val PART = 73
 
@@ -41,6 +42,7 @@ data class WatchCase(
 
 private val OTHER_ALERT = SAMPLE_WATCH_ALERT.copy(fingerprint = Fingerprint("00000000000000b1"), name = "Slow")
 private val OTHER = SAMPLE_WATCH_ALERTS.copy(profile = ProfileId("work"), name = "Work", isActive = false)
+private val CLUB = OTHER.copy(profile = ProfileId("club"), name = "Club")
 private val FAILED_READ = PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS), isReadable = false)
 
 private fun contentOf(
@@ -85,7 +87,6 @@ private val WITHOUT_CONTENT =
             data = dataOf(content = null).copy(isReadable = false),
             says = "Watch error",
         ),
-        WatchCase("no active profile", PhoneData.Alerts(listOf(OTHER)), says = NOT_READ),
         WatchCase("only a broken item", PhoneData.Alerts(emptyList(), isComplete = false), says = NOT_READ),
         WatchCase("never read, for example after a change of the address", dataOf(content = null), says = NOT_READ),
         WatchCase("signed out", dataOf(content = null, problem = ReadProblem.SIGNED_OUT), says = "Signed out"),
@@ -188,24 +189,75 @@ private val CURRENT_CONTENT =
             says = null,
             saysOfAlert = "Names are missing",
         ),
+    )
+
+private fun WatchAlerts.with(
+    content: WatchContent?,
+    problem: ReadProblem? = null,
+) = copy(reading = Reading(content?.let { Dated(it, SAMPLE_READ_AT) }, problem))
+
+private val SEVERAL_PROFILES =
+    listOf(
         WatchCase(
-            name = "another profile without an alert",
+            name = "no alert in two profiles",
+            data = PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS.with(NONE), OTHER.with(NONE))),
+            says = ALL_CLEAR,
+            saysOfAlert = ALERT_OVER,
+        ),
+        WatchCase(
+            name = "an alert only in the profile that is not active",
+            data = PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS.with(NONE), OTHER)),
+            says = null,
+            saysOfAlert = ALERT_OVER,
+        ),
+        WatchCase(
+            name = "no alert, and another profile is signed out",
+            data =
+                PhoneData.Alerts(
+                    listOf(SAMPLE_WATCH_ALERTS.with(NONE), OTHER.with(content = null, ReadProblem.SIGNED_OUT)),
+                ),
+            says = "Signed out",
+            saysOfAlert = ALERT_OVER,
+        ),
+        WatchCase(
+            name = "no alert, and another profile is old",
+            data =
+                PhoneData.Alerts(
+                    listOf(SAMPLE_WATCH_ALERTS.with(NONE), OTHER.with(NONE, ReadProblem.UNREACHABLE)),
+                ),
+            says = OLD,
+            saysOfAlert = ALERT_OVER,
+        ),
+        WatchCase(
+            name = "no alert, one old alert and one profile without a session",
             data =
                 PhoneData.Alerts(
                     listOf(
-                        OTHER.copy(isActive = true, reading = Reading(Dated(NONE, SAMPLE_READ_AT))),
-                        dataOf(NONE).profiles.single().copy(isActive = false),
+                        SAMPLE_WATCH_ALERTS.with(NONE),
+                        OTHER.with(contentOf(listOf(OTHER_ALERT)), ReadProblem.UNREACHABLE),
+                        CLUB.with(content = null, ReadProblem.SIGNED_OUT),
                     ),
                 ),
-            says = ALL_CLEAR,
-            saysOfAlert = OTHER_PROFILE,
+            says = null,
+            saysOfAlert = ALERT_OVER,
         ),
         WatchCase(
-            name = "another profile after a delete",
+            name = "no alert, and the item of the active profile is missing",
+            data = PhoneData.Alerts(listOf(OTHER.with(NONE))),
+            says = NOT_READ,
+        ),
+        WatchCase(
+            name = "no alert, and another item is broken",
+            data = PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS.with(NONE)), isComplete = false),
+            says = NOT_READ,
+            saysOfAlert = ALERT_OVER,
+        ),
+        WatchCase(
+            name = "the profile of the alert was deleted",
             data = PhoneData.Alerts(listOf(OTHER.copy(isActive = true))),
             says = null,
-            saysOfAlert = OTHER_PROFILE,
+            saysOfAlert = PROFILE_GONE,
         ),
     )
 
-val WATCH_CASES: List<WatchCase> = WITHOUT_CONTENT + OLD_CONTENT + CURRENT_CONTENT
+val WATCH_CASES: List<WatchCase> = WITHOUT_CONTENT + OLD_CONTENT + CURRENT_CONTENT + SEVERAL_PROFILES

@@ -7,8 +7,8 @@
     <string name="watch_part">Zeigt %1$d von %2$d</string>
     <string name="watch_refresh">Aktualisieren</string>
     <string name="watch_refreshing">Wird aktualisiert</string>
-    <string name="watch_profiles">Profil</string>
     <string name="watch_profile_number">Profil %1$d</string>
+    <string name="watch_other_profile">Anderes Profil</string>
     <string name="watch_row">%1$s · %2$s</string>
     <string name="watch_label">%1$s: %2$s</string>
     <string name="watch_since">Seit %1$s</string>
@@ -54,8 +54,6 @@
     <string name="watch_without_lock_hint">Richte in den Einstellungen der Uhr eine Displaysperre ein.</string>
     <string name="watch_not_permitted">Nicht erlaubt</string>
     <string name="watch_not_permitted_hint">Dein Konto darf keine Alerts stummschalten.</string>
-    <string name="watch_profile_gone">Profil fehlt</string>
-    <string name="watch_profile_gone_hint">Es wurde auf dem Smartphone gelöscht.</string>
     <string name="watch_not_understood">Nicht verstanden</string>
     <string name="watch_not_written">Smartphone konnte nicht senden</string>
     <string name="watch_not_written_hint">Der Server hat geantwortet, aber die Alerts kamen nicht bis zur Uhr.</string>

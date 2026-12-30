@@ -59,7 +59,7 @@ class WatchContentTest {
         fun stateFor(alerts: List<Alert>) =
             PhoneData
                 .Alerts(listOf(SAMPLE_WATCH_ALERTS.copy(reading = Reading(Dated(alerts.forWatch(OwnHosts()), NOW)))))
-                .stateWithout(target, choice = null, NOW)
+                .stateWithout(target, NOW)
 
         listOf(AlertState.INHIBITED, AlertState.MUTED).forEach { state ->
             assertEquals(WatchState.Suppressed, stateFor(listOf(alert(state = state))))

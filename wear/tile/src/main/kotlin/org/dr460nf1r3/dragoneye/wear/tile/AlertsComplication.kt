@@ -13,24 +13,24 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.look.icon
 import org.dr460nf1r3.dragoneye.core.look.look
+import org.dr460nf1r3.dragoneye.core.wear.WatchOverview
 import org.dr460nf1r3.dragoneye.core.wear.WatchState
-import java.time.Instant
 
-/** The later state is the default, so the watch face changes to it by itself when the current one ends. */
+/** The last content is the default, so the watch face changes to it by itself when the others end. */
 internal fun alertsComplication(
     context: Context,
     glance: Glance,
 ): ComplicationDataTimeline {
-    val now = context.shortText(glance.state)
-    val next = glance.next ?: return ComplicationDataTimeline(now, emptyList())
-    val current = TimelineEntry(TimeInterval(start = Instant.EPOCH, end = next.from), now)
-    return ComplicationDataTimeline(context.shortText(next.state), listOf(current))
+    val contents = glance.timeline { context.shortText(it) }
+    val limited =
+        contents.limited.map { (from, until, data) -> TimelineEntry(TimeInterval(start = from, end = until), data) }
+    return ComplicationDataTimeline(contents.last, limited)
 }
 
 // An old zero is no good news, so it has no number.
-private fun Context.shortText(state: WatchState): ShortTextComplicationData {
-    val counts = state.counts
-    return if (counts.isEmpty()) withoutCount(state) else active(counts, isOld = state is WatchState.Old)
+private fun Context.shortText(overview: WatchOverview): ShortTextComplicationData {
+    val counts = overview.counts
+    return if (counts.isEmpty()) withoutCount(overview.state) else active(counts, overview.isOld, overview.doubt)
 }
 
 private fun Context.withoutCount(state: WatchState): ShortTextComplicationData {
@@ -44,20 +44,19 @@ private fun Context.withoutCount(state: WatchState): ShortTextComplicationData {
 
 internal fun Context.active(
     counts: Map<AlertSeverity, Int>,
-    isOld: Boolean,
+    isOld: Boolean = false,
+    doubt: WatchState? = null,
 ): ShortTextComplicationData {
     val total = counts.values.sum()
     val text = shorten(total)
     val description = resources.getQuantityString(R.plurals.complication_active, total, total)
-    return if (isOld) {
-        shortText(
-            text = getString(R.string.complication_old_count, text),
-            description = getString(R.string.complication_old, description),
-            mark = Severity.NEUTRAL,
-        )
-    } else {
-        shortText(text = text, description = description, mark = counts.keys.first().look)
-    }
+    val mark = if (isOld) Severity.NEUTRAL else counts.keys.first().look
+    if (doubt == null) return shortText(text = text, description = description, mark = mark)
+    return shortText(
+        text = getString(R.string.complication_doubt_count, text),
+        description = getString(R.string.complication_doubt, description, getString(doubt.words.title)),
+        mark = mark,
+    )
 }
 
 private fun Context.shortText(

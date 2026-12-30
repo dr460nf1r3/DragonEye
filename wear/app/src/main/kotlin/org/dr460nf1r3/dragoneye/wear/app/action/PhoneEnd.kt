@@ -38,7 +38,7 @@ internal enum class PhoneEnd(
     NOT_PERMITTED(R.string.watch_not_permitted, R.string.watch_not_permitted_hint),
     WRONG_TIME(R.string.watch_wrong_time, R.string.watch_wrong_time_hint),
     NOT_SAVED(R.string.watch_not_saved, R.string.watch_not_saved_hint),
-    PROFILE_GONE(R.string.watch_profile_gone, R.string.watch_profile_gone_hint),
+    PROFILE_GONE(StateR.string.state_profile_gone, StateR.string.state_profile_gone_hint),
     NOT_UNDERSTOOD(R.string.watch_not_understood, StateR.string.state_update_hint),
     SIGNED_OUT(StateR.string.state_signed_out, StateR.string.state_signed_out_hint),
     UNREACHABLE(StateR.string.state_unreachable, StateR.string.state_unreachable_hint),
@@ -64,6 +64,9 @@ internal enum class PhoneEnd(
 
     /** Alertmanager can have the change, so the watch must not offer it again before it has new data. */
     val isUnsure: Boolean get() = this == UNKNOWN || this == NO_ANSWER
+
+    /** The server of one profile is the reason, and the phone wrote it into the item of this profile. */
+    val isOfOneProfile: Boolean get() = this == SIGNED_OUT || this == UNREACHABLE || this == FAILED
 
     /** Only the phone can go on from here. */
     val isForPhone: Boolean

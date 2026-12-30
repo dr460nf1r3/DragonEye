@@ -15,5 +15,5 @@ internal class AlertsComplicationService : SuspendingTimelineComplicationDataSou
 
     /** An example for the list of the complications, because the real one can be empty. */
     override fun getPreviewData(type: ComplicationType): ComplicationData =
-        active(mapOf(AlertSeverity.WARNING to PREVIEW_COUNT), isOld = false)
+        active(mapOf(AlertSeverity.WARNING to PREVIEW_COUNT))
 }

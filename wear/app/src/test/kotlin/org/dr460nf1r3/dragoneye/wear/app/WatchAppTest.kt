@@ -175,18 +175,6 @@ class WatchAppTest : WatchAppUser() {
     }
 
     @Test
-    fun `chooses another profile`() {
-        val work = SAMPLE_WATCH_ALERTS.copy(profile = ProfileId("work"), name = "Work", isActive = false)
-        val alert = SAMPLE_WATCH_ALERT.copy(name = "QueueLong")
-        phone.data.value = PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS, work.with(listOf(alert))))
-
-        tap(SAMPLE_WATCH_ALERTS.name!!)
-        tap("Work")
-
-        shows("QueueLong")
-    }
-
-    @Test
     fun `asks for new data when the user opens the app and shows why it got none`() {
         clock.pass(Duration.ofMinutes(5))
         tap("Refresh")
@@ -248,18 +236,6 @@ class WatchAppTest : WatchAppUser() {
 
         shows("The disk of db-1 is full")
         announces("Old, as of")
-    }
-
-    @Test
-    fun `without the item of the active profile the user can choose another one`() {
-        val work = SAMPLE_WATCH_ALERTS.copy(profile = ProfileId("work"), name = "Work", isActive = false)
-        show(PhoneData.Alerts(listOf(work), isComplete = false))
-        shows("Alerts not fetched")
-        hides(DISK)
-
-        tap("Profile")
-        tap("Work")
-        shows(DISK)
     }
 
     /** The user does not look at the watch and waits for the result. */

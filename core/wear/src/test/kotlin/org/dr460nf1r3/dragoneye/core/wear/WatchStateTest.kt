@@ -6,26 +6,24 @@ import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERT
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERTS
 import org.dr460nf1r3.dragoneye.testing.fakes.WATCH_CASES
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
 
 private val TARGET = PhoneTarget(SAMPLE_WATCH_ALERTS.profile, SAMPLE_WATCH_ALERT.fingerprint)
 
 class WatchStateTest {
-    private val states = WATCH_CASES.associateWith { it.data.stateOf(choice = null, it.now) }
+    private val overviews = WATCH_CASES.associateWith { it.data.overviewAt(it.now) }
     private val statesOfAlert =
         WATCH_CASES
             .filter { it.data.find(TARGET) == null }
-            .associateWith { it.data.stateWithout(TARGET, choice = null, it.now) }
+            .associateWith { it.data.stateWithout(TARGET, it.now) }
 
     @Test
     fun `only current data without an active alert is an all-clear`() {
         assertEquals(
             WATCH_CASES.filter { it.says == ALL_CLEAR },
-            states.filterValues { it is WatchState.Empty }.keys.toList(),
+            overviews.filterValues { it.state is WatchState.Empty }.keys.toList(),
         )
     }
 
@@ -40,31 +38,21 @@ class WatchStateTest {
     /** The surfaces read the same cases, so a new state is not without a test there. */
     @Test
     fun `the cases have each state`() {
-        val tested = (states.values + statesOfAlert.values).map { it.javaClass }.toSet()
+        val tested = (overviews.values.flatMap { it.states } + statesOfAlert.values).map { it.javaClass }.toSet()
 
         assertEquals(leavesOf(WatchState::class.java), tested)
     }
 
     @Test
-    fun `without the item of the active profile no other one takes its place`() {
+    fun `the item of the active profile and a broken one are never forgotten`() {
         val work = SAMPLE_WATCH_ALERTS.copy(profile = WORK.id, name = "Work", isActive = false)
         val broken = "{".encodeToByteArray()
+        val unknown = WatchState.NotRead(alerts = null, problem = null)
 
-        val data = PhoneData.from(listOf(work.toBytes(), broken))
-
-        assertEquals(WatchState.NotRead(alerts = null, problem = null), data.stateOf(choice = null, NOW))
-        assertEquals(work, data.stateOf(choice = WORK.id, NOW).alerts)
-    }
-
-    @Test
-    fun `a profile is only the single one if the watch has all items`() {
-        val item = SAMPLE_WATCH_ALERTS.toBytes()
-
-        assertTrue((PhoneData.from(listOf(item)) as PhoneData.Alerts).isOnlyProfile)
-        val unsure = PhoneData.from(listOf(item, "{".encodeToByteArray())) as PhoneData.Alerts
-        assertFalse(unsure.isOnlyProfile)
-        val inactive = SAMPLE_WATCH_ALERTS.copy(isActive = false)
-        assertFalse("the active one is missing", PhoneData.Alerts(listOf(inactive)).isOnlyProfile)
+        listOf(listOf(work.toBytes()), listOf(SAMPLE_WATCH_ALERTS.toBytes(), broken)).forEach { items ->
+            assertEquals(unknown, PhoneData.from(items).statesOf(NOW).last())
+        }
+        assertEquals(1, PhoneData.from(listOf(SAMPLE_WATCH_ALERTS.toBytes())).statesOf(NOW).size)
     }
 
     @Test
@@ -82,7 +70,7 @@ class WatchStateTest {
         val data = PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS))
         val end = NOW + Duration.ofMinutes(30)
 
-        val states = listOf(end.minusMillis(1), end).map { data.stateOf(choice = null, it) }
+        val states = listOf(end.minusMillis(1), end).map { data.statesOf(it).single() }
 
         assertEquals(end, SAMPLE_WATCH_ALERTS.currentUntil)
         assertEquals(listOf(false, true), states.map { it is WatchState.Old })

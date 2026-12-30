@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.PhoneReply
 import org.dr460nf1r3.dragoneye.core.wear.WatchAlerts
@@ -45,7 +46,7 @@ class AlertsViewModelTest {
     fun `says nothing before the first read`() =
         runTest {
             assertEquals(AlertsState.Loading, viewModel.state.value)
-            assertEquals(WatchState.Missing, stateOf(PhoneData.Missing).state)
+            assertEquals(WatchState.Missing, stateOf(PhoneData.Missing).groups.single())
         }
 
     @Test
@@ -66,30 +67,18 @@ class AlertsViewModelTest {
             viewModel.refreshOld()
             runCurrent()
 
-            assertEquals(listOf(WatchRequest.Refresh(HOME)), phone.requests)
-        }
-
-    @Test
-    fun `shows the active profile until the user chooses another one`() =
-        runTest {
-            assertEquals(SAMPLE_WATCH_ALERTS, stateOf(SAMPLE_WATCH_ALERTS, OTHER).state.alerts)
-
-            viewModel.choose(OTHER.profile)
-            runCurrent()
-            assertEquals(OTHER, shown.state.alerts)
-
-            assertEquals("the phone deleted it", SAMPLE_WATCH_ALERTS, stateOf(SAMPLE_WATCH_ALERTS).state.alerts)
+            assertEquals(listOf(WatchRequest.Refresh()), phone.requests)
         }
 
     @Test
     fun `the data becomes old while the user looks at it`() =
         runTest {
-            assertTrue(stateOf(SAMPLE_WATCH_ALERTS).state is WatchState.Active)
+            assertTrue(stateOf(SAMPLE_WATCH_ALERTS).groups.single() is WatchState.Active)
 
             clock.pass(Duration.ofMinutes(31))
             advanceTimeBy(61_000)
 
-            assertTrue(shown.state is WatchState.Old)
+            assertTrue(shown.groups.single() is WatchState.Old)
         }
 
     @Test
@@ -100,20 +89,18 @@ class AlertsViewModelTest {
             viewModel.refreshOld()
             runCurrent()
 
-            assertTrue(shown.state is WatchState.Old)
+            assertTrue(shown.groups.single() is WatchState.Old)
         }
 
     @Test
-    fun `asks the phone one time for the shown profile`() =
+    fun `asks the phone one time for all profiles`() =
         runTest {
             stateOf(SAMPLE_WATCH_ALERTS, OTHER)
-            viewModel.choose(OTHER.profile)
-            runCurrent()
             viewModel.refresh()
             viewModel.refresh()
             runCurrent()
 
-            assertEquals(listOf(WatchRequest.Refresh(OTHER.profile)), phone.requests)
+            assertEquals(listOf(WatchRequest.Refresh()), phone.requests)
             assertTrue(shown.isRefreshing)
 
             reply(PhoneReply.Answered(WatchAnswer.Refreshed()))
@@ -127,7 +114,7 @@ class AlertsViewModelTest {
             stateOf(SAMPLE_WATCH_ALERTS)
             viewModel.refresh()
             reply(PhoneReply.NoPhone)
-            assertEquals(SAMPLE_WATCH_ALERTS to PhoneEnd.NO_PHONE, shown.state.alerts to shown.problem)
+            assertEquals(SAMPLE_WATCH_ALERTS to PhoneEnd.NO_PHONE, shown.groups.single().alerts to shown.problem)
 
             viewModel.refresh()
             runCurrent()
@@ -156,7 +143,56 @@ class AlertsViewModelTest {
             clock.pass(Duration.ofSeconds(61))
             viewModel.refreshOld()
             runCurrent()
-            assertEquals(listOf(WatchRequest.Refresh(HOME)), phone.requests)
+            assertEquals(listOf(WatchRequest.Refresh()), phone.requests)
+        }
+
+    @Test
+    fun `opening the app asks for new data if only one of the profiles is old`() =
+        runTest {
+            clock.pass(Duration.ofSeconds(61))
+            val last = SAMPLE_WATCH_ALERTS.reading.last!!
+            val new = Reading(last.copy(readAt = clock.instant()))
+            stateOf(SAMPLE_WATCH_ALERTS.copy(reading = new), OTHER.copy(reading = new))
+            viewModel.refreshOld()
+            runCurrent()
+            assertEquals(emptyList<Any>(), phone.requests)
+
+            stateOf(SAMPLE_WATCH_ALERTS.copy(reading = new), OTHER)
+            viewModel.refreshOld()
+            runCurrent()
+            assertEquals(listOf(WatchRequest.Refresh()), phone.requests)
+        }
+
+    @Test
+    fun `the failure of one of several profiles is not the one of the list`() =
+        runTest {
+            val end = PhoneReply.Answered(WatchAnswer.Failed(ReadProblem.SIGNED_OUT))
+            stateOf(SAMPLE_WATCH_ALERTS, OTHER)
+            viewModel.refresh()
+            reply(end)
+            assertNull(shown.problem)
+            assertFalse(shown.isRefreshing)
+
+            stateOf(SAMPLE_WATCH_ALERTS)
+            viewModel.refresh()
+            reply(end)
+            assertEquals("the only profile", PhoneEnd.SIGNED_OUT, shown.problem)
+        }
+
+    @Test
+    fun `a failure of the link is the one of the list, also with several profiles`() =
+        runTest {
+            stateOf(SAMPLE_WATCH_ALERTS, OTHER)
+            listOf(
+                PhoneReply.NoPhone to PhoneEnd.NO_PHONE,
+                PhoneReply.NoAnswer to PhoneEnd.NOT_REFRESHED,
+                PhoneReply.UpdatePhone to PhoneEnd.UPDATE_PHONE,
+                PhoneReply.Answered(WatchAnswer.NotWritten) to PhoneEnd.NOT_WRITTEN,
+            ).forEach { (reply, end) ->
+                viewModel.refresh()
+                reply(reply)
+                assertEquals(end, shown.problem)
+            }
         }
 
     @Test
@@ -166,7 +202,7 @@ class AlertsViewModelTest {
             viewModel.refreshOld()
             runCurrent()
 
-            assertEquals(listOf(WatchRequest.Refresh(HOME)), phone.requests)
+            assertEquals(listOf(WatchRequest.Refresh()), phone.requests)
         }
 
     @Test
@@ -180,7 +216,7 @@ class AlertsViewModelTest {
             assertTrue(shown.isRefreshing)
 
             reply(PhoneReply.NoPhone)
-            assertEquals(WatchState.Missing to PhoneEnd.NO_PHONE, shown.state to shown.problem)
+            assertEquals(WatchState.Missing to PhoneEnd.NO_PHONE, shown.groups.single() to shown.problem)
         }
 
     private fun TestScope.stateOf(data: PhoneData): AlertsState.Shown {

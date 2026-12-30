@@ -22,13 +22,13 @@ class AlertsComplicationTest {
         val timeline = alertsComplication(context, COUNTS)
         val current = timeline.timelineEntries.single()
 
-        assertEquals(COUNTS.next?.from, current.validity.end)
+        assertEquals(COUNTS.later.single().from, current.validity.end)
         assertEquals(
             Shown(text = "135", description = "135 active alerts", mark = Severity.CRITICAL),
             current.complicationData.shown(),
         )
         assertEquals(
-            Shown(text = "135?", description = "135 active alerts, old data", mark = Severity.NEUTRAL),
+            Shown(text = "135?", description = "135 active alerts. Old data", mark = Severity.NEUTRAL),
             timeline.defaultComplicationData.shown(),
         )
     }
@@ -36,7 +36,7 @@ class AlertsComplicationTest {
     @Test
     fun `an old count and a message have one content`() {
         val old = alertsComplication(context, watchAlerts(alerts = null).glance(LATER))
-        val message = alertsComplication(context, Glance(WatchState.Missing))
+        val message = alertsComplication(context, glanceOf(WatchState.Missing))
 
         assertTrue(old.timelineEntries.isEmpty())
         assertEquals("135?", old.defaultComplicationData.shown().text)

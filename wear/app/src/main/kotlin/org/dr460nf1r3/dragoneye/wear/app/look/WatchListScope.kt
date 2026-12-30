@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.wear.app.look
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -10,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -22,7 +24,6 @@ import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.ListHeaderDefaults
 import androidx.wear.compose.material3.ListSubHeader
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.RadioButton
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TextDefaults
@@ -32,6 +33,14 @@ import org.dr460nf1r3.dragoneye.core.look.Severity
 
 // The edge of a round display cuts a wider line before the user scrolls it to the middle.
 private const val TEXT_WIDTH = 0.86f
+
+// A name is nearer to its own alerts than to the ones above it.
+private val ProfilePadding =
+    PaddingValues(
+        start = ButtonDefaults.IconSpacing,
+        top = ListHeaderDefaults.ContentPadding.calculateTopPadding(),
+        end = ButtonDefaults.IconSpacing,
+    )
 
 /** The parts of a screen. Each one follows the round edge and keeps the distance that Wear OS wants from it. */
 internal class WatchListScope(
@@ -48,15 +57,7 @@ internal class WatchListScope(
         isAnnounced: Boolean = false,
     ) = list.item(contentType = "title") {
         ListHeader(
-            modifier =
-                Modifier
-                    .announced(isAnnounced)
-                    .fillMaxWidth()
-                    .transformedHeight(this, spec)
-                    .minimumVerticalContentPadding(
-                        top = ListHeaderDefaults.minimumTopListContentPadding,
-                        bottom = ListHeaderDefaults.minimumBottomListContentPadding,
-                    ),
+            modifier = Modifier.announced(isAnnounced).forHeader(this, spec),
             transformation = SurfaceTransformation(spec),
         ) {
             Column(
@@ -69,13 +70,60 @@ internal class WatchListScope(
         }
     }
 
-    fun section(text: String) =
+    /**
+     * The start of the alerts of one profile. TalkBack reads the name and the [lines] as one heading, and says it
+     * again when it changes, because a line alone does not say whose it is.
+     */
+    fun profile(
+        name: String,
+        lines: List<TextLine>,
+    ) = list.item(contentType = "profile") {
+        ListHeader(
+            modifier =
+                Modifier
+                    .announced(true)
+                    .semantics(mergeDescendants = true) {}
+                    .forHeader(this, spec),
+            contentColor = MaterialTheme.colorScheme.primary,
+            contentPadding = ProfilePadding,
+            transformation = SurfaceTransformation(spec),
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(name, textAlign = TextAlign.Center)
+                lines.forEach { line ->
+                    Text(
+                        text = line.text,
+                        color = line.look.color(),
+                        textAlign = TextAlign.Center,
+                        style = line.look.style(),
+                    )
+                }
+            }
+        }
+    }
+
+    /** A heading below the [title]. If it [isInGroup], it is quieter than the name of the [profile] above it. */
+    fun section(
+        text: String,
+        isInGroup: Boolean = false,
+    ) = if (isInGroup) {
+        list.item(contentType = "minor section") {
+            Text(
+                text = text,
+                modifier = Modifier.semantics { heading() }.forText(this, spec),
+                color = TextLook.QUIET.color(),
+                textAlign = TextAlign.Center,
+                style = TextLook.QUIET.style(),
+            )
+        }
+    } else {
         list.item(contentType = "section") {
             ListSubHeader(
                 modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
                 transformation = SurfaceTransformation(spec),
             ) { Text(text) }
         }
+    }
 
     fun text(
         text: String,
@@ -123,24 +171,25 @@ internal class WatchListScope(
             Text("$number", style = MaterialTheme.typography.numeralExtraSmall)
         }
     }
-
-    fun choice(
-        label: String,
-        isChosen: Boolean,
-        onChoose: () -> Unit,
-    ) = list.item(contentType = "choice") {
-        RadioButton(
-            selected = isChosen,
-            onSelect = onChoose,
-            modifier = Modifier.forButton(this, spec),
-            transformation = SurfaceTransformation(spec),
-        ) { Text(label) }
-    }
 }
 
 /** TalkBack says a change without a touch. */
 internal fun Modifier.announced(isAnnounced: Boolean): Modifier =
     semantics { if (isAnnounced) liveRegion = LiveRegionMode.Polite }
+
+@Composable
+internal fun Modifier.forHeader(
+    item: TransformingLazyColumnItemScope,
+    spec: TransformationSpec,
+): Modifier =
+    with(item) {
+        fillMaxWidth()
+            .transformedHeight(item, spec)
+            .minimumVerticalContentPadding(
+                top = ListHeaderDefaults.minimumTopListContentPadding,
+                bottom = ListHeaderDefaults.minimumBottomListContentPadding,
+            )
+    }
 
 @Composable
 internal fun Modifier.forButton(

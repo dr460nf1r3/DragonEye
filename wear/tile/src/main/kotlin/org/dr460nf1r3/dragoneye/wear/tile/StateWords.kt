@@ -44,8 +44,8 @@ val WatchState.words: StateWords
                 UNREADABLE
             }
 
-            WatchState.OtherProfile -> {
-                StateWords(title = R.string.state_other_profile, hint = R.string.state_other_profile_hint)
+            WatchState.ProfileGone -> {
+                StateWords(title = R.string.state_profile_gone, hint = R.string.state_profile_gone_hint)
             }
 
             WatchState.Suppressed -> {

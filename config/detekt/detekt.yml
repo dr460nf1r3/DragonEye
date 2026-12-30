@@ -204,6 +204,10 @@ dragoneye:
       - "feature/dashboards/PanelBarActions.kt: RichTooltip, TooltipBox"
       - "feature/dashboards/PanelTabs.kt: PrimaryScrollableTabRow, SecondaryScrollableTabRow, Tab"
       - "feature/dashboards/StarButton.kt: IconToggleButton"
+  UnsharedWearComponent:
+    excludes:
+      - "**/wear/app/look/**" # The shared components of the watch wrap the ones of Material.
+      - "**/wear/app/WatchAppPictures.kt" # The frame of the reference images needs a clock that stands still.
 
 naming:
   FunctionNaming:

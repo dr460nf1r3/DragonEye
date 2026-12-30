@@ -5,7 +5,7 @@
     <string name="tile_read_at">Stand %1$s</string>
     <string name="tile_count">%1$s: %2$s</string>
     <string name="complication_title">Aktive Alerts</string>
-    <string name="complication_old">%1$s, veraltet</string>
+    <string name="complication_doubt">%1$s. %2$s</string>
     <plurals name="complication_active">
         <item quantity="one">%d aktiver Alert</item>
         <item quantity="other">%d aktive Alerts</item>
@@ -25,8 +25,8 @@
     <string name="state_unreachable_hint">Prüfe das Netzwerk und das VPN des Smartphones.</string>
     <string name="state_failed">Serverfehler</string>
     <string name="state_failed_hint">Das Smartphone zeigt mehr an.</string>
-    <string name="state_other_profile">Anderes Profil</string>
-    <string name="state_other_profile_hint">Die Uhr zeigt jetzt ein anderes Profil.</string>
+    <string name="state_profile_gone">Profil fehlt</string>
+    <string name="state_profile_gone_hint">Es wurde auf dem Smartphone gelöscht.</string>
     <string name="state_over">Alert ist vorbei</string>
     <string name="state_over_hint">Das Smartphone hat ihn nicht mehr.</string>
     <string name="state_suppressed">Alert ist unterdrückt</string>

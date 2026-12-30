@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.wear.app.alerts
 
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
-import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
@@ -77,14 +76,6 @@ class AlertScreenScreenshotTest {
     @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
     fun `suppressed alert in German`() = captureSuppressed("AlertScreen_suppressed_german")
 
-    @Test
-    @Config(qualifiers = WATCH_SMALL)
-    fun `two profiles`() = captureProfiles("ProfilesScreen", names = listOf("Home", "Work"))
-
-    @Test
-    @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
-    fun `two profiles with the app lock`() = captureProfiles("ProfilesScreen_locked", names = listOf(null, null))
-
     private fun captureSuppressed(name: String) =
         capture(name, alert = null, suppressed = listOf(SAMPLE_WATCH_ALERT.fingerprint))
 
@@ -102,17 +93,6 @@ class AlertScreenScreenshotTest {
         val shown = AlertsState.Shown(PhoneData.Alerts(listOf(alerts)), NOW)
         appPicture(name, isAtEnd = isAtEnd) {
             AlertScreen(shown = shown, target = TARGET, isUnsure = isUnsure, reactions = AlertsReactions())
-        }
-    }
-
-    private fun captureProfiles(
-        name: String,
-        names: List<String?>,
-    ) {
-        val profiles =
-            names.mapIndexed { i, title -> SAMPLE_WATCH_ALERTS.copy(profile = ProfileId("p$i"), name = title) }
-        appPicture(name) {
-            ProfilesScreen(AlertsState.Shown(PhoneData.Alerts(profiles), NOW, choice = profiles.first().profile)) {}
         }
     }
 }

@@ -60,17 +60,22 @@ signature. Uninstall it first. The watch gets its data from the phone again.
 
 ![The alert list on the watch, with a critical alert at the top](images/watch/alerts-round.png)
 
-The list has the alerts of one profile, with the worst severity first. It starts with the
-profile that is active on the phone. If the phone has more than one profile, tap the
-name at the top to choose another one. The watch does not keep this choice after the app
-was closed.
+The list has the alerts with the worst severity first. If the phone has more than one profile, the
+list has the alerts of all of them. Each profile is a group with its name, and the line below the name
+has the time of its data. The profile with the worst alert is at the top.
 
-The phone sends at most 50 alerts. If there are more, the end of the list says for
-example "Shows 50 of 73".
+![The alert list with the profiles Work and Lab. Work has old data because its server is not reachable, and Lab has no active alerts](images/watch/profiles-round.png)
+
+If the phone cannot get the alerts of one profile, its group says why, for example _Signed out_. The
+other groups still get new alerts. A failure of the connection between the watch and the phone is at the
+top of the list, because it affects all profiles.
+
+The phone sends at most 50 alerts for each profile. If there are more, the end of the group says for
+example "Shows 50 of 73". _Open on phone_ below it opens this profile.
 
 The watch only says _No active alerts_ if the phone read the alerts in the last 30 minutes. In
-each other case it says what is missing, see [Problems](#problems). Silenced alerts are below
-this text, because they are not active.
+each other case it says what is missing, see [Problems](#problems). With several profiles, each group has
+its own text. Silenced alerts are at the end of the group, because they are not active.
 
 An alert that another alert inhibits, or that a time interval mutes, is not in the list, and you
 cannot act on it. If it was open on the watch, the watch says _Alert is suppressed_. The alert
@@ -86,7 +91,9 @@ Tap an alert to see its start, its summary and the labels that say where it is.
 ![An alert on the watch with severity, start, summary and instance](images/watch/alert-round.png)
 
 When the watch dims its display, the app only shows the number of alerts by severity and the time of the
-data, because other people can see it. Touch the display to get the list or the alert back.
+data, because other people can see it. With several profiles, the number is the sum of all profiles, and
+the time is the oldest one. If the watch does not know the alerts of a profile, it also shows the reason. Touch
+the display to get the list or the alert back.
 
 ![The dimmed display with 1 critical alert and 12 warnings](images/watch/ambient-round.png)
 
@@ -152,7 +159,8 @@ Alerts older than 30 minutes are marked as old. Do not rely on them:
 ## App lock
 
 While the [app lock](profiles.md#app-lock) of the phone is on, the watch only gets the number of alerts by
-severity. It has no names and no actions, and the profiles have numbers.
+severity. It has no names and no actions, and the profiles have numbers. The number of a profile stays the same
+when the order of the list changes.
 
 ![The number of alerts by severity, and the text that the app lock is on](images/watch/app-lock-round.png)
 
@@ -169,7 +177,7 @@ severity. It has no names and no actions, and the profiles have numbers.
 | No phone                   | The phone is not connected, or the app is not on it                                                                                                              |
 | No answer from the phone   | Check that the phone is near. After an action, look at the alert on the phone first                                                                              |
 | Answer lost                | The phone sent the change to the server and got no answer. Look at the alert on the phone before you do it again                                                 |
-| Alerts not fetched         | The phone has not fetched the alerts of its active profile. Tap _Refresh_                                                                                        |
+| Alerts not fetched         | The phone has not fetched the alerts of this profile. Tap _Refresh_                                                                                              |
 | Watch error                | The watch cannot read its own data and tries again. If this does not end, restart the watch                                                                      |
 | Old data                   | The alerts are older than 30 minutes. Tap _Refresh_                                                                                                              |
 | Alert is over              | The server does not have the alert any more. There is nothing to do                                                                                              |
@@ -179,7 +187,7 @@ severity. It has no names and no actions, and the profiles have numbers.
 | Confirm on the phone       | The silence would match many alerts. Create it on the phone                                                                                                      |
 | Not opened                 | No phone with the app is connected                                                                                                                               |
 | Not all alerts             | The watch has at most 50 alerts. Look at the phone for the others                                                                                                |
-| Another profile            | The alert belongs to a profile that the watch does not show. Choose this profile in the list                                                                     |
+| Another profile            | The watch does not have the alerts of one profile, or cannot read them. Tap _Refresh_, so that the phone sends them again                                        |
 | Phone could not send       | The server answered, but the alerts did not get to the watch. Tap _Refresh_ again                                                                                |
 | Phone storage error        | The phone could not save the action, so it did nothing. Free some space on the phone and try again                                                               |
 | Profile is gone            | Somebody deleted the profile on the phone                                                                                                                        |

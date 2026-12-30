@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.wear.app.alerts
 
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.wear.PhoneData
 import org.dr460nf1r3.dragoneye.core.wear.WatchContent
@@ -48,6 +50,15 @@ class AmbientScreenScreenshotTest {
         appPicture("AmbientScreen_no_phone_german") {
             AmbientScreen { AlertsState.Shown(PhoneData.Missing, last.readAt, problem = PhoneEnd.NO_PHONE) }
         }
+
+    @Test
+    @Config(qualifiers = GERMAN + WATCH_SMALL, fontScale = LARGEST)
+    fun `counts of two profiles and one without a session in German`() {
+        val work = SAMPLE_WATCH_ALERTS.copy(profile = ProfileId("work"), isActive = false)
+        val club = work.copy(profile = ProfileId("club"), reading = Reading(problem = ReadProblem.SIGNED_OUT))
+        val state = AlertsState.Shown(PhoneData.Alerts(listOf(SAMPLE_WATCH_ALERTS, work, club)), last.readAt)
+        appPicture("AmbientScreen_profiles_german") { AmbientScreen { state } }
+    }
 
     private fun capture(
         name: String,
