@@ -327,7 +327,7 @@ The content of an item must not outlive its user, because the Data Layer has it 
   the whole item instead of its content. A start of the process then deletes the items of the profiles without a login, and with
   the app lock on all of them, and reads the alerts again.
 - A failure of the network keeps the last content with its age. If the phone cannot read the last content, it writes nothing for
-  the failure.
+  the failure. A refusal of the server (status 403 or 404) removes the content, also if the phone cannot read it.
 
 ### Link into the app
 
@@ -427,7 +427,8 @@ case does not compile without a text. The list, the screen of an alert, the dimm
   during a request, and the change can be saved then.
 - An item without content shows its reason, for example "Signed out". An open alert disappears with it.
 - The app asks for new data when the user opens it, if the data of a profile is older than a minute or its last attempt failed. A
-  failed request keeps the old alerts on the screen, with their age and the reason.
+  failed request keeps the old alerts on the screen, with their age and the reason. A refusal of the server
+  removes them.
 - With one profile, the list has no name of a profile. With several, the heading of a group has the name, and below it the age of the
   data or the reason why there is none. Both are one element for TalkBack, because "As of 10:08" alone does not say whose data it
   is. The gap above the name is larger than the one below it.

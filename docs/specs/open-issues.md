@@ -63,8 +63,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
   not revoke its token at the server.
 - **Low** `core:dashboard` `LiveDashboardRefresh.kt`: the refresh in the background reports an error for a dashboard that only
   has panels without a query that the app can run. It also does not read the annotations.
-- **Low** `core:model` `ReadingRules.kt`: after a refusal of the server (status 403 or 404), a widget and the watch keep the last
-  value and mark it as old, while a screen removes it.
 - **Low** `core:ui`: in German, an age inside a sentence can start with a capital letter, for example _Seit 11:48, Vor 12
   Minuten_.
 

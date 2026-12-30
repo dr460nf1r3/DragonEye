@@ -24,10 +24,9 @@ public fun <A, T> Reading<T>?.next(
         }
     }
 
-// Without a session nobody knows whose value it is. A login page in between leaves the session as it is. If the
-// app cannot calculate the panel, the value from before can be wrong.
+// Without a session nobody knows whose value it is. A login page in between leaves the session as it is.
 private fun <T> Reading<T>?.lastAfter(error: StackError): Dated<T>? {
-    val isLost = error == StackError.SignedOut || error.toProblem() == ReadProblem.UNSUPPORTED
+    val isLost = error == StackError.SignedOut || error.isEndOfEarlierValue
     return if (isLost) null else this?.last
 }
 
