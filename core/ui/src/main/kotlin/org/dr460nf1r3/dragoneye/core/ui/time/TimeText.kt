@@ -72,16 +72,22 @@ public class TimeText(
 
     /**
      * For example "12 minutes ago", or the date after a week. The clock of a server can be ahead of the phone, but
-     * nothing that it tells is in the future. The [smallest] unit is minutes or seconds.
+     * nothing that it tells is in the future. Android writes each age for the start of a text, so another [position]
+     * needs a small letter, but not for a date, whose month keeps its capital. The [smallest] unit is minutes or
+     * seconds.
      */
     public fun age(
         time: Instant,
         now: Instant,
+        position: AgePosition,
         smallest: ChronoUnit = ChronoUnit.MINUTES,
     ): String {
         val end = now.toEpochMilli()
         val start = time.toEpochMilli().coerceAtMost(end)
-        return DateUtils.getRelativeTimeSpanString(start, end, smallest.duration.toMillis()).toString()
+        val text = DateUtils.getRelativeTimeSpanString(start, end, smallest.duration.toMillis()).toString()
+        val isDate = end - start >= DateUtils.WEEK_IN_MILLIS
+        val isUnchanged = position == AgePosition.START || isDate
+        return if (isUnchanged) text else text.replaceFirstChar { it.lowercase(locale) }
     }
 
     /**

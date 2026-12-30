@@ -30,6 +30,7 @@ import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
 import org.dr460nf1r3.dragoneye.core.ui.status.shownAlertName
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.AgePosition
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.age
 import org.dr460nf1r3.dragoneye.core.ui.time.moment
@@ -70,7 +71,11 @@ internal fun AlertHero(
                     if (isStale) {
                         alert.startText(time, isStale = true)
                     } else {
-                        stringResource(R.string.alerts_since, time.moment(alert.startedAt), time.age(alert.startedAt))
+                        stringResource(
+                            R.string.alerts_since,
+                            time.moment(alert.startedAt),
+                            time.age(alert.startedAt, AgePosition.INSIDE),
+                        )
                     },
             )
             Text(alert.summary ?: shownAlertName(alert.name), style = MaterialTheme.typography.headlineSmallEmphasized)

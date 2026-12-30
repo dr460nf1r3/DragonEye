@@ -39,6 +39,7 @@ import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.Spacing
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.AgePosition
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.age
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
@@ -161,7 +162,7 @@ private fun EvaluationFacts(
         Fact(
             name = stringResource(R.string.rules_last_evaluation),
             value =
-                evaluation.lastAt?.let { time.age(it, ChronoUnit.SECONDS) }
+                evaluation.lastAt?.let { time.age(it, AgePosition.START, ChronoUnit.SECONDS) }
                     ?: stringResource(R.string.rules_not_evaluated),
         )
         if (evaluation.lastAt != null) {

@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.NAME_LABEL
 import org.dr460nf1r3.dragoneye.core.alerts.SEVERITY_LABEL
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
+import org.dr460nf1r3.dragoneye.core.ui.time.AgePosition
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.age
 import org.dr460nf1r3.dragoneye.core.ui.time.moment
@@ -43,7 +44,12 @@ internal fun Alert.quietReason(
 internal fun Alert.startText(
     time: ShownTime,
     isStale: Boolean,
-): String = if (isStale) stringResource(R.string.alerts_started, time.moment(startedAt)) else time.age(startedAt)
+): String =
+    if (isStale) {
+        stringResource(R.string.alerts_started, time.moment(startedAt))
+    } else {
+        time.age(startedAt, AgePosition.START)
+    }
 
 @Composable
 @ReadOnlyComposable

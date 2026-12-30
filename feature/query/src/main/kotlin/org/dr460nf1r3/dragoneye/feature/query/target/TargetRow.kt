@@ -26,6 +26,7 @@ import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.AgePosition
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.age
 import org.dr460nf1r3.dragoneye.feature.query.R
@@ -106,7 +107,11 @@ private fun TargetDetails(
 @Composable
 @ReadOnlyComposable
 private fun ScrapeTarget.scrapeText(time: ShownTime): String =
-    lastScrape?.let {
-        stringResource(R.string.targets_scraped, time.age(it, ChronoUnit.SECONDS), scrapeDuration.text())
+    lastScrape?.let { last ->
+        stringResource(
+            R.string.targets_scraped,
+            time.age(last, AgePosition.INSIDE, ChronoUnit.SECONDS),
+            scrapeDuration.text(),
+        )
     }
         ?: stringResource(R.string.targets_not_scraped)

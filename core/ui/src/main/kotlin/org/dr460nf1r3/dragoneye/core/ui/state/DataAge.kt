@@ -25,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.model.hasKnownAgeAt
 import org.dr460nf1r3.dragoneye.core.model.isFreshAt
 import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.AgePosition
 import org.dr460nf1r3.dragoneye.core.ui.time.currentMinute
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import java.time.Duration
@@ -97,7 +98,7 @@ private fun updatedText(
     if (readAt.isJustBefore(now)) {
         stringResource(R.string.ui_updated_now)
     } else {
-        stringResource(R.string.ui_updated, timeText().age(readAt, now))
+        stringResource(R.string.ui_updated, startingAge(readAt, now))
     }
 
 @Composable
@@ -109,7 +110,7 @@ private fun savedText(
     when {
         !readAt.hasRelativeAge(now) -> stringResource(R.string.ui_saved, timeText().nearMoment(readAt, now))
         readAt.isJustBefore(now) -> stringResource(R.string.ui_saved_now)
-        else -> stringResource(R.string.ui_saved_age, timeText().age(readAt, now), timeText().clock(readAt))
+        else -> stringResource(R.string.ui_saved_age, startingAge(readAt, now), timeText().clock(readAt))
     }
 
 @Composable
@@ -121,8 +122,16 @@ private fun shortText(
     when {
         !readAt.hasKnownAgeAt(now) -> timeText().nearMoment(readAt, now)
         readAt.isJustBefore(now) -> stringResource(R.string.ui_saved_now)
-        else -> timeText().age(readAt, now)
+        else -> startingAge(readAt, now)
     }
+
+// The German texts start with the age. The English ones do not, but an age below one day has no capital in English.
+@Composable
+@ReadOnlyComposable
+private fun startingAge(
+    readAt: Instant,
+    now: Instant,
+): String = timeText().age(readAt, now, AgePosition.START)
 
 // After a day, the date says more than a number of hours. A time in the future has no age.
 private fun Instant.hasRelativeAge(now: Instant): Boolean =
