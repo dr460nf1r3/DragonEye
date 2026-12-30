@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.wear.tile
 
 import android.content.Context
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.graphics.Color
 import androidx.wear.protolayout.DimensionBuilders.dp
 import androidx.wear.protolayout.DimensionBuilders.expand
 import androidx.wear.protolayout.LayoutElementBuilders.Column
@@ -17,20 +19,19 @@ import androidx.wear.protolayout.material3.Typography
 import androidx.wear.protolayout.material3.icon
 import androidx.wear.protolayout.material3.text
 import androidx.wear.protolayout.modifiers.LayoutModifier
-import androidx.wear.protolayout.modifiers.background
-import androidx.wear.protolayout.modifiers.clip
 import androidx.wear.protolayout.modifiers.contentDescription
 import androidx.wear.protolayout.types.layoutString
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
+import org.dr460nf1r3.dragoneye.core.look.MARK_ICON_SHARE
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.look.icon
 import org.dr460nf1r3.dragoneye.core.look.look
+import org.dr460nf1r3.dragoneye.core.look.shape
 import org.dr460nf1r3.dragoneye.core.look.title
 import org.dr460nf1r3.dragoneye.core.wear.WatchOverview
 import org.dr460nf1r3.dragoneye.core.look.R as LookR
 
-// The icons of core:look are drawn for this size.
-private const val ICON_SIZE = 24f
+private const val MARK_SIZE = 32f
 
 private const val MAX_COUNT = 999
 private const val MESSAGE_LINES = 3
@@ -98,15 +99,22 @@ private fun MaterialScope.mark(
 ): LayoutElement {
     val colors = colorScheme.toPalette(context).colorsFor(severity)
     return box(
-        icon(
-            resource = imageResource(androidImageResource(severity.icon)),
-            width = dp(ICON_SIZE),
-            height = dp(ICON_SIZE),
-            tintColor = colors.onMark.forLayout,
-        ),
-        modifier = LayoutModifier.background(colors.mark.forLayout).clip(shapes.small),
+        picture(severity.shape, MARK_SIZE, colors.mark),
+        picture(severity.icon, MARK_SIZE * MARK_ICON_SHARE, colors.onMark),
     )
 }
+
+private fun MaterialScope.picture(
+    @DrawableRes drawable: Int,
+    size: Float,
+    color: Color,
+): LayoutElement =
+    icon(
+        resource = imageResource(androidImageResource(drawable)),
+        width = dp(size),
+        height = dp(size),
+        tintColor = color.forLayout,
+    )
 
 private fun MaterialScope.line(
     line: String,

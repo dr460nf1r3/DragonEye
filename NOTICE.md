@@ -752,6 +752,19 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `surface/src/main/res/drawable/surface_shortcut_dashboard.xml`
 - `surface/src/main/res/drawable/surface_shortcut_silence.xml`
 
+## Material Shapes, Apache-2.0
+
+These drawables are the outlines of `MaterialShapes` in
+[Compose Material 3](https://developer.android.com/jetpack/androidx/releases/compose-material3), converted to
+vector drawables. `SeverityOutlineTest` compares them with the library. The text of the licence is at
+<https://www.apache.org/licenses/LICENSE-2.0.txt>.
+
+- `core/look/src/main/res/drawable/look_shape_critical.xml`
+- `core/look/src/main/res/drawable/look_shape_info.xml`
+- `core/look/src/main/res/drawable/look_shape_neutral.xml`
+- `core/look/src/main/res/drawable/look_shape_ok.xml`
+- `core/look/src/main/res/drawable/look_shape_warning.xml`
+
 ## Drawings of DragonEye
 
 These drawables were drawn for this project and are not from an icon set.

@@ -23,14 +23,14 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 ## 3. Modules
 
-| Module       | Type    | Content                                                                                                  |
-| ------------ | ------- | -------------------------------------------------------------------------------------------------------- |
-| `core:wear`  | JVM     | The format of the messages, their limits, the rules of the phone for a request, the ports of both sides. |
-| `core:look`  | Android | Launcher icon, backup rules, and the colour, icon and word of a severity, without a Material library.    |
-| `wear:phone` | Android | The phone side of the Data Layer. `app` has it as `fullImplementation` only.                             |
-| `wear:watch` | Android | The watch side of the Data Layer.                                                                        |
-| `wear:app`   | Android | The watch application: alert list, alert detail, confirmation.                                           |
-| `wear:tile`  | Android | The tile and the complication.                                                                           |
+| Module       | Type    | Content                                                                                                      |
+| ------------ | ------- | ------------------------------------------------------------------------------------------------------------ |
+| `core:wear`  | JVM     | The format of the messages, their limits, the rules of the phone for a request, the ports of both sides.     |
+| `core:look`  | Android | Launcher icon, backup rules, and the colour, shape, icon and word of a severity, without a Material library. |
+| `wear:phone` | Android | The phone side of the Data Layer. `app` has it as `fullImplementation` only.                                 |
+| `wear:watch` | Android | The watch side of the Data Layer.                                                                            |
+| `wear:app`   | Android | The watch application: alert list, alert detail, confirmation.                                               |
+| `wear:tile`  | Android | The tile and the complication.                                                                               |
 
 - `wear:phone` and `wear:watch` are the only modules of the feature with a Google library. One shared module
   would put both services into both APKs.
@@ -237,8 +237,14 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 - `SeverityPalette` of `core:look` has the colours of the severities. Each application gives it the roles of its own Material
   library, so the colours cannot differ and no APK gets both libraries. An architecture test checks the second part.
-- The shapes of the severities stay in `core:ui`, because they are the ones of `MaterialShapes`, which only the library of
-  the phone has. The watch shows the icon and the word of a severity.
+- A severity has the same shape as on the phone: a diamond is critical, a triangle is a warning, a rounded square is an
+  information, a circle is a good state and a flat hexagon is a neutral state. The word for the severity is next to the mark.
+- The shapes on the phone are the ones of `MaterialShapes`, which only the library of the phone has. `core:look` thus has
+  one drawable for each of them, which the application and the tile of the watch show with a tint. The paths come from the
+  polygons of the library. `SeverityOutlineTest` in `core:ui` draws both and compares them, so a new version of the library
+  cannot change only the phone.
+- The icon fills half of the mark, on the phone and on the watch (`MARK_ICON_SHARE`). A mark has 32 dp on the tile and
+  26 dp in the application, because a larger one breaks the word "Warnung" on a small display with the largest font.
 - Type and spacing roles are not shared. The margins of a round display are a share of its width, and Compose for Wear OS
   has its own type scale for it.
 - The brand colours are not shared either. The watch uses the colours of the watch face, as the phone uses the ones of the
