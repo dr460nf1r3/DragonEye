@@ -77,6 +77,8 @@ These items have no proof, because they need a device or a service that the test
   test starts the release build of the watch app after R8.
 - The look of the complication on the watch faces of Google, Samsung and other manufacturers. The reference images come from
   the renderer of the library, and a watch face can change the font, the size, the order of the lines and the colours.
+- The crash of the watch face of a Pixel Watch 4 with the complication of 0.3.0. The cause is likely, but not proven
+  ([Wear OS tile and app](wear-os.md#tile-and-complication)).
 - TalkBack, the haptics and the gestures are only tested as semantics on the JVM.
 - The regular expressions for hidden signs, dashes and accents ran on the JVM. Android compiles them with ICU, which can
   read a class of characters in another way.

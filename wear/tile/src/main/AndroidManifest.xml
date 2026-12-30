@@ -27,10 +27,10 @@
             <meta-data
                 android:name="android.support.wearable.complications.SUPPORTED_TYPES"
                 android:value="WEIGHTED_ELEMENTS,SHORT_TEXT,LONG_TEXT" />
-            <!-- Zero is never. The app asks for an update when the phone sends something. -->
+            <!-- The app asks for an update when the phone sends something. The period of 10 minutes is for data that becomes old. -->
             <meta-data
                 android:name="android.support.wearable.complications.UPDATE_PERIOD_SECONDS"
-                android:value="0" />
+                android:value="600" />
         </service>
     </application>
 

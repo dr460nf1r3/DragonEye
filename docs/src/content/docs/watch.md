@@ -165,6 +165,9 @@ If you cannot choose DragonEye, the place of the watch face supports none of the
 
 ![The same watch face with old alerts. The ring is grey, and each number has a question mark](images/watch/complication-old-round.png)
 
+Alerts become old 30 minutes after the phone has read them. The complication can show this up to
+10 minutes later, because the watch updates it every 10 minutes.
+
 On the dimmed display, the eye is only an outline:
 
 ![The same watch face on the dimmed display](images/watch/complication-dimmed-round.png)
