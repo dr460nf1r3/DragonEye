@@ -77,6 +77,16 @@ dragoneye:
         "**/architecture-tests/**",
         "**/test/**",
       ]
+  SidewaysScroll:
+    excludes:
+      - "**/core/ui/**" # The module defines ScrollingChipRow and shows it in its sample.
+      - "**/core/chart/panel/CellTable.kt" # The cells of a row stay next to each other, also if the columns are wider than the panel.
+      - "**/core/chart/panel/TablePanel.kt" # The names of the frames stay in one row, so the table keeps the height of the panel.
+      - "**/core/chart/panel/TextPanel.kt" # A break in a long line of code would change its meaning.
+      - "**/core/chart/panel/ValueGrid.kt" # Ported from Grafana, which scrolls if an item would be smaller than its minimum.
+      - "**/core/logview/LogLineRow.kt" # The user can turn off the wrapping, and then a log line stays in one line.
+  UnsharedComponent:
+    excludes: ["**/core/ui/**"] # The shared components wrap the ones of Material.
 
 naming:
   FunctionNaming:

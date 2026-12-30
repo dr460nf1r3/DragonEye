@@ -1,29 +1,23 @@
 package org.dr460nf1r3.dragoneye.lint
 
 import dev.detekt.api.Config
-import dev.detekt.api.Entity
-import dev.detekt.api.Finding
-import dev.detekt.api.Rule
-import org.jetbrains.kotlin.psi.KtImportDirective
 
 class DeprecatedM3(
     config: Config,
-) : Rule(config, "Material 3 Expressive replaces this component.") {
-    override fun visitImportDirective(importDirective: KtImportDirective) {
-        super.visitImportDirective(importDirective)
-        val name = importDirective.importedFqName?.asString().orEmpty()
-        val component = name.removePrefix("androidx.compose.material3.")
-        val replacement = REPLACEMENTS[component] ?: return
-        if (component != name) {
-            report(Finding(Entity.from(importDirective), "Outdated $component. Use $replacement instead."))
-        }
-    }
+) : RefusedImport(config, "Material 3 Expressive replaces this component.", REPLACEMENTS.inMaterial3()) {
+    override fun messageOf(
+        name: String,
+        correction: String,
+    ): String = "Outdated $name. Use $correction instead."
 
     private companion object {
+        const val MENU_REPLACEMENT = "MenuButton, OverflowMenu or MenuAnchor of core:ui"
         const val SEGMENTED_REPLACEMENT = "ButtonGroup"
         val REPLACEMENTS =
             mapOf(
                 "BottomAppBar" to "HorizontalFloatingToolbar",
+                "DropdownMenu" to MENU_REPLACEMENT,
+                "ExposedDropdownMenuBox" to MENU_REPLACEMENT,
                 "MultiChoiceSegmentedButtonRow" to SEGMENTED_REPLACEMENT,
                 "SegmentedButton" to SEGMENTED_REPLACEMENT,
                 "SingleChoiceSegmentedButtonRow" to SEGMENTED_REPLACEMENT,
