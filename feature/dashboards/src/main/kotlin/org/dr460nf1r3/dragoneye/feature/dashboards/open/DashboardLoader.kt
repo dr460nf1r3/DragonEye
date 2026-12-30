@@ -108,7 +108,9 @@ internal class DashboardLoader
                             if (kept == null &&
                                 last is Snapshot
                             ) {
-                                keep(last.snapshot.toReady(profile, dashboard.opening))
+                                val ready = last.snapshot.toReady(profile, dashboard.opening)
+                                ready.savedResults()?.let { dashboard.panels = it }
+                                keep(ready)
                             }
                             emit(kept?.copy(isLoading = true) ?: LoadedDashboard.Loading)
                         }
@@ -160,16 +162,20 @@ internal class DashboardLoader
                     },
             )
 
-            // A panel can start before the variables that it does not use are there.
+            // A panel can start before the variables that it does not use are there. The dashboard of an earlier
+            // opening has all of its panels and answers, so it stays until the new one is complete.
             private fun resolve(
                 request: ResolutionRequest,
                 earlier: LoadedDashboard.Ready?,
             ): Flow<LoadedDashboard> =
                 flow {
                     var last: Outcome<ResolvedDashboard>? = null
+                    val hasSteps = kept.let { it == null || it.opening == dashboard.opening }
                     request.answers(earlier).collect { answer ->
                         last = answer
-                        if (answer is Outcome.Success) emit(request.toReady(answer.value).copy(isLoading = true))
+                        if (hasSteps && answer is Outcome.Success) {
+                            emit(request.toReady(answer.value).copy(isLoading = true))
+                        }
                     }
                     last?.let { emit(request.finish(it)) }
                 }

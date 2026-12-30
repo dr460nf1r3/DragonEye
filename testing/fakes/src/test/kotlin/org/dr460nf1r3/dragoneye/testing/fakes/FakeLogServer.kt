@@ -12,6 +12,6 @@ class FakeLogServer : LogServer {
     override val now: Instant = Instant.parse("2026-12-01T12:00:00Z")
 
     override suspend fun store(lines: List<LogLine>) {
-        source.stored += lines
+        source.receive(*lines.toTypedArray())
     }
 }

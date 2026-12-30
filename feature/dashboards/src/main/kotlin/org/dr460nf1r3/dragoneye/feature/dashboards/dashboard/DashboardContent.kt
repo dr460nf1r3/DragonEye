@@ -18,11 +18,12 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResults
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.intervalFor
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.isBefore
 import java.time.ZoneId
 
 /**
- * The [device] is the zone of the phone. The [recent] period stands in for the one of the results until a panel has
- * one.
+ * The [panels] are the results of this dashboard. The [device] is the zone of the phone. The [recent] period stands in
+ * for the one of the results until a panel has one.
  */
 internal fun LoadedDashboard.Ready.toContent(
     choices: DashboardChoices,
@@ -32,8 +33,7 @@ internal fun LoadedDashboard.Ready.toContent(
     recent: TimeRange,
 ): DashboardState.Content {
     val source = resolved.dashboard
-    val current = panels.takeIf { it.subject == subject } ?: PanelResults()
-    val results = current.shown
+    val results = panels.shown
     val problem = problem ?: results.values.firstNotNullOfOrNull(PanelResult::stackWideError)
     val readAt = snapshot?.takenAt ?: results.values.mapNotNull { it.answer?.readAt }.maxOrNull()
     val hidden =
@@ -63,9 +63,9 @@ internal fun LoadedDashboard.Ready.toContent(
         events = events.byPanel,
         eventSettings = eventSettings(choices, events),
         snapshot = snapshot,
-        time = readAt?.let { DataTime(it, isOutdated = problem != null || current.hasNoNewAnswer) },
+        time = readAt?.let { DataTime(it, isOutdated = problem != null || panels.hasNoNewAnswer) },
         problem = problem,
-        isRefreshing = isLoading || panels.awaited.isNotEmpty(),
+        isRefreshing = isLoading || panels.awaited.isNotEmpty() || panels.isBefore(opening),
     )
 }
 

@@ -3,13 +3,10 @@
     <string name="logs_title">Logs</string>
     <string name="logs_display">Display and limit</string>
     <string name="logs_no_profile_hint">Add a profile in the settings to read the logs of its stack.</string>
-    <string name="logs_no_source">No Loki data source</string>
-    <string name="logs_no_source_hint">The profile has no Loki data source. Choose one on the page of the profile to read the logs of the stack.</string>
     <string name="logs_no_labels">No matching labels</string>
     <string name="logs_no_labels_hint">Loki cannot search with any of these labels in this period: %1$s. You can choose other labels in the builder.</string>
     <string name="logs_no_labels_none">There is no label to search for. You can choose labels in the builder.</string>
     <string name="logs_build">Build a query</string>
-    <string name="logs_open_profile">Open the profile</string>
     <string name="logs_builder">Builder</string>
     <string name="logs_code">Code</string>
     <string name="logs_field">LogQL query</string>
@@ -42,6 +39,35 @@
     <string name="logs_nothing_hint">The query is valid, but no line matches it. Check the labels and the filters, or choose a longer period.</string>
     <string name="logs_gap">Lines can be missing here</string>
     <string name="logs_gap_hint">The time above has more lines than Loki gives in one answer.</string>
+    <string name="logs_live">Live</string>
+    <string name="logs_live_connecting">Connecting</string>
+    <string name="logs_live_no_network">Waiting for the network</string>
+    <!-- Follows “Live”. %1$s is the number of lines per second or one of the texts for a slow log. -->
+    <string name="logs_live_rate">\u0020· %1$s</string>
+    <plurals name="logs_live_lines">
+        <item quantity="one">%1$,d line per second</item>
+        <item quantity="other">%1$,d lines per second</item>
+    </plurals>
+    <string name="logs_live_slow">less than 1 line per second</string>
+    <string name="logs_live_quiet">no new lines</string>
+    <plurals name="logs_live_waiting">
+        <item quantity="one">%1$,d new line</item>
+        <item quantity="other">%1$,d new lines</item>
+    </plurals>
+    <string name="logs_live_nothing_hint">No line matches the query in this period. A new line appears here as soon as Loki has it.</string>
+    <string name="logs_live_ended">The live tail ended</string>
+    <string name="logs_live_again">Try again</string>
+    <string name="logs_live_too_many">Too many live tails</string>
+    <string name="logs_live_too_many_hint">This Loki does not permit another live tail at the same time. Try again when another one ended.</string>
+    <string name="logs_live_blocked">No WebSocket to Loki</string>
+    <string name="logs_live_blocked_hint">The query works, but a reverse proxy before Grafana does not forward WebSockets. The live tail needs them.</string>
+    <string name="logs_live_documentation">Open the documentation</string>
+    <plurals name="logs_dropped">
+        <item quantity="one">Loki left out at least %1$,d line</item>
+        <item quantity="other">Loki left out at least %1$,d lines</item>
+    </plurals>
+    <string name="logs_dropped_hint">The log was too fast for the live tail. Add a filter to get fewer lines.</string>
+    <string name="logs_skipped_hint">There were more new lines than the list can hold.</string>
     <string name="logs_full">The list is full</string>
     <string name="logs_full_hint">The app keeps no more lines. Choose a shorter period or add a filter to see older lines.</string>
     <string name="logs_end">No older lines in this period</string>

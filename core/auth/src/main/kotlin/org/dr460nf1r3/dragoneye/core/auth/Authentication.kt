@@ -11,6 +11,8 @@ import org.dr460nf1r3.dragoneye.core.auth.session.LoginData
 import org.dr460nf1r3.dragoneye.core.auth.session.RelayConnection
 import org.dr460nf1r3.dragoneye.core.auth.session.SessionCredentials
 import org.dr460nf1r3.dragoneye.core.auth.session.SessionHttp
+import org.dr460nf1r3.dragoneye.core.auth.session.SessionStream
+import org.dr460nf1r3.dragoneye.core.auth.session.SessionUsers
 import org.dr460nf1r3.dragoneye.core.auth.session.SessionVault
 import org.dr460nf1r3.dragoneye.core.auth.session.VaultSessions
 import org.dr460nf1r3.dragoneye.core.backup.ProfilePart
@@ -31,13 +33,15 @@ public class Authentication(
 
     private val grafana = GrafanaServer(transport)
     private val relay = RelayConnection(vault, transport)
+    private val credentials = SessionCredentials(vault = vault, server = server, clock = clock, logger = logger)
+    private val users = SessionUsers(vault)
 
     private val browserLogin = BrowserLogin(vault = vault, server = server, grafana = grafana, clock = clock)
 
     /** Their sign-out only removes the login. */
     public val sessions: Sessions = sessions { _, removal -> removal() }
-    public val http: AuthenticatedHttp =
-        SessionHttp(grafana, SessionCredentials(vault = vault, server = server, clock = clock, logger = logger))
+    public val http: AuthenticatedHttp = SessionHttp(grafana, credentials, users)
+    public val stream: AuthenticatedStream = SessionStream(grafana, credentials, users)
     public val relayTokens: RelayTokens = relay
     public val relayHttp: RelayHttp = relay
 

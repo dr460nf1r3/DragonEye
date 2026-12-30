@@ -23,7 +23,7 @@ DragonEye shows and operates the stack from an Android phone. It needs Android 1
 - Show dashboards with native panels, variables, annotations and alert states, and add an annotation from the phone.
 - Acknowledge, silence and filter the alerts of Alertmanager, and see when an alert fired in the past.
 - Get a notification of a new alert through FCM, UnifiedPush or polling, and acknowledge or silence it from there.
-- Run PromQL queries, with a history and saved queries.
+- Run PromQL and LogQL queries, with a history and saved queries.
 - Search the logs of a Loki data source.
 - Show the scrape targets, the rules and the health of the services.
 - Keep the last alerts, silences and starred dashboards for a time without a connection.

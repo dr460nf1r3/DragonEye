@@ -14,6 +14,8 @@ internal data class ConsoleResult(
     val answer: Answer? = null,
     val isRunning: Boolean = false,
     val problem: StackError? = null,
+    /** The last query, if it gives log lines. Nothing ran for it. */
+    val refused: ConsoleQuery? = null,
 ) {
     data class Answer(
         val query: ConsoleQuery,
@@ -23,3 +25,7 @@ internal data class ConsoleResult(
         val readAt: Instant,
     )
 }
+
+/** The user ran this [query], and the console cannot show its lines. */
+internal fun ConsoleResult.isRefused(query: ConsoleQuery): Boolean =
+    refused?.expression == query.expression && refused.language == query.language

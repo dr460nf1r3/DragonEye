@@ -116,6 +116,7 @@ internal class CalculationThreadTest(
                     steps.toList()
                 },
                 "panels(DashboardView)" to { view -> viewer.panels(view).first() },
+                "samePanels(DashboardView, DashboardView)" to { view -> viewer.samePanels(view, earlier = view) },
                 "expressions(DashboardView, String)" to { view -> viewer.expressions(view, PanelKey("1")) },
                 "links(DashboardView, String)" to { view -> viewer.links(view, PanelKey("1")) },
                 "logs(DashboardView, String)" to { view -> viewer.logs(view, PanelKey("1")) },

@@ -7,9 +7,7 @@ import org.dr460nf1r3.dragoneye.core.auth.http.Answer
 import org.dr460nf1r3.dragoneye.core.auth.http.GrafanaServer
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.then
-import java.net.HttpURLConnection
 
 /**
  * Sends a request again when Grafana refuses the credential and the session has another one. If Grafana also refuses
@@ -23,36 +21,20 @@ import java.net.HttpURLConnection
 internal class SessionHttp(
     private val grafana: GrafanaServer,
     private val credentials: SessionCredentials,
+    private val users: SessionUsers,
 ) : AuthenticatedHttp {
     override suspend fun send(
         profile: Profile,
         request: ApiRequest,
     ): Outcome<ApiResponse> =
-        credentials.userOf(profile).then { user ->
+        users.current(profile).then { user ->
             val answer = sendAs(profile, request).then { it.toResponse() }
-            if (request.isRead) answer.unlessLate(user, credentials.userOf(profile)) else answer
-        }
-
-    private fun Outcome<ApiResponse>.unlessLate(
-        user: String?,
-        now: Outcome<String?>,
-    ): Outcome<ApiResponse> =
-        now.then { next ->
-            val isLate = next != user && (this is Outcome.Success || next != null)
-            if (isLate) Outcome.Failure(StackError.SignedOut) else this
+            if (request.isRead) answer.unlessLate(user, users.current(profile)) else answer
         }
 
     private suspend fun sendAs(
         profile: Profile,
         request: ApiRequest,
     ): Outcome<Answer> =
-        credentials.current(profile).then { credential ->
-            grafana.call(profile, request, credential).then { answer ->
-                if (answer.status == HttpURLConnection.HTTP_UNAUTHORIZED) {
-                    credentials.replacing(credential, profile).then { grafana.call(profile, request, it) }
-                } else {
-                    Outcome.Success(answer)
-                }
-            }
-        }
+        credentials.use(profile, isRefused = Answer::isUnauthorized) { grafana.call(profile, request, it) }
 }

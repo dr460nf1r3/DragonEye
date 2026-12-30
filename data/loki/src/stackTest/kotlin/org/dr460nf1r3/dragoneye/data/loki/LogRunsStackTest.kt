@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.logs.run.LogRuns
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.testing.stack.StackHttp
+import org.dr460nf1r3.dragoneye.testing.stack.StackStream
 import org.dr460nf1r3.dragoneye.testing.stack.StackUser
 import org.dr460nf1r3.dragoneye.testing.stack.TestStack
 import org.junit.Assert.assertEquals
@@ -25,7 +26,7 @@ import java.time.Duration
 
 /** The steps of the log screen, with the known lines of `dev/stack/loki-lines.json`. */
 class LogRunsStackTest {
-    private val runs = LogRuns(ProxyLogSource(StackHttp(StackUser.VIEWER), ParserThreads()))
+    private val runs = LogRuns(ProxyLogSource(StackHttp(StackUser.VIEWER), StackStream(), ParserThreads()))
     private val now = Clock.systemUTC().instant()
     private val node = BuilderQuery(listOf(LabelMatcher(name = "job", value = "node"))).toString()
 
@@ -73,7 +74,7 @@ class LogRunsStackTest {
                     .map { it.takeLast(9) }
                     .sorted(),
             )
-            assertEquals(emptySet<Int>(), shown.answer?.run { paging.gaps })
+            assertEquals(false, shown.answer?.run { paging.hasGap })
         }
 
     @Test

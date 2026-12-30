@@ -1,16 +1,22 @@
 package org.dr460nf1r3.dragoneye.data.loki
 
 import kotlinx.coroutines.flow.single
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
+import org.dr460nf1r3.dragoneye.core.auth.StreamEnd
+import org.dr460nf1r3.dragoneye.core.auth.StreamEvent
 import org.dr460nf1r3.dragoneye.core.logs.LogPage
 import org.dr460nf1r3.dragoneye.core.logs.LogQuery
+import org.dr460nf1r3.dragoneye.core.logs.LogTail
+import org.dr460nf1r3.dragoneye.core.logs.TailEnd
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAuthenticatedHttp
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAuthenticatedStream
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.assertParsedApart
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
@@ -23,7 +29,8 @@ private const val API = "/api/datasources/proxy/uid/loki%2F1/loki/api/v1"
 
 class ProxyLogSourceTest {
     private val http = FakeAuthenticatedHttp { answer("lines.json") }
-    private val source = ProxyLogSource(http, ParserThreads())
+    private val stream = FakeAuthenticatedStream()
+    private val source = ProxyLogSource(http, stream, ParserThreads())
     private val range =
         TimeRange(
             start = Instant.parse("2026-12-01T12:00:00.000000001Z"),
@@ -102,15 +109,45 @@ class ProxyLogSourceTest {
         }
 
     @Test
+    fun `a tail starts at the time with all nanoseconds and ends with the reason of the server`() =
+        runTest {
+            val closed = StreamEnd.Closed(code = 1011, reason = "reached tail max duration limit")
+            stream.events = listOf(StreamEvent.Open, StreamEvent.Message("{}"), StreamEvent.Ended(closed))
+
+            val parts = tail()
+
+            val expected = listOf(LogTail.Open, LogTail.Lines(emptyList()), LogTail.Ended(TailEnd.TimeIsUp))
+            assertEquals(expected, parts.toList())
+            val query = listOf("query" to SELECTOR, "start" to range.start.toString())
+            val sent = request("tail").copy(query = query)
+            assertEquals(listOf(sent), stream.requests)
+        }
+
+    /** Without the end, the app waits for lines that it cannot read. */
+    @Test
+    fun `a message that is not from Loki ends the tail`() =
+        runTest {
+            stream.events = listOf(StreamEvent.Open, StreamEvent.Message("<html>"), StreamEvent.Message("{}"))
+
+            val parts = tail()
+
+            val end = LogTail.Ended(TailEnd.Failed(StackError.Malformed("The message is not the one of the Loki API")))
+            assertEquals(listOf(LogTail.Open, end), parts.toList())
+        }
+
+    @Test
     fun `no answer blocks the thread of the caller`() {
         assertParsedApart { http, threads ->
-            val source = ProxyLogSource(http, threads)
+            val source = ProxyLogSource(http, stream, threads)
             source.lines(SAMPLE_PROFILE, query(limit = 500)).single()
             source.labelNames(SAMPLE_PROFILE, source = "loki", range = range)
         }
     }
 
     private suspend fun page(limit: Int): Outcome<LogPage> = source.lines(SAMPLE_PROFILE, query(limit)).single()
+
+    private fun tail() =
+        source.tail(profile = SAMPLE_PROFILE, source = "loki/1", expression = SELECTOR, since = range.start)
 
     private suspend fun labelNames(selector: String?) =
         source.labelNames(profile = SAMPLE_PROFILE, source = "loki/1", range = range, selector = selector)

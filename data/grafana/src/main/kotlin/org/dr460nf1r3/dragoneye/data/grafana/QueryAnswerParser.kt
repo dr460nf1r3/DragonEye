@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
@@ -44,10 +45,18 @@ internal class QueryAnswerParser(
         answer: List<FrameJson>,
     ): Outcome<Result> =
         answer.thenAll { frameOf(target.refId, it) }.then { frames ->
-            Outcome.Success(Result(target, shapeOf(target, answer), frames))
+            val shape = shapeOf(target, answer)
+            Outcome
+                .Success(
+                    Result(target, shape, if (target.isNamedLater()) frames.map { it.copy(name = null) } else frames),
+                )
         }
 
-    // Other data sources also have these formats, but only Prometheus leaves the conversion to the client.
+    // Loki puts its own legend into the names of the frames, and they would become a part of the automatic ones.
+    private fun Target.isNamedLater() = loki != null && legend == AUTOMATIC_LEGEND
+
+    // Other data sources also have these formats, but only Prometheus and Loki leave the conversion to the client. Of
+    // the targets for Loki, only those of the query console have a format.
     private fun shapeOf(
         target: Target,
         answer: List<FrameJson>,
@@ -55,6 +64,7 @@ internal class QueryAnswerParser(
         val isFromPrometheus = answer.isNotEmpty() && answer.all(FrameJson::isPrometheusSeries)
         return when {
             isFromPrometheus && target.format == "table" -> Shape.TABLE
+            target.loki != null && target.format == "table" && answer.areSeries() -> Shape.TABLE
             isFromPrometheus && target.format == "heatmap" && answer.none(FrameJson::isNativeHistogram) -> Shape.BUCKETS
             else -> Shape.SERIES
         }
@@ -67,7 +77,8 @@ internal class QueryAnswerParser(
             results.groupBy(keySelector = { it.shape }) { result ->
                 val (target, shape, frames) = result
                 val isAutomatic = shape != Shape.TABLE && target.legend == AUTOMATIC_LEGEND
-                if (isAutomatic) result.copy(frames = withAutomaticLegend(frames, all)) else result
+                val isMetric = if (target.loki == null) Field::isMetric else Field::isNumber
+                if (isAutomatic) result.copy(frames = withAutomaticLegend(frames, all, isMetric)) else result
             }
         val tables = named[Shape.TABLE].orEmpty()
         return named[Shape.SERIES].orEmpty().flatMap { it.frames } +
@@ -77,7 +88,9 @@ internal class QueryAnswerParser(
             named[Shape.BUCKETS].orEmpty().flatMap { bucketTables(it.frames) }
     }
 
-    /** What the app makes of the series that Prometheus gives. */
+    private fun List<FrameJson>.areSeries() = isNotEmpty() && all(FrameJson::hasNumber)
+
+    /** What the app makes of the series that Prometheus or Loki gives. */
     private enum class Shape { SERIES, TABLE, BUCKETS }
 
     private data class Result(

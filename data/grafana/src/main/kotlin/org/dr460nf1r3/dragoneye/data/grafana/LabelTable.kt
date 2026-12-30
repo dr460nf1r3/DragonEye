@@ -5,8 +5,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 
 /**
- * Makes one table with a column for each label from the [series] of a Prometheus query. In Grafana the web frontend
- * does this for the query format "table", and the overrides of a table panel have the names of these columns.
+ * Makes one table with a column for each label from the [series] of a Prometheus or a Loki query. In Grafana the web
+ * frontend does this for the query format "table", and the overrides of a table panel have the names of these columns.
  * Ported from `transformDFToTable` in `packages/grafana-prometheus/src/result_transformer.ts` of the Prometheus plugin
  * 13.2.5 for Grafana 13.4.0 (AGPL-3.0-only).
  */

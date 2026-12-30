@@ -114,7 +114,7 @@ internal class EventQueries
             val charts = if (request.hasAlertStates) request.charts() else emptyList()
             val expressions =
                 charts.associate { panel ->
-                    panel.key to details.expressionsOf(view, panel.key, period).map { it.expression }
+                    panel.key to details.promqlOf(view, panel.key, period)
                 }
             val asked = expressions.filterValues { it.isNotEmpty() }
             val length = Duration.between(range.start, range.end).toKotlinDuration()

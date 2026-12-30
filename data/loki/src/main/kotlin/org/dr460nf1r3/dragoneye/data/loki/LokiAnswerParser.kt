@@ -16,22 +16,27 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.jsonIn
 import java.time.Instant
 
+/** Loki adds keys in new versions. */
+internal val tolerant = Json { ignoreUnknownKeys = true }
+
 /** Reads the answers of the HTTP API of Loki. */
 internal object LokiAnswerParser {
     private const val BAD_REQUEST = 400
     private const val LINES = "streams"
     private const val TIME_AND_TEXT = 2
-    private val tolerant = Json { ignoreUnknownKeys = true }
 
     /** The newest line is the first one. Loki sorts only the lines of one stream. */
     fun lines(response: ApiResponse): Outcome<List<LogLine>> =
         read(response, WireResult.serializer()) { (data) ->
             if (data.resultType == LINES) {
-                Outcome.Success(data.result.flatMap(::linesOf).sortedByDescending { it.time })
+                Outcome.Success(linesIn(data.result))
             } else {
                 Outcome.Failure(StackError.QueryFailed("The query gives samples and no log lines"))
             }
         }
+
+    /** The lines of the [streams], the newest one first. */
+    fun linesIn(streams: JsonArray): List<LogLine> = streams.flatMap(::linesOf).sortedByDescending { it.time }
 
     /** The names of labels or the values of a label, in the order of the alphabet. */
     fun names(response: ApiResponse): Outcome<List<String>> =
@@ -83,8 +88,8 @@ internal object LokiAnswerParser {
             Outcome.Failure(StackError.Malformed("The answer is not the one of the Loki API"))
         }
 
-    // Loki writes the problem of a query as plain text. Grafana writes JSON when it does not reach Loki.
-    private fun refusalOf(body: String): StackError =
+    /** Loki writes the problem of a query as plain text. Grafana writes JSON when it does not reach Loki. */
+    fun refusalOf(body: String): StackError =
         when {
             body.isEmpty() -> StackError.Server(BAD_REQUEST, message = null)
             body.startsWith("{") -> StackError.Server(BAD_REQUEST, messageIn(body))

@@ -26,8 +26,13 @@ off.
 
 The mode _Code_ has the same query as LogQL text. You can write parsers and other
 stages there, for example `{job="nginx"} | json | status >= 500`. The builder cannot
-show such a query, so its button is off while the text has one. A query that gives
-numbers, such as `count_over_time`, does not work in this screen.
+show such a query, so its button is off while the text has one.
+
+A query that gives numbers, for example with `count_over_time`, does not run in this
+screen. Tap _Open in the query console_ to see it as a graph in the
+[query console](query-console.md#logql), with the same period.
+
+![The log screen with a query that gives numbers and the button for the query console](images/logs/numbers.png)
 
 If Loki refuses a query, its message is below the editor. The lines of the last query
 stay, with a note that names this query.
@@ -61,11 +66,64 @@ keeps at most 10,000 lines, or fewer if the lines are very long. To see older on
 filter. If more lines have exactly the same time than Loki gives in one answer, a
 notice in the list says that lines can be missing at this place.
 
-Pull the list down to load the newest lines. The list does not follow new lines alone.
+Pull the list down to load the newest lines. To see new lines without this, use
+[_Live_](#new-lines-live).
 
 _Display and limit_ in the menu has two settings for all profiles. If _Wrap long
 lines_ is off, each line has one row that scrolls to the side. The other setting is
 the number of lines in one request, from 100 to 2000.
+
+## New lines live
+
+Tap _Live_ next to the period to run the query and then see each new line as soon as Loki
+has it. _Live_ is off while the query is not complete, and also for a query that gives
+numbers. If the period has a fixed end, _Live_ changes it to the last hour.
+
+![The log screen during a live tail with the number of lines per second](images/logs/live.png)
+
+The newest line is at the top. If you scroll down or open a line, the list does not move, and a
+button shows how many new lines are waiting. Tap it to go to the newest one. A new query or
+period continues live. _Stop_ ends the live tail and keeps the lines.
+
+The list keeps the same number of lines as after a normal query, so a new line can remove the
+oldest one. Loki leaves out lines if the log is too fast for the connection. In this case, a
+notice in the list has the number that Loki reports, and more lines can be missing. A filter
+helps, because Loki then sends fewer lines.
+
+The screen of the phone stays on during the live tail. If you leave the app for more than 5
+seconds, the live tail pauses, and it loads the lines that you missed when you come back.
+After a lost connection, the app tries again for 10 minutes.
+
+By default, Loki permits 10 live tails at the same time and closes each one after an hour. The
+app then opens a new one. If too many are open, for example in Grafana, the screen says
+_Too many live tails_. The limits are `max_concurrent_tail_requests` in the
+section `limits_config` of Loki and `tail_max_duration` in the section `querier`.
+
+### Reverse proxy
+
+The live tail is a WebSocket through Grafana. If the query works but the screen says _No
+WebSocket to Loki_, a reverse proxy before Grafana does not forward WebSockets. Caddy
+forwards them without a setting. nginx needs the two headers `Upgrade` and `Connection`:
+
+```nginx
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+    }
+}
+```
+
+`map` is in the `http` block of nginx and not in `server`. Replace `http://127.0.0.1:3000`
+with the address of your Grafana.
 
 ## Details of a line
 

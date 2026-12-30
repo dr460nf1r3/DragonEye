@@ -87,6 +87,9 @@ These items have no proof, because they need a device or a service that the test
   words of the message change when the report comes. The end-to-end test covers the airplane mode in an emulator.
 - The limits of the kept data (16 MiB for an entry, 64 MiB for all) come from generated data and not from a real stack.
 - The scroll on a device: the log screen with 10,000 lines, a heatmap with 250 × 160 cells, and a dashboard with many panels.
+- The live tail on a phone: a log with 100 lines per second, the change between Wi-Fi and mobile data, the battery for 10
+  minutes, the screen that stays on, and TalkBack. A nginx without the headers for WebSockets, and a connection that stays
+  open until the time limit of Loki, are only tested with the answers that Loki and Grafana give.
 - A login with another OIDC provider than Authelia, also with GitLab and the redirect URI with two slashes (section 4.1 of
   the [specification](../spec.md)).
 - A push through a real UnifiedPush distributor, and the notification actions on the lock screen of a phone. It is not

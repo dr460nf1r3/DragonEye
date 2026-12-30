@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.queryview.NoLogSource
 import org.dr460nf1r3.dragoneye.core.ui.layout.closeOnBack
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import java.time.ZoneId
@@ -49,28 +50,21 @@ internal fun ConsolePanes(
     val choice = remember(list) { SuggestionChoice(list?.entries.orEmpty(), isOpen = list != null) }
     val closing by closeOnBack(isOpen = list != null, onClose = actions.onCloseSuggestions)
     val editor: @Composable () -> Unit = {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(spacing.partGap),
-            modifier = Modifier.padding(bottom = spacing.partGap),
-        ) {
-            QueryEditor(
-                text = text,
-                place = place,
-                choice = choice,
-                isListOpen = list != null,
-                actions = actions,
-            )
-            QueryControls(
-                query = state.query,
-                period = state.period,
-                zone = zone,
-                isRunning = state.result.isRunning,
-                actions = actions,
-            )
-        }
+        ConsoleEditor(
+            state = state,
+            text = text,
+            zone = zone,
+            place = place,
+            choice = choice,
+            actions = actions,
+        )
     }
     val result: @Composable (Modifier) -> Unit = { inner ->
-        ResultPane(result = state.result, query = state.query, zone = zone, actions = actions, modifier = inner)
+        if (state.hasSource) {
+            ResultPane(result = state.result, query = state.query, zone = zone, actions = actions, modifier = inner)
+        } else {
+            NoLogSource(onOpenProfile = actions.links.common.onSignIn, modifier = inner)
+        }
     }
     Box(modifier.fillMaxSize().padding(start = margin, top = spacing.contentTop, end = margin)) {
         BoxWithConstraints(with(place) { Modifier.cursorArea() }) {

@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.query.completion.CompletionRequest
+import org.dr460nf1r3.dragoneye.core.query.completion.LogqlCompletion
 import org.dr460nf1r3.dragoneye.core.query.completion.PromqlCompletion
+import org.dr460nf1r3.dragoneye.core.query.completion.QueryCompletion
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import org.dr460nf1r3.dragoneye.core.queryview.QueryPeriods
@@ -26,7 +28,8 @@ internal val TYPING_PAUSE: Duration = 250.milliseconds
 internal class SuggestionSearch
     @Inject
     constructor(
-        private val completion: PromqlCompletion,
+        private val promql: PromqlCompletion,
+        private val logql: LogqlCompletion,
         private val logs: QueryLogStore,
         private val periods: QueryPeriods,
     ) {
@@ -44,19 +47,22 @@ internal class SuggestionSearch
             asking =
                 scope.launch {
                     if (cause == Cause.TYPING) delay(TYPING_PAUSE)
+                    val query = draft.query.value
+                    val completion: QueryCompletion = if (query.language == QueryLanguage.PROMQL) promql else logql
                     val past =
                         logs
                             .log(profile.id)
                             .first()
                             .past
-                            .filter { it.language == QueryLanguage.PROMQL }
+                            .filter { it.language == query.language && it.mode != null }
                     val request =
                         CompletionRequest(
-                            query = draft.expression,
+                            query = query.expression,
                             cursor = draft.cursor,
-                            range = periods.rangeOf(draft.query.value.window),
+                            range = periods.rangeOf(query.window),
                             history = past.map { it.expression }.distinct(),
                             isManual = cause == Cause.BUTTON,
+                            source = query.source,
                         )
                     current.value = Suggestions(completion.complete(profile, request), isManual = cause == Cause.BUTTON)
                 }

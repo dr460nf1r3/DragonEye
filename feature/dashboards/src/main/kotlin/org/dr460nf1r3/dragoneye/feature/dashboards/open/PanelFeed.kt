@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.open
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
@@ -20,8 +21,14 @@ internal class PanelFeed
     constructor(
         private val viewer: DashboardViewer,
     ) {
+        /** The results in [last] that are also right for the dashboard. A snapshot only has its own. */
+        suspend fun resultsFor(
+            ready: LoadedDashboard.Ready,
+            last: PanelResults,
+        ): PanelResults = ready.savedResults() ?: resultsFor(ready.toView(), last)
+
         /**
-         * Continues with the results in [start] if they are for the same subject. The flow ends when the view has no
+         * Continues with the results in [start] that are also right for the [query]. The flow ends when the view has no
          * refresh interval.
          */
         fun follow(
@@ -30,15 +37,12 @@ internal class PanelFeed
             isManual: Boolean,
         ): Flow<PanelResults> =
             if (query.snapshot != null) {
-                flowOf(query.snapshot.toResults(query.subject))
+                flowOf(query.snapshot.toResults(query.view, query.opening))
             } else {
-                val shown = if (start.subject == query.subject) start.shown else emptyMap()
-                val asked = query.view.queriedPanels()
-                val awaited = if (isManual) asked else emptySet()
-                follow(
-                    view = query.view,
-                    start = PanelResults(subject = query.subject, shown = shown, asked = asked, awaited = awaited),
-                )
+                flow {
+                    val results = resultsFor(query.view, start)
+                    emitAll(follow(query.view, results.askedFor(query, isManual)))
+                }
             }
 
         fun events(request: EventRequest): Flow<DashboardEvents> = viewer.events(request)
@@ -46,18 +50,28 @@ internal class PanelFeed
         suspend fun expressions(
             ready: LoadedDashboard.Ready,
             panel: PanelKey,
-        ): List<PanelExpression> = viewer.expressions(ready.toView(widths = emptyMap(), refresh = null), panel)
+        ): List<PanelExpression> = viewer.expressions(ready.toView(), panel)
 
         /** Null if there is no such panel. */
         suspend fun links(
             ready: LoadedDashboard.Ready,
             panel: PanelKey,
-        ): PanelLinks? = viewer.links(ready.toView(widths = emptyMap(), refresh = null), panel)
+        ): PanelLinks? = viewer.links(ready.toView(), panel)
 
         suspend fun logs(
             ready: LoadedDashboard.Ready,
             panel: PanelKey,
-        ): List<PanelLogs> = viewer.logs(ready.toView(widths = emptyMap(), refresh = null), panel)
+        ): List<PanelLogs> = viewer.logs(ready.toView(), panel)
+
+        private suspend fun resultsFor(
+            view: DashboardView,
+            last: PanelResults,
+        ): PanelResults =
+            when {
+                last.view == null -> PanelResults(view = view, opening = last.opening)
+                last.view.subject == view.subject -> last
+                else -> last.movedTo(view, viewer.samePanels(view, earlier = last.view))
+            }
 
         private fun follow(
             view: DashboardView,
@@ -74,6 +88,21 @@ internal class PanelFeed
                 }
                 emit(results.copy(awaited = emptySet()))
             }
+
+        // A new opening asks again for what is on the screen, so it counts as a refresh for the panels with an answer.
+        private fun PanelResults.askedFor(
+            query: PanelQuery,
+            isManual: Boolean,
+        ): PanelResults {
+            val asked = query.view.queriedPanels()
+            val awaited =
+                when {
+                    isManual -> asked
+                    opening != query.opening -> asked.filterTo(mutableSetOf()) { shown[it]?.answer != null }
+                    else -> awaited intersect asked
+                }
+            return copy(asked = asked, awaited = awaited, opening = query.opening)
+        }
 
         private fun DashboardView.queriedPanels(): Set<PanelKey> =
             resolved.rows

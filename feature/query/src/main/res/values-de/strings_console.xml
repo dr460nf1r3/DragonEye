@@ -3,10 +3,15 @@
     <string name="console_title">Abfrage</string>
     <string name="console_no_profile_hint">Lege in den Einstellungen ein Profil an, um sein Prometheus abzufragen.</string>
     <string name="console_editor">PromQL-Abfrage</string>
+    <string name="console_editor_logql">LogQL-Abfrage</string>
+    <string name="console_rate_interval">Loki kennt $__rate_interval nicht. In LogQL gibt es dafür $__auto.</string>
     <string name="console_empty">Noch kein Ergebnis</string>
     <string name="console_empty_hint">Schreibe eine Abfrage und führe sie aus. Eine Tabelle hat die Werte dieses Moments, ein Graph die eines Zeitraums.</string>
+    <string name="console_empty_logql_hint">Schreibe eine Abfrage, die Zahlen liefert, und führe sie aus. Mit $__auto hat eine Tabelle die Werte des ganzen Zeitraums.</string>
     <string name="console_no_result">Keine Daten</string>
     <string name="console_no_result_hint">Die Abfrage ist gültig, aber keine Zeitreihe passt dazu. Prüfe die Namen, die Labels und den Zeitraum.</string>
+    <string name="console_no_lines">Keine passenden Zeilen</string>
+    <string name="console_no_lines_hint">Die Abfrage ist gültig, aber keine Zeile passt dazu. Das ist nicht der Wert 0. Prüfe die Labels, die Filter und den Zeitraum.</string>
     <string name="console_suggestions">Vorschläge</string>
     <string name="console_show_suggestions">Vorschläge einblenden</string>
     <string name="console_hide_suggestions">Vorschläge ausblenden</string>

@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import org.dr460nf1r3.dragoneye.core.logs.LogSettings
+import org.dr460nf1r3.dragoneye.core.logs.run.LiveState
 import org.dr460nf1r3.dragoneye.core.logs.run.LogResult
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.queryview.KeptQueries
@@ -39,9 +40,12 @@ internal class LogStates(
                 flow2 = reader.result,
                 flow3 = reader.settings,
                 flow4 = labels.choices,
+                flow5 = reader.live,
                 transform = ::editorState,
             )
-        return combine(editor, kept.state(profile.id)) { state, kept -> state.copy(kept = kept) }
+        return combine(editor, kept.state(profile.id), reader.numbers) { state, kept, numbers ->
+            state.copy(kept = kept, isForNumbers = numbers == state.draft.expression)
+        }
     }
 
     private fun editorState(
@@ -49,12 +53,14 @@ internal class LogStates(
         result: LogResult,
         settings: LogSettings,
         choices: LabelChoices,
+        live: LiveState,
     ) = LogsState.Open(
         draft = draft,
         builder = draft.builder(),
         period = reader.rangeOf(draft.window),
         ranAt = reader.ranAt,
         result = result,
+        live = live,
         settings = settings,
         choices = choices,
     )

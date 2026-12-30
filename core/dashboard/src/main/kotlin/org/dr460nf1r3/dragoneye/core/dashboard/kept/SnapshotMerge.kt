@@ -1,6 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.kept
 
-import org.dr460nf1r3.dragoneye.core.dashboard.execution.questionOf
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.asksAsIn
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
@@ -39,7 +39,7 @@ internal fun DashboardSnapshot.over(
 /** The results that also answer what the panels of the [view] ask. */
 internal fun DashboardSnapshot.panelsFor(view: DashboardView): Map<PanelKey, SnapshotPanel> {
     val before = view.copy(resolved = resolved, window = window)
-    return panels.filterKeys { key -> view.questionOf(key)?.let { it == before.questionOf(key) } == true }
+    return panels.filterKeys { key -> view.asksAsIn(before, key) }
 }
 
 /** The events of the [view]. A variable can be in the query of any annotation, so all values must be the same. */

@@ -35,7 +35,7 @@ public fun RunError(
     if (error is StackError.QueryFailed) {
         EmptyState(
             title = error.message().title,
-            explanation = error.message,
+            explanation = error.message().explanation,
             modifier = modifier,
             severity = error.severity,
         )
@@ -60,16 +60,24 @@ public fun OldResultNotice(
             onSignIn = onSignIn,
             maxLines = MAX_MESSAGE_LINES,
         )
-        if (oldQuery != null) {
-            Text(
-                text = stringResource(R.string.queryview_old_result, remember(oldQuery) { visibleQuery(oldQuery) }),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        if (oldQuery != null) OldResultNote(oldQuery)
     }
+}
+
+/** The result from before is of another [query] than the one in the editor. */
+@Composable
+public fun OldResultNote(
+    query: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = stringResource(R.string.queryview_old_result, remember(query) { visibleQuery(query) }),
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
 }
 
 /** A run whose result from before is still visible. */

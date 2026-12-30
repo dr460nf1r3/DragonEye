@@ -51,24 +51,25 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
 
 ## 4. Modules
 
-| Module         | Type    | Content                                                                                                                                                                                                                             |
-| -------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core:lezer`   | JVM     | The parser runtime. PromQL and LogQL use it.                                                                                                                                                                                        |
-| `core:logs`    | JVM     | `LogSource` contract, `LogLine`, `LogStream`, `LogLevel`, the paging, the LogQL parser tables, the selector builder, the level rule, the fields of a line, the run of a query, the selector for the labels of an alert (section 6). |
-| `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp`, the wire types of Loki.                                                                                                                                                                       |
-| `feature:logs` | Android | The log screen, the selector editor.                                                                                                                                                                                                |
-| `core:logview` | Android | The row and the detail of a line. The log screen and the logs panel use both.                                                                                                                                                       |
+| Module         | Type    | Content                                                                                                                                                                                                                                            |
+| -------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core:lezer`   | JVM     | The parser runtime. PromQL and LogQL use it.                                                                                                                                                                                                       |
+| `core:logs`    | JVM     | `LogSource` contract, `LogLine`, `LogStream`, `LogLevel`, the paging, the LogQL parser tables, the selector builder, the level rule, the fields of a line, the run of a query, the live tail, the selector for the labels of an alert (section 6). |
+| `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp` and `AuthenticatedStream`, the wire types of Loki.                                                                                                                                                            |
+| `feature:logs` | Android | The log screen, the selector editor.                                                                                                                                                                                                               |
+| `core:logview` | Android | The row and the detail of a line. The log screen and the logs panel use both.                                                                                                                                                                      |
 
 `core:dashboard` has the panel type `logs` (section 6.1), and `core:chart` draws it. `testing:fakes` has `FakeLogSource` and `LogSourceContract`.
 
 `core:queryview` (Android) has the parts that the query console and the log screen share: the query field, the run
-button, the period button, the dialog that saves a query, and the notes about an error and an old result. They are in a
-module of their own, because a feature module cannot use another one. Section 4.10 has the decisions of the log screen.
+button, the period button, the dialog that saves a query, the notes about an error and an old result, and the cards that
+lead from one screen to the other. They are in a module of their own, because a feature module cannot use another one.
+Section 4.10 has the decisions of the log screen.
 
 ### 4.1 The contract
 
-- `LogSource.lines` returns a cold flow. Each collection sends the query, and the flow ends after one page. A live tail
-  can later give more pages through the same function.
+- `LogSource.lines` returns a cold flow. Each collection sends the query, and the flow ends after one page. The live tail
+  has a function of its own ([Live tail](log-live-tail.md)).
 - `labelNames` and `labelValues` are `suspend` functions, because a list of labels has no tail.
 - Each function gets the UID of the data source, because a logs panel can use another one than the profile.
 - `LogPage.limit` is the limit that the server permitted. The page is the last one when it has fewer lines than this
@@ -116,10 +117,12 @@ module of their own, because a feature module cannot use another one. Section 4.
 
 - An entry without a language is PromQL. The language of a PromQL entry is not written, so an older version of the app can
   still read a file without log queries.
-- A log query has no mode (`TABLE` or `GRAPH`), because the lines have only one view.
+- A query for lines has no mode (`TABLE` or `GRAPH`), because the lines have only one view. A LogQL query for numbers has
+  the mode of the console.
 - Both languages share the 100 places of the history. A saved name is unique in both languages.
-- The completion of the console reads only PromQL entries. The screen of the query log shows both languages,
-  also without a Loki data source. A tap on a LogQL entry opens the log screen.
+- The completion of the console reads only the entries of its language with a mode. The screen of the query log shows both
+  languages, also without a Loki data source. A tap on a LogQL entry opens the console if the entry has a mode, and the log
+  screen if it has none.
 - The bin of the query log deletes the entries of both languages, because the question names the complete history.
 - `FileQueryLogStore` is a `ProfileData` of section 4.7 of the specification, so the app repeats a deletion that failed.
   A sign-out and the end of a session delete the history. The deletion of the profile and another Grafana URL also delete
@@ -187,7 +190,8 @@ because the log screen uses it and a feature module does not depend on a data mo
 - A plain text with status 400 is `StackError.QueryFailed`, also for a time range that is too long. JSON with status 400
   comes from Grafana, for example when the data source has a wrong password. The user cannot correct this with another
   query, so it is `StackError.Server`.
-- A metric query gives samples. `data:loki` refuses this answer with `StackError.QueryFailed`.
+- A metric query gives samples. `data:loki` refuses this answer with `StackError.QueryFailed`. The log screen does not send
+  such a query. It shows a card that opens the query console ([LogQL charts](logql-charts.md)).
 - A status other than 400 becomes an error in `core:auth`, as for the other data sources: 403 is `Forbidden`, and a
   timeout of Loki is `Server` with its status. `core:auth` reads messages only from JSON, so the plain text of Loki is
   not in the error. When the app itself waits too long, the error is `Unreachable`.
@@ -343,7 +347,7 @@ Detail:
 - A tap on a line opens its detail: the full line, all labels and the structured metadata. Each label has
   the actions "filter for" and "filter out". For structured metadata, the action adds a label filter after the pipe, which the builder mode shows next to the line filters. The line and each value can be copied.
 - A line that is JSON or logfmt shows its fields as a list in the detail. Grafana has no such function, so this is own code with own tests.
-- The query log of section 6.3 of the base specification also keeps the log queries. An entry has its language and opens in the screen of that language.
+- The query log of section 6.3 of the base specification also keeps the log queries. An entry has its language, and section 4.4 says which screen opens it.
 - The empty, loading and error states use the components of `core:ui`. A LogQL error shows the message of Loki.
 
 ## 6. Links
@@ -389,7 +393,8 @@ The way to the log screen:
   screen then leads to the profile. A panel does not have the action in this case, because its menu has no other entry.
 - A notification has no action "Show logs". Android shows three actions, and section 6.2 of the base specification uses them
   for acknowledge, silence and open. A touch on the notification leads to the alert, which has the action.
-- A panel of another type with a Loki query, for example a table, has no action, because its query can give numbers.
+- A panel of another type has no "Show logs" for a Loki query. If the query gives numbers, the button for the query console
+  opens it there ([LogQL charts](logql-charts.md)).
 
 ### 6.1 The logs panel
 
@@ -437,11 +442,9 @@ The panel ignores the other options:
 
 ## 7. Not included
 
-- Live tail through the WebSocket of Loki.
-- LogQL metric queries as charts.
 - Log context (the lines before and after one line), deduplication, download.
 
-`LogSource` returns a `Flow` for a query, so a live tail needs no other contract.
+The [live tail](log-live-tail.md) and the [LogQL charts](logql-charts.md) have their own files.
 
 ## 8. Tests and test stack
 

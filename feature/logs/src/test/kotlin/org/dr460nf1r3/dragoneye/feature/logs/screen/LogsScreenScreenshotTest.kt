@@ -54,6 +54,9 @@ class LogsScreenScreenshotTest {
     private val loading = openState(result = LogResult(isRunning = true))
     private val error = openState("""{job="nginx"} json""", LogResult(problem = PARSE_ERROR))
     private val noLabels = LogsState.NoLabels(listOf("instance", "namespace", "pod"))
+    private val numbers =
+        openState($$"""sum by (job) (count_over_time({job=~".+"} |= "error" [$__auto]))""", LogResult())
+            .copy(isForNumbers = true)
     private val oneLine = lines.copy(settings = LogSettings(isWrapped = false))
 
     @Test
@@ -226,6 +229,14 @@ class LogsScreenScreenshotTest {
 
     @Test
     fun linkFailed() = screen("link_failed", LogsState.Failed(StackError.Unreachable))
+
+    @Test
+    fun numbers() = screen("numbers", numbers)
+
+    @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
+    fun numbersDark() = screen("numbers_dark", numbers)
 
     @Test
     fun noProfile() = screen("no_profile", LogsState.NoProfile)

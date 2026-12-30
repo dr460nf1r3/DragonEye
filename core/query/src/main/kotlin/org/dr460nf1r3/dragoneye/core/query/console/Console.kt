@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GridPosition
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -22,6 +23,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Row
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 
 /**
  * Runs a query as a dashboard with one panel. The step, the macros, the legend and the drawing are thus the same as on
@@ -90,7 +92,7 @@ public class Console(
         val isTable = query.mode == ConsoleQuery.Mode.TABLE
         return Target(
             refId = "A",
-            sourceUid = profile.prometheusUid,
+            sourceUid = query.sourceIn(profile).orEmpty(),
             expression = query.expression,
             legend = AUTOMATIC_LEGEND,
             isInstant = isTable,
@@ -98,12 +100,16 @@ public class Console(
             format = if (isTable) "table" else "time_series",
             minStep = null,
             model = JsonObject(mapOf("expr" to JsonPrimitive(query.expression))),
+            loki = if (query.language == QueryLanguage.LOGQL) LokiOptions(MAX_LINES) else null,
         )
     }
 
     private companion object {
         /** Grafana writes this instead of a name when it chooses the names of the series. */
         const val AUTOMATIC_LEGEND = "__auto"
+
+        /** The default of Grafana. An answer with numbers does not use it. */
+        const val MAX_LINES = 1_000
         val key = PanelKey("console")
         val legend = LegendOptions(isVisible = true, isTable = false, calculations = emptyList())
     }

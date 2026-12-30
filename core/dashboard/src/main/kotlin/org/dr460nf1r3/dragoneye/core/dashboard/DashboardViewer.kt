@@ -54,10 +54,16 @@ public interface DashboardViewer {
     /** Queries the visible panels and repeats this at each refresh. The flow ends only without a refresh interval. */
     public fun panels(view: DashboardView): Flow<Map<PanelKey, PanelState>>
 
+    /** The panels that ask the same in both views, so an answer of the [earlier] one is also right in the [view]. */
+    public suspend fun samePanels(
+        view: DashboardView,
+        earlier: DashboardView,
+    ): Set<PanelKey>
+
     /** What the charts show next to their data. It repeats at each refresh, as [panels] does. */
     public fun events(request: EventRequest): Flow<DashboardEvents>
 
-    /** The queries of the [panel] that go to the Prometheus of the profile. */
+    /** The queries of the [panel] for the query console, for the Prometheus of the profile or for a Loki. */
     public suspend fun expressions(
         view: DashboardView,
         panel: PanelKey,

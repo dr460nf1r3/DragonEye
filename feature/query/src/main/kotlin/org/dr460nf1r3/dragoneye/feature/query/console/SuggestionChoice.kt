@@ -18,7 +18,7 @@ private const val NONE = -1
 @Stable
 internal class SuggestionChoice(
     private val entries: List<Completion>,
-    private val isOpen: Boolean,
+    val isOpen: Boolean,
 ) {
     var index by mutableIntStateOf(NONE)
         private set

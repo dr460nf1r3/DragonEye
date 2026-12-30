@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.logs.LogPage
 import org.dr460nf1r3.dragoneye.core.logs.LogPaging
 import org.dr460nf1r3.dragoneye.core.logs.LogQuery
 import org.dr460nf1r3.dragoneye.core.logs.LogStream
+import org.dr460nf1r3.dragoneye.core.logs.LogTail
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.testing.fakes.allPages
@@ -42,6 +43,15 @@ internal class LogRun(
         range: TimeRange = range(),
         limit: Int = LIMIT,
     ): Flow<Outcome<LogPage>> = server.source.lines(server.profile, query(range, limit))
+
+    /** Reads a tail from the [from] nanoseconds after the start of the run. */
+    fun tail(from: Long): Flow<LogTail> =
+        server.source.tail(
+            profile = server.profile,
+            source = server.uid,
+            expression = selector,
+            since = start.plusNanos(from),
+        )
 
     suspend fun allPages(limit: Int): LogPaging = server.source.allPages(server.profile, query(range(), limit))
 

@@ -730,6 +730,7 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `feature/dashboards/src/main/res/drawable/dashboards_star.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_star_filled.xml`
 - `feature/logs/src/main/res/drawable/logs_display.xml`
+- `feature/logs/src/main/res/drawable/logs_live.xml`
 - `feature/query/src/main/res/drawable/query_log_graph.xml`
 - `feature/query/src/main/res/drawable/query_log_table.xml`
 - `feature/query/src/main/res/drawable/query_rules.xml`

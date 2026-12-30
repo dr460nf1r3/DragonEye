@@ -20,6 +20,8 @@ internal sealed interface ConsoleState {
         val suggestions: Suggestions? = null,
         val result: ConsoleResult = ConsoleResult(),
         val kept: KeptState = KeptState(),
+        /** False for a LogQL query if the profile has no Loki data source. */
+        val hasSource: Boolean = true,
     ) : ConsoleState
 }
 

@@ -20,6 +20,9 @@ internal class Answer(
     val isSuccess: Boolean
         get() = status in HttpURLConnection.HTTP_OK until HttpURLConnection.HTTP_MULT_CHOICE
 
+    val isUnauthorized: Boolean
+        get() = status == HttpURLConnection.HTTP_UNAUTHORIZED
+
     /** The error of a query in the body of a 400 is for the caller. */
     fun toResponse(): Outcome<ApiResponse> =
         if (isSuccess || status == HttpURLConnection.HTTP_BAD_REQUEST) {

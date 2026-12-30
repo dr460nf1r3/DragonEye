@@ -2,6 +2,9 @@ package org.dr460nf1r3.dragoneye.core.auth.http
 
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.last
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.DeserializationStrategy
 import okhttp3.Call
@@ -11,6 +14,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.coroutines.executeAsync
 import org.dr460nf1r3.dragoneye.core.auth.LocalNetworkAccess
+import org.dr460nf1r3.dragoneye.core.auth.StreamEvent
 import org.dr460nf1r3.dragoneye.core.auth.TransportTrust
 import org.dr460nf1r3.dragoneye.core.model.DeviceNetwork
 import org.dr460nf1r3.dragoneye.core.model.NetworkState
@@ -21,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.model.then
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.security.cert.CertificateException
+import java.time.Duration
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLPeerUnverifiedException
 
@@ -38,10 +43,14 @@ public class Transport(
     private val localNetwork: LocalNetworkAccess,
     private val network: DeviceNetwork,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    /** Without it, nobody sees that a WebSocket is dead. On the other connections it would only use the battery. */
+    private val pingInterval: Duration = PING_INTERVAL,
 ) {
     private val systemClient by lazy { clientFor(includesUserStore = false) }
     private val networkState get() = network.link.value.state
     private val userClient by lazy { clientFor(includesUserStore = true) }
+    private val systemSocketClient by lazy { systemClient.newBuilder().pingInterval(pingInterval).build() }
+    private val userSocketClient by lazy { userClient.newBuilder().pingInterval(pingInterval).build() }
 
     /**
      * Runs on the [dispatcher] because the body still arrives when the call returns.
@@ -90,6 +99,25 @@ public class Transport(
                 Outcome.Failure(if (isLost) StackError.AnswerLost else errorOf(exception, request.url.host))
             }
         }
+
+    /**
+     * Opens a WebSocket and returns when it ends. The next message waits until [onEvent] returns. The end of the
+     * calling coroutine closes the connection.
+     */
+    internal suspend fun stream(
+        profile: Profile,
+        request: Request,
+        onEvent: suspend (StreamEvent) -> Unit,
+    ): Outcome<SocketEnd> {
+        val frames =
+            socketFrames(request) { if (profile.areUserCertificatesTrusted) userSocketClient else systemSocketClient }
+        val last = frames.flowOn(dispatcher).onEach { if (it is Frame.Event) onEvent(it.event) }.last()
+        return when (last) {
+            is Frame.End -> last.result
+            is Frame.Broken -> Outcome.Failure(errorOf(last.exception, request.url.host))
+            is Frame.Event -> Outcome.Failure(StackError.Unreachable)
+        }
+    }
 
     internal suspend fun <T> read(
         profile: Profile,
@@ -153,6 +181,8 @@ public class Transport(
     }
 
     private companion object {
+        val PING_INTERVAL: Duration = Duration.ofSeconds(30)
+
         /** A proxy also answers this if its connection to the server ended after the request. */
         val LOST_BY_A_PROXY = setOf(HttpURLConnection.HTTP_BAD_GATEWAY, HttpURLConnection.HTTP_GATEWAY_TIMEOUT)
     }

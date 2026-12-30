@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.dr460nf1r3.dragoneye.core.logs.LogPage
 import org.dr460nf1r3.dragoneye.core.logs.LogPaging
@@ -25,6 +27,7 @@ public class LogRuns(
     private val threads: CoroutineDispatcher = Dispatchers.Default,
 ) {
     private val current = MutableStateFlow(LogResult())
+    private val turn = Mutex()
     private var running: Job? = null
     private var profile: Profile? = null
     private var count = 0
@@ -35,28 +38,53 @@ public class LogRuns(
         scope: CoroutineScope,
         profile: Profile,
         query: suspend () -> LogQuery,
-    ) {
+    ): Job {
         running?.cancel()
         this.profile = profile
         count++
         current.update { LogResult(answer = it.answer, isRunning = true) }
         val number = count
-        running =
+        val run =
             scope.launch {
                 val asked = query()
-                load(profile = profile, paging = LogPaging(asked), query = asked, number = number)
+                load(profile, asked) { page ->
+                    turn.withLock {
+                        show(before = LogPaging(asked), query = asked, number = number) { it.with(page) }
+                    }
+                }
             }
+        running = run
+        return run
     }
 
     /** Continues the list, unless it has all lines or a request runs. */
     public fun loadOlder(scope: CoroutineScope) {
         val profile = profile ?: return
-        val answer = current.value.answer?.takeIf { it.hasOlder && running?.isActive != true } ?: return
+        val answer = current.value.answer?.takeIf { running?.isActive != true }
+        val next = answer?.run { paging.next } ?: return
         current.update { it.copy(isLoadingOlder = true, olderProblem = null) }
         running =
             scope.launch {
-                load(profile = profile, paging = answer.paging, query = answer.query, number = answer.number)
+                load(profile, next) { page ->
+                    amend(answer.number) { paging ->
+                        if (paging.next?.range == next.range) paging.with(page) else paging
+                    }
+                }
             }
+    }
+
+    /**
+     * Changes the list of the run with this [number], if it is still the visible one. A live tail and an older page can
+     * come at the same time.
+     */
+    internal suspend fun amend(
+        number: Int,
+        change: (LogPaging) -> LogPaging,
+    ) {
+        turn.withLock {
+            val answer = current.value.answer?.takeIf { it.number == number } ?: return
+            show(before = answer.paging, query = answer.query, number = number, change = change)
+        }
     }
 
     public fun stop() {
@@ -71,16 +99,14 @@ public class LogRuns(
 
     private suspend fun load(
         profile: Profile,
-        paging: LogPaging,
         query: LogQuery,
-        number: Int,
+        onPage: suspend (LogPage) -> Unit,
     ) {
-        val next = paging.next ?: return
-        source.lines(profile, next).collect { page ->
+        source.lines(profile, query).collect { page ->
             when (page) {
                 is Outcome.Success -> {
-                    val answer = paging.continued(page.value, query, number)
-                    current.update { it.copy(answer = answer, isRunning = false, isLoadingOlder = false) }
+                    onPage(page.value)
+                    current.update { it.copy(isRunning = false, isLoadingOlder = false) }
                 }
 
                 is Outcome.Failure -> {
@@ -90,15 +116,19 @@ public class LogRuns(
         }
     }
 
-    private suspend fun LogPaging.continued(
-        page: LogPage,
+    private suspend fun show(
+        before: LogPaging,
         query: LogQuery,
         number: Int,
-    ): LogResult.Answer =
-        withContext(threads) {
-            val all = with(page)
-            LogResult.Answer(query = query, paging = all, lines = all.lines.withKeys(), number = number)
-        }
+        change: (LogPaging) -> LogPaging,
+    ) {
+        val answer =
+            withContext(threads) {
+                val paging = change(before)
+                LogResult.Answer(query = query, paging = paging, lines = paging.lines.withKeys(), number = number)
+            }
+        current.update { it.copy(answer = answer) }
+    }
 }
 
 private fun LogResult.failed(page: Outcome.Failure): LogResult =

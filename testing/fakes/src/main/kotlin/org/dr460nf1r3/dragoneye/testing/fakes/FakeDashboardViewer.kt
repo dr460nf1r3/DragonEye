@@ -1,10 +1,10 @@
 package org.dr460nf1r3.dragoneye.testing.fakes
 
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardViewer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
@@ -29,6 +29,7 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.isRefusal
 import java.time.Instant
+import kotlin.time.Duration
 
 /** The test sets what the engine gives. The variables have no options unless the test sets [resolution]. */
 class FakeDashboardViewer(
@@ -37,6 +38,8 @@ class FakeDashboardViewer(
     var resolution: (Dashboard, VariableSelection) -> Outcome<ResolvedDashboard> = { dashboard, _ ->
         Outcome.Success(ResolvedDashboard(dashboard, variables = emptyList(), rows = dashboard.rows))
     }
+
+    /** The states in it at the start of a view are answers from before, and the view asks for all of them again. */
     val panelStates = MutableStateFlow(emptyMap<PanelKey, PanelState>())
 
     /** The queries of each panel. They get the window of the view. */
@@ -58,6 +61,9 @@ class FakeDashboardViewer(
     /** Comes before [opened], like the entry of the store. */
     var kept: DashboardSnapshot? = null
 
+    /** The time between [kept] and [opened]. */
+    var answerDelay: Duration = Duration.ZERO
+
     override fun open(
         profile: Profile,
         uid: String,
@@ -68,7 +74,11 @@ class FakeDashboardViewer(
                 is Outcome.Success -> FeedReading(Dated(outcome.value, Instant.EPOCH))
                 is Outcome.Failure -> FeedReading(last.takeUnless { outcome.error.isRefusal }, problem = outcome.error)
             }
-        return flowOf(FeedReading(last, isLoading = true), answer)
+        return flow {
+            emit(FeedReading(last, isLoading = true))
+            delay(answerDelay)
+            emit(answer)
+        }
     }
 
     override suspend fun resolve(
@@ -106,8 +116,28 @@ class FakeDashboardViewer(
 
     override fun panels(view: DashboardView): Flow<Map<PanelKey, PanelState>> {
         views += view
-        return panelStates
+        return flow {
+            val first = panelStates.value
+            val due = first.mapValues { (_, state) -> (state as? PanelState.Ready)?.copy(isDue = true) ?: state }
+            panelStates.collect { states ->
+                emit(states.mapValues { (key, state) -> if (state === first[key]) due.getValue(key) else state })
+            }
+        }
     }
+
+    // A panel that is equal asks the same if all variables have the same value.
+    override suspend fun samePanels(
+        view: DashboardView,
+        earlier: DashboardView,
+    ): Set<PanelKey> {
+        val isSame = view.window == earlier.window && view.resolved.values() == earlier.resolved.values()
+        val before = if (isSame) earlier.resolved.panels() else emptySet()
+        return (view.resolved.panels() intersect before).mapTo(mutableSetOf()) { it.key }
+    }
+
+    private fun ResolvedDashboard.values() = variables.map { it.variable.name to it.value }
+
+    private fun ResolvedDashboard.panels() = rows.flatMapTo(mutableSetOf()) { it.panels }
 
     override fun events(request: EventRequest): Flow<DashboardEvents> {
         eventRequests += request

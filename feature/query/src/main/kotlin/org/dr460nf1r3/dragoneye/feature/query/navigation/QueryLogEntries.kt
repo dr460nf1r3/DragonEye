@@ -7,7 +7,7 @@ import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
 import org.dr460nf1r3.dragoneye.feature.query.log.QueryLogRoute
 
 /**
- * [onOpenLogs] gets a LogQL query of the log, which the console cannot run. [isSignedOut] is for the active profile.
+ * [onOpenLogs] gets a LogQL query for lines, which the console cannot show. [isSignedOut] is for the active profile.
  */
 fun EntryProviderScope<NavKey>.queryLogEntries(
     navigator: Navigator,

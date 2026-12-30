@@ -71,13 +71,16 @@ class PanelExpressionTest {
             val targets =
                 listOf(
                     target("up").copy(refId = "A", sourceUid = "\$source", isInstant = true, isRange = false),
-                    target("rate({job=\"app\"}[1m])").copy(refId = "B", sourceUid = "loki"),
+                    target("rate({job=\"app\"}[1m])").copy(refId = "B", sourceUid = "influx"),
                     target("\$A * 2").copy(refId = "C", sourceUid = SERVER_EXPRESSION_SOURCE),
                     target(" ").copy(refId = "D", sourceUid = PROMETHEUS),
+                    logTarget("rate({job=\"app\"}[1m])").copy(refId = "E"),
+                    logTarget("{job=\"app\"}").copy(refId = "F"),
                 )
 
             val queries = expressions(EngineBench(this), panel("1").copy(targets = targets), variables = listOf(source))
-            assertEquals(listOf("A" to false), queries.map { it.refId to it.isGraph })
+            assertEquals(listOf("A" to false, "E" to true), queries.map { it.refId to it.isGraph })
+            assertEquals(listOf(null, "loki"), queries.map { it.lokiSource })
         }
 
     @Test

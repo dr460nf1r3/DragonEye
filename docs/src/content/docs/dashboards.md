@@ -222,8 +222,9 @@ If the panel has a description in Grafana, the button with the _i_ shows it.
 The button next to it, with the prompt of a terminal, opens the query of the panel in
 the [query console](query-console.md). If the panel has several queries, choose one
 from the menu. The query has the values of the variables that are set in the
-dashboard, and the visible time. The button is not there if the panel has no query for
-the Prometheus of the profile.
+dashboard, and the visible time. A Loki query opens there too if it gives
+numbers. The button is not there if the panel has no such query and none for the
+Prometheus of the profile.
 
 If the profile has a Loki data source, the menu has _Show logs_. It opens the
 [log screen](logs.md#from-an-alert-or-a-panel) with the labels of the first query and

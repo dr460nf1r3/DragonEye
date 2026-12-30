@@ -2,14 +2,17 @@ package org.dr460nf1r3.dragoneye.core.query.console
 
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -39,6 +42,31 @@ class ConsoleTest {
         assertEquals("__auto", target.legend)
         assertEquals(JsonPrimitive("up"), target.model["expr"])
         assertTrue(panel.content is PanelContent.TimeSeries)
+    }
+
+    /** The options tell the adapter that the target is for Loki. */
+    @Test
+    fun `a LogQL query goes to the Loki of the link or of the profile`() {
+        val profile = SAMPLE_PROFILE.copy(lokiUid = "loki")
+        val logql = query.copy(language = QueryLanguage.LOGQL)
+
+        val table = console.panel(profile, logql).targets.single()
+        val linked = console.panel(profile, logql.copy(source = "other")).targets.single()
+        val promql = console.panel(profile, query.copy(source = "other")).targets.single()
+
+        assertEquals("loki" to "table", table.sourceUid to table.format)
+        assertNotNull(table.loki)
+        assertEquals("other", linked.sourceUid)
+        assertEquals(profile.prometheusUid to null, promql.sourceUid to promql.loki)
+    }
+
+    /** The navigation keeps the query as text while Android has stopped the app, also during an update. */
+    @Test
+    fun `the state of an older version is a PromQL query`() {
+        val text = """{"expression":"up","mode":"GRAPH","window":{"from":"now-6h","to":"now"}}"""
+
+        assertEquals(query.copy(mode = ConsoleQuery.Mode.GRAPH), Json.decodeFromString<ConsoleQuery>(text))
+        assertEquals(text, Json.encodeToString(query.copy(mode = ConsoleQuery.Mode.GRAPH)))
     }
 
     @Test

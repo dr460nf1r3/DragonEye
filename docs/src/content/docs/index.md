@@ -19,7 +19,7 @@ The app can do the following:
   [Silences](silences.md).
 - Show when an alert fired in the past, if you run the relay. See
   [Alert history](alert-history.md) and [Relay](relay.md).
-- Run PromQL queries, and keep the ones that you need again. See
+- Run PromQL and LogQL queries, and keep the ones that you need again. See
   [Query console](query-console.md) and
   [Query history and saved queries](query-history.md).
 - Search the logs of a Loki data source. See [Logs](logs.md).

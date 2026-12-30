@@ -3,13 +3,10 @@
     <string name="logs_title">Logs</string>
     <string name="logs_display">Anzeige und Limit</string>
     <string name="logs_no_profile_hint">Lege in den Einstellungen ein Profil an, um die Logs seines Stacks zu lesen.</string>
-    <string name="logs_no_source">Keine Loki-Datenquelle</string>
-    <string name="logs_no_source_hint">Das Profil hat keine Loki-Datenquelle. Wähle auf der Seite des Profils eine aus, um die Logs des Stacks zu lesen.</string>
     <string name="logs_no_labels">Keine passenden Labels</string>
     <string name="logs_no_labels_hint">Loki kann in diesem Zeitraum mit keinem dieser Labels suchen: %1$s. Im Builder kannst du andere Labels wählen.</string>
     <string name="logs_no_labels_none">Es gibt kein Label für die Suche. Im Builder kannst du Labels wählen.</string>
     <string name="logs_build">Abfrage erstellen</string>
-    <string name="logs_open_profile">Profil öffnen</string>
     <string name="logs_builder">Builder</string>
     <string name="logs_code">Code</string>
     <string name="logs_field">LogQL-Abfrage</string>
@@ -42,6 +39,34 @@
     <string name="logs_nothing_hint">Die Abfrage ist gültig, aber keine Zeile passt dazu. Prüfe die Labels und die Filter oder wähle einen längeren Zeitraum.</string>
     <string name="logs_gap">Hier können Zeilen fehlen</string>
     <string name="logs_gap_hint">Der Zeitpunkt darüber hat mehr Zeilen, als Loki in einer Antwort liefert.</string>
+    <string name="logs_live">Live</string>
+    <string name="logs_live_connecting">Verbindung wird aufgebaut</string>
+    <string name="logs_live_no_network">Wartet auf das Netzwerk</string>
+    <string name="logs_live_rate">\u0020· %1$s</string>
+    <plurals name="logs_live_lines">
+        <item quantity="one">%1$,d Zeile pro Sekunde</item>
+        <item quantity="other">%1$,d Zeilen pro Sekunde</item>
+    </plurals>
+    <string name="logs_live_slow">weniger als 1 Zeile pro Sekunde</string>
+    <string name="logs_live_quiet">keine neuen Zeilen</string>
+    <plurals name="logs_live_waiting">
+        <item quantity="one">%1$,d neue Zeile</item>
+        <item quantity="other">%1$,d neue Zeilen</item>
+    </plurals>
+    <string name="logs_live_nothing_hint">In diesem Zeitraum passt keine Zeile zur Abfrage. Eine neue Zeile erscheint hier, sobald Loki sie hat.</string>
+    <string name="logs_live_ended">Die Live-Ansicht ist beendet</string>
+    <string name="logs_live_again">Erneut versuchen</string>
+    <string name="logs_live_too_many">Zu viele Live-Ansichten</string>
+    <string name="logs_live_too_many_hint">Dieses Loki erlaubt gerade keine weitere Live-Ansicht. Versuche es erneut, wenn eine andere beendet ist.</string>
+    <string name="logs_live_blocked">Kein WebSocket zu Loki</string>
+    <string name="logs_live_blocked_hint">Die Abfrage funktioniert, aber ein Reverse Proxy vor Grafana leitet keine WebSockets weiter. Die Live-Ansicht braucht sie.</string>
+    <string name="logs_live_documentation">Dokumentation öffnen</string>
+    <plurals name="logs_dropped">
+        <item quantity="one">Loki hat mindestens %1$,d Zeile ausgelassen</item>
+        <item quantity="other">Loki hat mindestens %1$,d Zeilen ausgelassen</item>
+    </plurals>
+    <string name="logs_dropped_hint">Das Log war zu schnell für die Live-Ansicht. Füge einen Filter hinzu, um weniger Zeilen zu bekommen.</string>
+    <string name="logs_skipped_hint">Es gab mehr neue Zeilen, als die Liste aufnehmen kann.</string>
     <string name="logs_full">Die Liste ist voll</string>
     <string name="logs_full_hint">Mehr Zeilen behält die App nicht. Wähle einen kürzeren Zeitraum oder füge einen Filter hinzu, um ältere Zeilen zu sehen.</string>
     <string name="logs_end">Keine älteren Zeilen in diesem Zeitraum</string>

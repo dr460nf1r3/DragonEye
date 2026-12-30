@@ -8,7 +8,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
@@ -34,9 +33,10 @@ internal fun QueryLogRoute(
                 onSignIn = onSignIn,
                 onShow = { shown = it },
                 onOpen = { query ->
-                    when (query.language) {
-                        QueryLanguage.PROMQL -> navigator.open(ConsoleKey(query.toConsoleQuery()))
-                        QueryLanguage.LOGQL -> onOpenLogs(query.expression)
+                    if (query.isForLines) {
+                        onOpenLogs(query.expression)
+                    } else {
+                        navigator.open(ConsoleKey(query.toConsoleQuery()))
                     }
                 },
                 onDelete = viewModel::delete,

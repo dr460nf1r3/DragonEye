@@ -7,12 +7,9 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
@@ -22,8 +19,11 @@ import org.dr460nf1r3.dragoneye.core.query.completion.Completion
 import org.dr460nf1r3.dragoneye.core.query.completion.CompletionList
 import org.dr460nf1r3.dragoneye.core.query.completion.insert
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.query.console.sourceIn
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
 import org.dr460nf1r3.dragoneye.core.query.log.withRun
 import org.dr460nf1r3.dragoneye.core.query.log.withSaved
+import org.dr460nf1r3.dragoneye.core.query.log.withSavedLogs
 import org.dr460nf1r3.dragoneye.core.queryview.KeptQueries
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.query.console.SuggestionSearch.Cause
@@ -41,14 +41,20 @@ internal class ConsoleViewModel
         private val search: SuggestionSearch,
     ) : ViewModel() {
         private val draft = QueryDraft(saved, key.query)
-        private val session = MutableStateFlow<Session?>(null)
+        private val session = MutableStateFlow<ConsoleSession?>(null)
+        private val repeated = draft.lastRun
+
+        // A query that opens the screen, until it runs. It can wait for the choice of a data source.
+        private var first = repeated ?: key.query
         private val profile: Profile? get() = session.value?.profile
+
+        private val states = ConsoleStates(draft = draft, runs = runs, search = search, kept = kept)
 
         /** The text for a new editor. The editor saves its own state after that. */
         val expression: String get() = draft.expression
 
         val state: StateFlow<ConsoleState> =
-            session.flatMapLatest(::statesOf).stateIn(
+            session.flatMapLatest(states::statesOf).stateIn(
                 scope = viewModelScope,
                 started = KEEP_FOR_ROTATION,
                 initialValue = ConsoleState.Loading,
@@ -56,16 +62,11 @@ internal class ConsoleViewModel
 
         init {
             viewModelScope.launch {
-                val repeated = draft.lastRun
-                var first = repeated ?: key.query
                 own.profile.collect { profile ->
                     search.close()
                     runs.forget()
-                    session.value = Session(profile)
-                    if (profile != null) {
-                        first?.let { run(it, isRepeated = repeated != null) }
-                        first = null
-                    }
+                    session.value = ConsoleSession(profile)
+                    if (profile != null) first?.let { run(it, isRepeated = repeated != null) }
                 }
             }
         }
@@ -104,6 +105,14 @@ internal class ConsoleViewModel
             return edit
         }
 
+        /** Nothing runs, and the old result stays. The answer is the text for the editor. */
+        fun show(language: QueryLanguage): CompletionList.Edit? {
+            if (language == draft.query.value.language) return null
+            search.close()
+            draft.switchTo(language)
+            return CompletionList.Edit(draft.expression, draft.cursor)
+        }
+
         /**
          * Runs the query again, but not a text that never ran, because it can be half of a query. The history has the
          * mode of a query but not its period.
@@ -116,7 +125,8 @@ internal class ConsoleViewModel
             val changed = before.copy(mode = mode, window = window)
             if (changed == before) return
             draft.write(changed)
-            if (draft.lastRun?.expression == changed.expression) run(isRepeated = mode == before.mode)
+            val last = draft.lastRun?.copy(mode = before.mode, window = before.window)
+            if (last == before) run(isRepeated = mode == before.mode)
         }
 
         fun measure(width: Int) {
@@ -129,11 +139,17 @@ internal class ConsoleViewModel
             isRepeated: Boolean = false,
         ) {
             val profile = profile ?: return
-            if (query.expression.isBlank()) return
+            if (query.expression.isBlank() || query.sourceIn(profile) == null) return
+            first = null
             search.close()
-            draft.lastRun = query
-            if (!isRepeated) viewModelScope.launch { kept.addRun(profile.id) { withRun(query, it) } }
-            runs.start(scope = viewModelScope, profile = profile, query = query)
+            if (query.isForLines) {
+                stop()
+                runs.refuse(query)
+            } else {
+                draft.lastRun = query
+                if (!isRepeated) viewModelScope.launch { kept.addRun(profile.id) { withRun(query, it) } }
+                runs.start(scope = viewModelScope, profile = profile, query = query)
+            }
         }
 
         fun stop() {
@@ -146,35 +162,16 @@ internal class ConsoleViewModel
         fun save(name: String) {
             val profile = profile ?: return
             val query = draft.query.value
-            viewModelScope.launch { kept.save(profile.id, name) { withSaved(it, query) } }
+            viewModelScope.launch {
+                kept.save(profile.id, name) {
+                    if (query.isForLines) withSavedLogs(it, expression = query.expression) else withSaved(it, query)
+                }
+            }
         }
 
         fun forgetNotice() {
             kept.forget()
         }
-
-        private fun statesOf(session: Session?): Flow<ConsoleState> {
-            val profile = session?.profile
-            if (profile == null) return flowOf(if (session == null) ConsoleState.Loading else ConsoleState.NoProfile)
-            return combine(
-                flow = draft.query,
-                flow2 = search.suggestions,
-                flow3 = runs.result,
-                flow4 = kept.state(profile.id),
-            ) { query, suggestions, result, kept ->
-                ConsoleState.Open(
-                    query = query,
-                    period = runs.periodOf(query),
-                    suggestions = suggestions,
-                    result = result,
-                    kept = kept,
-                )
-            }
-        }
-
-        private data class Session(
-            val profile: Profile?,
-        )
 
         @AssistedFactory
         fun interface Factory {

@@ -35,6 +35,7 @@ public fun AddressHost(
         remember(scope, browser, context) {
             AddressOpener { address ->
                 when (address) {
+                    is DocumentationPage -> browser.openOrExplain(address.page, context)
                     is ReleasePage -> browser.openOrExplain(address.version.page, context)
                     is ServerAddress -> scope.launch { if (!currentOnOpenInApp(address.text)) asked = address.text }
                 }

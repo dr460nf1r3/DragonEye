@@ -58,3 +58,15 @@ private fun DashboardView.partOf(panel: Panel): PanelQuestion.Part {
 
 /** Null if the view has no such panel. */
 internal fun DashboardView.questionOf(key: PanelKey): PanelQuestion? = resolved.panel(key)?.let(::questionOf)
+
+/** True if an answer for the [panel] of the [earlier] view also is one for this view. */
+internal fun DashboardView.asksAsIn(
+    earlier: DashboardView?,
+    panel: PanelKey,
+): Boolean = questionOf(panel)?.let { it == earlier?.questionOf(panel) } == true
+
+internal fun DashboardView.panelsAsIn(earlier: DashboardView): Set<PanelKey> =
+    resolved.rows
+        .flatMap { it.panels }
+        .map { it.key }
+        .filterTo(mutableSetOf()) { asksAsIn(earlier, it) }

@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import org.dr460nf1r3.dragoneye.core.dashboard.events.EventExecution
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelDetails
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelExecution
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.panelsAsIn
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
@@ -79,6 +80,11 @@ internal class LiveDashboardViewer
 
         override fun panels(view: DashboardView): Flow<Map<PanelKey, PanelState>> =
             threads.calculate(execution.run(view))
+
+        override suspend fun samePanels(
+            view: DashboardView,
+            earlier: DashboardView,
+        ): Set<PanelKey> = threads.calculate { view.panelsAsIn(earlier) }
 
         override fun events(request: EventRequest): Flow<DashboardEvents> = threads.calculate(events.run(request))
 

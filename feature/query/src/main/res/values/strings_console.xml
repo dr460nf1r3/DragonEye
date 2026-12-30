@@ -4,10 +4,16 @@
     <string name="console_no_profile_hint">Add a profile in the settings to query its Prometheus.</string>
     <string name="console_editor">PromQL query</string>
     <string name="console_editor_sample" translatable="false">rate(http_requests_total[5m])</string>
+    <string name="console_editor_logql">LogQL query</string>
+    <string name="console_editor_logql_sample" translatable="false">rate({job=\"nginx\"}[$__auto])</string>
+    <string name="console_rate_interval">Loki does not know $__rate_interval. LogQL has $__auto for this.</string>
     <string name="console_empty">No result yet</string>
     <string name="console_empty_hint">Write a query and run it. A table has the values of this moment, and a graph has those of a period.</string>
+    <string name="console_empty_logql_hint">Write a query that gives numbers and run it. With $__auto, a table has the values of the whole period.</string>
     <string name="console_no_result">No data</string>
     <string name="console_no_result_hint">The query is valid, but no series matches it. Check the names, the labels and the period.</string>
+    <string name="console_no_lines">No matching lines</string>
+    <string name="console_no_lines_hint">The query is valid, but no line matches it. This is not the value 0. Check the labels, the filters and the period.</string>
     <string name="console_suggestions">Suggestions</string>
     <string name="console_show_suggestions">Show suggestions</string>
     <string name="console_hide_suggestions">Hide suggestions</string>

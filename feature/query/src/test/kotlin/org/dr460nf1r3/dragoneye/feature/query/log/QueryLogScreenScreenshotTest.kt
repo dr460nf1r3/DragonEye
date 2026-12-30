@@ -38,6 +38,15 @@ private val pastLogs =
             language = QueryLanguage.LOGQL,
         ),
     )
+private val pastNumbers =
+    LoggedQuery.Past(
+        QueryLog.Past(
+            expression = "sum by (job) (rate($LOGS[\$__auto]))",
+            mode = Mode.GRAPH,
+            ranAt = NOW.minusSeconds(110_000),
+            language = QueryLanguage.LOGQL,
+        ),
+    )
 private val savedLogs =
     LoggedQuery.Saved(
         QueryLog.Saved(name = "Errors of nginx", expression = LOGS, mode = null, language = QueryLanguage.LOGQL),
@@ -52,6 +61,7 @@ private val FULL =
                 past(RATE, Mode.GRAPH, minutesAgo = 31),
                 past(RATE, Mode.TABLE, minutesAgo = 33),
                 past(DISK, Mode.TABLE, minutesAgo = 1500),
+                pastNumbers,
                 pastLogs,
                 past("""ALERTS{alertstate="firing"}""", Mode.TABLE, minutesAgo = 30_000),
             ),

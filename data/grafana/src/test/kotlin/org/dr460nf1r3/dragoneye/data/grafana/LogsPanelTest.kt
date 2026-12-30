@@ -112,6 +112,14 @@ class LogsPanelTest {
         }
     }
 
+    /** Grafana does not read it for Loki, and the app would draw another table. */
+    @Test
+    fun `the format from another data source has no effect`() {
+        val query = """{"refId": "A", "expr": "x", "instant": true, "format": "table"}"""
+
+        assertEquals("time_series", panel(type = "table", targets = query).targets.single().format)
+    }
+
     @Test
     fun `a query of another data source has no options of Loki`() {
         val target =

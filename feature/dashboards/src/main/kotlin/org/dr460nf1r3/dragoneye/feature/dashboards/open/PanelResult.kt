@@ -20,6 +20,8 @@ internal data class PanelResult(
 internal fun PanelResult.after(state: PanelState): PanelResult =
     when (state) {
         PanelState.Loading -> copy(isLoading = true)
-        is PanelState.Ready -> if (state === answer) copy(isLoading = false) else PanelResult(answer = state)
+        is PanelState.Ready -> after(state.copy(isDue = false)).copy(isLoading = state.isDue)
         is PanelState.Failed -> PanelResult(answer = answer.takeUnless { state.error.isRefusal }, error = state.error)
     }
+
+private fun PanelResult.after(answer: PanelState.Ready) = if (answer == this.answer) this else PanelResult(answer)

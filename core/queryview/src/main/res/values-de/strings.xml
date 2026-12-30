@@ -13,4 +13,13 @@
     <string name="queryview_not_kept">Nicht gespeichert. %1$s</string>
     <string name="queryview_saved">Als „%1$s“ gespeichert</string>
     <string name="queryview_open_log">Verlauf und gespeicherte Abfragen</string>
+    <string name="queryview_numbers">Diese Abfrage liefert Zahlen</string>
+    <string name="queryview_numbers_hint">Die Abfragekonsole zeigt sie als Graph oder Tabelle.</string>
+    <string name="queryview_numbers_open">In der Abfragekonsole öffnen</string>
+    <string name="queryview_lines">Diese Abfrage liefert Logzeilen</string>
+    <string name="queryview_lines_hint">Die Log-Ansicht zeigt sie.</string>
+    <string name="queryview_lines_open">In den Logs öffnen</string>
+    <string name="queryview_no_source">Keine Loki-Datenquelle</string>
+    <string name="queryview_no_source_hint">Das Profil hat keine Loki-Datenquelle. Wähle auf der Seite des Profils eine aus, um die Logs des Stacks zu lesen.</string>
+    <string name="queryview_open_profile">Profil öffnen</string>
 </resources>

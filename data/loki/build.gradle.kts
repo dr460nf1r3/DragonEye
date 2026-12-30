@@ -9,6 +9,7 @@ dependencies {
     api(project(":core:dashboard"))
     api(project(":core:logs"))
     api(project(":core:model"))
+    api(project(":core:query"))
     api(libs.kotlinx.coroutines.core)
 
     implementation(project(":core:alerts"))

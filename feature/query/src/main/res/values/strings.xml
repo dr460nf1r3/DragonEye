@@ -4,6 +4,8 @@
     <string name="query_duration">Duration</string>
     <string name="query_graph">Graph</string>
     <string name="query_no_profile">No profile</string>
+    <string name="query_promql" translatable="false">PromQL</string>
     <string name="query_logs">Logs</string>
+    <string name="query_logql" translatable="false">LogQL</string>
     <string name="query_table">Table</string>
 </resources>

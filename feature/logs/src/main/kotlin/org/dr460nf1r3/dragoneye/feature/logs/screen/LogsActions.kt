@@ -22,7 +22,14 @@ internal data class LogsActions(
     val onShowWindow: (TimeWindow) -> Unit = {},
     val onRun: () -> Unit = {},
     val onStop: () -> Unit = {},
+    val onLive: () -> Unit = {},
+    /** Repeats the live tail that ended with an error. */
+    val onRetryLive: () -> Unit = {},
+    /** Says if the user reads the newest line. */
+    val onFollow: (Boolean) -> Unit = {},
     val onRefresh: () -> Unit = {},
+    /** Opens the query of the editor in the query console. */
+    val onOpenNumbers: () -> Unit = {},
     val onLoadOlder: () -> Unit = {},
     val onFilter: (LineFilterRequest) -> Unit = {},
     val onChangeSettings: (change: (LogSettings) -> LogSettings) -> Unit = {},

@@ -18,8 +18,8 @@ private val NAME = Regex("""^\w+ = """)
  * layout. An attacker can use this exactly where the user chooses a value.
  */
 class LogTextTest {
-    // The rest of the console shows PromQL only.
-    private val shared = productionFiles.filter { it.name in setOf("RunProblem", "QueryRow") }
+    // QueryRuns makes the texts of a LogQL result visible before the console draws them.
+    private val shared = productionFiles.filter { it.name in setOf("RunProblem", "QueryRow", "SuggestionList") }
     private val logFiles = filesIn(":feature:logs") + filesIn(":core:logview") + shared
     private val texts =
         logFiles.flatMap { file ->
@@ -45,7 +45,10 @@ class LogTextTest {
 
     @Test
     fun `the shared files of both query languages still exist`() {
-        assertEquals(listOf(":core:queryview", ":feature:query"), shared.map { it.gradlePath }.sorted())
+        assertEquals(
+            listOf(":core:queryview", ":feature:query", ":feature:query"),
+            shared.map { it.gradlePath }.sorted(),
+        )
     }
 
     @Test
@@ -83,6 +86,8 @@ class LogTextTest {
         val OWN_TEXTS =
             mapOf(
                 "BuilderEditor: shown" to "It uses visibleQuery.",
+                "LiveStatus: live.phase.text()" to "It is a word of the app.",
+                "LiveStatus: rateText(rate)" to "It is a number with words of the app.",
                 "ChoiceList: row" to "It uses visibleName.",
                 "ChoiceList: title" to "The step that calls it gives a safe text.",
                 "ChoiceList: shown" to "It uses visibleName.",
@@ -95,6 +100,10 @@ class LogTextTest {
                 "QueryRow: query.view()" to "It is a word for the language and the view.",
                 "QueryRow: timeText(zone).moment(query.entry.ranAt)" to "It is a time.",
                 "QueryRow: query.entry.name" to "The user wrote the name of the saved query.",
+                "SuggestionList: error.message().title" to "It is a text of the app.",
+                "SuggestionList: remember(entry) { entry.shownLabel() }" to "It uses visibleName or visibleQuery.",
+                "SuggestionList: explanation" to "It uses visibleStart.",
+                "SuggestionList: look.letter" to "It is the letter of a kind.",
                 "ValueRow: shownName" to "It uses visibleName.",
             )
     }

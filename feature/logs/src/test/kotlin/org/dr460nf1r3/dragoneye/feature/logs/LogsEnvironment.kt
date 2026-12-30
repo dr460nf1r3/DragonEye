@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.logs.LogQuery
 import org.dr460nf1r3.dragoneye.core.logs.LogSettings
 import org.dr460nf1r3.dragoneye.core.logs.LogSource
 import org.dr460nf1r3.dragoneye.core.logs.LogStream
+import org.dr460nf1r3.dragoneye.core.logs.run.LiveRuns
 import org.dr460nf1r3.dragoneye.core.logs.run.LogRuns
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
@@ -18,6 +19,7 @@ import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogLink
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
 import org.dr460nf1r3.dragoneye.feature.logs.read.LogReader
 import org.dr460nf1r3.dragoneye.feature.logs.screen.LogsViewModel
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogSettingsStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogSource
@@ -41,6 +43,7 @@ internal class LogsEnvironment(
     profile: Profile = LOGS_PROFILE,
 ) {
     private val clock = Clock.fixed(LOGS_NOW, ZoneOffset.UTC)
+    val network = FakeDeviceNetwork()
     val sessions = FakeSessions()
     val profiles = FakeProfileStore(profile)
     val source = FakeLogSource().apply { stored += List(lines, ::lineBefore) }
@@ -62,6 +65,7 @@ internal class LogsEnvironment(
         saved: SavedStateHandle = SavedStateHandle(),
         from: LogSource = source,
         threads: CoroutineDispatcher = Dispatchers.Main,
+        runs: LogRuns = LogRuns(from, threads),
     ) = LogsViewModel(
         key = LogsKey(link),
         saved = saved,
@@ -69,7 +73,8 @@ internal class LogsEnvironment(
         kept = KeptQueries(logs, clock),
         reader =
             LogReader(
-                runs = LogRuns(from, threads),
+                runs = runs,
+                tail = LiveRuns(source = from, runs = runs, network = network, clock = clock, threads = threads),
                 periods = QueryPeriods(clock, FakeDeviceZone(ZoneOffset.UTC)),
                 store = settings,
                 clock = clock,

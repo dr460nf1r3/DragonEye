@@ -13,7 +13,7 @@ DragonEye is an Android app that shows and operates a self-hosted Prometheus, Gr
 - Grafana OSS dashboards, read-only, drawn with native panels.
 - Alertmanager alerts and silences, read and write.
 - Prometheus query console, targets and rules.
-- Loki log screen ([Loki logs](specs/loki-logs.md)).
+- Loki log screen ([Loki logs](specs/loki-logs.md)) with a live tail ([Live tail](specs/log-live-tail.md)).
 - Login through an OpenID Connect provider, or with a Grafana user or a service account token (section 4.1).
 - Push notifications through Firebase Cloud Messaging (FCM) or UnifiedPush.
 - A relay service that connects Alertmanager to the push services.
@@ -153,13 +153,13 @@ The app supports more than one profile. The way to a feature is always there, al
 | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `app`                     | Android | Navigation, theme, dependency wiring, flavors                                                                                                                                                    |
 | `core:model`              | JVM     | Profile, time range, errors, the age of a value, the owner of the data of a profile, the ports for settings, the unlock and the log                                                              |
-| `core:auth`               | JVM     | The three login methods, tokens, authenticated HTTP client, the hosts of the local network, parser threads, the name of the user, the owner of a screen, the ports that `core:device` implements |
+| `core:auth`               | JVM     | The three login methods, tokens, authenticated HTTP clients and WebSockets, hosts of the local network, parser threads, name of the user, owner of a screen, ports that `core:device` implements |
 | `core:backup`             | JVM     | The format and the encryption of a backup, the order of a restore, the contracts for what a store has in it                                                                                      |
 | `core:device`             | Android | Keystore, encrypted files, profiles, kept data, kept choices, settings, certificate trust, permission for the local network, unlock, appearance, Android log                                     |
 | `core:dashboard`          | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                                                                                       |
 | `core:alerts`             | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                                                                                             |
-| `core:query`              | JVM     | PromQL completion, the query console, history and saved queries, targets, rules, links to the console                                                                                            |
-| `core:queryview`          | Android | The parts that the query console and the log screen share: query field, run button, period, saving, the notes about an old result                                                                |
+| `core:query`              | JVM     | The completion for PromQL and LogQL, the query console, history and saved queries, targets, rules, links to the console                                                                          |
+| `core:queryview`          | Android | The parts that the query console and the log screen share: query field, run button, period, saving, the notes about an old result, the cards that link them                                      |
 | `core:variableview`       | Android | The button and the sheet of the variables, for the dashboard screen and the setup of a widget                                                                                                    |
 | `core:lezer`              | JVM     | The runtime of Lezer, which reads the parser tables of a query language. PromQL and LogQL use it                                                                                                 |
 | `core:logs`               | JVM     | The contract for the logs of Loki, a line with its level and its fields, the paging, the run of a query, the LogQL grammar, the builder, the selector for the labels of an alert                 |
@@ -188,7 +188,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `feature:silences`        | Android | Silence list, silence form                                                                                                                                                                       |
 | `feature:history`         | Android | Timeline of fired and resolved alerts                                                                                                                                                            |
 | `feature:query`           | Android | Query console, history and saved queries, targets, rules                                                                                                                                         |
-| `feature:logs`            | Android | The log screen with the selector editor                                                                                                                                                          |
+| `feature:logs`            | Android | The log screen with the selector editor and the live tail                                                                                                                                        |
 | `feature:health`          | Android | Stack health                                                                                                                                                                                     |
 | `feature:settings`        | Android | Profiles, login, app lock, the onboarding, the updates, backup and restore                                                                                                                       |
 | `feature:notifications`   | Android | Notification settings of a profile, quiet hours, severity rules                                                                                                                                  |
@@ -258,14 +258,14 @@ core:device        ──▶ core:alerts, core:auth, core:backup, core:dashboard
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:github        ──▶ core:update
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
-data:loki          ──▶ core:alerts, core:auth, core:dashboard, core:logs, core:model
+data:loki          ──▶ core:alerts, core:auth, core:dashboard, core:logs, core:query, core:model
 data:alertmanager  ──▶ core:alerts, core:auth, core:kept, core:model
 data:relay         ──▶ core:alerts, core:auth, core:health, core:notify, core:model
 data:health        ──▶ core:alerts, core:auth, core:health, core:model
 data:news          ──▶ core:dashboard, core:model
 core:surface       ──▶ core:alerts, core:dashboard, core:model
 core:update        ──▶ core:model
-core:query         ──▶ core:alerts, core:dashboard, core:lezer, core:model
+core:query         ──▶ core:alerts, core:dashboard, core:lezer, core:logs, core:model
 core:health        ──▶ core:alerts, core:model
 core:wear          ──▶ core:alerts, core:notify, core:model
 core:notify        ──▶ core:alerts, core:model
@@ -282,8 +282,8 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 
 - A contract is an interface in a JVM module, and the implementation can be in another module. The screens thus use `ProfileStore` and `AppLockSettings` from `core:model`, and only `app` depends on `core:device`.
 - A line without an arrow is a module that needs no other one.
-- `core:lezer` is not a part of `core:query`, so that `core:logs` does not depend on the PromQL console. It has no grammar. The tables and the words of a language are in the module that uses them.
-- `core:queryview` exists for the same reason: `feature:query` and `feature:logs` share the parts around a query. It has no PromQL and no LogQL.
+- `core:lezer` is not a part of `core:query`, so that `core:logs` does not depend on the query console. It has no grammar. The tables and the words of a language are in the module that uses them.
+- `core:queryview` exists for the same reason: `feature:query` and `feature:logs` share the parts around a query. It has no grammar and no completion.
 - `core:logview` is a module of its own, because `feature:logs` and `core:chart` both show the row and the detail of a log line. In `core:ui`, each feature module and `push:notifications` would get `core:logs` with the LogQL parser.
 - `core:variableview` is a module of its own for the same reason. `feature:dashboards` and `surface` both show the variables, and a feature module cannot depend on another one.
 - `core:dashboard` depends on `core:logs`, because it reads the log lines out of the answer for a panel. This has no Android, so a test against the test stack proves it.
@@ -295,6 +295,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - An address from a server never opens after one tap, because each user who can edit there can write it. A screen gives it as a `ServerAddress` to `addressOpener()` of `core:ui`, and only `AddressHost` around the screens can open it, after a confirmation. An architecture test refuses each other way. The host also takes the links that Compose opens itself. The app opens the page under the ASCII name of its server, so a browser cannot read the name in another way than the app. A dashboard of the active Grafana opens in the app through the package `link`.
 - The release page of this project is a `ReleasePage` and opens without a question. The app makes its address itself, from a constant and a checked `ReleaseVersion`, so the user would have nothing to check, and a question without a reason teaches a user to confirm each one. The type takes a version and no text, so no address from an answer can get in. A new fixed page needs its own type in the same way.
 - `core:ui` has the behaviour that all screens share. `ProfileFeed` loads the content of the active profile again and keeps the last content while it loads or if this fails. `TimeText` writes each time and age, and `deviceZone()` gives a time zone that follows the setting of the phone.
+- `AuthenticatedStream` of `core:auth` opens a WebSocket with the login of the user, and `AuthenticatedHttp` sends a request. Both renew a refused token one time with the same code. Grafana checks the token only when a WebSocket opens, so `core:auth` closes the connection itself when the user signs out or another one signs in ([Live tail](specs/log-live-tail.md)).
 - `Transport` of `core:auth` refuses an answer of more than 16 MB with `StackError.AnswerTooLarge`. It counts the bytes after gzip while they arrive, and it does not read the rest. The parsed answer needs some times this size, and Android gives an app 256 MB on many phones, so a larger answer could end the app. A write with such an answer is `AnswerLost`.
 - A `data` module reads each answer that grows with the stack on the `ParserThreads` of `core:auth`. A view model calls from the main thread, and an answer with megabytes would stop the screen.
 - `core:alerts` depends on neither `core:auth` nor Hilt, because the relay uses it too. The app and the relay share the types of the history and the rules of the label matchers, so there is no separate module for the wire format, and the app does not depend on Ktor. A test compares the JSON of these types with a fixed text.
@@ -793,11 +794,14 @@ Alertmanager keeps no history. The relay stores each alert that it receives from
 
 - PromQL editor with completion of metrics, labels, functions, keywords and durations (`/api/v1/label/*`, `/api/v1/labels`, `/api/v1/metadata`).
 - Instant query as a table, range query as a graph. The period has the same picker as a dashboard.
+- LogQL queries that give numbers, with the same table and graph ([LogQL charts](specs/logql-charts.md)). Two buttons change the language. A query for log lines opens in the log screen.
 - Query history and saved queries, stored on the device.
 - Targets (`/api/v1/targets`) and rules (`/api/v1/rules`) with health and last error.
 - From a rule, open its expression in the console. From a firing rule, open its alerts. From an alert, open the expression of its rule. From a panel, open its query.
 
 #### Completion
+
+This is the completion for PromQL. The one for LogQL has the same frame and other places, see [LogQL charts](specs/logql-charts.md).
 
 - The completion must know the place of the cursor in a query that is not complete. Grafana gets it from the parser of Prometheus for CodeMirror (`@prometheus-io/lezer-promql`), and its rules depend on how that parser repairs a broken query. The app thus has a port of the parser runtime (`@lezer/lr`) in `core:lezer`, and the tables of the grammar are data. A test compares the trees with those of the original parser.
 - A new version of the grammar only needs new tables and new test trees, as long as the format of the tables stays the same.
@@ -820,14 +824,14 @@ Alertmanager keeps no history. The relay stores each alert that it receives from
 - Each profile has its own queries, because another stack has other metrics.
 - A query can name hosts, tenants and services, so the queries belong to the user of the profile. Another user does not see them, and without a session nobody does. Section 5.2 says the same for the open screens. The history goes at a sign-out, at the end of the session, with the profile and with another Grafana URL. A saved query is the work of its user, so it goes only with the profile and with another Grafana URL.
 - The history has the last 100 queries, the newest one first. A query that runs again moves to the top. The same expression as a table and as a graph is two entries.
-- Each entry has its language, PromQL or LogQL. An entry without a language is from an older version of the app and is PromQL. A PromQL entry opens in the console, and a LogQL entry in the log screen. The lists have both languages, also when the profile has no Loki data source (section 4.2). "Delete the history" deletes the entries of both languages, and its question says so.
+- Each entry has its language, PromQL or LogQL. An entry without a language is from an older version of the app and is PromQL. A PromQL entry opens in the console. A LogQL entry with the mode table or graph also opens there, and one without a mode opens in the log screen. The lists have both languages, also when the profile has no Loki data source (section 4.2). "Delete the history" deletes the entries of both languages, and its question says so.
 - A saved query has a name. A second query with the same name replaces the first one. The order is the one of the names.
 - The queries are not in the Android backup, like all files of the app that belong to a profile.
 
 #### Links between the services
 
 - A link is a value, and `app` connects the screens with callbacks, so no feature module knows another one.
-- A link into the console is a `ConsoleQuery` with the expression, the kind of the result and the period.
+- A link into the console is a `ConsoleQuery` with the expression, its language, the kind of the result and the period. For LogQL it can have the data source.
 - Prometheus writes the expression of the rule into the address of an alert (`generatorURL`). The app reads it from there and does not need the rules. If another program made the alert, the link opens the rules with the name of the alert as the search text.
 - From a rule to its alerts, the link has a matcher for the name and for each label of the rule without a template. The alert list opens above the rules with these matchers as its filter, so the filter of the alerts in the navigation bar stays as it was.
 - From a panel, the link has the expression with the values of the variables, because the console does not know them. The macros of the data source, for example `$__rate_interval`, stay in it. A relative time range stays relative. A panel with its own time or a zoom gives a fixed one. A panel can have several queries, and the user then chooses one.

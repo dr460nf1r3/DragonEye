@@ -135,6 +135,16 @@ class QueryLogTest {
         assertEquals(log, Json.decodeFromString<QueryLog>(text))
     }
 
+    /** The mode tells a query for numbers from one for lines. */
+    @Test
+    fun `a LogQL query of the console keeps its mode`() {
+        val numbers = ConsoleQuery("vector(1)", Mode.GRAPH, language = QueryLanguage.LOGQL)
+        val log = QueryLog().withRun(numbers, second(1)).withSaved("a", numbers)
+
+        assertEquals(QueryLanguage.LOGQL to Mode.GRAPH, log.past.single().let { it.language to it.mode })
+        assertEquals(QueryLanguage.LOGQL to Mode.GRAPH, log.saved.single().let { it.language to it.mode })
+    }
+
     private fun second(number: Int): Instant = Instant.ofEpochSecond(number.toLong())
 
     private companion object {

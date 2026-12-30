@@ -14,16 +14,13 @@ private val STAGES_WITHOUT_CONTENT =
 
 /**
  * Whether the answer of a query can have a part of a log line, as a line or in a label. Also true if the text is not a
- * complete query, for example because it has a variable. Loki itself replaces a macro for the range, such as `$__auto`.
+ * complete query, for example because it has a variable.
  */
 public fun hasLineContent(query: String): Boolean {
-    val nodes = LogqlGrammar.parse(query).preorder().toList()
-    return nodes.none { it.name == "MetricExpr" } ||
-        nodes.any { node ->
-            when {
-                node.isError -> node.parent("Range") == null
-                node.name == LogqlNodes.STAGE -> node.children.any { it.name !in STAGES_WITHOUT_CONTENT }
-                else -> false
-            }
-        }
+    val tree = LogqlGrammar.parse(query)
+    return resultOf(tree) != QueryResult.NUMBERS ||
+        tree
+            .preorder()
+            .filter { it.name == LogqlNodes.STAGE }
+            .any { stage -> stage.children.any { it.name !in STAGES_WITHOUT_CONTENT } }
 }

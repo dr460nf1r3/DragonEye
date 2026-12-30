@@ -46,7 +46,8 @@ internal class TargetParser(
     private fun Target.isEmptyPrometheusQuery(sourceType: String?): Boolean =
         !isServerExpression && expression.isBlank() && ("expr" in model || sourceType == "prometheus")
 
-    // Loki refuses an instant query for lines.
+    // Loki refuses an instant query for lines. Grafana has no formats for Loki, but a query keeps the one from before a
+    // change of its data source.
     private fun Target.forLoki(isForLines: Boolean): Target {
         val type = model.text("queryType").takeIf { it in LOKI_QUERY_TYPES }
         val isInstantType = if (type == null) isInstant else type == INSTANT
@@ -54,6 +55,7 @@ internal class TargetParser(
         return copy(
             isInstant = isInstant,
             isRange = !isInstant,
+            format = "time_series",
             minStep = model.filledText("step"),
             loki = LokiOptions(maxLines = model.whole("maxLines") ?: names.maxLinesOf(sourceUid) ?: DEFAULT_MAX_LINES),
         )

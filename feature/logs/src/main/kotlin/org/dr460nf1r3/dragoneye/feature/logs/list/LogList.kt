@@ -15,13 +15,12 @@ import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.logs.line.KeyedLine
 import org.dr460nf1r3.dragoneye.core.logs.run.LogResult
 import org.dr460nf1r3.dragoneye.core.logview.LogLineRow
-import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.queryview.NumbersCard
 import org.dr460nf1r3.dragoneye.core.queryview.OldResultNotice
 import org.dr460nf1r3.dragoneye.core.queryview.RunError
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
-import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.feature.logs.R
@@ -58,12 +57,21 @@ internal fun LogList(
         state = list,
     ) {
         item(key = "editor") { Box(Modifier.padding(bottom = MaterialTheme.spacing.sectionGap)) { content() } }
-        if (answer == null) {
+        if (state.isForNumbers) {
+            item(key = "numbers") { NumbersCard(actions.onOpenNumbers) }
+        } else if (answer == null) {
             item(key = "state") { Box(Modifier.fillParentMaxHeight(STATE_SHARE)) { NoAnswer(result, actions) } }
         } else {
             problem(state, answer, actions)
+            state.live.end?.let { end ->
+                item(key = "live") {
+                    LiveEnd(end, actions, Modifier.padding(bottom = MaterialTheme.spacing.partGap))
+                }
+            }
             if (answer.lines.isEmpty()) {
-                item(key = "state") { Box(Modifier.fillParentMaxHeight(STATE_SHARE)) { NoLines() } }
+                item(key = "state") {
+                    Box(Modifier.fillParentMaxHeight(STATE_SHARE)) { NoLines(isLive = state.live.isOn) }
+                }
             } else {
                 lines(answer) { entry ->
                     LogLineRow(
@@ -105,9 +113,15 @@ private fun NoAnswer(
 }
 
 @Composable
-private fun NoLines() {
-    EmptyState(title = stringResource(R.string.logs_nothing), explanation = stringResource(R.string.logs_nothing_hint))
+private fun NoLines(isLive: Boolean) {
+    EmptyState(
+        title = stringResource(if (isLive) R.string.logs_empty else R.string.logs_nothing),
+        explanation = stringResource(if (isLive) R.string.logs_live_nothing_hint else R.string.logs_nothing_hint),
+    )
 }
+
+/** The number of items above the first line. */
+internal fun LogsState.Open.itemsAboveLines(): Int = 1 + listOfNotNull(result.problem, live.end).size
 
 private fun LazyListScope.problem(
     state: LogsState.Open,
@@ -131,22 +145,18 @@ private fun LazyListScope.lines(
     answer: LogResult.Answer,
     row: @Composable (KeyedLine) -> Unit,
 ) {
+    val gaps = answer.paging.gaps
     var start = 0
-    answer.paging.gaps.sorted().forEach { end ->
+    gaps.forEachIndexed { index, gap ->
         items(
-            answer.lines.subList(fromIndex = start, toIndex = end),
+            answer.lines.subList(fromIndex = start, toIndex = gap.above),
             key = { it.key },
             contentType = { KeyedLine::class },
         ) { row(it) }
-        item(key = "gap $end") {
-            NoticeCard(
-                severity = Severity.WARNING,
-                title = stringResource(R.string.logs_gap),
-                explanation = stringResource(R.string.logs_gap_hint),
-                modifier = Modifier.padding(vertical = MaterialTheme.spacing.itemGap),
-            )
+        item(key = "gap ${gaps.size - index}") {
+            GapNotice(gap.reason, Modifier.padding(vertical = MaterialTheme.spacing.itemGap))
         }
-        start = end
+        start = gap.above
     }
     items(answer.lines.drop(start), key = { it.key }, contentType = { KeyedLine::class }) { row(it) }
 }

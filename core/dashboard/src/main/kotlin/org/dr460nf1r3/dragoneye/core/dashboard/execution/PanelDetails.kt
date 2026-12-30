@@ -15,6 +15,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
+import org.dr460nf1r3.dragoneye.core.logs.logql.QueryResult
+import org.dr460nf1r3.dragoneye.core.logs.logql.resultOf
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import javax.inject.Inject
 
@@ -42,10 +44,26 @@ internal class PanelDetails
         ): List<PanelExpression> =
             view.resolved
                 .panel(key)
-                ?.let { expressionsOf(view, it, period) }
+                ?.let { panel -> queriesOf(view, panel, period).filter { (target, _) -> view.givesNumbers(target) } }
                 .orEmpty()
+                .map { (target, window) ->
+                    PanelExpression(
+                        refId = target.refId,
+                        expression = target.expression,
+                        isGraph = target.isRange,
+                        window = window,
+                        lokiSource = target.sourceUid.takeIf { target.loki != null },
+                    )
+                }
 
-        /** The lines of a panel that shows some, or else the first of the queries that the console can run. */
+        /** Those of [expressionsOf] that go to the Prometheus of the profile, whose alert rules can have them too. */
+        fun promqlOf(
+            view: DashboardView,
+            key: PanelKey,
+            period: QueryPeriod,
+        ): List<String> = expressionsOf(view, key, period).filter { it.lokiSource == null }.map { it.expression }
+
+        /** The lines of a panel that shows some, or else the first Prometheus query. */
         fun logsOf(
             view: DashboardView,
             key: PanelKey,
@@ -56,25 +74,19 @@ internal class PanelDetails
                 panel == null -> emptyList()
                 panel.content is PanelContent.Logs -> linesOf(view, panel, period)
                 view.profile.lokiUid == null -> emptyList()
-                else -> expressionsOf(view, panel, period).take(1).map { PanelLogs.Related(it.expression, it.window) }
+                else -> relatedOf(view, panel, period)
             }
         }
 
-        private fun expressionsOf(
+        private fun relatedOf(
             view: DashboardView,
             panel: Panel,
             period: QueryPeriod,
-        ): List<PanelExpression> =
+        ): List<PanelLogs> =
             queriesOf(view, panel, period)
-                .filter { (target, _) -> target.sourceUid == view.profile.prometheusUid }
-                .map { (target, window) ->
-                    PanelExpression(
-                        refId = target.refId,
-                        expression = target.expression,
-                        isGraph = target.isRange,
-                        window = window,
-                    )
-                }
+                .firstOrNull { (target, _) -> view.isPromql(target) }
+                ?.let { (target, window) -> listOf(PanelLogs.Related(target.expression, window)) }
+                .orEmpty()
 
         private fun linesOf(
             view: DashboardView,
@@ -106,6 +118,11 @@ internal class PanelDetails
                 }
         }
     }
+
+private fun DashboardView.isPromql(target: Target) = target.sourceUid == profile.prometheusUid
+
+private fun DashboardView.givesNumbers(target: Target) =
+    if (target.loki == null) isPromql(target) else resultOf(target.expression) == QueryResult.NUMBERS
 
 // A window that ends now still moves in the console, so only a panel with its own time gets a fixed one.
 private fun DashboardView.windowOf(

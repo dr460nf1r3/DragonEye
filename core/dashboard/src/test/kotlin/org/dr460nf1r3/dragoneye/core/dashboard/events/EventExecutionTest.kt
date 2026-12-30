@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LabelFilter
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.MOST_EVENTS
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -88,10 +89,14 @@ class EventExecutionTest {
         runTest {
             val bench = EngineBench(this)
             val other = chart("2").run { copy(targets = targets.map { it.copy(sourceUid = "other") }) }
+            val logs =
+                chart("4", expression = "vector(1)").run {
+                    copy(targets = targets.map { it.copy(sourceUid = "loki", loki = LokiOptions(maxLines = 1)) })
+                }
             val resolved =
                 bench.resolve(
                     dashboard(
-                        rowOf(chart(key = "1", expression = $$"up{job=\"$job\"}"), other, panel("3")),
+                        rowOf(chart(key = "1", expression = $$"up{job=\"$job\"}"), other, panel("3"), logs),
                         variables = listOf(customVariable("job", optionsOf("node"))),
                     ),
                 )

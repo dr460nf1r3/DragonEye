@@ -24,6 +24,10 @@ ingester:
     # The default of 15 seconds is for a cluster and delays each start of the stack.
     min_ready_duration: 0s
 
+limits_config:
+  # A test opens one more tail than Loki permits. The default is 10.
+  max_concurrent_tail_requests: 2
+
 schema_config:
   configs:
     - from: "2024-01-01"

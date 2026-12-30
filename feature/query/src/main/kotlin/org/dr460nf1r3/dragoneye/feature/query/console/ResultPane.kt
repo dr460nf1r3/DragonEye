@@ -13,6 +13,9 @@ import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
+import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
+import org.dr460nf1r3.dragoneye.core.queryview.LinesCard
+import org.dr460nf1r3.dragoneye.core.queryview.OldResultNote
 import org.dr460nf1r3.dragoneye.core.queryview.OldResultNotice
 import org.dr460nf1r3.dragoneye.core.queryview.RunError
 import org.dr460nf1r3.dragoneye.core.queryview.RunProgress
@@ -35,6 +38,10 @@ internal fun ResultPane(
 ) {
     Box(modifier.onSizeChanged { actions.onMeasure(it.width) }) {
         when {
+            result.isRefused(query) -> {
+                LinesCard(onOpenLogs = { actions.links.onOpenLogs(query) })
+            }
+
             result.answer != null -> {
                 AnswerContent(
                     answer = result.answer,
@@ -59,9 +66,11 @@ internal fun ResultPane(
             }
 
             else -> {
+                val isLogql = query.language == QueryLanguage.LOGQL
                 EmptyState(
                     title = stringResource(R.string.console_empty),
-                    explanation = stringResource(R.string.console_empty_hint),
+                    explanation =
+                        stringResource(if (isLogql) R.string.console_empty_logql_hint else R.string.console_empty_hint),
                 )
             }
         }
@@ -89,16 +98,15 @@ private fun AnswerContent(
                 onRun = actions.onRun,
                 onSignIn = actions.links.common.onSignIn,
             )
+        } else if (answer.query.language != query.language) {
+            OldResultNote(answer.query.expression)
         }
         DataAge(
             time = DataTime(answer.readAt, isOutdated = problem != null),
             style = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSurfaceVariant),
         )
         if (answer.data.isEmpty) {
-            EmptyState(
-                title = stringResource(R.string.console_no_result),
-                explanation = stringResource(R.string.console_no_result_hint),
-            )
+            NoResult(answer.query.language)
         } else {
             PanelChart(
                 panel = answer.panel,
@@ -109,6 +117,16 @@ private fun AnswerContent(
             )
         }
     }
+}
+
+// Loki gives no series for lines that do not exist, and not a series with the value 0.
+@Composable
+private fun NoResult(language: QueryLanguage) {
+    val isLogql = language == QueryLanguage.LOGQL
+    EmptyState(
+        title = stringResource(if (isLogql) R.string.console_no_lines else R.string.console_no_result),
+        explanation = stringResource(if (isLogql) R.string.console_no_lines_hint else R.string.console_no_result_hint),
+    )
 }
 
 private val PanelData.isEmpty: Boolean
