@@ -14,10 +14,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
   same picture, a joiner or a variation selector where an emoji or a script needs it, or if they only differ behind the
   cut and have the same length.
 
-## Wear OS
-
-- **Low** `wear:app` `WatchList.kt`: if there is less than 30 dp of space, the button at the edge has no label until the user scrolls.
-
 ## Annotations
 
 - **Medium** `data:prometheus` `ProxyAlertStates.kt`: if more than 500 alerts were active in the time range, one that is

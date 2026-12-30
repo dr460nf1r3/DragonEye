@@ -424,8 +424,9 @@ case does not compile without a text. The list, the screen of an alert, the dimm
   the largest font. The crown scrolls it. The main action of a screen is its edge button: refresh, acknowledge, undo or
   close. A label that is too long for the edge button becomes smaller instead of breaking inside a word.
 - The library makes the label of an edge button pale if the list leaves it less than 44 dp, and it stays so without a scroll. If at
-  least 30 dp are free, `WatchList` thus gives the button 44 dp, and the difference comes from the gap above it. `WatchListTest`
-  measures the contrast for many heights of a list.
+  least 30 dp are free, `WatchList` thus gives the button 44 dp, and the difference comes from the gap above it. With less space
+  the button is not there until the user scrolls, because it would be an area without a label. `WatchListTest` looks for the
+  button and measures the contrast of its label for many heights of a list.
 - The predictive back of the platform closes a screen (`rememberSwipeDismissableSceneStrategy`). The open screens are only
   in the memory of the process, so no file on the watch names an alert.
 - The colours come from the watch face (`dynamicColorScheme`). The palette of the severities is the one of `core:look`.

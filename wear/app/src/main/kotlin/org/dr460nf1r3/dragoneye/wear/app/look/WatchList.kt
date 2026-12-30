@@ -30,10 +30,11 @@ import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 // The height of the line of the clock. A list that moved further has a text there.
 private val CLOCK_HEIGHT = 18.dp
 
-// The library makes the label pale below the first height and removes it far below that. A list with a little text more
-// or less than the display leaves the button there. The gap to the list has the space for the difference.
+// The library makes the label pale below the first height, and a list with a little text more or less than the display
+// leaves the button there. The gap to the list has the space for the difference down to the second height. A lower
+// button would have no label, so it is not there.
 private val WHOLE_LABEL = 44.dp
-private val NO_LABEL = 30.dp
+private val LEAST_SPACE = 30.dp
 private val NoClock: @Composable () -> Unit = {}
 
 /**
@@ -78,7 +79,7 @@ private fun Edge(action: EdgeAction) {
         onClick = action.onClick,
         modifier =
             Modifier
-                .withWholeLabel()
+                .wholeOrGone()
                 .announced(action.isAnnounced)
                 .semantics { action.result?.let { stateDescription = it } },
         buttonSize = EdgeButtonSize.Medium,
@@ -86,14 +87,15 @@ private fun Edge(action: EdgeAction) {
     ) { ShrunkLine(action.label) }
 }
 
-private fun Modifier.withWholeLabel(): Modifier =
+private fun Modifier.wholeOrGone(): Modifier =
     layout { measurable, constraints ->
         val free = constraints.maxHeight
-        val isPale = constraints.hasBoundedHeight && free >= NO_LABEL.roundToPx() && free < WHOLE_LABEL.roundToPx()
-        val height = if (isPale) WHOLE_LABEL.roundToPx() else free
+        val height = free.coerceAtLeast(WHOLE_LABEL.roundToPx())
         val button = measurable.measure(constraints.copy(maxHeight = height))
         val shown = button.height.coerceAtMost(free)
-        layout(width = button.width, height = shown) { button.place(x = 0, y = shown - button.height) }
+        layout(width = button.width, height = shown) {
+            if (free >= LEAST_SPACE.roundToPx()) button.place(x = 0, y = shown - button.height)
+        }
     }
 
 // The button is too narrow for a long word with a large font.
