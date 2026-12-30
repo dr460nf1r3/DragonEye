@@ -20,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -37,7 +36,8 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
-import org.dr460nf1r3.dragoneye.core.ui.layout.pageScrollBehavior
+import org.dr460nf1r3.dragoneye.core.ui.layout.barScroll
+import org.dr460nf1r3.dragoneye.core.ui.layout.rememberHidingBarScroll
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
 import org.dr460nf1r3.dragoneye.core.ui.navigation.sharedWith
@@ -156,7 +156,7 @@ internal fun DashboardScreen(
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier = { original, _ -> original },
 ) {
     val page = rememberLazyListState()
-    val scroll = pageScrollBehavior(page)
+    val scroll = rememberHidingBarScroll()
     val isNextToList = LocalListDetailSceneScope.current != null
     var areAnnotationsOpen by rememberSaveable { mutableStateOf(false) }
     Scaffold(
@@ -164,7 +164,7 @@ internal fun DashboardScreen(
         topBar = {
             ScreenTopBar(
                 title = (state as? DashboardState.Content)?.title,
-                scrollBehavior = scroll,
+                scroll = scroll,
                 time = (state as? DashboardState.Content)?.time,
                 onBack = onBack.takeUnless { isNextToList },
             ) {
@@ -176,7 +176,7 @@ internal fun DashboardScreen(
                 }
             }
         },
-        modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
+        modifier = modifier.barScroll(scroll),
     ) { insets ->
         when (state) {
             DashboardState.Loading -> {

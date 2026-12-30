@@ -11,8 +11,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
@@ -51,7 +51,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 public fun ScreenTopBar(
     title: String?,
     modifier: Modifier = Modifier,
-    scrollBehavior: TopAppBarScrollBehavior? = null,
+    scroll: BarScroll? = null,
     subtitle: String? = null,
     time: DataTime? = null,
     onBack: (() -> Unit)? = null,
@@ -79,10 +79,19 @@ public fun ScreenTopBar(
             ActionPill(with(end) { Modifier.withGapBefore(gap).asLast() }, content)
         },
         expandedHeight = barHeight(),
-        scrollBehavior = scrollBehavior,
+        colors = barColors(scroll),
+        scrollBehavior = scroll?.behavior,
         contentPadding = barPadding(),
         modifier = modifier,
     )
+}
+
+// Material gets the same colour for both of its states and only animates the change.
+@Composable
+private fun barColors(scroll: BarScroll?): TopAppBarColors {
+    val colors = TopAppBarDefaults.topAppBarColors()
+    val color = if (scroll?.isOverContent == true) colors.scrolledContainerColor else colors.containerColor
+    return colors.copy(containerColor = color, scrolledContainerColor = color)
 }
 
 // A long name first gets smaller, so more of it is visible, and only then ends with an ellipsis.

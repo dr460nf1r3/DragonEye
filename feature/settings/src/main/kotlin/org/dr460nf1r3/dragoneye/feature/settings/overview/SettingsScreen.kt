@@ -5,18 +5,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -30,9 +29,12 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.AddButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.AddButtonHeight
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
+import org.dr460nf1r3.dragoneye.core.ui.layout.barScroll
+import org.dr460nf1r3.dragoneye.core.ui.layout.belowBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
 import org.dr460nf1r3.dragoneye.core.ui.layout.readableWidth
+import org.dr460nf1r3.dragoneye.core.ui.layout.rememberBarScroll
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -127,19 +129,19 @@ internal fun SettingsScreen(
     actions: SettingsActions,
     modifier: Modifier = Modifier,
 ) {
-    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+    val scroll = rememberBarScroll()
     Scaffold(
         topBar = {
             ScreenTopBar(
                 title = stringResource(R.string.settings_title),
-                scrollBehavior = scroll,
+                scroll = scroll,
                 onBack = actions.onBack,
             )
         },
         floatingActionButton = {
             AddButton(stringResource(R.string.settings_add_profile), actions.onAddProfile)
         },
-        modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
+        modifier = modifier.barScroll(scroll),
     ) { insets ->
         when (state) {
             SettingsState.Loading -> {
@@ -168,9 +170,16 @@ private fun SettingsList(
     actions: SettingsActions,
     modifier: Modifier = Modifier,
 ) {
+    val list = rememberLazyListState()
     LazyColumn(
+        state = list,
         contentPadding = screenPadding(insets, buttonHeight = AddButtonHeight),
-        modifier = modifier.padding(top = insets.calculateTopPadding()).readableWidth().fillMaxSize(),
+        modifier =
+            modifier
+                .belowBar(list)
+                .padding(top = insets.calculateTopPadding())
+                .readableWidth()
+                .fillMaxSize(),
     ) {
         item { SectionHeading(stringResource(R.string.settings_profiles), Modifier.headingItem(isFirst = true)) }
         if (state.profiles.isEmpty()) {

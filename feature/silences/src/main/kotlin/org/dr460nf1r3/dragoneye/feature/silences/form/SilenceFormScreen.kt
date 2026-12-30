@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.feature.silences.form
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -14,6 +13,8 @@ import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
 import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.layout.barScroll
+import org.dr460nf1r3.dragoneye.core.ui.layout.rememberBarScroll
 import org.dr460nf1r3.dragoneye.core.ui.silence.ManyAlertsDialog
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
@@ -35,12 +36,13 @@ internal fun SilenceFormScreen(
     hasBackButton: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val scroll = rememberBarScroll()
     Scaffold(
-        modifier = modifier.imePadding(),
+        modifier = modifier.barScroll(scroll).imePadding(),
         topBar = {
             ScreenTopBar(
                 title = stringResource(if (state.isChange) R.string.silences_edit else R.string.silences_new),
-                scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
+                scroll = scroll,
                 onBack = actions.onDone.takeIf { hasBackButton },
             )
         },

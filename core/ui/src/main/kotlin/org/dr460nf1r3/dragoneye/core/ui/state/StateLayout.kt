@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.R
+import org.dr460nf1r3.dragoneye.core.ui.layout.belowBar
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
@@ -45,6 +46,7 @@ public fun EmptyState(
     severity: Severity = Severity.NEUTRAL,
     content: @Composable () -> Unit = {},
 ) {
+    val scroll = rememberScrollState()
     Box(contentAlignment = Alignment.Center, modifier = modifier.fillMaxSize()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -52,7 +54,8 @@ public fun EmptyState(
             modifier =
                 Modifier
                     .widthIn(max = READABLE_WIDTH)
-                    .verticalScroll(rememberScrollState())
+                    .belowBar(scroll)
+                    .verticalScroll(scroll)
                     .padding(MaterialTheme.spacing.sheetMargin),
         ) {
             StatusMark(severity, contentDescription = null, size = HERO_MARK)

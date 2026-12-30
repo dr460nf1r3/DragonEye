@@ -28,6 +28,7 @@ public fun ScreenColumn(
     isInColumns: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val scroll = rememberScrollState()
     VisibleSizes {
         Column(
             verticalArrangement = Arrangement.spacedBy(gap),
@@ -37,7 +38,8 @@ public fun ScreenColumn(
                     .fillMaxSize()
                     .padding(top = insets.calculateTopPadding())
                     .consumeWindowInsets(insets)
-                    .verticalScroll(rememberScrollState())
+                    .belowBar(scroll)
+                    .verticalScroll(scroll)
                     .padding(screenPadding(insets)),
             content = content,
         )

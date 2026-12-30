@@ -44,6 +44,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
+import org.dr460nf1r3.dragoneye.core.ui.layout.belowBar
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
@@ -103,7 +104,7 @@ internal fun DashboardPanels(
             state = scroll,
             contentPadding = margins.ends(),
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.cardGap),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.belowBar(scroll).fillMaxSize(),
         ) {
             notices(state, onAction, Modifier.padding(sides))
             choices(section = null, state = state, onOpen = onOpenVariable, onAction = onAction, sides = sides)
