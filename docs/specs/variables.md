@@ -194,7 +194,7 @@ The built-in variables are:
 - The name of a query and the formats of its title and its text have the values too. Grafana leaves a variable in a
   format as it is.
 - If a query cannot have a value, it is not sent, and the menu of the annotations names it. If it cannot have a filter,
-  it runs without the filter, and no notice says so.
+  it runs without the filter, and a notice in the sheet of the annotations says so.
 - The rights for annotations are only in the answer of the classic API. The app thus asks this API at the same time as
   the v1 API. If it does not answer, the dashboard opens without the rights, and the user cannot add an annotation.
 

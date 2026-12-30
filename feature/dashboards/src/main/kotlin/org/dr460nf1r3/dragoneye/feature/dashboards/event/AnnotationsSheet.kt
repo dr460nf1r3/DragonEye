@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.event
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.ListItemDefaults
@@ -70,11 +71,21 @@ internal fun AnnotationSwitches(
 internal val List<EventNotice>.worst: Severity?
     get() = map { it.severity }.maxByOrNull((Severity.entries - Severity.NEUTRAL)::indexOf)
 
+/** The words for the mark in the menu. If only a filter is missing, the charts have too much and not too little. */
+@get:StringRes
+internal val List<EventNotice>.summary: Int
+    get() =
+        if (all { it is EventNotice.Unfiltered }) {
+            R.string.dashboards_unfiltered
+        } else {
+            R.string.dashboards_annotations_notice
+        }
+
 private val EventNotice.severity: Severity
     get() =
         when (this) {
             is EventNotice.Unsupported, is EventNotice.Limited -> Severity.INFO
-            EventNotice.AlertsIncomplete -> Severity.WARNING
+            is EventNotice.Unfiltered, EventNotice.AlertsIncomplete -> Severity.WARNING
             is EventNotice.Failed -> error.severity
             is EventNotice.AlertsFailed -> error.severity
         }
@@ -112,6 +123,11 @@ private fun EventNotice.title(): String =
             stringResource(R.string.dashboards_notice_limited, serverLine(query))
         }
 
+        is EventNotice.Unfiltered -> {
+            val missing = stringResource(R.string.dashboards_unfiltered)
+            stringResource(Icons.string.ui_name_and_value, serverLine(query), missing)
+        }
+
         is EventNotice.Failed -> {
             stringResource(Icons.string.ui_name_and_value, serverLine(query), error.message().title)
         }
@@ -132,6 +148,7 @@ private fun EventNotice.explanation(): String =
     when (this) {
         is EventNotice.Unsupported -> stringResource(R.string.dashboards_notice_unsupported_hint)
         is EventNotice.Limited -> limitHint(limit)
+        is EventNotice.Unfiltered -> stringResource(R.string.dashboards_notice_unfiltered_hint)
         is EventNotice.Failed -> error.message().explanation
         EventNotice.AlertsIncomplete -> stringResource(R.string.dashboards_notice_alerts_incomplete_hint)
         is EventNotice.AlertsFailed -> error.message().explanation

@@ -174,6 +174,19 @@ class EventScreenTest {
         )
     }
 
+    /** Nothing is missing then, but the charts have annotations that the user did not choose. */
+    @Test
+    fun `the menu and the sheet say that an annotation query has no filter`() {
+        screens.viewer.shownEvents.value = DashboardEvents(notices = listOf(EventNotice.Unfiltered("Deployments")))
+        showDashboard()
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithContentDescription("A filter is missing", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("Annotations").performClick()
+
+        compose.onNodeWithText("Deployments: A filter is missing").assertIsDisplayed()
+        compose.onNodeWithText("The charts show more annotations than you chose.", substring = true).assertIsDisplayed()
+    }
+
     private fun chart() = compose.onNodeWithContentDescription("node-1", substring = true)
 
     private fun showDetails() {

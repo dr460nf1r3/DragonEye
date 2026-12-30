@@ -49,12 +49,13 @@ internal class EventReader
         ): AnnotationAnswer =
             when (val request = prepared.request) {
                 is Outcome.Failure -> AnnotationAnswer(prepared.query, request)
-                is Outcome.Success -> answer(profile, request.value)
+                is Outcome.Success -> answer(profile, request.value, prepared.isUnfiltered)
             }
 
         private suspend fun answer(
             profile: Profile,
             request: AnnotationRequest,
+            isUnfiltered: Boolean,
         ): AnnotationAnswer {
             val isSupported = request.query.source != AnnotationQuery.Source.Unsupported
             val outcome =
@@ -63,7 +64,7 @@ internal class EventReader
                 } else {
                     Outcome.Success(emptyList())
                 }
-            return AnnotationAnswer(request.query, outcome)
+            return AnnotationAnswer(request.query, outcome, isUnfiltered)
         }
 
         private suspend fun alertStates(

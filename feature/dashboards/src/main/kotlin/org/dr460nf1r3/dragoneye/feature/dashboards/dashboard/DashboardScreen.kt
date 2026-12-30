@@ -55,6 +55,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.component.StarButton
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationNoticeEffect
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationsSheet
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventSettings
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.summary
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.worst
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedSheet
@@ -241,7 +242,7 @@ private fun DashboardMenu(
     settings: EventSettings,
     onOpenAnnotations: () -> Unit,
 ) {
-    val description = stringResource(R.string.dashboards_annotations_notice)
+    val description = stringResource(settings.notices.summary)
     val mark = settings.notices.worst?.let { Menu.Mark(it, description) }
     val annotations =
         Menu.Entry(

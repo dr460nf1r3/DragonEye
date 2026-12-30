@@ -14,20 +14,28 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 internal class AnnotationAnswer(
     val query: AnnotationQuery,
     private val outcome: Outcome<List<ChartEvent.Annotation>>,
+    private val isUnfiltered: Boolean = false,
 ) {
     val annotations: List<ChartEvent.Annotation> get() = (outcome as? Outcome.Success)?.value.orEmpty()
 
-    /** Grafana does not say that it has more annotations than the limit, so a full answer is the only sign. */
-    val notice: EventNotice?
-        get() {
-            val limit = query.source.limit
-            return when {
-                query.source == Source.Unsupported -> EventNotice.Unsupported(query.name)
-                outcome is Outcome.Failure -> EventNotice.Failed(query.name, outcome.error)
-                limit != null && annotations.size >= limit -> EventNotice.Limited(query.name, limit)
-                else -> null
+    // Grafana does not say that it has more annotations than the limit, so a full answer is the only sign.
+    private val limitNotice: EventNotice?
+        get() =
+            query.source.limit
+                ?.takeIf { annotations.size >= it }
+                ?.let { EventNotice.Limited(query.name, it) }
+
+    /**
+     * A query without an answer shows no annotation, so only the reason for that matters. An answer can have too many
+     * annotations because of a missing filter and too few because of the limit, so it can have both notices.
+     */
+    val notices: List<EventNotice>
+        get() =
+            when {
+                query.source == Source.Unsupported -> listOf(EventNotice.Unsupported(query.name))
+                outcome is Outcome.Failure -> listOf(EventNotice.Failed(query.name, outcome.error))
+                else -> listOfNotNull(EventNotice.Unfiltered(query.name).takeIf { isUnfiltered }, limitNotice)
             }
-        }
 }
 
 private val Source.limit: Int?
@@ -55,6 +63,6 @@ internal fun eventsOf(
     val alerts = (states as? Outcome.Success)?.run { value.byPanel }.orEmpty()
     return DashboardEvents(
         byPanel = charts.associate { it.key to answers.forPanel(it.id) + alerts[it.key].orEmpty() },
-        notices = answers.mapNotNull { it.notice } + listOfNotNull(states.notice),
+        notices = answers.flatMap { it.notices } + listOfNotNull(states.notice),
     )
 }
