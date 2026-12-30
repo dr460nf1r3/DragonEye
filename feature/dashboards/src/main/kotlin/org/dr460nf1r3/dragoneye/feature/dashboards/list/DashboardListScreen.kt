@@ -30,6 +30,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
 import org.dr460nf1r3.dragoneye.core.ui.choice.SearchField
+import org.dr460nf1r3.dragoneye.core.ui.layout.BarMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
@@ -53,6 +54,7 @@ internal fun DashboardListRoute(
     modifier: Modifier = Modifier,
     sharedElements: SharedElements? = null,
     notice: Notice? = null,
+    menu: BarMenu? = null,
     viewModel: DashboardListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -71,6 +73,7 @@ internal fun DashboardListRoute(
             ),
         sharedElements = sharedElements,
         notice = notice,
+        menu = menu,
         modifier = modifier,
     )
 }
@@ -83,7 +86,10 @@ internal data class DashboardListActions(
     val onStar: (uid: String, isStarred: Boolean) -> Unit,
 )
 
-/** The [notice] is above the dashboards. A screen without a list has its own message, so the notice waits. */
+/**
+ * The [notice] is above the dashboards. A screen without a list has its own message, so the notice waits. The [menu]
+ * is next to the settings in each state, because it can lead away from a stack that does not answer.
+ */
 @Composable
 internal fun DashboardListScreen(
     state: DashboardListState,
@@ -92,6 +98,7 @@ internal fun DashboardListScreen(
     modifier: Modifier = Modifier,
     sharedElements: SharedElements? = null,
     notice: Notice? = null,
+    menu: BarMenu? = null,
 ) {
     val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(
@@ -100,6 +107,7 @@ internal fun DashboardListScreen(
                 title = stringResource(R.string.dashboards_title),
                 scrollBehavior = scroll,
                 time = (state as? DashboardListState.Content)?.time,
+                menu = menu,
             ) {
                 SettingsButton(actions.onOpenSettings)
             }

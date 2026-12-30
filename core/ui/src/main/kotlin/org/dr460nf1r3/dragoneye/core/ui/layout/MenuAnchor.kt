@@ -12,8 +12,11 @@ import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.DropdownMenuPopupPositionProvider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorPosition
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MenuItemShapes
 import androidx.compose.material3.SelectableDropdownMenuItem
@@ -26,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
@@ -45,12 +49,28 @@ public fun MenuAnchor(
     modifier: Modifier = Modifier,
     anchor: @Composable (isOpen: Boolean, onOpenChange: (Boolean) -> Unit) -> Unit,
 ) {
+    PositionedMenu(menu = menu, position = belowAnchor(), modifier = modifier, anchor = anchor)
+}
+
+@Composable
+internal fun belowAnchor(): DropdownMenuPopupPositionProvider =
+    MenuDefaults.rememberDropdownMenuPopupPositionProvider(MenuAnchorPosition.Below)
+
+/** A [MenuAnchor] whose menu is at the place that the [position] gives. */
+@Composable
+internal fun PositionedMenu(
+    menu: Menu,
+    position: DropdownMenuPopupPositionProvider,
+    modifier: Modifier = Modifier,
+    anchor: @Composable (isOpen: Boolean, onOpenChange: (Boolean) -> Unit) -> Unit,
+) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
     Box(modifier) {
         anchor(isOpen) { isOpen = it }
         DropdownMenuPopup(
             expanded = isOpen,
             onDismissRequest = { isOpen = false },
+            popupPositionProvider = position,
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(vertical = MaterialTheme.spacing.lineGap),
         ) {
             menu.groups.forEachIndexed { index, entries ->
@@ -60,11 +80,11 @@ public fun MenuAnchor(
                     modifier = Modifier.fillMaxWidth(),
                     containerColor = menuColor(),
                 ) {
-                    entries.forEachIndexed { position, entry ->
+                    entries.forEachIndexed { place, entry ->
                         MenuItem(
                             entry = entry,
                             isMulti = menu.isMulti,
-                            shapes = MenuDefaults.itemShape(index = position, count = entries.size),
+                            shapes = MenuDefaults.itemShape(index = place, count = entries.size),
                             onClick = {
                                 isOpen = menu.isMulti
                                 entry.onClick()
@@ -86,7 +106,8 @@ private fun MenuItem(
     onClick: () -> Unit,
 ) {
     val isChosen = entry.isChosen
-    val text = @Composable { Text(entry.label, maxLines = MAX_LINES, overflow = TextOverflow.Ellipsis) }
+    val text = @Composable { MenuText(entry.label) }
+    val detail: (@Composable () -> Unit)? = entry.detail?.let { { MenuText(it, MaterialTheme.typography.bodySmall) } }
     val icon: (@Composable () -> Unit)? = entry.icon?.let { { MenuIcon(it) } }
     val check = @Composable { MenuIcon(R.drawable.ui_done) }
     val mark: (@Composable () -> Unit)? =
@@ -100,6 +121,7 @@ private fun MenuItem(
                 shape = shapes.shape,
                 leadingIcon = icon,
                 trailingContent = mark,
+                supportingText = detail,
             )
         }
 
@@ -112,6 +134,7 @@ private fun MenuItem(
                 leadingIcon = icon ?: {},
                 checkedLeadingIcon = check,
                 trailingContent = mark,
+                supportingText = detail,
                 colors = choiceColors,
             )
         }
@@ -125,10 +148,19 @@ private fun MenuItem(
                 leadingIcon = icon ?: {},
                 selectedLeadingIcon = check,
                 trailingContent = mark,
+                supportingText = detail,
                 colors = choiceColors,
             )
         }
     }
+}
+
+@Composable
+private fun MenuText(
+    text: String,
+    style: TextStyle = LocalTextStyle.current,
+) {
+    Text(text = text, style = style, maxLines = MAX_LINES, overflow = TextOverflow.Ellipsis)
 }
 
 @Composable

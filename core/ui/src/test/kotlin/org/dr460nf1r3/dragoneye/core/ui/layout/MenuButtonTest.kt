@@ -57,6 +57,13 @@ class MenuButtonTest {
     }
 
     @Test
+    fun `an entry is read with its second line`() {
+        open(Menu(listOf(Menu.Entry(label = "Work", onClick = {}, isChosen = false, detail = "Signed out"))))
+
+        compose.onNode(hasText("Work") and hasText("Signed out")).assertIsDisplayed()
+    }
+
+    @Test
     fun `a menu for several choices stays open`() {
         open(Menu(listOf(entries(count = 3, chosen = 1)), isMulti = true))
         compose.onNodeWithText("Entry 0").performClick()

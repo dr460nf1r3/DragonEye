@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import org.dr460nf1r3.dragoneye.core.ui.layout.BarMenu
 import org.dr460nf1r3.dragoneye.core.ui.navigation.LIST_SCREEN
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
 import org.dr460nf1r3.dragoneye.core.ui.navigation.rememberSharedElements
@@ -27,13 +28,14 @@ private const val SCENE = "dashboards"
 
 /**
  * The [transition] must be the one of the display of the app. The [notice] is a card of the app above the dashboards,
- * and null when the app has nothing to say.
+ * and null when the app has nothing to say. The [menu] is in the top bar of the list, next to the settings.
  */
 fun EntryProviderScope<NavKey>.dashboardEntries(
     navigator: Navigator,
     transition: SharedTransitionScope,
     links: DashboardLinks,
     notice: @Composable () -> Notice?,
+    menu: @Composable () -> BarMenu?,
 ) {
     entry<DashboardListKey>(
         metadata =
@@ -45,6 +47,7 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
             onSignIn = links.common.onSignIn,
             sharedElements = rememberSharedElements(transition).unlessNextToEachOther(),
             notice = notice(),
+            menu = menu(),
         )
     }
     entry<DashboardKey>(metadata = ListDetailSceneStrategy.detailPane(sceneKey = SCENE)) { key ->
