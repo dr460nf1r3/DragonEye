@@ -67,8 +67,8 @@ module of their own, because a feature module cannot use another one. Section 4.
 
 ### 4.1 The contract
 
-- `LogSource.lines` returns a cold flow. Each collection sends the query, and the flow ends after one page. A live tail
-  can later give more pages through the same function.
+- `LogSource.lines` returns a cold flow. Each collection sends the query, and the flow ends after one page. The live tail
+  has a function of its own ([Live tail](log-live-tail.md)).
 - `labelNames` and `labelValues` are `suspend` functions, because a list of labels has no tail.
 - Each function gets the UID of the data source, because a logs panel can use another one than the profile.
 - `LogPage.limit` is the limit that the server permitted. The page is the last one when it has fewer lines than this
@@ -437,11 +437,9 @@ The panel ignores the other options:
 
 ## 7. Not included
 
-- Live tail through the WebSocket of Loki.
-- LogQL metric queries as charts.
 - Log context (the lines before and after one line), deduplication, download.
 
-`LogSource` returns a `Flow` for a query, so a live tail needs no other contract.
+The [live tail](log-live-tail.md) and the [LogQL charts](logql-charts.md) have their own files.
 
 ## 8. Tests and test stack
 

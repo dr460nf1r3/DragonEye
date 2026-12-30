@@ -3,7 +3,7 @@
 [../spec.md](../spec.md) is the base specification. Each file here adds one feature to it. The rules of
 sections 8 and 9 of the base specification apply to all of them.
 
-The follow-ups 1 to 8 and 10 are implemented. The last file has the items without a full specification.
+The follow-ups 1 to 8 and 10 to 12 are implemented. The last file has the items without a full specification.
 
 | No. | Follow-up                                             | File                                   |
 | --- | ----------------------------------------------------- | -------------------------------------- |
@@ -17,6 +17,9 @@ The follow-ups 1 to 8 and 10 are implemented. The last file has the items withou
 | 8   | Update channel                                        | [update-channel.md](update-channel.md) |
 | 9   | The remaining items                                   | [later.md](later.md)                   |
 | 10  | Backup and restore                                    | [backup.md](backup.md)                 |
+| 11  | Live tail of logs                                     | [log-live-tail.md](log-live-tail.md)   |
+| 12  | LogQL charts in the query console                     | [logql-charts.md](logql-charts.md)     |
+| 13  | Wear Widget                                           | [wear-widget.md](wear-widget.md)       |
 
 [open-issues.md](open-issues.md) has the known issues, and what no test has verified.
 
