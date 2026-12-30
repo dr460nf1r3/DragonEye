@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -14,6 +15,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
@@ -22,9 +24,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.navigation.BackButton
@@ -39,6 +43,8 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
  * there. The height does not depend on the subtitle, so nothing moves when the age of the data arrives. A screen whose
  * own content has the title gives null.
  *
+ * The name in the [menu] gives way to the title, and the icons always keep their size.
+ *
  * The [aside] is what does not belong into the pill, because it has a container of its own or is not an action.
  */
 @Composable
@@ -49,10 +55,12 @@ public fun ScreenTopBar(
     subtitle: String? = null,
     time: DataTime? = null,
     onBack: (() -> Unit)? = null,
+    menu: BarMenu? = null,
     aside: @Composable RowScope.() -> Unit = {},
     content: @Composable RowScope.() -> Unit = {},
 ) {
     val gap = MaterialTheme.spacing.chipGap
+    val end = remember { BarEnd() }
     TopAppBar(
         title = { title?.let { Title(it) } },
         subtitle = { Subtitle(subtitle, time) },
@@ -64,7 +72,11 @@ public fun ScreenTopBar(
                 modifier = Modifier.withGapBefore(gap),
                 content = aside,
             )
-            ActionPill(Modifier.withGapBefore(gap), content)
+            menu?.let { choice ->
+                val space = titleSpace(title.orEmpty(), hasBack = onBack != null)
+                MenuPill(choice, end, Modifier.weight(1f, fill = false).leaving(space).withGapBefore(gap))
+            }
+            ActionPill(with(end) { Modifier.withGapBefore(gap).asLast() }, content)
         },
         expandedHeight = barHeight(),
         scrollBehavior = scrollBehavior,
@@ -91,6 +103,21 @@ private fun Title(text: String) {
     )
 }
 
+// The bar measures its actions first and gives them its whole width, so they must know what the smallest title and the
+// margins need.
+@Composable
+private fun titleSpace(
+    title: String,
+    hasBack: Boolean,
+): Dp {
+    val type = MaterialTheme.typography
+    val measurer = rememberTextMeasurer()
+    val style = type.screenTitle.copy(fontSize = type.titleLarge.fontSize)
+    val width = remember(measurer, title, style) { measurer.measure(title, style, maxLines = 1).size.width }
+    val start = if (hasBack) LocalMinimumInteractiveComponentSize.current else 0.dp
+    return with(LocalDensity.current) { width.toDp() } + start + MaterialTheme.spacing.screenMargin * 2
+}
+
 @Composable
 private fun Subtitle(
     text: String?,
@@ -109,9 +136,9 @@ private fun Subtitle(
     }
 }
 
-// Without an action the row is empty, and a surface of this size is not visible.
+/** The container of the actions. Without one the row is empty, and a surface of this size is not visible. */
 @Composable
-private fun ActionPill(
+internal fun ActionPill(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {

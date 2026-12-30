@@ -20,9 +20,15 @@ import javax.crypto.KeyGeneratorSpi
 import javax.crypto.SecretKey
 
 private const val NAME = "AndroidKeyStore"
+private const val AUTHORITIES = "AndroidCAStore"
 
-/** Takes the place of the Android Keystore, which Robolectric does not have. It only has keys for AES. */
-class FakeKeystore : ExternalResource() {
+/**
+ * Takes the place of the stores of Android, which Robolectric does not have. The Android Keystore only has keys for
+ * AES, and the user of the phone installed the [authority].
+ */
+class FakeKeystore(
+    private val authority: Certificate? = null,
+) : ExternalResource() {
     private val keys: MutableMap<String, SecretKey> = ConcurrentHashMap<String, SecretKey>()
 
     override fun before() {
@@ -35,7 +41,8 @@ class FakeKeystore : ExternalResource() {
 
     private inner class Keys : Provider(NAME, 1.0, "The keys of a test") {
         init {
-            putService(service(type = "KeyStore", algorithm = NAME) { Store() })
+            putService(service(type = "KeyStore", algorithm = NAME) { Store(this@FakeKeystore.keys, authority = null) })
+            putService(service(type = "KeyStore", algorithm = AUTHORITIES) { Store(mutableMapOf(), authority) })
             putService(service(type = "KeyGenerator", algorithm = "AES") { Generator() })
         }
 
@@ -69,17 +76,22 @@ class FakeKeystore : ExternalResource() {
             KeyGenerator.getInstance("AES", "SunJCE").generateKey().also { keys[alias] = it }
     }
 
-    private inner class Store : KeyStoreSpi() {
+    private class Store(
+        private val keys: MutableMap<String, SecretKey>,
+        private val authority: Certificate?,
+    ) : KeyStoreSpi() {
+        private val aliases get() = keys.keys + setOf(AUTHORITIES).filter(::engineIsCertificateEntry)
+
         override fun engineGetKey(
             alias: String,
             password: CharArray?,
         ): Key? = keys[alias]
 
-        override fun engineContainsAlias(alias: String): Boolean = alias in keys
+        override fun engineContainsAlias(alias: String): Boolean = alias in aliases
 
-        override fun engineAliases(): Enumeration<String> = Collections.enumeration(keys.keys)
+        override fun engineAliases(): Enumeration<String> = Collections.enumeration(aliases)
 
-        override fun engineSize(): Int = keys.size
+        override fun engineSize(): Int = aliases.size
 
         override fun engineIsKeyEntry(alias: String): Boolean = alias in keys
 
@@ -99,11 +111,11 @@ class FakeKeystore : ExternalResource() {
 
         override fun engineGetCertificateChain(alias: String): Array<Certificate>? = null
 
-        override fun engineGetCertificate(alias: String): Certificate? = null
+        override fun engineGetCertificate(alias: String): Certificate? = authority.takeIf { alias == AUTHORITIES }
 
         override fun engineGetCreationDate(alias: String): Date? = null
 
-        override fun engineIsCertificateEntry(alias: String): Boolean = false
+        override fun engineIsCertificateEntry(alias: String): Boolean = engineGetCertificate(alias) != null
 
         override fun engineGetCertificateAlias(certificate: Certificate): String? = null
 

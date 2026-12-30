@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.feature.query.navigation.ruleEntries
 import org.dr460nf1r3.dragoneye.feature.query.navigation.targetEntries
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.settingsEntries
+import org.dr460nf1r3.dragoneye.feature.settings.profile.profileSelector
 import org.dr460nf1r3.dragoneye.feature.settings.update.startNotice
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.silenceEntries
 import org.dr460nf1r3.dragoneye.navigation.alertLinks
@@ -47,6 +48,7 @@ internal fun screensOf(
             transition = transition,
             links = navigator.dashboardLinks(common),
             notice = { startNotice() },
+            menu = { profileSelector() },
         )
         alertEntries(navigator, transition, navigator.alertLinks(common))
         silenceEntries(navigator, common, onOpenAlert = navigator::openAlert)

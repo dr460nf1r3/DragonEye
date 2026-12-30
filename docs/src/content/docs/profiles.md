@@ -40,6 +40,20 @@ select _None_, the app does not choose one again.
 If you change the Grafana URL later, the app chooses the data sources again after
 the next login, because another server has other data sources.
 
+## Switch the profile
+
+If you have two or more profiles, the list of the dashboards has a button with the name of the active profile, next to
+the settings. Tap it and choose another profile. The second line of each entry says who is signed in.
+
+![The list of the dashboards with the open menu of the profiles. Homelab is active, Work is signed in and Club is signed out](images/profiles/switch-profile.png)
+
+The app then shows the dashboards of the other profile and [closes the open screens](#open-screens). The button does not
+need a connection, so you can also leave a stack that does not answer. If you choose a profile that is signed out, tap
+_Sign in_ on the next screen.
+
+A long name is cut off in the button, but the menu shows more of it. You can also open a profile in the
+settings and tap _Use this profile_.
+
 ## Login methods
 
 It is recommended to use an OIDC provider, because the app then never sees your

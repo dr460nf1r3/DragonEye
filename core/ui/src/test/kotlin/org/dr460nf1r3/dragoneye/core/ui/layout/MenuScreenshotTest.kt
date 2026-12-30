@@ -43,6 +43,19 @@ class MenuScreenshotTest {
             ),
         )
 
+    private val names =
+        listOf(
+            Menu.Entry(label = "Homelab", onClick = {}, isChosen = true, detail = "Signed in as Kim"),
+            Menu.Entry("Work", onClick = {}, isChosen = false),
+            Menu
+                .Entry(
+                    label = "Club",
+                    onClick = {},
+                    isChosen = false,
+                    detail = "The phone cannot read the login. ".repeat(9),
+                ),
+        )
+
     @Test
     fun groups() = open("Menu_groups", actions)
 
@@ -60,6 +73,14 @@ class MenuScreenshotTest {
     @Test
     @Config(qualifiers = PHONE_DARK)
     fun severalChoicesDark() = open("Menu_several_choices_dark", choices(isMulti = true, chosen = setOf("Off", "30s")))
+
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun secondLinesDark() = open("Menu_second_lines_dark", Menu(names))
+
+    @Test
+    @Config(fontScale = 2f)
+    fun secondLinesLargeFont() = open("Menu_second_lines_large_font", Menu(names))
 
     // A touch would leave a ripple with random sparks in the image.
     private fun open(

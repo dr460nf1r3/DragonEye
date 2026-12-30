@@ -16,7 +16,10 @@ public data class Menu(
     /** A group without entries is left out. */
     public constructor(vararg groups: List<Entry>) : this(groups.filter { it.isNotEmpty() })
 
-    /** The entry is a choice if [isChosen] is not null, and otherwise it does something. */
+    /**
+     * The entry is a choice if [isChosen] is not null, and otherwise it does something. The [detail] is a second line
+     * below the label.
+     */
     @Immutable
     public data class Entry(
         val label: String,
@@ -24,6 +27,7 @@ public data class Menu(
         val mark: Mark? = null,
         @param:DrawableRes val icon: Int? = null,
         val isChosen: Boolean? = null,
+        val detail: String? = null,
     )
 
     /** Says that something behind the entry needs a look. The [description] is for TalkBack. */

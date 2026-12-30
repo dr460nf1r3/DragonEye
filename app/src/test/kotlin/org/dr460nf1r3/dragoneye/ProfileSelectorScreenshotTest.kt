@@ -1,0 +1,63 @@
+package org.dr460nf1r3.dragoneye
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performSemanticsAction
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
+import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
+import org.dr460nf1r3.dragoneye.testing.screens.press
+import org.dr460nf1r3.dragoneye.testing.screens.windowPicture
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+private const val LONG = "Monitoring of the second data centre"
+
+/** The list of `feature:dashboards` with the button of `feature:settings`. Only the app has both. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ProfileSelectorScreenshotTest : LocalGrafanaRules() {
+    @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
+    fun open() {
+        signInToTwoAndShow("Homelab", "Work", "Club")
+
+        compose.onNode(hasText("Homelab") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+
+        compose.windowPicture("ProfileSelector_open")
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp-night-xhdpi")
+    fun longNameDark() {
+        signInToTwoAndShow(LONG, "Work")
+
+        compose.windowPicture("ProfileSelector_long_name_dark")
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-notnight-xhdpi", fontScale = 2f)
+    fun longNameLargeFont() {
+        signInToTwoAndShow(LONG, "Work")
+
+        compose.onNodeWithContentDescription("Settings").assertIsDisplayed()
+        compose.windowPicture("ProfileSelector_long_name_large_font")
+    }
+
+    private fun signInToTwoAndShow(vararg names: String) {
+        val profiles = names.map(grafana::profile)
+        app.save(*profiles.toTypedArray())
+        profiles.take(2).forEach(app::signIn)
+        app.show(DashboardListKey)
+        app.waitFor(hasText("Not now"), "the app does not ask about updates")
+        compose.press("Not now")
+        app.waitFor(hasText("Node overview"), "the list does not load")
+    }
+}

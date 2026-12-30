@@ -20,14 +20,20 @@ import androidx.navigation3.runtime.NavKey
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.dr460nf1r3.dragoneye.core.auth.LoginResult
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.feature.settings.login.Credentials
+import org.dr460nf1r3.dragoneye.feature.settings.login.LoginState
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
 import org.dr460nf1r3.dragoneye.push.work.NotificationWork
 import org.dr460nf1r3.dragoneye.shell.AppShell
 import org.dr460nf1r3.dragoneye.shell.ShellState
 import org.dr460nf1r3.dragoneye.shell.ShellViewModel
+import org.dr460nf1r3.dragoneye.testing.screens.imageColors
 import org.dr460nf1r3.dragoneye.testing.screens.waitFor
+import org.junit.Assert.assertEquals
 
 private val FORM = hasSetTextAction() and hasText("Grafana URL")
 private val LOGIN = hasSetTextAction() and hasText("Service account token")
@@ -53,6 +59,22 @@ internal class RealScreens(
         compose.onNode(FORM).performScrollTo().performTextInput("https://grafana.example")
         compose.onNodeWithText("Save and sign in").performScrollTo().performClick()
         waitFor(LOGIN, "a new profile does not open the login")
+    }
+
+    /** Adds them without the form, and leaves the onboarding. The first one becomes the active one. */
+    fun save(vararg profiles: Profile) {
+        val store = EntryPointAccessors.fromApplication<NotificationWork>(compose.activity.application).profiles()
+        runBlocking { profiles.forEach { store.save(it) } }
+        waitFor(hasText("Get started"), "the first run does not welcome the user")
+        goBack()
+    }
+
+    /** Signs in without the screen of the login. */
+    fun signIn(profile: Profile) {
+        val login: LoginViewModel by compose.activity.viewModels()
+        compose.runOnUiThread { login.signIn(profile, Credentials.ServiceAccountToken("a")) }
+        compose.waitFor("the login to ${profile.name} does not end") { login.state.value is LoginState.Ended }
+        assertEquals(LoginState.Ended(profile.id, LoginResult.SignedIn), login.state.value)
     }
 
     /** Call it on the screen of the login, which has the settings below it. */
@@ -93,7 +115,7 @@ internal class RealScreens(
         val shell: ShellViewModel by compose.activity.viewModels()
         compose.runOnUiThread {
             compose.activity.setContent {
-                DragonEyeTheme(isMotionRemoved = true) {
+                DragonEyeTheme(isMotionRemoved = true, colors = imageColors()) {
                     key(screens) {
                         AppShell(
                             state = ShellState.Ready(screens.toList()),

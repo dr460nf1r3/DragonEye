@@ -4,6 +4,7 @@
     <string name="settings_profiles">Profile</string>
     <string name="settings_no_profile">Es gibt noch kein Profil. Lege eines an, um die App mit deinem Stack zu verbinden.</string>
     <string name="settings_add_profile">Profil anlegen</string>
+    <string name="settings_switch_profile">Profil wechseln</string>
     <string name="settings_active">Aktiv</string>
     <string name="settings_signed_in_as">Angemeldet als %1$s</string>
     <string name="settings_signed_out">Abgemeldet</string>
