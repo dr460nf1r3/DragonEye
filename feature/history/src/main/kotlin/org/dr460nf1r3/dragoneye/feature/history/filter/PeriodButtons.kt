@@ -35,6 +35,7 @@ internal fun PeriodButtons(
             options = LastPeriod.entries + null,
             chosen = (period as? HistoryPeriod.Last)?.period,
             onChoose = { last -> if (last == null) isChoosingDates = true else onShow(HistoryPeriod.Last(last)) },
+            isFilled = true,
         ) { last ->
             stringResource(last?.label ?: R.string.history_dates)
         }

@@ -2,16 +2,13 @@ package org.dr460nf1r3.dragoneye.feature.notifications.rules
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.notify.QuietHours
-import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.MultiChoice
 import org.dr460nf1r3.dragoneye.feature.notifications.R
 import java.time.DayOfWeek
 import java.time.format.TextStyle
@@ -44,15 +41,11 @@ private fun DayButtons(
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val first = WeekFields.of(locale).firstDayOfWeek
-    ChipRow {
-        DayOfWeek.entries.indices.map { first + it.toLong() }.forEach { day ->
-            val name = day.getDisplayName(TextStyle.FULL_STANDALONE, locale)
-            ToggleButton(
-                checked = day in hours.days,
-                onCheckedChange = { onToggle(day) },
-                modifier = Modifier.semantics { contentDescription = name },
-                colors = buttonColors(),
-            ) { Text(day.getDisplayName(TextStyle.SHORT_STANDALONE, locale)) }
-        }
-    }
+    MultiChoice(
+        options = DayOfWeek.entries.indices.map { first + it.toLong() },
+        chosen = hours.days,
+        onToggle = onToggle,
+        isOnCard = true,
+        description = { it.getDisplayName(TextStyle.FULL_STANDALONE, locale) },
+    ) { it.getDisplayName(TextStyle.SHORT_STANDALONE, locale) }
 }

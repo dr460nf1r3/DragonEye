@@ -7,6 +7,8 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -148,6 +150,31 @@ class SilenceFormScreenTest {
                 .single()
                 .end,
         )
+    }
+
+    @Test
+    fun `the form shows the chosen period`() {
+        show()
+        find("1 hour").assertIsSelected()
+
+        find("4 hours").performClick()
+
+        find("4 hours").assertIsSelected()
+        find("1 hour").assertIsNotSelected()
+    }
+
+    @Test
+    fun `another end is no period, also if it is one hour from now`() {
+        screens.silences.silences += silence("one", end = NOW + HOUR)
+        show(SilenceFormKey(silence = "one"))
+        find("1 hour").assertIsNotSelected()
+
+        find("1 hour").performClick()
+        find("1 hour").assertIsSelected()
+        find("Other time").performClick()
+        repeat(2) { text("OK").performClick() }
+
+        listOf("1 hour", "4 hours", "1 day").forEach { find(it).assertIsNotSelected() }
     }
 
     @Test

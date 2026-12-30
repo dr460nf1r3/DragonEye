@@ -40,6 +40,7 @@ internal fun SettingsSheet(
                     options = limitChoices,
                     chosen = settings.limit,
                     onChoose = { limit -> onChange { it.copy(limit = limit) } },
+                    isFilled = true,
                 ) { stringResource(R.string.logs_number, it) }
                 Text(
                     text = stringResource(R.string.logs_limit_hint),

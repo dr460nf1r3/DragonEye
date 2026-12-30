@@ -6,6 +6,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,9 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
@@ -25,9 +23,9 @@ import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
-import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
+import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.TimeDialog
 import org.dr460nf1r3.dragoneye.core.ui.time.moment
@@ -125,17 +123,17 @@ private fun Ends(
     modifier: Modifier = Modifier,
 ) {
     var isPicking by rememberSaveable { mutableStateOf(false) }
-    ChipRow(modifier) {
-        SilencePeriod.entries.forEach { option ->
-            End(text = stringResource(option.title), isChosen = option == period, onChoose = { onPeriod(option) })
+    ConnectedChoice(
+        options = SilencePeriod.entries + null,
+        chosen = period,
+        onChoose = { chosen -> if (chosen == null) isPicking = true else onPeriod(chosen) },
+        modifier = modifier,
+    ) { option ->
+        when {
+            option != null -> stringResource(option.title)
+            time != null -> stringResource(R.string.alerts_until_time, time)
+            else -> stringResource(R.string.alerts_choose_time)
         }
-        End(
-            text =
-                time?.let { stringResource(R.string.alerts_until_time, it) }
-                    ?: stringResource(R.string.alerts_choose_time),
-            isChosen = time != null,
-            onChoose = { isPicking = true },
-        )
     }
     if (isPicking) {
         TimeDialog(
@@ -147,20 +145,5 @@ private fun Ends(
             },
             onDismiss = { isPicking = false },
         )
-    }
-}
-
-@Composable
-private fun End(
-    text: String,
-    isChosen: Boolean,
-    onChoose: () -> Unit,
-) {
-    ToggleButton(
-        checked = isChosen,
-        onCheckedChange = { onChoose() },
-        modifier = Modifier.semantics { role = Role.RadioButton },
-    ) {
-        Text(text)
     }
 }

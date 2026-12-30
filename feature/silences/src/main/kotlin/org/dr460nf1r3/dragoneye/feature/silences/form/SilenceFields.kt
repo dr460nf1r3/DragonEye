@@ -4,13 +4,9 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -54,10 +50,11 @@ internal fun SilenceFields(
         }
         EndFields(
             end = form.end,
+            period = form.period,
             start = state.start,
             zone = zone,
             isTooEarly = SilenceProblem.ENDS_TOO_EARLY in state.problems,
-            onChange = { actions.onChange(form.copy(end = it)) },
+            onChange = { actions.onChange(form.copy(end = it, period = null)) },
             onEndAfter = actions.onEndAfter,
         )
         Column(verticalArrangement = Arrangement.spacedBy(partGap)) {

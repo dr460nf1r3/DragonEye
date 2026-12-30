@@ -3,27 +3,21 @@ package org.dr460nf1r3.dragoneye.feature.alerts.list
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.AlertGroup
 import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
-import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.MultiChoice
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
 import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
-import org.dr460nf1r3.dragoneye.core.ui.layout.VisibleSizes
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
@@ -41,7 +35,6 @@ import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
 import org.dr460nf1r3.dragoneye.feature.alerts.action.isRunning
 import org.dr460nf1r3.dragoneye.feature.alerts.component.AlertNotice
-import org.dr460nf1r3.dragoneye.feature.alerts.component.isFontLarge
 import org.dr460nf1r3.dragoneye.feature.alerts.component.longest
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
 
@@ -111,7 +104,12 @@ private fun Filters(
     onChoose: (ListChoice) -> Unit,
 ) {
     SeveritySummary(state = state, onToggle = { onChoose(state.choice.withSeverity(it)) })
-    StateFilter(state.choice, onChoose)
+    MultiChoice(
+        options = StateChoice.entries,
+        isChosen = state.choice::hasState,
+        onToggle = { onChoose(state.choice.withState(it)) },
+        isFilled = true,
+    ) { stringResource(it.title) }
     MatcherChips(state.choice, onChoose)
 }
 
@@ -158,41 +156,6 @@ private fun LazyListScope.group(
                     .gapAbove(index, ListItemDefaults.SegmentedGap)
                     .sharedWith(sharedElements, AlertKey(alert.fingerprint.value)),
         )
-    }
-}
-
-// A ButtonGroup cannot put its buttons in two rows, and with a large font they do not fit in one.
-@Composable
-private fun StateFilter(
-    choice: ListChoice,
-    onChoose: (ListChoice) -> Unit,
-) {
-    val titles = StateChoice.entries.map { it to stringResource(it.title) }
-    if (isFontLarge) {
-        ChipRow {
-            titles.forEach { (state, title) ->
-                ToggleButton(choice.hasState(state), onCheckedChange = { onChoose(choice.withState(state)) }) {
-                    Text(title)
-                }
-            }
-        }
-    } else {
-        VisibleSizes {
-            ButtonGroup(
-                overflowIndicator = { menu -> ButtonGroupDefaults.OverflowIndicator(menu) },
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.chipGap),
-            ) {
-                titles.forEach { (state, title) ->
-                    toggleableItem(
-                        checked = choice.hasState(state),
-                        label = title,
-                        onCheckedChange = { onChoose(choice.withState(state)) },
-                        weight = 1f,
-                    )
-                }
-            }
-        }
     }
 }
 
