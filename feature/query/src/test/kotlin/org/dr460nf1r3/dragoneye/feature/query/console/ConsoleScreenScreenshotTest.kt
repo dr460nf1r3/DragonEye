@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -83,6 +84,7 @@ class ConsoleScreenScreenshotTest {
     fun completion() = screen("Completion", completion, cursor = 8)
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun completionDark() = screen("Completion_dark", completion, cursor = 8)
 
@@ -123,6 +125,7 @@ class ConsoleScreenScreenshotTest {
     fun graph() = screen("Graph", graph)
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun graphDark() = screen("Graph_dark", graph)
 
@@ -138,6 +141,7 @@ class ConsoleScreenScreenshotTest {
     fun error() = screen("Error", wrong)
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun errorDark() = screen("Error_dark", wrong)
 

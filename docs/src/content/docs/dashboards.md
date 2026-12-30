@@ -35,7 +35,18 @@ from left to right and from top to bottom. A wider screen shows two columns, or
 the grid of Grafana. The app makes low charts higher and limits the height of
 tables on a phone, so the heights are not the same as in Grafana.
 
-![A dashboard on a phone, with the variables and the links above the panels and the toolbar at the bottom](images/dashboards/dashboard.png)
+Two stat panels with one number each are next to each other if they follow each other
+in the dashboard. With a very large font, each of them has its own row.
+
+![A dashboard on a phone with two numbers in each row. A warning and a critical value have a coloured card and a mark](images/dashboards/numbers.png)
+
+A card with a warning or a critical value has the colour of this state and a mark. If the
+colour mode of the panel in Grafana is _Background_, the card always has the colour of its
+value. If it is _None_, the card has no colour and no mark. If the query returns several
+values, the card lists them, and its last line has the number of the ones without space.
+Open the panel in full screen to see them all.
+
+![A dashboard on a phone, with the button of the variables and the button of the links above the panels, and the toolbar at the bottom](images/dashboards/dashboard.png)
 
 The same dashboard on a wide screen has the grid of Grafana:
 
@@ -46,6 +57,10 @@ screen.
 
 The app only queries the panels that are on the screen, so a panel starts to load
 when you scroll to it.
+
+If a table, a logs panel or a text has more lines than its panel can show, a swipe in it
+moves only these lines. To move the dashboard, swipe on the title of the panel or beside
+it. If the panel fills most of the screen, you can also swipe again at the end of its lines.
 
 ### Time range and refresh
 
@@ -74,20 +89,25 @@ dashboard. The app keeps the values of the variables. See
 
 ### Variables and tabs
 
-The variables of the dashboard are above the panels. See
+The button above the panels shows a value and opens the list of all variables. See
 [Dashboard variables](variables.md) for their values, the filters and the repeated
 panels.
 
 If the dashboard has tabs, the app shows them below the variables. A tab or a row can
-have its own variables, which are then below its title. The app only queries the
+have its own variables. Their button is then below its title. The app only queries the
 panels of the open tab.
 
 ![A dashboard with the tabs Hosts, Databases, Network and Storage. The tab Hosts has its own variable, and a row in it has the tabs CPU and Memory](images/dashboards/tabs.png)
 
 ### Links
 
-The links of a dashboard are below the variables. The icon shows where a link
-goes:
+The button _Links_ next to the variables opens the list of the links. With a large font or a
+long name, it is below them. If the dashboard has only one link, the button has its name and
+opens it directly.
+
+![The list of the links of a dashboard. The last link is grey and says that its address is not a web page](images/dashboards/links-list.png)
+
+The icon shows where a link goes:
 
 - A link to another dashboard of the same Grafana server opens in the app.
 - A link to the dashboards with certain tags opens a list of them. A dashboard is
@@ -100,11 +120,11 @@ the other dashboard starts with them. An address that sets them itself has the
 same effect, for example `?from=now-1h&to=now&var-job=node`. See
 [Values from a link](variables.md#values-from-a-link).
 
-Panels and values can have links too. The links of a panel are above the chart when
-the panel is in full screen. A value with links has a mark. Tap it to see them.
+Panels and values can have links too. The links of a panel have the same button, above the
+chart when the panel is in full screen. A value with links has a mark. Tap it to see them.
 
 If an address is not a web page, for example one that starts with `javascript:` or
-`intent:`, its link is grey and says so.
+`intent:`, its link in the list is grey and says so.
 
 ![The value 50% of the host web-1 with the pages and dashboards that its links open](images/dashboards/links.png)
 
@@ -132,7 +152,8 @@ profile opens in the app without a question.
 If a panel cannot be loaded, it shows the error, and the other panels are not
 affected. _Query failed_ means that the data source or Grafana refused the query, and the
 message below it says why. If a refresh fails, the panel keeps its last data and shows the error
-with the time of the data above the chart.
+with the time of the data above the chart. The low card of a single number only has a mark next to its
+title. Open the panel in full screen to see the text.
 
 ![A dashboard in which the panel Uptime shows a server error above its last data, and the panel Data centers has a type that the app cannot show](images/dashboards/errors.png)
 

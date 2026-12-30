@@ -8,6 +8,11 @@ open it in full screen, and tap a row there to see all its values in full length
 
 ![A table in full screen with a line for the load of each host](images/table/lines.png)
 
+If a table is wider than the screen, the app shortens long texts, so that the columns with
+numbers and bars stay visible. If the columns still do not fit, all of them keep their
+width. Swipe the table to the side to see the others. It fades at the edge where it
+continues.
+
 ## Lines in cells
 
 A cell can have the course of a series. This is the result of the transformation _Time

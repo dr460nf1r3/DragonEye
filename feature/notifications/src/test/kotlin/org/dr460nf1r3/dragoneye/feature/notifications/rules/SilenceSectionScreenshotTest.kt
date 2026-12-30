@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.rules
 
 import org.dr460nf1r3.dragoneye.core.notify.SilenceRule
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.picture
 import org.junit.Test
@@ -17,6 +18,7 @@ class SilenceSectionScreenshotTest {
     fun light() = section("Silences")
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = "w400dp-h400dp-night-xhdpi")
     fun dark() = section("Silences_dark")
 

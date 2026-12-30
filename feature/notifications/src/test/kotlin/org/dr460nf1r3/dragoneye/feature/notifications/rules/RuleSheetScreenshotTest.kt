@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
 import org.dr460nf1r3.dragoneye.core.notify.SeverityRule
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -26,6 +27,7 @@ class RuleSheetScreenshotTest {
     fun phone() = sheet("Rule")
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun dark() = sheet("Rule_dark")
 

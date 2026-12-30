@@ -23,10 +23,12 @@ import org.dr460nf1r3.dragoneye.core.diagram.SMALL_PHONE
 import org.dr460nf1r3.dragoneye.core.diagram.SampleFiles
 import org.dr460nf1r3.dragoneye.core.diagram.dataOf
 import org.dr460nf1r3.dragoneye.core.diagram.panelOf
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
+import org.dr460nf1r3.dragoneye.testing.screens.WIDE_DARK
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,7 +37,6 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 private const val DATABASE_ICON = "img/icons/unicons/database.svg"
-private const val WIDE_DARK = "w900dp-h800dp-land-night-xhdpi"
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -64,6 +65,7 @@ class CanvasScreenshotTest {
     fun wide() = plant().large("canvas_wide")
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = WIDE_DARK)
     fun wideDark() = plant().large("canvas_wide_dark")
 
@@ -72,6 +74,8 @@ class CanvasScreenshotTest {
     fun german() = plant().large("canvas_german", element = "Restart")
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun list() = plant().list("canvas_list")
 
     @Test

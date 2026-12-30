@@ -85,7 +85,7 @@ internal fun ProfileFormScreen(
         topBar = {
             ScreenTopBar(
                 title = stringResource(if (isNew) R.string.settings_add_profile else R.string.settings_edit),
-                scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(),
+                scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
                 onBack = actions.onBack,
             ) { step?.let { StepMark(it) } }
         },

@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardNotice
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.WORKING
 import org.dr460nf1r3.dragoneye.testing.fakes.customVariable
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -52,6 +53,7 @@ class SectionScreenshotTest {
     fun tabs() = dashboardPicture("Dashboard_tabs", TABS)
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun tabsDark() = dashboardPicture("Dashboard_tabs_dark", TABS)
 

@@ -36,7 +36,7 @@ internal fun QueryLogScreen(
     actions: QueryLogActions,
     modifier: Modifier = Modifier,
 ) {
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     val snackbars = remember { SnackbarHostState() }
     val content = state as? QueryLogState.Content
     DeletionNotice(

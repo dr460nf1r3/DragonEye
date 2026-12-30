@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.variableview
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -30,10 +29,11 @@ private val VIEW =
         widths = emptyMap(),
     )
 
-/** The bar and the sheet with the values that the user chose, as a screen has them. */
+/** The button and the sheet with the values that the user chose, as a screen has them. */
 @Stable
 internal class VariableBench(
     private vararg val saved: ResolvedVariable,
+    private val readOnlyReason: String? = null,
 ) {
     val editor = FakeVariableEditor()
     var retries = 0
@@ -53,12 +53,10 @@ internal class VariableBench(
     private fun Screen() {
         val pages = rememberVariablePages()
         Box(Modifier.fillMaxSize()) {
-            VariableBar(
+            VariableButton(
                 variables = StableList(shown.forUser()),
                 onOpen = pages::open,
-                onEvent = ::handle,
-                contentPadding = PaddingValues(),
-                isResettable = chosen.isNotEmpty(),
+                isReadOnly = readOnlyReason != null,
             )
         }
         VariableSheet(
@@ -67,6 +65,7 @@ internal class VariableBench(
             lookup = EditorLookup(editor, view = { VIEW }),
             onEvent = ::handle,
             onSignIn = {},
+            readOnlyReason = readOnlyReason,
         )
     }
 

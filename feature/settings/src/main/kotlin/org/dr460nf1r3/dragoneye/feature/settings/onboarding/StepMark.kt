@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -29,13 +28,9 @@ internal fun StepMark(
 ) {
     val steps = OnboardingStep.entries
     val description = stringResource(R.string.settings_step, step.ordinal + 1, steps.size)
-    val spacing = MaterialTheme.spacing
     Row(
-        horizontalArrangement = Arrangement.spacedBy(spacing.lineGap),
-        modifier =
-            modifier
-                .padding(end = spacing.cardPadding - spacing.lineGap)
-                .semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap),
+        modifier = modifier.semantics { contentDescription = description },
     ) {
         steps.forEach { each ->
             val colors = MaterialTheme.colorScheme

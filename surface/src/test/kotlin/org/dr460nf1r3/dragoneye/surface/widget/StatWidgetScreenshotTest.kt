@@ -59,6 +59,7 @@ class StatWidgetScreenshotTest {
     fun row() = picture("Stat_row", SINGLE, size = ROW)
 
     @Test
+    @Config(qualifiers = PHONE_DARK)
     fun large() = picture("Stat_large", SEVERAL, size = LARGE)
 
     @Test

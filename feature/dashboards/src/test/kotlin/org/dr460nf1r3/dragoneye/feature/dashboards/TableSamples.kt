@@ -82,7 +82,7 @@ internal val TABLES: DashboardState.Content =
         results = mapOf(LOAD_LINES.key to LOAD_LINES_RESULT, DISKS.key to DISKS_RESULT),
     )
 
-private fun tablePanel(
+internal fun tablePanel(
     title: String,
     vararg options: Pair<String, FieldOptions>,
 ): Panel {

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performSemanticsAction
 import org.dr460nf1r3.dragoneye.core.model.RedirectUri
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
@@ -33,9 +34,10 @@ class ProfileFormScreenScreenshotTest {
         captureForm("ProfileForm_light", ProfileFormState.Editing(empty, isNew = true, empty.problems()))
 
     @Test
-    @Config(qualifiers = "w400dp-h1530dp-notnight-xhdpi")
+    @DocumentationImage
+    @Config(qualifiers = "w400dp-h1530dp-night-xhdpi")
     fun `new profile before it is saved`() =
-        captureForm("ProfileForm_filled_light", ProfileFormState.Editing(HOME.toForm(), isNew = true))
+        captureForm("ProfileForm_filled", ProfileFormState.Editing(HOME.toForm(), isNew = true))
 
     @Test
     @Config(qualifiers = PHONE)
@@ -62,6 +64,7 @@ class ProfileFormScreenScreenshotTest {
     }
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = "w400dp-h1240dp-night-xhdpi")
     fun `the redirect URI for a provider that refuses the usual one`() {
         val oidc =

@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.chart.math
 
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import java.time.Instant
+import kotlin.math.roundToLong
 
 /**
  * Shows a part of the axis that is [factor] times shorter. The place at the [focus] stays where it is, from 0 to 1.
@@ -14,10 +15,31 @@ internal fun zoom(
     reach: ViewReach,
 ): LongRange {
     if (!factor.isFinite() || factor <= 0) return window
-    val length = (window.length() / factor).coerceIn(reach.lengths.first.toDouble()..reach.lengths.last.toDouble())
-    val fixed = window.first + window.length() * focus
-    return windowOf(start = (fixed - length * focus).toLong(), length = length.toLong(), bounds = reach.bounds)
+    val length = window.length() / factor
+    return windowAround(place = window.placeAt(focus), focus = focus, length = length, reach = reach)
 }
+
+/**
+ * The window that has the [place] at the [focus], from 0 at its start to 1 at its end. A focus beside the window is
+ * outside of these numbers. The limits of the [reach] come first. With a [margin] on both sides of the window, the
+ * focus is from the start of the first one to the end of the last one.
+ */
+internal fun windowAround(
+    place: Double,
+    focus: Double,
+    length: Double,
+    reach: ViewReach,
+    margin: Long = 0,
+): LongRange {
+    val allowed = length.coerceIn(reach.lengths.first.toDouble()..reach.lengths.last.toDouble())
+    return windowOf(
+        start = (place + margin - (allowed + 2 * margin) * focus).roundToLong(),
+        length = allowed.roundToLong(),
+        bounds = reach.bounds,
+    )
+}
+
+internal fun LongRange.placeAt(focus: Double): Double = first + length() * focus
 
 /** Moves the window by a [fraction] of its length. A positive one goes to later times or higher numbers. */
 internal fun pan(
@@ -36,7 +58,7 @@ internal fun TimeRange.toWindow(): LongRange = start.toEpochMilli()..end.toEpoch
 internal fun LongRange.toTimeRange(): TimeRange =
     TimeRange(start = Instant.ofEpochMilli(first), end = Instant.ofEpochMilli(last))
 
-private fun LongRange.length(): Long = last - first
+internal fun LongRange.length(): Long = last - first
 
 private fun windowOf(
     start: Long,

@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -33,15 +33,17 @@ import org.dr460nf1r3.dragoneye.core.chart.math.gridSize
 import org.dr460nf1r3.dragoneye.core.chart.math.itemsInView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
+import org.dr460nf1r3.dragoneye.core.ui.layout.InnerList
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import kotlin.math.floor
+import androidx.compose.foundation.gestures.Orientation as Direction
 
 private val SPACE = 8.dp
 private val MARK_MARGIN = 6.dp
 
 /**
  * Puts the values of a panel next to each other or above each other. If an item would be smaller than [minimum], the
- * panel scrolls, and only the items in view are there.
+ * panel scrolls, its end fades, and only the items in view are there.
  * Ported from packages/grafana-ui/src/components/VizRepeater/VizRepeater.tsx of Grafana 13.4.0 (Apache-2.0).
  */
 @Composable
@@ -102,7 +104,12 @@ private fun SingleRow(
     cell: DpSize,
     item: @Composable (value: ReducedValue, size: DpSize) -> Unit,
 ) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(SPACE)) { items(values.size) { item(values[it], cell) } }
+    val scroll = rememberLazyListState()
+    LazyRow(
+        state = scroll,
+        horizontalArrangement = Arrangement.spacedBy(SPACE),
+        modifier = Modifier.endFade(scroll, Direction.Horizontal),
+    ) { items(values.size) { item(values[it], cell) } }
 }
 
 @Composable
@@ -115,10 +122,16 @@ private fun BoxWithConstraintsScope.Rows(
 ) {
     val density = LocalDensity.current
     val scroll = rememberScrollState()
+    val list = rememberLazyListState()
     val rows = Math.ceilDiv(values.size, columns)
-    LazyColumn(
+    InnerList(
+        state = list,
         verticalArrangement = Arrangement.spacedBy(SPACE),
-        modifier = Modifier.horizontalScroll(scroll, enabled = isWide),
+        modifier =
+            Modifier
+                .endFade(list, Direction.Vertical)
+                .endFade(scroll, Direction.Horizontal)
+                .horizontalScroll(scroll, enabled = isWide),
     ) {
         items(rows) { row ->
             val first = row * columns

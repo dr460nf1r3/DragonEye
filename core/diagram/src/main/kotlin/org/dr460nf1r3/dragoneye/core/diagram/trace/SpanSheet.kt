@@ -5,16 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.diagram.R
 import org.dr460nf1r3.dragoneye.core.diagram.card.FactLines
 import org.dr460nf1r3.dragoneye.core.diagram.plane.PlaneFact
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
-import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
@@ -25,14 +22,9 @@ internal fun SpanSheet(
     span: Span,
     onDismiss: () -> Unit,
 ) {
-    ChoiceSheet(onDismiss) {
-        SheetColumn(gap = MaterialTheme.spacing.sectionGap) {
+    ChoiceSheet(onDismiss) { onClose ->
+        ChoiceForm(title = span.operation, onClose = onClose, gap = MaterialTheme.spacing.sectionGap) {
             Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap)) {
-                Text(
-                    text = span.operation,
-                    style = MaterialTheme.typography.titleLargeEmphasized,
-                    modifier = Modifier.semantics { heading() },
-                )
                 FactLines(note = span.service, facts = StableList(factsOf(span, scene)))
             }
             AttributeSection(stringResource(R.string.diagram_attributes), StableList(span.attributes))

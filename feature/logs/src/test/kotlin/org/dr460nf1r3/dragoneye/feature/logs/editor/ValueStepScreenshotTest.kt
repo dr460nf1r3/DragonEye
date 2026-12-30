@@ -32,6 +32,13 @@ class ValueStepScreenshotTest {
         first: LabelMatcher,
         isNew: Boolean = false,
     ) = picture(name) {
-        ValueStep(first = first, choices = hosts, onRename = {}, onDone = {}, onRemove = {}.takeUnless { isNew })
+        ValueStep(
+            first = first,
+            choices = hosts,
+            onRename = {},
+            onDone = {},
+            onClose = {},
+            onRemove = {}.takeUnless { isNew },
+        )
     }
 }

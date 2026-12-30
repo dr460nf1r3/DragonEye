@@ -30,6 +30,6 @@ class TimeChoiceScreenshotTest {
         window: TimeWindow,
     ) = picture(name) {
         val period = TimeRange(start = END - Duration.ofHours(3), end = END)
-        TimeChoice(window = window, period = period, zone = ZoneId.of("UTC"), onChoose = {})
+        TimeChoice(window = window, period = period, zone = ZoneId.of("UTC"), onChoose = {}, onClose = {})
     }
 }

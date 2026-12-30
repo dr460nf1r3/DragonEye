@@ -5,13 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -24,8 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
+import org.dr460nf1r3.dragoneye.core.ui.choice.CheckRow
+import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
+import org.dr460nf1r3.dragoneye.core.ui.choice.RadioRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.SearchField
-import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
@@ -134,10 +133,9 @@ private fun TextRow(
     shapes: ListItemShapes,
     onClick: () -> Unit,
 ) {
-    SegmentedListItem(
+    ListRow(
         onClick = onClick,
         shapes = shapes,
-        colors = rowColors(),
         leadingContent = { Icon(painterResource(Icons.drawable.ui_add), contentDescription = null) },
     ) { Text(text) }
 }
@@ -151,20 +149,8 @@ private fun ValueRow(
     onToggle: () -> Unit,
 ) {
     if (isMulti) {
-        SegmentedListItem(
-            checked = isChosen,
-            onCheckedChange = { onToggle() },
-            shapes = shapes,
-            colors = rowColors(),
-            leadingContent = { Checkbox(checked = isChosen, onCheckedChange = null) },
-        ) { Text(text) }
+        CheckRow(name = text, isChosen = isChosen, onToggle = onToggle, shapes = shapes)
     } else {
-        SegmentedListItem(
-            selected = isChosen,
-            onClick = onToggle,
-            shapes = shapes,
-            colors = rowColors(),
-            leadingContent = { RadioButton(selected = isChosen, onClick = null) },
-        ) { Text(text) }
+        RadioRow(name = text, isChosen = isChosen, onChoose = onToggle, shapes = shapes)
     }
 }

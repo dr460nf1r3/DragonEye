@@ -48,6 +48,7 @@ private val ColorScheme.severityPalette: SeverityPalette
             isLight = surface.luminance() > MIDDLE_LUMINANCE,
             contrast = contrast,
             anchor = primary,
+            area = primaryContainer,
             error =
                 SeverityColors(
                     mark = error,

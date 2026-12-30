@@ -70,6 +70,12 @@ internal val GAUGE =
         hasThresholdMarkers = true,
         hasThresholdLabels = false,
     )
+internal val BAR_GAUGE =
+    PanelContent.BarGauge(
+        reduce = LAST_VALUE,
+        orientation = PanelContent.Orientation.HORIZONTAL,
+        displayMode = PanelContent.BarGauge.DisplayMode.BASIC,
+    )
 internal val TIMELINE =
     PanelContent.StateTimeline(
         isMergingEqualValues = true,

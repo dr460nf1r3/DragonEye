@@ -24,16 +24,17 @@ internal fun MatcherSheet(
     val currentOnAsk by rememberUpdatedState(onAsk)
     SideEffect(name) { currentOnAsk(name) }
     val shown = choices.onlyFor(name)
-    ChoiceSheet(onDismiss) {
+    ChoiceSheet(onDismiss) { onClose ->
         val label = name
         if (label == null) {
-            NameStep(choices = shown, onChoose = { name = it })
+            NameStep(choices = shown, onChoose = { name = it }, onClose = onClose)
         } else {
             ValueStep(
                 first = matcher?.takeIf { it.name == label } ?: LabelMatcher(name = label, value = ""),
                 choices = shown,
                 onRename = { name = null },
                 onDone = onDone,
+                onClose = onClose,
                 onRemove = onRemove.takeIf { matcher != null },
             )
         }

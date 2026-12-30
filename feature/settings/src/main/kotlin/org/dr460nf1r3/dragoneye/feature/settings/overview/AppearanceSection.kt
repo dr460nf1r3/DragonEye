@@ -4,9 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -16,7 +14,7 @@ import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.model.Appearance
 import org.dr460nf1r3.dragoneye.core.model.ThemeColors
 import org.dr460nf1r3.dragoneye.core.model.ThemeMode
-import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
+import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
 import org.dr460nf1r3.dragoneye.core.ui.navigation.openLanguageSettings
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -48,10 +46,8 @@ internal fun AppearanceChoices(
 @Composable
 internal fun LanguageRow(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    SegmentedListItem(
+    ListRow(
         onClick = context::openLanguageSettings,
-        shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
-        colors = rowColors(),
         leadingContent = { Icon(painterResource(R.drawable.settings_language), contentDescription = null) },
         supportingContent = { Text(stringResource(R.string.settings_this_language)) },
         modifier = modifier,

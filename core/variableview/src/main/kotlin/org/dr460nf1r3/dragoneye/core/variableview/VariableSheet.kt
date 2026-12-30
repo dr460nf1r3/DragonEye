@@ -1,16 +1,20 @@
 package org.dr460nf1r3.dragoneye.core.variableview
 
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
-import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableTraits.Place
+import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /**
  * Shows the last one of the open [pages], and back leads to the one before it. A choice also goes back, so the user can
- * change several variables of the list.
+ * change several variables of the list. With a [readOnlyReason], for example in a snapshot, only the list is open. It
+ * shows the reason and the values.
  */
 @Composable
 public fun VariableSheet(
@@ -19,11 +23,13 @@ public fun VariableSheet(
     lookup: VariableLookup,
     onEvent: (VariableEvent) -> Unit,
     onSignIn: () -> Unit,
+    readOnlyReason: String? = null,
 ) {
-    val shown = StableList(pages.stack.takeWhile(source::has))
+    val isOpen = { page: VariablePage -> readOnlyReason == null || page is VariablePage.Overview }
+    val shown = StableList(pages.stack.takeWhile { source.has(it) && isOpen(it) })
     if (shown.isEmpty()) return
     val goBack = { pages.stack = shown.dropLast(1) }
-    ChoiceSheet(onDismiss = { pages.stack = emptyList() }) {
+    ChoiceSheet(onDismiss = { pages.stack = emptyList() }) { onClose ->
         PageStack(shown, goBack) { page ->
             Page(
                 page = page,
@@ -31,11 +37,12 @@ public fun VariableSheet(
                 lookup = lookup,
                 onOpen = { pages.stack = shown + it },
                 onSignIn = onSignIn,
+                onClose = onClose,
                 onEvent = { event ->
                     onEvent(event)
-                    val isDone = event is VariableEvent.Choose && page !is VariablePage.Overview
-                    if (isDone || event == VariableEvent.Reset) goBack()
+                    if (event != VariableEvent.Retry && page !is VariablePage.Overview) goBack()
                 },
+                readOnlyReason = readOnlyReason,
             )
         }
     }
@@ -48,16 +55,21 @@ private fun Page(
     lookup: VariableLookup,
     onOpen: (VariablePage) -> Unit,
     onSignIn: () -> Unit,
+    onClose: () -> Unit,
     onEvent: (VariableEvent) -> Unit,
+    readOnlyReason: String?,
 ) {
     val variables = source.variablesIn(page.section)
+    val isResettable = source.isChanged && page.section == null && readOnlyReason == null
     when (page) {
         is VariablePage.Overview -> {
-            OverviewPage(
-                page = page,
+            VariableList(
                 variables = StableList(variables),
-                isChanged = source.isChanged,
+                section = page.section,
+                isResettable = isResettable,
+                readOnlyReason = readOnlyReason,
                 onOpen = onOpen,
+                onClose = onClose,
                 onEvent = onEvent,
             )
         }
@@ -68,7 +80,9 @@ private fun Page(
                     page = page,
                     variable = variable,
                     lookup = lookup,
+                    isResettable = isResettable && variables.size == 1,
                     onSignIn = onSignIn,
+                    onClose = onClose,
                     onEvent = onEvent,
                 )
             }
@@ -77,30 +91,42 @@ private fun Page(
 }
 
 @Composable
-private fun OverviewPage(
-    page: VariablePage.Overview,
+private fun VariableList(
     variables: StableList<ResolvedVariable>,
-    isChanged: Boolean,
+    section: SectionKey?,
+    isResettable: Boolean,
+    readOnlyReason: String?,
     onOpen: (VariablePage) -> Unit,
+    onClose: () -> Unit,
     onEvent: (VariableEvent) -> Unit,
 ) {
-    val title = if (page.isMenu) R.string.variableview_more_variables else R.string.variableview_all_variables
-    VariableOverview(
-        title = stringResource(title),
-        variables = StableList(variables.filter { !page.isMenu || it.variable.traits.place == Place.MENU }),
-        section = page.section,
-        isResettable = isChanged && page.section == null && !page.isMenu,
-        onOpen = onOpen,
-        onEvent = onEvent,
-    )
+    ChoicePage(
+        title = stringResource(R.string.variableview_variables),
+        onClose = onClose,
+        explanation = readOnlyReason,
+        action = { if (isResettable) ResetAction(onClick = { onEvent(VariableEvent.Reset) }) },
+    ) {
+        LazyColumn(Modifier.weight(1f, fill = false)) {
+            variableRows(
+                variables = variables,
+                onOpen = onOpen,
+                onEvent = onEvent,
+                section = section,
+                isReadOnly = readOnlyReason != null,
+            )
+        }
+    }
 }
 
+// The list has the reset for all variables. A single variable opens without the list, so its page has it too.
 @Composable
 private fun EditPage(
     page: VariablePage.OfVariable,
     variable: ResolvedVariable,
     lookup: VariableLookup,
+    isResettable: Boolean,
     onSignIn: () -> Unit,
+    onClose: () -> Unit,
     onEvent: (VariableEvent) -> Unit,
 ) {
     val key = page.key
@@ -112,7 +138,9 @@ private fun EditPage(
                 onChoose = choose,
                 onRetry = { onEvent(VariableEvent.Retry) },
                 onSignIn = onSignIn,
+                onClose = onClose,
                 onSearch = { lookup.search(key, it) },
+                onReset = { onEvent(VariableEvent.Reset) }.takeIf { isResettable },
             )
         }
 
@@ -124,6 +152,7 @@ private fun EditPage(
                 lookup = lookup,
                 onDone = { choose(variable.filtered.with(page.index, it)) },
                 onSignIn = onSignIn,
+                onClose = onClose,
             )
         }
 
@@ -134,6 +163,7 @@ private fun EditPage(
                 lookup = lookup,
                 onChoose = { choose(variable.filtered.copy(groups = it)) },
                 onSignIn = onSignIn,
+                onClose = onClose,
             )
         }
     }

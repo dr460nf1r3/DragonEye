@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -34,9 +34,10 @@ import org.dr460nf1r3.dragoneye.core.chart.data.TableColumn
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Alignment
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table.CellHeight
+import org.dr460nf1r3.dragoneye.core.ui.layout.InnerList
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
-/** All columns have the same height in a row, and the table scrolls if they do not fit next to each other. */
+/** All columns have the same height in a row, and the table scrolls and fades if they do not fit. */
 @Composable
 internal fun CellTable(
     columns: StableList<TableColumn>,
@@ -66,12 +67,12 @@ private fun CellRows(
     modifier: Modifier = Modifier,
 ) {
     val rowHeight = content.cellHeight.minimum().coerceAtLeast(if (onOpen == null) 0.dp else TOUCH_SIZE)
-    Column(modifier.horizontalScroll(scroll)) {
+    Column(modifier.endFade(scroll, Orientation.Horizontal).horizontalScroll(scroll)) {
         if (content.hasHeader) {
             ColumnRow(layout) { column, width -> HeaderCell(column, Modifier.width(width.total)) }
             HorizontalDivider(Modifier.width(layout.total))
         }
-        LazyColumn(Modifier.weight(1f, fill = false)) {
+        InnerList(Modifier.weight(1f, fill = false)) {
             items(layout.columns.maxOf { it.cells.size }) { index ->
                 val row = remember(layout.columns, index) { TableRow(layout.columns, index) }
                 ColumnRow(

@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
@@ -26,8 +25,8 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
-import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.TimeDialog
 import org.dr460nf1r3.dragoneye.core.ui.time.moment
@@ -43,8 +42,8 @@ internal fun SilenceSheet(
     onEdit: (Fingerprint) -> Unit,
     onCancel: () -> Unit,
 ) {
-    ChoiceSheet(onDismiss = onCancel) {
-        SilenceForm(choice = choice, zone = zone, onSilence = onSilence, onEdit = onEdit)
+    ChoiceSheet(onDismiss = onCancel) { onClose ->
+        SilenceForm(choice = choice, zone = zone, onSilence = onSilence, onEdit = onEdit, onClose = onClose)
     }
 }
 
@@ -55,6 +54,7 @@ internal fun SilenceForm(
     zone: ZoneId,
     onSilence: (SilenceEnd, comment: String) -> Unit,
     onEdit: (Fingerprint) -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var period by rememberSaveable { mutableStateOf(SilencePeriod.ONE_HOUR) }
@@ -63,12 +63,11 @@ internal fun SilenceForm(
     val shown = ShownTime(now = choice.openedAt, zone = zone).moment(end.from(choice.openedAt))
     val comment = rememberTextFieldState()
     val defaultComment = stringResource(R.string.alerts_default_comment)
-    SheetColumn(modifier) {
-        Text(
-            text = pluralStringResource(id = R.plurals.alerts_sheet_title, count = choice.matched, choice.matched),
-            style = MaterialTheme.typography.headlineSmallEmphasized,
-            modifier = Modifier.semantics { heading() },
-        )
+    ChoiceForm(
+        title = pluralStringResource(id = R.plurals.alerts_sheet_title, count = choice.matched, choice.matched),
+        onClose = onClose,
+        modifier = modifier,
+    ) {
         Ends(
             period = period.takeIf { time == null },
             time = shown.takeIf { time != null },

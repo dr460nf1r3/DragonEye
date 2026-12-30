@@ -18,11 +18,20 @@ internal class TableColumn(
     val title: String,
     style: CellStyle,
     val ranges: List<GaugeRange>,
-    /** Whether each cell has the tables of its row. */
-    val hasTables: Boolean,
+    val kind: Kind,
     val cells: List<TableCell>,
     val footer: List<FooterValue>,
 ) {
+    enum class Kind {
+        /** Each cell has the tables of its row. */
+        TABLES,
+
+        /** Texts without a number, so a cell without its end is still true. */
+        TEXTS,
+        VALUES,
+    }
+
+    val hasTables: Boolean get() = kind == Kind.TABLES
     val look: Look = style.look ?: Look.Plain
     val alignment: Alignment = style.alignment ?: Alignment.AUTO
 

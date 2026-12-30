@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertLinks
 import org.dr460nf1r3.dragoneye.feature.alerts.occurrence
 import org.dr460nf1r3.dragoneye.feature.alerts.silence
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -71,6 +72,7 @@ class AlertDetailScreenScreenshotTest {
     fun acknowledged() = screen("Detail_acknowledged", content(ALERTS[1]))
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun acknowledgedInDark() = screen("Detail_acknowledged_dark", content(ALERTS[1]))
 

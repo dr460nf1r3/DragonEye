@@ -40,6 +40,7 @@ private fun ColorScheme.toPalette(contrast: ThemeContrast) =
         isLight = false,
         contrast = contrast,
         anchor = primary,
+        area = primaryContainer,
         neutral =
             SeverityColors(
                 mark = outline,

@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -14,6 +15,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.lifecycle.SavedStateHandle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
@@ -146,6 +149,20 @@ class FullScreenPanelScreenTest {
         show()
 
         compose.assertRefreshIsFelt(haptics)
+    }
+
+    @Test
+    fun `the buttons below the chart have the same size and fill the line`() {
+        show()
+        pinchOpen()
+        val (reset, apply) =
+            listOf("Reset zoom", "Use for dashboard").map { text ->
+                compose.onNodeWithText(text).getUnclippedBoundsInRoot()
+            }
+
+        assertEquals(reset.width.value, apply.width.value, 1f)
+        assertEquals(reset.height, apply.height)
+        assertEquals(16f to 384f, reset.left.value to apply.right.value)
     }
 
     @Test

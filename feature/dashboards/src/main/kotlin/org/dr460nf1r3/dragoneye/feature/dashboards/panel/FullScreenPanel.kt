@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -12,7 +11,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -32,7 +30,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.DiagramInput
 import org.dr460nf1r3.dragoneye.core.diagram.LargePanelDiagram
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.EqualButtons
 import org.dr460nf1r3.dragoneye.core.ui.state.KeptNotice
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -46,7 +44,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.component.isDiagram
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.onSpaceChanged
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationAction
-import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkChips
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinksButton
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import java.time.Instant
@@ -83,11 +81,11 @@ internal fun FullScreenPanel(
                 },
         )
         if (hasActionsBelow && state.isZoomed) {
-            ChipRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.chipGap, Alignment.End),
-            ) {
-                ZoomActions(state, onAction)
+            EqualButtons {
+                ResetZoomButton(onClick = { onAction(FullScreenPanelAction.ResetZoom) })
+                if (state.isRangeApplicable) {
+                    ApplyRangeButton(onClick = { onAction(FullScreenPanelAction.ApplyRange) })
+                }
             }
         }
     }
@@ -127,11 +125,7 @@ private fun PanelStatus(
     StaleMark(state.result, state.zone)
     UnfilteredMark(state.result, hasDetails = true)
     if (state.links.isNotEmpty()) {
-        LinkChips(
-            links = StableList(state.links),
-            onOpen = { onAction(FullScreenPanelAction.OpenLink(it)) },
-            contentPadding = PaddingValues(),
-        )
+        LinksButton(StableList(state.links), onOpen = { onAction(FullScreenPanelAction.OpenLink(it)) })
     }
 }
 

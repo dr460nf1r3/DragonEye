@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.diagram.SMALL_PHONE
 import org.dr460nf1r3.dragoneye.core.diagram.dataOf
 import org.dr460nf1r3.dragoneye.core.diagram.fieldOf
 import org.dr460nf1r3.dragoneye.core.diagram.panelOf
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -40,6 +41,7 @@ class TraceScreenshotTest {
     fun light() = pictures().large("trace_light")
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun dark() = pictures().large("trace_dark")
 
@@ -52,6 +54,8 @@ class TraceScreenshotTest {
     fun wide() = pictures().large("trace_wide")
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun details() = pictures().touched("trace_details", "charge")
 
     @Test

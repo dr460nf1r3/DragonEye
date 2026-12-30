@@ -10,8 +10,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import org.dr460nf1r3.dragoneye.core.chart.data.ChartColor
 import org.dr460nf1r3.dragoneye.core.chart.data.ReducedValue
+import org.dr460nf1r3.dragoneye.core.chart.format.text
+import org.dr460nf1r3.dragoneye.core.chart.panel.severity
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.ColorMode
+import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.status.SeverityContainer
 
 private const val QUIET_SHARE = 0.55f
@@ -50,6 +54,37 @@ internal fun ChartColors.statColors(
     }
 }
 
+/**
+ * The colours of a card with one number, or null if the card looks like all others. The dashboard can ask for a
+ * background, and otherwise only a problem has one.
+ */
+internal fun ChartColors.cardColors(
+    value: ReducedValue,
+    mode: ColorMode,
+): SeverityContainer? =
+    when (mode) {
+        ColorMode.BACKGROUND, ColorMode.BACKGROUND_SOLID -> {
+            containerOf(value.color)
+        }
+
+        ColorMode.VALUE -> {
+            containerOf(value.color).takeIf {
+                value.severity in PROBLEMS && value.display.text.isNotEmpty()
+            }
+        }
+
+        ColorMode.NONE -> {
+            null
+        }
+    }
+
+/** The text of a number on a card without a colour. Its mark has the colour of a state. */
+internal fun ChartColors.plainColorOf(
+    value: ReducedValue,
+    mode: ColorMode,
+): Color = if (mode == ColorMode.VALUE && value.color is ChartColor.Ramp) textColorOf(value.color) else text
+
+private val PROBLEMS = setOf(Severity.WARNING, Severity.CRITICAL)
 private val NO_BACKGROUND = listOf(Color.Transparent, Color.Transparent)
 
 private fun filled(

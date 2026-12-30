@@ -2,17 +2,12 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.link
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.test.SemanticsMatcher.Companion.keyIsDefined
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToIndex
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Browser
@@ -73,15 +68,16 @@ class LinkScreenTest {
 
     @Test
     fun `another dashboard opens in the app`() {
-        compose.tap("Disks")
-        compose.tap("This one")
+        openLink("Disks")
+        openLink("This one")
 
         assertEquals(listOf(OneDashboard("disks", START)), opened)
+        compose.onAllNodesWithText("Runbook").assertCountEquals(0)
     }
 
     @Test
     fun `a page gives its address to the confirmation`() {
-        compose.tap("Runbook")
+        openLink("Runbook")
 
         assertEquals(listOf<Any>(ServerAddress(RUNBOOK)), opened)
     }
@@ -89,7 +85,7 @@ class LinkScreenTest {
     @Test
     fun `a link to several dashboards opens the chosen one and closes`() {
         screens.catalog.summaries += summary("network", title = "Network", tags = listOf("os"))
-        compose.tap("Dashboards")
+        openLink("Dashboards")
 
         compose.tap("Network")
 
@@ -98,19 +94,23 @@ class LinkScreenTest {
     }
 
     @Test
-    fun `a link that the app does not open says so and does nothing`() {
-        val row = keyIsDefined(SemanticsProperties.HorizontalScrollAxisRange) and hasAnyDescendant(hasText("Runbook"))
-        compose.onNode(row).performScrollToIndex(4)
-        compose.onNodeWithText("Scan (not a web page)").performClick().assertIsNotEnabled()
-        compose.settle()
+    fun `a link that the app does not open says why and does nothing`() {
+        openLink("Scan")
 
+        compose.onNodeWithText("Scan").assertIsNotEnabled()
+        compose.onNodeWithText("this is not a web address: intent://scan", substring = true).assertIsDisplayed()
         assertEquals(emptyList<Any>(), opened)
     }
 
     @Test
     fun `a link without a dashboard says so`() {
-        compose.tap("Dashboards")
+        openLink("Dashboards")
 
         compose.onNodeWithText("There is no other dashboard with these tags.").assertExists()
+    }
+
+    private fun openLink(name: String) {
+        compose.tap("Links")
+        compose.tap(name)
     }
 }

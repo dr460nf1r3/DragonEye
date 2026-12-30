@@ -46,7 +46,7 @@ private const val VALUE_WIDTH_SHARE = 0.35f
 private const val NAME_WIDTH_SHARE = 0.4f
 private const val MAX_VALUE_HEIGHT_SHARE = 0.4f
 private val VALUE_HEIGHT = 32.dp
-private val HORIZONTAL_MINIMUM = DpSize(width = 0.dp, height = 52.dp)
+private val LOWEST_ROW = 44.dp
 private val VERTICAL_MINIMUM = DpSize(width = 56.dp, height = 0.dp)
 
 /** Ported from packages/grafana-ui/src/components/BarGauge/BarGauge.tsx of Grafana 13.4.0 (Apache-2.0). */
@@ -59,6 +59,9 @@ internal fun BarGaugePanel(
 ) {
     val texts = StableList(values.map { it.shownText() })
     val names = content.namePlacement(values)
+    val line = NAME_HEIGHT
+    val nameHeight = if (names == NamePlacement.TOP) line else 0.dp
+    val horizontalMinimum = DpSize(width = 0.dp, height = maxOf(a = LOWEST_ROW, b = line * 2))
     BoxWithConstraints(modifier) {
         val isVertical =
             when (content.orientation) {
@@ -69,10 +72,10 @@ internal fun BarGaugePanel(
         ValueGrid(
             values = values,
             orientation = if (isVertical) Orientation.VERTICAL else Orientation.HORIZONTAL,
-            minimum = if (isVertical) VERTICAL_MINIMUM else HORIZONTAL_MINIMUM,
+            minimum = if (isVertical) VERTICAL_MINIMUM else horizontalMinimum,
             onPoint = onPoint,
         ) { value, size ->
-            val space = valueSpace(size, isVertical)
+            val space = valueSpace(size, isVertical, nameHeight)
             val style = rememberFittingStyle(texts, space.copy(width = space.width - MARK_WIDTH))
             if (isVertical) {
                 VerticalBar(
@@ -98,7 +101,7 @@ internal fun BarGaugePanel(
     }
 }
 
-// The minimum height of a bar has space for the name above it.
+// The lowest row has space for the name above the bar.
 private fun PanelContent.BarGauge.namePlacement(values: List<ReducedValue>): NamePlacement =
     when {
         !textMode.hasName(values.size, isNamed = values.first().isNamed) -> NamePlacement.HIDDEN
@@ -116,11 +119,12 @@ private fun ChartColors.barTextColor(
 private fun valueSpace(
     size: DpSize,
     isVertical: Boolean,
+    nameHeight: Dp,
 ): DpSize =
     if (isVertical) {
         DpSize(width = size.width, height = minOf(a = VALUE_HEIGHT, b = size.height * MAX_VALUE_HEIGHT_SHARE))
     } else {
-        DpSize(width = size.width * VALUE_WIDTH_SHARE, height = VALUE_HEIGHT)
+        DpSize(width = size.width * VALUE_WIDTH_SHARE, height = minOf(a = VALUE_HEIGHT, b = size.height - nameHeight))
     }
 
 @Composable
@@ -163,12 +167,12 @@ private fun HorizontalBar(
     modifier: Modifier = Modifier,
 ) {
     val colors = rememberChartColors()
-    Column(modifier = modifier) {
+    Column(verticalArrangement = Arrangement.Center, modifier = modifier) {
         if (names == NamePlacement.TOP) ValueName(value.name, colors.quietText)
         Row(
             horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap),
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().weight(1f),
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = MAX_BAR_HEIGHT),
         ) {
             if (names == NamePlacement.LEFT) {
                 ValueName(
@@ -182,7 +186,7 @@ private fun HorizontalBar(
                 value = value,
                 content = content,
                 isVertical = false,
-                modifier = Modifier.weight(1f).heightIn(max = MAX_BAR_HEIGHT).fillMaxHeight(),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             if (content.hasValue()) {
                 Box(contentAlignment = Alignment.CenterEnd, modifier = Modifier.widthIn(max = valueWidth)) {

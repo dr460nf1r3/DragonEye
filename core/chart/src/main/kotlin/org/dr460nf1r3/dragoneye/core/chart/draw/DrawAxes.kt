@@ -33,15 +33,22 @@ internal fun DrawScope.drawGridLine(
     strokeWidth = GRID_WIDTH.toPx(),
 )
 
-internal fun DrawScope.drawLabels(
+/** The labels of the horizontal axis, which move with the data. */
+internal fun DrawScope.drawPlaceLabels(
+    layout: PlotLayout,
+    colors: ChartColors,
+) {
+    val labelTop = layout.frame.area.bottom + layout.strip + LABEL_GAP.toPx()
+    layout.timeLabels.forEach { (middle, label) ->
+        drawText(label, colors.quietText, Offset(x = middle - label.size.width / 2, y = labelTop))
+    }
+}
+
+internal fun DrawScope.drawValueLabels(
     layout: PlotLayout,
     colors: ChartColors,
 ) {
     val area = layout.frame.area
-    val labelTop = area.bottom + layout.strip + LABEL_GAP.toPx()
-    layout.timeLabels.forEach { (middle, label) ->
-        drawText(label, colors.quietText, Offset(x = middle - label.size.width / 2, y = labelTop))
-    }
     layout.axes.forEach { axis ->
         axis.ticks.forEach { (value, label) ->
             val y = layout.frame.yOf(value, axis.values.scale) - label.size.height / 2

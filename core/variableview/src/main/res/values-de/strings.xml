@@ -7,8 +7,27 @@
     <string name="variableview_search_values">Werte suchen</string>
     <string name="variableview_no_values">Es gibt keine Werte.</string>
     <string name="variableview_not_supported">Nicht unterstützt</string>
-    <string name="variableview_all_variables">Alle Variablen</string>
-    <string name="variableview_more_variables">Weitere Variablen</string>
+    <string name="variableview_not_supported_hint">Die App hat keine Variablen vom Typ „%1$s“. Die Panels verwenden den gespeicherten Wert.</string>
+    <string name="variableview_variables">Variablen</string>
+    <!-- Behind a value on a button, with the number of the variables that are not on it -->
+    <plurals name="variableview_and_more">
+        <item quantity="one">+ %1$d weitere</item>
+        <item quantity="other">+ %1$d weitere</item>
+    </plurals>
+    <plurals name="variableview_more_variables">
+        <item quantity="one">%1$d weitere Variable</item>
+        <item quantity="other">%1$d weitere Variablen</item>
+    </plurals>
+    <plurals name="variableview_values">
+        <item quantity="one">%1$d Wert</item>
+        <item quantity="other">%1$d Werte</item>
+    </plurals>
+    <plurals name="variableview_filters">
+        <item quantity="one">%1$d Filter</item>
+        <item quantity="other">%1$d Filter</item>
+    </plurals>
+    <string name="variableview_on">An</string>
+    <string name="variableview_off">Aus</string>
     <string name="variableview_reset">Zurücksetzen</string>
     <string name="variableview_values_missing">Die Werte wurden nicht geladen</string>
     <string name="variableview_other_source">Die App kann aus einer Datenquelle vom Typ %1$s keine Werte lesen.</string>

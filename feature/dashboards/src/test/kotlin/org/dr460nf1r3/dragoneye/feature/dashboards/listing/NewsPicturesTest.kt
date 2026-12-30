@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsItems.Problem
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.junit.Test
 import org.robolectric.annotation.Config
@@ -43,6 +44,8 @@ class NewsPicturesTest : ListPictures() {
     override val panels = listOf(FULL, EMPTY, LOCKED, BROKEN)
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun fullScreen() = inFullScreen("News_full_screen", FULL)
 
     @Test
@@ -50,6 +53,8 @@ class NewsPicturesTest : ListPictures() {
     fun wide() = inFullScreen("News_full_screen-wide", FULL)
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun locked() = inFullScreen("News_locked", LOCKED)
 
     @Test

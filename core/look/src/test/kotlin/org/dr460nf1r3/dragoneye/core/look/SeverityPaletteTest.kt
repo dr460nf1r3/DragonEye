@@ -61,6 +61,19 @@ class SeverityPaletteTest {
         assertEquals(-15.0, amber.turnTo(amber.harmonizedWith(Color.Magenta)), CUT)
     }
 
+    @Test
+    fun `a colour turns away from the main colour until 18 degrees are between them`() {
+        val amber = Color(red = 0.6f, green = 0.5f, blue = 0.3f)
+        val orange = Color(red = 0.6f, green = 0.45f, blue = 0.3f)
+        val yellow = Color(red = 0.6f, green = 0.52f, blue = 0.3f)
+
+        listOf(amber, orange, yellow).forEach { anchor ->
+            assertEquals(18.0, abs(anchor.turnTo(amber.keptApartFrom(anchor))), CUT)
+        }
+        assertEquals(0.0, amber.turnTo(amber.keptApartFrom(Color.Blue)), 0.5)
+        assertEquals(amber.lightness(), amber.keptApartFrom(orange).lightness(), 0.01f)
+    }
+
     private fun darkPalette(
         contrast: ThemeContrast,
         anchor: Color = Color.White,
@@ -68,6 +81,7 @@ class SeverityPaletteTest {
         isLight = false,
         contrast = contrast,
         anchor = anchor,
+        area = anchor,
         error = Error,
         neutral = Neutral,
     )

@@ -1,7 +1,5 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
@@ -35,38 +33,37 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelAction.ShowLogs
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
+/** The buttons for the zoom next to each other, where each of them has its own width. */
 @Composable
 internal fun RowScope.ZoomActions(
     state: FullScreenPanelState.Content,
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
-    if (state.isZoomed) {
-        OutlinedButton(onClick = { onAction(FullScreenPanelAction.ResetZoom) }) {
-            Icon(painterResource(R.drawable.dashboards_reset_zoom), contentDescription = null)
-            Text(
-                stringResource(R.string.dashboards_reset_zoom),
-                Modifier.padding(start = MaterialTheme.spacing.iconGap),
-            )
-        }
+    if (state.isZoomed) ResetZoomButton(onClick = { onAction(FullScreenPanelAction.ResetZoom) })
+    if (state.isRangeApplicable) ApplyRangeButton(onClick = { onAction(FullScreenPanelAction.ApplyRange) })
+}
+
+@Composable
+internal fun ResetZoomButton(onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick) {
+        Icon(painterResource(R.drawable.dashboards_reset_zoom), contentDescription = null)
+        Text(
+            stringResource(R.string.dashboards_reset_zoom),
+            Modifier.padding(start = MaterialTheme.spacing.iconGap),
+        )
     }
-    if (state.isRangeApplicable) {
-        Button(onClick = {
-            onAction(FullScreenPanelAction.ApplyRange)
-        }) { Text(stringResource(R.string.dashboards_apply_range)) }
-    }
+}
+
+@Composable
+internal fun ApplyRangeButton(onClick: () -> Unit) {
+    Button(onClick = onClick) { Text(stringResource(R.string.dashboards_apply_range)) }
 }
 
 @Composable
 internal fun RowScope.PanelBarActions(
     state: FullScreenPanelState.Content,
-    hasZoomActions: Boolean,
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
-    if (hasZoomActions) {
-        Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap)) {
-            ZoomActions(state, onAction)
-        }
-    }
     state.panel.description
         ?.takeIf { it.isNotBlank() }
         ?.let { DescriptionButton(it) }
@@ -74,7 +71,12 @@ internal fun RowScope.PanelBarActions(
     if (!state.panel.isStatic) RefreshButton(onRefresh = { onAction(FullScreenPanelAction.Refresh) })
     if (state.logs.isNotEmpty()) {
         OverflowMenu(
-            Menu(state.logs.map { Menu.Entry(it.label(state.logs.size), onClick = { onAction(ShowLogs(it)) }) }),
+            Menu(
+                state.logs.map { logs ->
+                    val label = logs.label(state.logs.size)
+                    Menu.Entry(label, onClick = { onAction(ShowLogs(logs)) }, icon = Icons.drawable.ui_log)
+                },
+            ),
         )
     }
 }

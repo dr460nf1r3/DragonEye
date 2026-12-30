@@ -2,14 +2,11 @@ package org.dr460nf1r3.dragoneye.core.ui.matcher
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -18,10 +15,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -35,6 +29,8 @@ import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.EdgeTextButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
+import org.dr460nf1r3.dragoneye.core.ui.layout.MenuAnchor
 import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
 import org.dr460nf1r3.dragoneye.core.ui.state.ProblemText
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -175,38 +171,26 @@ private fun OperationMenu(
     onChoose: (LabelMatcher.Operation) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var isOpen by rememberSaveable { mutableStateOf(false) }
     val description = stringResource(R.string.ui_matcher_operator, stringResource(operation.meaning))
-    Box(modifier) {
+    val entries =
+        LabelMatcher.Operation.entries.map { choice ->
+            Menu.Entry(choice.text(), onClick = { onChoose(choice) }, isChosen = choice == operation)
+        }
+    MenuAnchor(Menu(entries), modifier) { _, onOpenChange ->
         FilledTonalButton(
-            onClick = { isOpen = true },
+            onClick = { onOpenChange(true) },
             modifier = Modifier.semantics { contentDescription = description },
         ) {
-            Text(
-                text =
-                    stringResource(
-                        R.string.ui_matcher_operation,
-                        operation.symbol,
-                        stringResource(operation.meaning),
-                    ),
-                modifier = Modifier.weight(1f, fill = false),
-            )
+            Text(operation.text(), Modifier.weight(1f, fill = false))
             Icon(painterResource(R.drawable.ui_expand), contentDescription = null)
-        }
-        DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
-            LabelMatcher.Operation.entries.forEach { choice ->
-                val text = stringResource(R.string.ui_matcher_operation, choice.symbol, stringResource(choice.meaning))
-                DropdownMenuItem(
-                    onClick = {
-                        onChoose(choice)
-                        isOpen = false
-                    },
-                    text = { Text(text) },
-                )
-            }
         }
     }
 }
+
+@Composable
+@ReadOnlyComposable
+private fun LabelMatcher.Operation.text(): String =
+    stringResource(R.string.ui_matcher_operation, symbol, stringResource(meaning))
 
 @get:StringRes
 private val LabelMatcher.Operation.meaning: Int

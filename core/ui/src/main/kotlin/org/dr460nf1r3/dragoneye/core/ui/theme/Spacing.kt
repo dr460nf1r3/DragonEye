@@ -16,6 +16,8 @@ public data class Spacing internal constructor(
     public val screenMargin: Dp,
     /** From the edge of a sheet to its content. */
     public val sheetMargin: Dp = 24.dp,
+    /** What the top bar of Material already has between its edge and the last action. */
+    public val barInset: Dp = 4.dp,
     /** From the top bar to the first content. */
     public val contentTop: Dp = 8.dp,
     /** Between two sections. A section is a heading with its content. */

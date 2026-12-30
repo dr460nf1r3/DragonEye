@@ -6,11 +6,13 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.CONTENT
 import org.dr460nf1r3.dragoneye.feature.dashboards.OFFLINE
 import org.dr460nf1r3.dragoneye.feature.dashboards.SMALL_TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
+import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET_DARK
 import org.dr460nf1r3.dragoneye.feature.dashboards.WORKING
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedChoice
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkedDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.summary
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -29,6 +31,7 @@ class DashboardScreenScreenshotTest {
     fun phone() = dashboardPicture("Dashboard_phone", CONTENT)
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun dark() = dashboardPicture("Dashboard_dark", CONTENT)
 
@@ -41,10 +44,13 @@ class DashboardScreenScreenshotTest {
     fun grid() = dashboardPicture("Dashboard_grid", CONTENT)
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun working() = dashboardPicture("Dashboard_working", WORKING)
 
     @Test
-    @Config(qualifiers = TABLET)
+    @DocumentationImage
+    @Config(qualifiers = TABLET_DARK)
     fun workingGrid() = dashboardPicture("Dashboard_working_grid", WORKING)
 
     @Test
@@ -71,6 +77,8 @@ class DashboardScreenScreenshotTest {
     }
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun snapshot() = dashboardPicture("Dashboard_snapshot", OFFLINE)
 
     @Test
@@ -90,6 +98,6 @@ class DashboardScreenScreenshotTest {
         picture("Link_several") {
             val dashboards =
                 listOf(summary("disks", title = "Disks", folder = "Linux"), summary("network", title = "Network"))
-            LinkedChoice(LinkedDashboards.Found("Linux", dashboards, DashboardStart()), onOpen = {})
+            LinkedChoice(LinkedDashboards.Found("Linux", dashboards, DashboardStart()), onOpen = {}, onClose = {})
         }
 }

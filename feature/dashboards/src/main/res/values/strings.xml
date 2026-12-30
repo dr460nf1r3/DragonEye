@@ -38,6 +38,7 @@
     <string name="dashboards_panel_too_large">Too large to save</string>
     <string name="dashboards_panel_confidential">Only metrics are saved</string>
     <string name="dashboards_saved_choices">You can change the time and the variables when the server answers again.</string>
+    <string name="dashboards_saved_variables">You can change the values when the server answers again.</string>
     <string name="dashboards_saved_choice_disabled">Not available until the server answers again</string>
     <string name="dashboards_value_and_reason">%1$s. %2$s</string>
 
@@ -59,10 +60,9 @@
     <string name="dashboards_shared_missing">Shared variables are missing</string>
     <string name="dashboards_shared_missing_hint">Grafana did not give the variables that several dashboards share. Panels that use them can be empty.</string>
 
+    <string name="dashboards_links">Links</string>
     <string name="dashboards_link_browser">Opens in the browser:</string>
     <string name="dashboards_link_nothing">There is no other dashboard with these tags.</string>
-    <!-- The name of a link in a small button that has no function -->
-    <string name="dashboards_link_refused">%1$s (not a web page)</string>
 
     <string name="dashboards_description">Description of the panel</string>
     <string name="dashboards_console">Open in the query console</string>
@@ -89,6 +89,7 @@
     <string name="dashboards_notice_alerts_incomplete">Alert states not complete</string>
     <string name="dashboards_notice_alerts_incomplete_hint">Prometheus has more alerts than the app reads, so some of them are missing.</string>
     <string name="dashboards_annotation">Annotation</string>
+    <string name="dashboards_events">Events</string>
     <string name="dashboards_event_time">Time</string>
     <string name="dashboards_event_since">Since %1$s, still active at %2$s</string>
     <string name="dashboards_event_before">Since before %1$s, still active at %2$s</string>

@@ -2,8 +2,6 @@
 <resources>
     <string name="logs_title">Logs</string>
     <string name="logs_display">Anzeige und Limit</string>
-    <string name="logs_settings">Einstellungen</string>
-    <string name="logs_stack_health">Zustand des Stacks</string>
     <string name="logs_no_profile_hint">Lege in den Einstellungen ein Profil an, um die Logs seines Stacks zu lesen.</string>
     <string name="logs_no_source">Keine Loki-Datenquelle</string>
     <string name="logs_no_source_hint">Das Profil hat keine Loki-Datenquelle. Wähle auf der Seite des Profils eine aus, um die Logs des Stacks zu lesen.</string>

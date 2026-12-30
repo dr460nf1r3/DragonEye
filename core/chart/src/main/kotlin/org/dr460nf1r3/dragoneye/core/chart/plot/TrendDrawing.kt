@@ -120,7 +120,7 @@ internal fun ColumnScope.ZoomableTrend(
     }
     val (model, rows, stops) = seen
     ChartWithCursor(rows to stops, view.copy(axis = axis)) { cursor, input ->
-        TrendPlot(trend = trend, model = model, cursor = cursor, input = input)
+        TrendPlot(trend = trend, model = model, window = window, cursor = cursor, input = input)
     }
 }
 
@@ -128,6 +128,7 @@ internal fun ColumnScope.ZoomableTrend(
 internal fun ColumnScope.TrendPlot(
     trend: TrendData.Chart,
     model: TimeSeriesModel,
+    window: LongRange = model.window,
     cursor: () -> Long? = { null },
     input: @Composable (PlotFrame) -> Modifier = { Modifier },
 ) {
@@ -136,6 +137,7 @@ internal fun ColumnScope.TrendPlot(
             model = model,
             labels = trend.labels(),
             modifier = Modifier.fillMaxWidth().weight(1f),
+            window = window,
             cursor = cursor,
             input = input,
         )

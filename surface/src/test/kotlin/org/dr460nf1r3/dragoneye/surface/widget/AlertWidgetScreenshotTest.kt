@@ -36,6 +36,7 @@ class AlertWidgetScreenshotTest {
     fun card() = alertPicture("Alerts_card", readBefore(FIRING))
 
     @Test
+    @Config(qualifiers = PHONE_DARK)
     fun large() = alertPicture("Alerts_large", readBefore(FIRING), LARGE)
 
     @Test
@@ -52,6 +53,7 @@ class AlertWidgetScreenshotTest {
     fun warning() = alertPicture("Alerts_warning", readBefore(AlertCounts(mapOf(AlertSeverity.WARNING to 3))))
 
     @Test
+    @Config(qualifiers = PHONE_DARK)
     fun stale() = alertPicture("Alerts_stale", readBefore(CALM, Duration.ofHours(1)))
 
     @Test

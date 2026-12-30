@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.list.AlertListActions
 import org.dr460nf1r3.dragoneye.feature.alerts.list.AlertListScreen
 import org.dr460nf1r3.dragoneye.feature.alerts.listState
 import org.dr460nf1r3.dragoneye.feature.alerts.screenPicture
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
@@ -35,6 +36,7 @@ class SilenceSheetScreenshotTest {
     fun sheet() = window("Sheet_phone", ActionState(choice = one))
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun dark() = window("Sheet_dark", ActionState(choice = one))
 
@@ -46,7 +48,7 @@ class SilenceSheetScreenshotTest {
     @Config(qualifiers = "w400dp-h1300dp-xhdpi", fontScale = 2f)
     fun largeFont() =
         picture("Sheet_large_font") {
-            SilenceForm(choice = one, zone = ZoneOffset.UTC, onSilence = { _, _ -> }, onEdit = {})
+            SilenceForm(choice = one, zone = ZoneOffset.UTC, onSilence = { _, _ -> }, onEdit = {}, onClose = {})
         }
 
     @Test

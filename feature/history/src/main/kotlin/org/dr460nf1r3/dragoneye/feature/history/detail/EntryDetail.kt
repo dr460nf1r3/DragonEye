@@ -2,17 +2,15 @@ package org.dr460nf1r3.dragoneye.feature.history.detail
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.AlertOccurrence
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
@@ -21,9 +19,9 @@ import org.dr460nf1r3.dragoneye.core.look.title
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
-import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.shownAlertName
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -33,48 +31,38 @@ import org.dr460nf1r3.dragoneye.feature.history.timeline.EntryText
 import org.dr460nf1r3.dragoneye.feature.history.timeline.HistoryActions
 import org.dr460nf1r3.dragoneye.feature.history.timeline.HistoryEntry
 
-/** Everything that the relay knows about one time that an alert fired. */
+/** Everything that the relay knows about one time that an alert fired. A null [onClose] is for a pane. */
 @Composable
 internal fun EntryDetail(
     entry: HistoryEntry,
     text: EntryText,
     isOneAlert: Boolean,
     actions: HistoryActions,
+    onClose: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    SheetColumn(modifier, gap = MaterialTheme.spacing.sectionGap) {
-        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap)) {
-            Header(entry, text)
-            EndingHint(entry.ending)
-            DetailActions(entry, isOneAlert, actions)
-        }
-        Times(entry, text)
-        Annotations(entry.occurrence)
-        LabelSection(
-            occurrence = entry.occurrence,
-            onSelect = { matcher: LabelMatcher -> actions.onAdd(matcher) }.takeUnless { isOneAlert },
-        )
-    }
-}
-
-@Composable
-private fun Header(
-    entry: HistoryEntry,
-    text: EntryText,
-) {
     val severity = entry.occurrence.severity
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
-        verticalAlignment = Alignment.CenterVertically,
+    ChoicePage(
+        title = shownAlertName(entry.occurrence.name),
+        onClose = onClose,
+        modifier = modifier,
+        explanation = text.state(entry),
+        mark = { StatusMark(severity.look, contentDescription = stringResource(severity.title), size = 56.dp) },
     ) {
-        StatusMark(severity.look, contentDescription = stringResource(severity.title), size = 56.dp)
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = shownAlertName(entry.occurrence.name),
-                style = MaterialTheme.typography.headlineSmallEmphasized,
-                modifier = Modifier.semantics { heading() },
+        Column(
+            verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sectionGap),
+            modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap)) {
+                EndingHint(entry.ending)
+                DetailActions(entry, isOneAlert, actions)
+            }
+            Times(entry, text)
+            Annotations(entry.occurrence)
+            LabelSection(
+                occurrence = entry.occurrence,
+                onSelect = { matcher: LabelMatcher -> actions.onAdd(matcher) }.takeUnless { isOneAlert },
             )
-            Text(text.state(entry), style = MaterialTheme.typography.bodyLarge)
         }
     }
 }

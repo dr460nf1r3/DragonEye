@@ -44,7 +44,8 @@ private const val TYPING_REST_MILLIS = 300L
 
 /**
  * A tap is the choice, unless the variable has several values. These are only a choice with the button at the end. The
- * data source finds the options for the text in the search field with [onSearch].
+ * data source finds the options for the text in the search field with [onSearch]. The [onReset] is null if there is
+ * nothing to reset.
  */
 @Composable
 internal fun ValueChoice(
@@ -52,11 +53,19 @@ internal fun ValueChoice(
     onChoose: (VariableValue) -> Unit,
     onRetry: () -> Unit,
     onSignIn: () -> Unit,
+    onClose: () -> Unit,
     onSearch: suspend (String) -> Outcome<List<VariableOption>>,
     modifier: Modifier = Modifier,
+    onReset: (() -> Unit)? = null,
 ) {
     val kind = variable.variable
-    ChoicePage(title = kind.title, modifier = modifier, explanation = kind.traits.description) {
+    ChoicePage(
+        title = kind.title,
+        onClose = onClose,
+        modifier = modifier,
+        explanation = kind.traits.description,
+        action = { onReset?.let { ResetAction(it) } },
+    ) {
         variable.problem?.let { VariableProblemCard(it, onRetry, onSignIn) }
         if (kind is Variable.Textbox) TypedValue(variable, onChoose) else ListedValue(variable, onChoose, onSearch)
     }
@@ -151,6 +160,7 @@ private fun ValueChoicePreview() {
             onChoose = {},
             onRetry = {},
             onSignIn = {},
+            onClose = {},
             onSearch = { Outcome.Success(options) },
         )
     }

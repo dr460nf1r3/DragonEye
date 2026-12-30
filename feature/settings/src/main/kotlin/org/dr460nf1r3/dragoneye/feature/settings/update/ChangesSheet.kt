@@ -13,12 +13,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.ui.address.ReleasePage
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
-import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.update.ChangelogLine
 import org.dr460nf1r3.dragoneye.feature.settings.R
@@ -29,17 +27,22 @@ internal fun ChangesSheet(
     onDismiss: () -> Unit,
     onOpenPage: (ReleasePage) -> Unit,
 ) {
-    ChoiceSheet(onDismiss) { ChangesContent(changes, onOpenPage) }
+    ChoiceSheet(onDismiss) { onClose -> ChangesContent(changes, onOpenPage, onClose) }
 }
 
 @Composable
 internal fun ChangesContent(
     changes: Changes,
     onOpenPage: (ReleasePage) -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    SheetColumn(modifier) {
-        ChangesTitle(changes)
+    ChoiceForm(
+        title = stringResource(R.string.settings_updates_news_in, changes.version),
+        onClose = onClose,
+        modifier = modifier,
+        explanation = changes.page?.let { stringResource(R.string.settings_updates_source) },
+    ) {
         if (changes.lines.isEmpty()) {
             Text(stringResource(R.string.settings_updates_no_text))
         } else {
@@ -57,24 +60,6 @@ internal fun ChangesContent(
                 onClick = { onOpenPage(page) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight),
             ) { Text(stringResource(R.string.settings_updates_page)) }
-        }
-    }
-}
-
-@Composable
-private fun ChangesTitle(changes: Changes) {
-    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap)) {
-        Text(
-            text = stringResource(R.string.settings_updates_news_in, changes.version),
-            style = MaterialTheme.typography.headlineSmallEmphasized,
-            modifier = Modifier.semantics { heading() },
-        )
-        if (changes.page != null) {
-            Text(
-                text = stringResource(R.string.settings_updates_source),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }

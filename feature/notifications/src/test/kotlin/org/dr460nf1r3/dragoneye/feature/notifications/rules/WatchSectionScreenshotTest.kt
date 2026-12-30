@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.notifications.rules
 
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.picture
 import org.junit.Test
@@ -16,6 +17,7 @@ class WatchSectionScreenshotTest {
     fun light() = section("Watch")
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = "w400dp-h180dp-night-xhdpi")
     fun dark() = section("Watch_dark")
 

@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.feature.query.rule
 
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.ListWithDetail
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -62,7 +62,7 @@ internal fun RulePanes(
     BoxWithConstraints(modifier) {
         val isExpanded = maxWidth >= WindowWidth.Expanded
         val pane: @Composable () -> Unit = {
-            if (item == null) ChooseRule() else RuleDetail(item, time, actions)
+            if (item == null) ChooseRule() else RuleDetail(item = item, time = time, actions = actions, onClose = null)
         }
         ListWithDetail(
             insets = insets,
@@ -78,8 +78,13 @@ internal fun RulePanes(
             )
         }
         if (!isExpanded && item != null) {
-            ModalBottomSheet(onDismissRequest = { onChoose(null) }) {
-                RuleDetail(item, time, actions.leaving { onChoose(null) })
+            ChoiceSheet(onDismiss = { onChoose(null) }) { onClose ->
+                RuleDetail(
+                    item = item,
+                    time = time,
+                    actions = actions.leaving { onChoose(null) },
+                    onClose = onClose,
+                )
             }
         }
     }

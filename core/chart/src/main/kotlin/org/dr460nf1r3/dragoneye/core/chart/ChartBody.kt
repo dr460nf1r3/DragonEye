@@ -166,18 +166,19 @@ internal fun timelineModel(
 
 /** The [description] is for all values together. */
 @Immutable
-private data class ShownInput(
+internal data class ShownInput(
     val input: PlotInput,
     val touch: PanelTouch?,
     val description: String?,
 )
 
-// One text describes all values, unless the user can open one of them.
+/** One text describes all values, unless the user can open one of them. The [empty] content is for none. */
 @Composable
-private fun Values(
+internal fun Values(
     shown: ShownInput,
     reduce: ReduceOptions,
     modifier: Modifier = Modifier,
+    empty: @Composable (Modifier) -> Unit = { PanelMessage(stringResource(R.string.chart_no_data), it) },
     content: @Composable (values: StableList<ReducedValue>, modifier: Modifier) -> Unit,
 ) {
     Calculated(
@@ -189,6 +190,6 @@ private fun Values(
         val isOpenable = shown.touch != null && values.any { it.point != null }
         val said = shown.description?.takeIf { !isOpenable }
         val felt = (if (said == null) Modifier else Modifier.describedAs(said)).feltChanges(values)
-        if (values.isEmpty()) PanelMessage(stringResource(R.string.chart_no_data), felt) else content(values, felt)
+        if (values.isEmpty()) empty(felt) else content(values, felt)
     }
 }

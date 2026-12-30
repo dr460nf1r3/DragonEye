@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefusedStar
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -41,6 +42,7 @@ class DashboardListScreenScreenshotTest {
     fun phone() = screen("List_phone", LIST_CONTENT)
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun dark() = screen("List_dark", LIST_CONTENT)
 
@@ -73,6 +75,8 @@ class DashboardListScreenScreenshotTest {
         screen("List_problem", LIST_CONTENT.copy(problem = StackError.Server(500, "database is locked")))
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun offline() = screen("List_offline", OFFLINE)
 
     @Test

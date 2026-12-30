@@ -5,7 +5,6 @@ import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -14,6 +13,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.look.look
 import org.dr460nf1r3.dragoneye.core.look.title
+import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
+import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
 import org.dr460nf1r3.dragoneye.core.ui.status.shownAlertName
@@ -32,11 +33,11 @@ internal fun EntryRow(
     modifier: Modifier = Modifier,
 ) {
     val severity = entry.occurrence.severity
-    SegmentedListItem(
-        selected = isSelected,
-        onClick = onSelect,
+    ListRow(
+        isChosen = isSelected,
+        onChoose = onSelect,
         shapes = shapes,
-        colors = if (entry.ending == Ending.Firing) firingColors(severity) else endedColors(),
+        colors = if (entry.ending == Ending.Firing) firingColors(severity) else rowColors(),
         leadingContent = { StatusMark(severity.look, contentDescription = stringResource(severity.title)) },
         supportingContent = {
             Column {
@@ -65,7 +66,3 @@ private fun firingColors(severity: AlertSeverity): ListItemColors {
         supportingContentColor = container.onColor,
     )
 }
-
-@Composable
-private fun endedColors(): ListItemColors =
-    ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)

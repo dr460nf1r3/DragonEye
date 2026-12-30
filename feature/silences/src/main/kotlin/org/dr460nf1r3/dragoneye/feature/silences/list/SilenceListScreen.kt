@@ -71,7 +71,7 @@ internal fun SilenceListScreen(
     actions: SilenceListActions,
     modifier: Modifier = Modifier,
 ) {
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     val snackbars = remember { SnackbarHostState() }
     val content = state as? SilenceListState.Content
     NoticeEffect(

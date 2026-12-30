@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.chart.PanelScene
 import org.dr460nf1r3.dragoneye.core.chart.ShownChart
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LEGEND
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -65,6 +66,8 @@ class CandlestickPicturesTest {
     fun withoutTimesInGerman() = smallPicture("Candlestick_problem_german", prices(listOf(ENGINE_ROWS)))
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun fullScreen() = tapped("Candlestick_full_screen", prices())
 
     @Test

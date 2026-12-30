@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.core.chart.panel
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,6 +22,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text.Format
 import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
 import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
+import org.dr460nf1r3.dragoneye.core.ui.layout.innerScroll
 
 /** The text of a dashboard comes from a server, so it cannot run scripts or open an address without a question. */
 @Composable
@@ -32,7 +32,7 @@ internal fun TextPanel(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier) {
-        val scroll = if (constraints.hasBoundedHeight) Modifier.verticalScroll(rememberScrollState()) else Modifier
+        val scroll = if (constraints.hasBoundedHeight) Modifier.innerScroll() else Modifier
         if (format == Format.CODE) {
             CodeText(content, scroll)
         } else {

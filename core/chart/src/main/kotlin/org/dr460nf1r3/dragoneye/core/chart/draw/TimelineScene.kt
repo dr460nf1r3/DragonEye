@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineRow
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineStyle
 import org.dr460nf1r3.dragoneye.core.chart.data.blockWindow
+import org.dr460nf1r3.dragoneye.core.chart.data.margin
 import org.dr460nf1r3.dragoneye.core.chart.data.options
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Placement
@@ -50,6 +51,7 @@ internal class TimelineScene(
         PlotFrame(
             Rect(left = left, top = 0f, right = maxOf(a = size.width, b = left + 1), bottom = size.height),
             model.window,
+            model.margin,
         )
     val rows: List<Row> =
         model.rows.mapIndexed { index, row ->
@@ -80,6 +82,13 @@ internal class TimelineScene(
     )
 }
 
+internal fun DrawScope.drawNames(
+    scene: TimelineScene,
+    color: Color,
+) {
+    scene.rows.forEach { row -> drawText(row.name, color, row.place) }
+}
+
 internal fun DrawScope.drawTimeline(
     scene: TimelineScene,
     events: EventScene,
@@ -87,7 +96,6 @@ internal fun DrawScope.drawTimeline(
     colors: ChartColors,
 ) {
     scene.rows.forEach { row ->
-        drawText(row.name, colors.quietText, row.place)
         row.blocks.forEach { drawTimelineBlock(it) }
         row.marks.forEach { drawRunMark(it) }
     }

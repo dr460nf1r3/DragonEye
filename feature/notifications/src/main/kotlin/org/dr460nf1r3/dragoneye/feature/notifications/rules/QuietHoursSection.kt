@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.feature.notifications.rules
 
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -12,8 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.notify.QuietHours
+import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
-import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.time.TimeDialog
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
@@ -74,10 +73,9 @@ private fun TimeRow(
     index: Int,
 ) {
     var isChoosing by rememberSaveable { mutableStateOf(false) }
-    SegmentedListItem(
+    ListRow(
         onClick = { isChoosing = true },
         shapes = ListItemDefaults.segmentedShapes(index, ROWS),
-        colors = rowColors(),
         supportingContent = hint?.let { { Text(it) } },
         trailingContent = { Text(timeText().clock(time), style = MaterialTheme.typography.bodyLarge) },
     ) { Text(name) }

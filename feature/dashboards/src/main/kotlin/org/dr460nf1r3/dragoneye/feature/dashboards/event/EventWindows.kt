@@ -24,7 +24,7 @@ internal fun EventWindows(
 ) {
     val sheet = desk.sheet
     if (sheet != null) {
-        ChoiceSheet(onDismiss = { onAction(AnnotationAction.Close) }) {
+        ChoiceSheet(onDismiss = { onAction(AnnotationAction.Close) }) { onClose ->
             when (sheet) {
                 is EventSheet.Details -> {
                     EventDetails(
@@ -32,6 +32,7 @@ internal fun EventWindows(
                         zone = zone,
                         onSignIn = onSignIn,
                         onAction = onAction,
+                        onClose = onClose,
                     )
                 }
 
@@ -41,6 +42,7 @@ internal fun EventWindows(
                         zone = zone,
                         onSignIn = onSignIn,
                         onAction = onAction,
+                        onClose = onClose,
                     )
                 }
             }

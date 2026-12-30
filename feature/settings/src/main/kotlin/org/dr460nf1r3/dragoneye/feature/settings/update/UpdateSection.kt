@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -18,8 +17,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
-import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeButton
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
@@ -55,20 +54,18 @@ internal fun UpdateSection(
             shapes = ListItemDefaults.segmentedShapes(index = 0, count = count),
         )
         if (state.isOn) {
-            SegmentedListItem(
+            ListRow(
                 onClick = actions.onCheck,
                 shapes = ListItemDefaults.segmentedShapes(index = 1, count = count),
-                colors = rowColors(),
-                enabled = !state.progress.isChecking,
+                isEnabled = !state.progress.isChecking,
                 supportingContent = {
                     Text(state.lastCheck(), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 },
             ) { Text(stringResource(R.string.settings_updates_now)) }
         }
-        SegmentedListItem(
+        ListRow(
             onClick = { actions.onOpenChanges(ShownChanges.INSTALLED) },
             shapes = ListItemDefaults.segmentedShapes(index = count - 1, count = count),
-            colors = rowColors(),
             supportingContent = { Text(stringResource(R.string.settings_updates_installed, state.installed)) },
         ) { Text(stringResource(R.string.settings_updates_own)) }
     }

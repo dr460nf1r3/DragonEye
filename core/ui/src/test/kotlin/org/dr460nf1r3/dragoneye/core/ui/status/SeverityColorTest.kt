@@ -24,6 +24,12 @@ import kotlin.math.sqrt
 // The distance in Oklab. Two neighbours in a palette of ten clear colours have about 0.1.
 private const val CLEARLY_DIFFERENT = 0.1f
 
+// A distance of 0.02 is just visible. A warning also has a shape and an icon, so it needs less than another severity.
+private const val DIFFERENT = 0.05f
+
+// Two pale areas have less colour, so their distance is smaller.
+private const val DIFFERENT_AREA = 0.02f
+
 @RunWith(RobolectricTestRunner::class)
 class SeverityColorTest {
     private val context = RuntimeEnvironment.getApplication()
@@ -98,6 +104,16 @@ class SeverityColorTest {
             val color = scheme.colorOf(Severity.WARNING)
             val isAmber = color.red > color.green && color.green > color.blue * 1.2f
             assertTrue("$name has the warning $color", isAmber)
+        }
+    }
+
+    @Test
+    fun `a warning does not look like a normal element in the amber of the brand`() {
+        BRAND_SCHEMES.forEach { (name, scheme) ->
+            val mark = scheme.colorOf(Severity.WARNING).distanceTo(scheme.primary)
+            assertTrue("$name: a warning and the main colour have $mark", mark >= DIFFERENT)
+            val area = scheme.containerOf(Severity.WARNING).color.distanceTo(scheme.primaryContainer)
+            assertTrue("$name: a warning and the main area have $area", area >= DIFFERENT_AREA)
         }
     }
 

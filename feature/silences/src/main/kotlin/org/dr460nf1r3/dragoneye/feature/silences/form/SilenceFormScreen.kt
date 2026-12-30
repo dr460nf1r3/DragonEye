@@ -41,7 +41,7 @@ internal fun SilenceFormScreen(
         topBar = {
             ScreenTopBar(
                 title = stringResource(if (state.isChange) R.string.silences_edit else R.string.silences_new),
-                scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(),
+                scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
                 onBack = actions.onDone.takeIf { hasBackButton },
             )
         },

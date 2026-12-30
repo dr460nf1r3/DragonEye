@@ -6,7 +6,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,9 +14,10 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
-import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
+import org.dr460nf1r3.dragoneye.core.ui.state.AwaitedContent
 import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
@@ -28,8 +28,8 @@ internal fun LinkedSheet(
     onOpen: (ResolvedLink.Target.OneDashboard) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ChoiceSheet(onDismiss) {
-        LinkedChoice(linked, onOpen)
+    ChoiceSheet(onDismiss) { onClose ->
+        LinkedChoice(linked, onOpen, onClose)
     }
 }
 
@@ -37,13 +37,16 @@ internal fun LinkedSheet(
 internal fun LinkedChoice(
     linked: LinkedDashboards,
     onOpen: (ResolvedLink.Target.OneDashboard) -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ChoicePage(title = linked.title, modifier = modifier) {
-        when (linked) {
-            is LinkedDashboards.Loading -> LoadingState()
-            is LinkedDashboards.Failed -> Problem(linked)
-            is LinkedDashboards.Found -> DashboardRows(linked, onOpen)
+    ChoicePage(title = linked.title, onClose = onClose, modifier = modifier) {
+        AwaitedContent(isLoading = linked is LinkedDashboards.Loading, Modifier.weight(1f, fill = false)) {
+            when (linked) {
+                is LinkedDashboards.Loading -> Unit
+                is LinkedDashboards.Failed -> Problem(linked)
+                is LinkedDashboards.Found -> DashboardRows(linked, onOpen)
+            }
         }
     }
 }
@@ -67,7 +70,7 @@ private fun ColumnScope.DashboardRows(
         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
     ) {
         itemsIndexed(dashboards, key = { _, dashboard -> dashboard.uid }) { index, dashboard ->
-            SegmentedListItem(
+            ListRow(
                 onClick = { onOpen(ResolvedLink.Target.OneDashboard(dashboard.uid, linked.start)) },
                 shapes = ListItemDefaults.segmentedShapes(index = index, count = dashboards.size),
                 supportingContent = dashboard.folder?.let { folder -> { Text(folder) } },
@@ -86,6 +89,6 @@ private fun LinkedChoicePreview() {
             DashboardSummary(uid = title, title = title, folder = "Linux", tags = listOf("os"), isStarred = false)
         }
     DragonEyeTheme(isMotionRemoved = false) {
-        LinkedChoice(LinkedDashboards.Found("Hosts", dashboards, DashboardStart()), onOpen = {})
+        LinkedChoice(LinkedDashboards.Found("Hosts", dashboards, DashboardStart()), onOpen = {}, onClose = {})
     }
 }

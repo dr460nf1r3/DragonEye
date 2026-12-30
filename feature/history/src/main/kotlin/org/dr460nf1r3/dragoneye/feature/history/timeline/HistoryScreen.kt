@@ -3,7 +3,6 @@ package org.dr460nf1r3.dragoneye.feature.history.timeline
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -15,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.ListWithDetail
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
@@ -37,7 +37,7 @@ internal fun HistoryScreen(
     actions: HistoryActions,
     modifier: Modifier = Modifier,
 ) {
-    val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
     val alertName = if (isOneAlert) state.alertName else null
     Scaffold(
         topBar = {
@@ -102,7 +102,7 @@ private fun HistoryPanes(
     var chosen by rememberSaveable { mutableStateOf<Long?>(null) }
     val entry = state.entries.find { it.occurrence.id == chosen }
     val close = { chosen = null }
-    val detail: @Composable () -> Unit = {
+    val detail: @Composable (onClose: (() -> Unit)?) -> Unit = { onClose ->
         val content = state.timeline as? Timeline.Content
         if (entry != null && content != null) {
             EntryDetail(
@@ -110,6 +110,7 @@ private fun HistoryPanes(
                 text = entryText(zone, content.loadedAt),
                 isOneAlert = isOneAlert,
                 actions = actions.closing(close),
+                onClose = onClose,
             )
         } else {
             EmptyState(
@@ -120,8 +121,8 @@ private fun HistoryPanes(
     }
     BoxWithConstraints {
         val isWide = maxWidth >= WindowWidth.Expanded
-        val pane = detail.takeIf { isWide && state.entries.isNotEmpty() }
-        ListWithDetail(insets = insets, detail = pane) { listInsets ->
+        val pane: @Composable () -> Unit = { detail(null) }
+        ListWithDetail(insets = insets, detail = pane.takeIf { isWide && state.entries.isNotEmpty() }) { listInsets ->
             HistoryList(
                 state = state,
                 zone = zone,
@@ -131,7 +132,7 @@ private fun HistoryPanes(
             )
         }
         if (!isWide && entry != null) {
-            ModalBottomSheet(onDismissRequest = close) { detail() }
+            ChoiceSheet(onDismiss = close) { onClose -> detail(onClose) }
         }
     }
 }

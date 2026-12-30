@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,6 +28,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -47,9 +48,10 @@ import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
-import org.dr460nf1r3.dragoneye.core.variableview.VariableBar
+import org.dr460nf1r3.dragoneye.core.variableview.VariableButton
 import org.dr460nf1r3.dragoneye.core.variableview.VariablePage
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.ButtonPair
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.absenceOf
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.ends
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
@@ -60,15 +62,20 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelArrangement
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBand
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBandLayout
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.bandsOf
-import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkChips
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinksButton
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private const val CLOSED_ARROW = -90f
 private const val EMPTY_SHARE = 0.7f
+private val TWO_NUMBERS = 300.dp
 
 // The width is the one of the pane, because a list can be next to the dashboard.
-private fun arrangementFor(width: Dp): PanelArrangement =
+private fun arrangementFor(
+    width: Dp,
+    fontScale: Float,
+): PanelArrangement =
     when {
+        width < TWO_NUMBERS * fontScale -> PanelArrangement.NARROW
         width < WindowWidth.Medium -> PanelArrangement.ONE_COLUMN
         width < WindowWidth.Expanded -> PanelArrangement.TWO_COLUMNS
         else -> PanelArrangement.GRID
@@ -80,17 +87,17 @@ internal fun DashboardPanels(
     files: PanelFiles,
     onAction: (DashboardAction) -> Unit,
     onOpenVariable: (VariablePage) -> Unit,
+    scroll: LazyListState,
     margins: PaddingValues,
     modifier: Modifier = Modifier,
     sharedPanel: @Composable (Modifier, PanelKey) -> Modifier = { original, _ -> original },
 ) {
     val sides = margins.sides()
     BoxWithConstraints(modifier) {
-        val arrangement = arrangementFor(maxWidth)
+        val arrangement = arrangementFor(maxWidth, LocalDensity.current.fontScale)
         MeasureEvents(maxWidth, onAction)
         val bands =
             remember(state.rows, arrangement) { state.rows.associate { it.key to bandsOf(it.panels, arrangement) } }
-        val scroll = rememberLazyListState()
         StayAtTop(scroll, listOfNotNull(state.refusedStar?.let { "star" }, state.problem?.let { "problem" }))
         LazyColumn(
             state = scroll,
@@ -99,16 +106,7 @@ internal fun DashboardPanels(
             modifier = Modifier.fillMaxSize(),
         ) {
             notices(state, onAction, Modifier.padding(sides))
-            variables(section = null, state = state, onOpen = onOpenVariable, onAction = onAction, sides = sides)
-            if (state.links.isNotEmpty()) {
-                item(key = "links", contentType = "links") {
-                    LinkChips(
-                        links = StableList(state.links),
-                        onOpen = { onAction(DashboardAction.OpenLink(it)) },
-                        contentPadding = sides,
-                    )
-                }
-            }
+            choices(section = null, state = state, onOpen = onOpenVariable, onAction = onAction, sides = sides)
             if (state.rows.all { it.panels.isEmpty() }) {
                 item(key = "empty") {
                     NoPanels(Modifier.fillParentMaxHeight(EMPTY_SHARE))
@@ -117,7 +115,7 @@ internal fun DashboardPanels(
             state.rows.forEach { row ->
                 heading(row, onAction, sides)
                 if (!row.isCollapsed) {
-                    variables(section = row, state = state, onOpen = onOpenVariable, onAction = onAction, sides = sides)
+                    choices(section = row, state = state, onOpen = onOpenVariable, onAction = onAction, sides = sides)
                     items(bands.getValue(row.key), key = { it.key }, contentType = { "band" }) { band ->
                         Band(
                             band = band,
@@ -173,8 +171,8 @@ private fun LazyListScope.heading(
     }
 }
 
-// The variables of the whole dashboard have no section.
-private fun LazyListScope.variables(
+// The variables of the whole dashboard have no section, and only the dashboard has links.
+private fun LazyListScope.choices(
     section: PanelRow?,
     state: DashboardState.Content,
     onOpen: (VariablePage) -> Unit,
@@ -182,16 +180,24 @@ private fun LazyListScope.variables(
     sides: PaddingValues,
 ) {
     val variables = section?.variables ?: state.variables
-    if (variables.isEmpty()) return
-    item(key = "variables/${section?.key.orEmpty()}", contentType = "variables") {
-        VariableBar(
-            variables = StableList(variables),
-            onOpen = onOpen,
-            onEvent = { onAction(DashboardAction.ChangeVariables(it)) },
-            contentPadding = sides,
-            section = section?.let { SectionKey(it.key) },
-            disabledReason = state.choiceProblem(),
-            isResettable = section == null && state.hasOwnValues,
+    val links = if (section == null) state.links else emptyList()
+    if (variables.isEmpty() && links.isEmpty()) return
+    item(key = "choices/${section?.key.orEmpty()}", contentType = "choices") {
+        ButtonPair(
+            main = {
+                VariableButton(
+                    variables = StableList(variables),
+                    onOpen = onOpen,
+                    section = section?.let { SectionKey(it.key) },
+                    isReadOnly = state.snapshot != null,
+                )
+            },
+            side = {
+                if (links.isNotEmpty()) {
+                    LinksButton(StableList(links), onOpen = { onAction(DashboardAction.OpenLink(it)) })
+                }
+            },
+            modifier = Modifier.padding(sides),
         )
     }
 }
@@ -217,6 +223,7 @@ private fun Band(
     PanelBandLayout(band, modifier) { panel ->
         PanelCard(
             panel = panel,
+            isNumber = band.hasOnlyNumbers,
             result = state.results[panel.key],
             absence = state.snapshot?.absenceOf(panel.key),
             isOlder = state.isOlder(panel.key),

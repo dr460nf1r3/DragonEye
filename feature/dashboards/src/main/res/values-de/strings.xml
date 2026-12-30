@@ -38,6 +38,7 @@
     <string name="dashboards_panel_too_large">Zu groß zum Speichern</string>
     <string name="dashboards_panel_confidential">Nur Metriken werden gespeichert</string>
     <string name="dashboards_saved_choices">Zeitraum und Variablen kannst du ändern, sobald der Server wieder antwortet.</string>
+    <string name="dashboards_saved_variables">Die Werte kannst du ändern, sobald der Server wieder antwortet.</string>
     <string name="dashboards_saved_choice_disabled">Erst verfügbar, wenn der Server wieder antwortet</string>
     <string name="dashboards_value_and_reason">%1$s. %2$s</string>
 
@@ -59,9 +60,9 @@
     <string name="dashboards_shared_missing">Gemeinsame Variablen fehlen</string>
     <string name="dashboards_shared_missing_hint">Grafana hat die Variablen nicht geliefert, die mehrere Dashboards gemeinsam nutzen. Panels, die sie verwenden, können leer sein.</string>
 
+    <string name="dashboards_links">Links</string>
     <string name="dashboards_link_browser">Öffnet sich im Browser:</string>
     <string name="dashboards_link_nothing">Es gibt kein anderes Dashboard mit diesen Tags.</string>
-    <string name="dashboards_link_refused">%1$s (keine Webseite)</string>
 
     <string name="dashboards_description">Beschreibung des Panels</string>
     <string name="dashboards_console">In der Abfragekonsole öffnen</string>
@@ -88,6 +89,7 @@
     <string name="dashboards_notice_alerts_incomplete">Alarmzustände nicht vollständig</string>
     <string name="dashboards_notice_alerts_incomplete_hint">Prometheus hat mehr Alarme, als die App liest. Deshalb fehlen einige.</string>
     <string name="dashboards_annotation">Anmerkung</string>
+    <string name="dashboards_events">Ereignisse</string>
     <string name="dashboards_event_time">Zeit</string>
     <string name="dashboards_event_since">Seit %1$s, noch aktiv: %2$s</string>
     <string name="dashboards_event_before">Schon vor %1$s, noch aktiv: %2$s</string>

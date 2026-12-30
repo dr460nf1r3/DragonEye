@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems.Unread
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.dashboards.TABLET
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.junit.Test
 import org.robolectric.annotation.Config
@@ -42,6 +43,8 @@ class AlertListPicturesTest : ListPictures() {
     override val panels = listOf(FIRST, IN_GROUPS, COUNT, EMPTY, OF_GRAFANA)
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun fullScreen() =
         inFullScreen("Alert_list_full_screen", FIRST.copy(items = ROWS.copy(unread = Unread(Unread.Kind.ALSO_GRAFANA))))
 

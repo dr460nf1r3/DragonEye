@@ -2,10 +2,15 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.layout
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.TextMode
 
 private const val GRID_COLUMNS = 24
 private const val HALF_GRID = GRID_COLUMNS / 2
+private const val NUMBER_HEIGHT = 3
 private const val LOWEST_VALUE = 4
+
+// Four bars, each with its name above it. Nobody knows their number before the query.
+private const val LOWEST_BARS = 7
 private const val LOWEST_CHART = 7
 private const val HIGHEST = 14
 
@@ -16,24 +21,28 @@ internal fun bandsOf(
 ): List<PanelBand> {
     val ordered = panels.sortedWith(compareBy({ it.grid.y }, { it.grid.x }))
     return when (arrangement) {
-        PanelArrangement.ONE_COLUMN -> ordered.map { bandOf(it) }
-        PanelArrangement.TWO_COLUMNS -> pairs(ordered)
+        PanelArrangement.NARROW -> ordered.map { bandOf(it) }
+        PanelArrangement.ONE_COLUMN -> pairs(ordered) { it.isNumber }
+        PanelArrangement.TWO_COLUMNS -> pairs(ordered) { it.isNarrow }
         PanelArrangement.GRID -> gridBands(ordered)
     }
 }
 
-private fun pairs(panels: List<Panel>): List<PanelBand> {
+private fun pairs(
+    panels: List<Panel>,
+    isHalf: (Panel) -> Boolean,
+): List<PanelBand> {
     val bands = mutableListOf<PanelBand>()
     var left: Panel? = null
     panels.forEach { panel ->
         val waiting = left
         when {
-            waiting != null && panel.isNarrow -> {
+            waiting != null && isHalf(panel) -> {
                 bands += bandOf(waiting, panel)
                 left = null
             }
 
-            panel.isNarrow -> {
+            isHalf(panel) -> {
                 left = panel
             }
 
@@ -69,15 +78,26 @@ private fun gridBands(panels: List<Panel>): List<PanelBand> {
 }
 
 private fun bandOf(vararg panels: Panel): PanelBand {
-    val height = panels.maxOf { it.readableHeight }
+    val hasOnlyNumbers = panels.all { it.isNumber }
+    val height = if (hasOnlyNumbers) NUMBER_HEIGHT else panels.maxOf { it.readableHeight }
     return PanelBand(
         columns = panels.size,
         panels =
             panels.mapIndexed { index, panel ->
                 PlacedPanel(panel = panel, x = index, y = 0, width = 1, height = height)
             },
+        hasOnlyNumbers = hasOnlyNumbers,
     )
 }
+
+// The options decide, because the height must not wait for the query. One query can still return several values, which
+// the card then lists. A name and a change together need more lines than a low card has.
+private val Panel.isNumber: Boolean
+    get() =
+        with(content as? PanelContent.Stat ?: return false) {
+            val hasNameAndChange = textMode == TextMode.VALUE_AND_NAME && percentChange != null
+            targets.size <= 1 && !reduce.isShowingAllValues && !hasNameAndChange
+        }
 
 private val Panel.isNarrow: Boolean get() = grid.width <= HALF_GRID
 
@@ -89,10 +109,13 @@ private val Panel.lowestHeight: Int
         when (content) {
             is PanelContent.Stat,
             is PanelContent.Gauge,
-            is PanelContent.BarGauge,
             is PanelContent.Tile,
             -> {
                 LOWEST_VALUE
+            }
+
+            is PanelContent.BarGauge -> {
+                LOWEST_BARS
             }
 
             is PanelContent.Chart,

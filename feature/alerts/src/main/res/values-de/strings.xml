@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="alerts_title">Alerts</string>
-    <string name="alerts_settings">Einstellungen</string>
-    <string name="alerts_stack_health">Zustand des Stacks</string>
     <string name="alerts_history">Alert-Verlauf</string>
     <string name="alerts_no_profile">Kein Profil</string>
     <string name="alerts_no_profile_hint">Lege in den Einstellungen ein Profil an, um die App mit deinem Stack zu verbinden.</string>

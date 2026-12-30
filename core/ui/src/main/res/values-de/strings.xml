@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ui_back">Zurück</string>
+    <string name="ui_close">Schließen</string>
     <string name="ui_more">Mehr</string>
     <string name="ui_loading">Wird geladen</string>
     <string name="ui_clear_search">Suche löschen</string>
@@ -26,6 +27,8 @@
     <string name="ui_local_network_hint">Der Server steht in deinem lokalen Netzwerk. Android verbindet die App nur mit deiner Erlaubnis mit ihm.</string>
     <string name="ui_local_network_allow">Zugriff erlauben</string>
     <string name="ui_local_network_refused">Der Zugriff wurde abgelehnt. Wenn Android nicht noch einmal fragt, erlaube das lokale Netzwerk in den Einstellungen der App und versuche es erneut.</string>
+    <string name="ui_stack_health">Zustand des Stacks</string>
+    <string name="ui_settings">Einstellungen</string>
     <string name="ui_open_settings">Einstellungen öffnen</string>
     <string name="ui_app_settings">App-Einstellungen öffnen</string>
     <string name="ui_certificate">Zertifikat nicht vertrauenswürdig</string>

@@ -1,9 +1,14 @@
 package org.dr460nf1r3.dragoneye.core.variableview
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher.Companion.keyNotDefined
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -70,7 +75,7 @@ class FilterScreenTest {
     fun `a tap on a filter changes its value at its place`() {
         open(filterVariable(JOB, ZONES))
         compose.onNodeWithText("zone = a, b +1").assertIsDisplayed()
-        compose.tap("job = node")
+        tapRow("job = node")
         compose.onNodeWithText("node").assertIsSelected()
         compose.tap("a")
 
@@ -81,13 +86,13 @@ class FilterScreenTest {
     fun `a filter that limits nothing shows All`() {
         open(filterVariable(ZONES.copy(values = listOf("\$__all"))))
 
-        compose.onNodeWithText("zone = All").assertIsDisplayed()
+        row("zone = All").assertIsDisplayed()
     }
 
     @Test
     fun `another label needs new values`() {
         open(filterVariable(JOB))
-        compose.tap("job = node")
+        tapRow("job = node")
         compose.tap("job")
         compose.tap("zone")
 
@@ -117,7 +122,7 @@ class FilterScreenTest {
         compose.settle()
         assertEquals(listOf(ZONES), filters())
 
-        compose.tap("zone = a, b +1")
+        tapRow("zone = a, b +1")
         compose.tap("Remove filter")
         assertEquals(emptyList<LabelFilter>(), filters())
     }
@@ -148,7 +153,7 @@ class FilterScreenTest {
         compose.tap("a")
 
         bench.editor.labels = part
-        compose.tap("Group by: instance")
+        compose.tap("Group by")
         compose.onNodeWithText(NOT_COMPLETE).assertIsDisplayed()
         compose.tap("Apply")
 
@@ -159,12 +164,13 @@ class FilterScreenTest {
     @Test
     fun `the user groups by several labels or by none`() {
         open(filterVariable(JOB, hasGroups = true, groups = listOf("zone")))
-        compose.tap("Group by: zone")
+        compose.tap("Group by")
         compose.tap("instance")
         compose.tap("Apply")
         assertEquals(VariableValue.Filtered(listOf(JOB), listOf("zone", "instance")), value())
 
-        compose.tap("Group by: zone, instance")
+        compose.onNodeWithText("zone, instance").assertIsDisplayed()
+        compose.tap("Group by")
         compose.tap("zone")
         compose.tap("instance")
         compose.tap("Apply")
@@ -176,6 +182,17 @@ class FilterScreenTest {
         bench.editor.labels = Outcome.Success(Suggestions(listOf("instance", "zone")))
         bench.editor.values = Outcome.Success(Suggestions(listOf("a", "b")))
         bench.open(compose)
+        compose.onNode(hasClickAction()).performClick()
+        compose.settle()
+    }
+
+    // The button above the panels can have the same text, and it has a description.
+    private fun row(text: String): SemanticsNodeInteraction =
+        compose.onNode(hasText(text) and keyNotDefined(SemanticsProperties.ContentDescription))
+
+    private fun tapRow(text: String) {
+        row(text).performClick()
+        compose.settle()
     }
 
     private fun value() = checkNotNull(bench.chosen("filters")) as VariableValue.Filtered

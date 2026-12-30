@@ -19,6 +19,7 @@ tasks.test {
                     "**/*.gradle.kts",
                     "NOTICE.md",
                     "docs/spec.md",
+                    "docs/src/content/docs/images/**",
                     "architecture-tests/screens-without-image",
                     "app/src/main/generated/baselineProfiles/*",
                 )

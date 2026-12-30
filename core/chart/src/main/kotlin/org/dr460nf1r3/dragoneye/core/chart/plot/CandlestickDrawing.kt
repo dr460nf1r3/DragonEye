@@ -72,7 +72,13 @@ internal class CandlestickDrawing(
             CandleMessage(input, result, Modifier.weight(1f))
         } else {
             ChartWithCursor(seen.rows to seen.stops, view) { cursor, gestures ->
-                CandlePlot(candles = seen.candles, input = input, cursor = cursor, gestures = gestures)
+                CandlePlot(
+                    candles = seen.candles,
+                    input = input,
+                    window = view.axis.window,
+                    cursor = cursor,
+                    gestures = gestures,
+                )
             }
         }
     }
@@ -94,6 +100,7 @@ internal class CandlestickDrawing(
     private fun ColumnScope.CandlePlot(
         candles: SeenCandles,
         input: PlotInput,
+        window: LongRange = candles.model.window,
         cursor: () -> Long? = { null },
         gestures: @Composable (PlotFrame) -> Modifier = { Modifier },
     ) {
@@ -110,6 +117,7 @@ internal class CandlestickDrawing(
             model = candles.model,
             labels = TimePlaceLabels(input.region),
             modifier = Modifier.fillMaxWidth().weight(1f),
+            window = window,
             cursor = cursor,
             input = gestures,
             marks = CandleMarks(candles, style),

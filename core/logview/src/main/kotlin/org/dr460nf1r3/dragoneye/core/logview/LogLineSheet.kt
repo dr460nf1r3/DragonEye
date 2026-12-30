@@ -24,5 +24,7 @@ public fun LogLineSheet(
                 filter(request)
             }
         }
-    ChoiceSheet(onDismiss) { LogLineDetail(line = line, zone = zone, onFilter = closeAndFilter) }
+    ChoiceSheet(onDismiss) { onClose ->
+        LogLineDetail(line = line, zone = zone, onClose = onClose, onFilter = closeAndFilter)
+    }
 }

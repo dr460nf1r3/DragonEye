@@ -12,7 +12,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -22,6 +21,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleGroup
+import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
 import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
@@ -187,9 +187,9 @@ private fun RuleRow(
     modifier: Modifier = Modifier,
 ) {
     val error = rule.evaluation.lastError
-    SegmentedListItem(
-        selected = isChosen,
-        onClick = onChoose,
+    ListRow(
+        isChosen = isChosen,
+        onChoose = onChoose,
         shapes = shapes,
         colors = markedRowColors(rule.mark),
         leadingContent = { StatusMark(rule.mark, contentDescription = null) },

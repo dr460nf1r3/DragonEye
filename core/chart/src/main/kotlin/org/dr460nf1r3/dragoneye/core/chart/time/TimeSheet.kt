@@ -1,8 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.time
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.FilterChip
@@ -15,17 +13,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
-import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import java.time.Instant
@@ -41,8 +37,8 @@ public fun TimeSheet(
     onChoose: (TimeWindow) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ChoiceSheet(onDismiss) {
-        TimeChoice(window = window, period = period, zone = zone, onChoose = onChoose)
+    ChoiceSheet(onDismiss) { onClose ->
+        TimeChoice(window = window, period = period, zone = zone, onChoose = onChoose, onClose = onClose)
     }
 }
 
@@ -52,24 +48,23 @@ internal fun TimeChoice(
     period: TimeRange,
     zone: ZoneId,
     onChoose: (TimeWindow) -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var isAbsolute by rememberSaveable { mutableStateOf(!window.isQuick) }
-    SheetColumn(modifier, gap = MaterialTheme.spacing.sectionGap) {
-        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap)) {
-            Text(
-                text = stringResource(R.string.chart_time_title),
-                style = MaterialTheme.typography.headlineSmallEmphasized,
-                modifier = Modifier.semantics { heading() },
-            )
-            ConnectedChoice(
-                options = listOf(false, true),
-                chosen = isAbsolute,
-                onChoose = { isAbsolute = it },
-                modifier = Modifier.fillMaxWidth(),
-                isFilled = true,
-            ) { stringResource(if (it) R.string.chart_absolute else R.string.chart_quick) }
-        }
+    ChoiceForm(
+        title = stringResource(R.string.chart_time_title),
+        onClose = onClose,
+        modifier = modifier,
+        gap = MaterialTheme.spacing.sectionGap,
+    ) {
+        ConnectedChoice(
+            options = listOf(false, true),
+            chosen = isAbsolute,
+            onChoose = { isAbsolute = it },
+            modifier = Modifier.fillMaxWidth(),
+            isFilled = true,
+        ) { stringResource(if (it) R.string.chart_absolute else R.string.chart_quick) }
         if (isAbsolute) {
             AbsoluteTime(period, zone, onChoose)
         } else {
@@ -124,6 +119,7 @@ private fun TimeChoicePreview() {
             period = TimeRange(start = now, end = now.plusSeconds(3600)),
             zone = ZoneOffset.UTC,
             onChoose = {},
+            onClose = {},
         )
     }
 }

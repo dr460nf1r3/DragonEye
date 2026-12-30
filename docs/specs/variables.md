@@ -60,7 +60,7 @@ The variables of a dashboard work in the app as they do in Grafana 13.4.
 
 - A row or a tab can have own variables. They count only for the panels of this section.
 - A name is searched from the panel outwards: the value of a repeat, the section, the outer section, the dashboard.
-- The variables of a section are in a chip row at the top of the section.
+- The variables of a section have a button of their own at the top of the section (section 11).
 
 ### Conditions
 
@@ -75,9 +75,10 @@ The variables of a dashboard work in the app as they do in Grafana 13.4.
 
 ## 4. Types and options
 
-- Each type of the classic form with a `type` that the app does not know keeps its saved value. Its chip is disabled.
-- Switch: Two values, "enabled" and "disabled". A value from a link that is neither of them is ignored. The chip is a
-  `FilterChip` that changes the value with one tap.
+- Each type of the classic form with a `type` that the app does not know keeps its saved value. Its row in
+  the sheet is disabled and names the type.
+- Switch: Two values, "enabled" and "disabled". A value from a link that is neither of them is ignored. Its row in the
+  sheet is a `SwitchRow` that changes the value with one tap.
 - Constant: Hidden. Its value can use other variables.
 - Custom: As text or as JSON. The text and the JSON can use other variables, which gives a chain.
 - Interval: A value from a link that is not in the list is added to the list.
@@ -133,7 +134,7 @@ A query variable also has these fields:
   variable has something new.
 - `refresh` "Never" loads at the start of the dashboard, as in Grafana 13.4.
 - A panel waits only for the variables that it uses. The other panels start at once.
-- A variable that fails keeps its value. Its chip shows an error icon, and the sheet shows the message with "Try again",
+- A variable that fails keeps its value. The button and its row in the sheet have a warning, and its page shows the message with "Try again",
   which resolves the dashboard again.
 - The variables of a section load with the dashboard, also when its tab is closed. The titles and the conditions of the
   tabs need them.
@@ -277,7 +278,7 @@ The built-in variables are:
 - The app reads them from `/apis/dashboard.grafana.app/v2beta1/namespaces/<ns>/variables`, one request for the
   global ones and one for the folder of the dashboard. The label selectors are `!grafana.app/folder` and
   `grafana.app/folder=<uid>`. A Viewer can read the variables and cannot create one.
-- A variable of the dashboard wins over one of the folder, and the folder wins over the global one. The chips show the
+- A variable of the dashboard wins over one of the folder, and the folder wins over the global one. The sheet shows the
   global ones first, then the ones of the folder, then the ones of the dashboard.
 - If the request fails, the dashboard opens without them and shows a notice that names the missing part.
 
@@ -297,8 +298,8 @@ The built-in variables are:
   `queryparam`, `customqueryparam` and `percentencode`, which are already complete.
 - Only the format `raw` puts the text of a value into the address as it is, because the author of the dashboard then
   wants several parts. A value that the dashboard does not offer (section 16) is encoded there too.
-- In a card, a touch opens the panel, so the links are in the full-screen panel. The links of the panel are chips above
-  the chart. A value with links has a mark, and a touch on it opens a sheet with its links. In a chart with a time axis,
+- In a card, a touch opens the panel, so the links are in the full-screen panel. The links of the panel have the same button
+  as the ones of a dashboard, above the chart. A value with links has a mark, and a touch on it opens a sheet with its links. In a chart with a time axis,
   the values are below the chart, at the cursor or at the last time.
 - A link to the same dashboard changes its values and goes back to it.
 - An address of the server opens only after the user saw all of it. `addressOpener()` of `core:ui` is the one way to it,
@@ -316,25 +317,44 @@ The built-in variables are:
 
 ## 11. Dashboard screen
 
-- The variables are one row of chips that scrolls, in the order of the dashboard. A chip has the label and the
-  value, for example `Job: node, grafana +3`.
-- `hide` 1 shows only the value. `hide` 2 shows no chip. `hide` 3 puts the variable into the menu of the last chip.
-- The first chip opens the sheet "All variables" when the dashboard has more than four visible ones. The sheet lists
-  each variable with its value, and a tap opens the variable. It also has "Reset", which removes the kept choices.
-- A chip opens a sheet with the options. A search field is at the top from 9 options on. It searches the text with the
+- Nothing above the panels scrolls sideways. One filled button has the variables, and an outlined one has the links.
+  `ButtonPair` places them in one row with the same height. The button of the variables takes the width that the other
+  one leaves. If this is less than its text needs and less than 200 dp times the font scale, the buttons are below each
+  other.
+- The button of the variables shows the main value and the number of the other variables, for example
+  `web-1:9100 + 4 more`. It opens the sheet "Variables".
+- The main variable is the first query. After the queries come the custom variables and the text boxes, then the filters,
+  then a data source, an interval or a switch, and a type that the app does not support is last. The reason is that a
+  query finds its values in the monitored system, for example a host, so its value says what the panels show. A data
+  source and an interval only say how the panels get it. Within one of these groups, the order of the dashboard decides.
+  A variable with `hide` 3 is only the main one if there is no other. `List<ResolvedVariable>.summary()` has these rules.
+- The button has no label, because the value of a query usually says what it is. A text that can belong to each variable
+  has its label: "All", "None", "On", "Off", "Not supported" and a number of values or filters, for example
+  `Host: All + 4 more`. If more than two values are selected, the button has their number and not the values, because
+  `web-1, web-2 +1 + 4 more` has two numbers that look alike. A reader of the screen always gets the label.
+- If there is only one variable, the button shows its label and value, for example `Job: node, grafana +3`, and opens its
+  options directly. `hide` 1 leaves out the label there. A switch, filters and a type that the app does not support open
+  the sheet, because they do not have exactly one page with options. The page of the options then has "Reset".
+- `hide` 2 leaves the variable out. `hide` 3 puts it at the end of the sheet, because Grafana has it in a menu.
+- The sheet has one row for each variable, with the label above the value. A tap opens the options, and a switch changes in
+  its row. "Reset" is next to the X while a value is not the one of the dashboard. It removes the kept choices of the
+  whole dashboard, so the sheet of a section does not have it. The sheet stays open after it.
+- With a snapshot, the sheet opens and only shows the values. It says why they cannot change.
+- The options have a page in the same sheet. A search field is at the top from 9 options on. It searches the text with the
   rules of the web interface, where the words can be in any order.
 - With several values, each option has a checkbox. "All" is the first entry, and a line above the list shows the
   number of selected values. "Apply" loads the panels once.
 - A text that is not in the list can be used as a value when the variable permits it. The sheet offers it as `Use
 "..."`.
 - The sheet shows the description of the variable below its title.
-- An ad hoc filter has one chip for each filter and one chip "Add filter". The sheet asks for the label, the operator
+- An ad hoc filter has one row for each filter and one row "Add filter". The sheet asks for the label, the operator
   and the values, one after the other, with a search field.
-- The filter chips have a remove action with a target of 48 dp. The sheet has the same action.
+- The rows of the filters have a remove action with a target of 48 dp. The sheet has the same action.
 - On a wide window the sheets stay sheets with a limited width, because all other sheets of the app are.
-- A choice in the sheet "All variables" goes back to the list, so the user can change several variables. The back
+- A choice in the sheet "Variables" goes back to the list, so the user can change several variables. The back
   gesture shows the page before it.
-- A chip shows if its variable loads or failed. The sheet of a failed variable names the reason and has "Try again",
+- The button shows if a variable loads or failed, also if it is not the main one, and a failed one goes first. Its
+  spoken state names the variable. The row in the sheet has the same mark. The page of a failed variable names the reason and has "Try again",
   which asks for the dashboard and all options again. The values that the variable had stay usable.
 - The screen shows each step of the resolution, so a panel only waits for the variables that it uses.
 - A panel that a condition on its data hides stays in the queries, or no answer could show it again.
@@ -389,7 +409,7 @@ The built-in variables are:
 
 ## 13. Modules
 
-`core:variableview` has the bar and the sheets of the variables. It is a module of its own, because the setup of a
+`core:variableview` has the button and the sheet of the variables. It is a module of its own, because the setup of a
 widget shows them too (section 12). The other parts are in these modules:
 
 - `core:dashboard`: the model of the types, sections, tabs and filters, the interpolation, the order, the repeats, and
@@ -469,7 +489,7 @@ Tests:
   series that Prometheus has. For Loki, it counts the lines that each operator finds.
 - A unit test counts the queries after a change of the time range, because only a fake shows a query that is not sent.
 - Storage: a snapshot, a widget and a link from a version without these variables are read without an error.
-- Screen images: the chip row with each type, the sheets with one and with several values, a filter in each step,
+- Screen images: the button with each state, the list with each type, the sheets with one and with several values, a filter in each step,
   tabs, a failed variable, a wide window, and a font scale of 200 percent.
 - Speed: `ResolutionLoadTest` resolves a dashboard with 30 variables and 100 copies.
 

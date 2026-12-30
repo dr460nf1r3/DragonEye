@@ -152,6 +152,15 @@ The tables, stats and charts show the same values as Grafana, also for a panel w
   categories. The cursor, the gestures and the layout work for each form.
 - A place on each axis is a whole number: milliseconds for the time, and steps of the axis for numbers and categories. A
   chart implements `ViewAxis` and needs no gesture code of its own.
+- The gesture has the window of the chart while a finger moves. `ChartGrip` keeps the place that the finger touched, and
+  each window comes from this place and not from the last window. The place thus stays below the finger, also after a
+  movement beyond the end of the data and back. The distance until Android recognizes a drag is part of the movement.
+- A caller gets each window and gives it back later, for example from a `StateFlow`. Several movements can happen before
+  that. `UnansweredWindows` thus has the windows that did not come back yet, and an old one does not move the chart back.
+  A window that the chart did not send always counts, for example after a reset.
+- The model for a new window can need more than one frame. Until then, `Modifier.movedTo` moves and stretches the last
+  drawing to the current window. The axis labels and the data move together. A part that was not visible before stays
+  empty until the model is ready.
 - A number axis and a category axis have no "last value". Without a cursor, the legend then shows the names only.
 - The tile of a panel that the app cannot draw has the name of the type and one reason: an external plugin, a type
   without use on a phone, a missing library panel, options of an old Grafana version, an unknown calculation, log lines
@@ -365,6 +374,30 @@ Table cells:
   time.
 - A row in full screen has a height of at least 48 dp, because it is a button. A dashboard keeps the height of Grafana.
 - A screen reader says a row at once, with the name of the column before each of the first 10 values.
+
+### Space on a phone
+
+Number cards:
+
+- `PanelBands` in `feature:dashboards` decides from the options of a panel, before the query, if it is a number card: a
+  stat panel with at most one query, without "All values", and without a name together with a percent change. All other
+  stat panels keep the full width and at least 4 units of height.
+- A row with only number cards has 3 units of height, also in two columns.
+- One query can still return several values. The card then lists them with their names and ends with the number of the
+  ones that have no space. It has the colour and the mark of the worst value.
+- A long value first gets a smaller style, and then a second line. The name is above the number and the percent change
+  below it. The sparkline is at the bottom of the card, below the number.
+- "No data" is at the place of the number, without a mark. An error is a mark and its title in one line.
+- A notice, for example the age of the data after a failed refresh, is only a mark in the line of the title. TalkBack
+  reads its text, and the full-screen panel shows it.
+
+Bar gauges and tables:
+
+- A bar gauge has at least 7 units of height in one or two columns, which is the space for four bars with their names.
+  With more bars, or with a large font, it scrolls.
+- If the columns of a table do not fit, the text columns without their own width become narrower, down to 96 dp. This
+  only happens if the whole table then fits. Otherwise, all columns keep their width and the table scrolls.
+- Content that scrolls fades at the edge where it continues (`endFade` in `core:chart`).
 
 ## 7. One value against another
 

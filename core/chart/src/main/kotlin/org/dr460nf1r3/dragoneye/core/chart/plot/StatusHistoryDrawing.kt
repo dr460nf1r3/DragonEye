@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.CursorStops
 import org.dr460nf1r3.dragoneye.core.chart.data.StatusHistory
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
 import org.dr460nf1r3.dragoneye.core.chart.data.cursorStops
+import org.dr460nf1r3.dragoneye.core.chart.data.margin
 import org.dr460nf1r3.dragoneye.core.chart.data.samplesInRow
 import org.dr460nf1r3.dragoneye.core.chart.data.statusHistoryModel
 import org.dr460nf1r3.dragoneye.core.chart.data.style
@@ -120,13 +121,14 @@ internal class StatusHistoryDrawing(
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f, fill = false)) {
                 if (samples > maxWidth / LEAST_WIDTH) {
                     val area = Rect(offset = Offset.Zero, size = constraints.toSize())
-                    PanelMessage(tooMany(samples), input(PlotFrame(area, page.model.window)))
+                    PanelMessage(tooMany(samples), input(PlotFrame(area, page.model.window, page.model.margin)))
                 } else {
                     LargeTimelinePlot(
                         page = page,
                         style = content.style,
                         region = view.region,
                         cursor = cursor,
+                        window = view.axis.window,
                         input = input,
                     )
                 }

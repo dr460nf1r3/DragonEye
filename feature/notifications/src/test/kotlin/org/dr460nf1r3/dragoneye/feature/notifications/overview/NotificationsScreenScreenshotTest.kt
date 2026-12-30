@@ -19,8 +19,8 @@ import org.dr460nf1r3.dragoneye.feature.notifications.profile.Receivers
 import org.dr460nf1r3.dragoneye.feature.notifications.rules.RuleState
 import org.dr460nf1r3.dragoneye.feature.notifications.settings
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_ACCOUNT
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
-import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.WIDE
 import org.dr460nf1r3.dragoneye.testing.screens.picture
@@ -84,6 +84,7 @@ class NotificationsScreenScreenshotTest {
     fun problem() = screen("Problem", problem)
 
     @Test
+    @DocumentationImage
     @Config(qualifiers = TALL_DARK)
     fun problemDark() = screen("Problem_dark", problem)
 
@@ -96,7 +97,8 @@ class NotificationsScreenScreenshotTest {
     fun pollingDark() = screen("Polling_dark", polling)
 
     @Test
-    @Config(qualifiers = PHONE)
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun noPermission() = screen("No_permission", push, permission = NotificationPermission.MISSING)
 
     @Test

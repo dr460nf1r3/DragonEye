@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.feature.silences.NOW
 import org.dr460nf1r3.dragoneye.feature.silences.PROFILE
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceChange
 import org.dr460nf1r3.dragoneye.feature.silences.alert
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -62,7 +63,8 @@ class SilenceFormScreenScreenshotTest {
     fun count() = screen("Form_count_light", COUNTED)
 
     @Test
-    @Config(qualifiers = TALL_NIGHT)
+    @DocumentationImage
+    @Config(qualifiers = "w400dp-h1480dp-night-xhdpi")
     fun countAtNight() = screen("Form_count_dark", COUNTED)
 
     @Test

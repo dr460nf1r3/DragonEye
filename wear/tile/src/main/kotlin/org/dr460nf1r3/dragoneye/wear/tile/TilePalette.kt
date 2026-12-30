@@ -21,6 +21,7 @@ internal fun ColorScheme.toPalette(context: Context): SeverityPalette =
         isLight = false,
         contrast = ThemeContrast.fromSystem(context.getSystemService(UiModeManager::class.java).contrast),
         anchor = primary.color,
+        area = primaryContainer.color,
         neutral =
             SeverityColors(
                 mark = outline.color,

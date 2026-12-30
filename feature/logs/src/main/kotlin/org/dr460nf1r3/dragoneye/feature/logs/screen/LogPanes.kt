@@ -49,7 +49,11 @@ internal fun LogPanes(
         val closing by closeOnBack(isOpen = isWide && line != null, onClose = open::close)
         val pane: @Composable () -> Unit = {
             Box(Modifier.graphicsLayer { alpha = 1f - closing }) {
-                if (line == null) ChooseLine() else LogLineDetail(line = line, zone = zone, onFilter = actions.onFilter)
+                if (line == null) {
+                    ChooseLine()
+                } else {
+                    LogLineDetail(line = line, zone = zone, onClose = null, onFilter = actions.onFilter)
+                }
             }
         }
         ListWithDetail(

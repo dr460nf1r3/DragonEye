@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -19,6 +18,7 @@ import org.dr460nf1r3.dragoneye.core.logview.LogLineRow
 import org.dr460nf1r3.dragoneye.core.logview.LogLineSheet
 import org.dr460nf1r3.dragoneye.core.logview.rememberOpenLine
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.layout.InnerList
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import java.time.Instant
@@ -84,7 +84,7 @@ private fun LineList(
 ) {
     val state = rememberLazyListState()
     FollowNewest(state, lines)
-    LazyColumn(
+    InnerList(
         state = state,
         reverseLayout = !content.isNewestFirst,
         verticalArrangement = Arrangement.Top,

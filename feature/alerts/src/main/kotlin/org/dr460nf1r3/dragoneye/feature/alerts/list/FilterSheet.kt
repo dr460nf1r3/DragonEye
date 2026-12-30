@@ -12,7 +12,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,9 +29,10 @@ import androidx.compose.ui.text.input.ImeAction
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.toLabelMatcher
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.EdgeTextButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
-import org.dr460nf1r3.dragoneye.core.ui.layout.SheetColumn
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
@@ -43,7 +43,7 @@ internal fun FilterSheet(
     onChoose: (ListChoice) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) { FilterForm(state, onChoose) }
+    ChoiceSheet(onDismiss) { onClose -> FilterForm(state, onChoose, onClose) }
 }
 
 /** What the sheet shows. Each change is visible in the list at once, so there is no button to apply it. */
@@ -51,10 +51,16 @@ internal fun FilterSheet(
 internal fun FilterForm(
     state: AlertListState.Content,
     onChoose: (ListChoice) -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val choice = state.choice
-    SheetColumn(modifier, gap = MaterialTheme.spacing.sectionGap) {
+    ChoiceForm(
+        title = stringResource(R.string.alerts_filter),
+        onClose = onClose,
+        modifier = modifier,
+        gap = MaterialTheme.spacing.sectionGap,
+    ) {
         Chips(
             title = R.string.alerts_group_by,
             options = Options(all = (state.labelNames + choice.groupBy).distinct(), chosen = choice.groupBy),

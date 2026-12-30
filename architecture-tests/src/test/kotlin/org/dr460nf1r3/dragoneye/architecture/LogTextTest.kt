@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 private val TEXT = Regex("""\b(?:Text|RemovableChip)\(""")
+private val PAGE = Regex("""\bChoice(?:Page|Form|List)\(""")
+private val PAGE_TEXT = Regex("""^(?:title|explanation) = """)
 private val FACT = Regex("""\bFact\(""")
 private val RESOURCE = Regex("""\bstringResource\(""")
 private val SPACES = Regex("""\s+""")
@@ -24,7 +26,8 @@ class LogTextTest {
                 file.text.callsOf(TEXT).mapNotNull { call -> call.find { "text = " in it } ?: call.firstOrNull() }
             val formatted = file.text.callsOf(RESOURCE).flatMap { it.drop(1) }
             val facts = file.text.callsOf(FACT).flatMap { it.take(2) }
-            (shown + facts + formatted).map { "${file.name}: ${it.replace(NAME, "")}" }
+            val headers = file.text.callsOf(PAGE).flatMap { it.filter(PAGE_TEXT::containsMatchIn) }
+            (shown + facts + formatted + headers).map { "${file.name}: ${it.replace(NAME, "")}" }
         }
 
     @Test
@@ -79,6 +82,7 @@ class LogTextTest {
             mapOf(
                 "BuilderEditor: shown" to "It uses visibleQuery.",
                 "ChoiceList: row" to "It uses visibleName.",
+                "ChoiceList: title" to "The step that calls it gives a safe text.",
                 "ChoiceList: shown" to "It uses visibleName.",
                 "ChoiceList: choices.error.message().explanation" to "The message of an error uses visibleStart.",
                 "SettingsSheet: it" to "It is one of the limits.",

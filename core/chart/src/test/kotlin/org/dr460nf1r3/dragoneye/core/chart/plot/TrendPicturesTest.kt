@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Scale
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TrendContent
+import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -60,6 +61,8 @@ class TrendPicturesTest {
         smallPicture("Trend_problem_german", engine(listOf(ENGINE_ROWS, ENGINE_ROWS.copy(refId = "B"))))
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
     fun fullScreen() = tapped("Trend_full_screen")
 
     @Test
