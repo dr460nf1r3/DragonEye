@@ -38,6 +38,15 @@ import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
+import org.dr460nf1r3.dragoneye.feature.settings.backup.BackupActions
+import org.dr460nf1r3.dragoneye.feature.settings.backup.BackupSection
+import org.dr460nf1r3.dragoneye.feature.settings.backup.CreateBackupViewModel
+import org.dr460nf1r3.dragoneye.feature.settings.backup.CreateSheet
+import org.dr460nf1r3.dragoneye.feature.settings.backup.RestoreSheet
+import org.dr460nf1r3.dragoneye.feature.settings.backup.RestoreViewModel
+import org.dr460nf1r3.dragoneye.feature.settings.backup.actions
+import org.dr460nf1r3.dragoneye.feature.settings.backup.calls
+import org.dr460nf1r3.dragoneye.feature.settings.backup.rememberFilePicker
 import org.dr460nf1r3.dragoneye.feature.settings.offline.SavedData
 import org.dr460nf1r3.dragoneye.feature.settings.offline.SavedDataSwitch
 import org.dr460nf1r3.dragoneye.feature.settings.offline.SavedDataViewModel
@@ -58,12 +67,17 @@ internal fun SettingsRoute(
     viewModel: SettingsViewModel = hiltViewModel(),
     offline: SavedDataViewModel = hiltViewModel(),
     updateModel: UpdateViewModel = hiltViewModel(),
+    create: CreateBackupViewModel = hiltViewModel(),
+    restore: RestoreViewModel = hiltViewModel(),
 ) {
     val savedData by offline.state.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val createPage by create.page.collectAsStateWithLifecycle()
+    val restoreState by restore.state.collectAsStateWithLifecycle()
     val updates by updateModel.state.collectAsStateWithLifecycle()
     var shown by rememberSaveable { mutableStateOf<ShownChanges?>(null) }
     val opener = addressOpener()
+    val chooseBackup = rememberFilePicker(onChoose = restore::read, onNoPicker = restore::reportNoPicker)
     LifecycleResumeEffect(Unit) {
         viewModel.checkScreenLock()
         offline.measure()
@@ -83,6 +97,7 @@ internal fun SettingsRoute(
                 onDeleteOffline = offline::delete,
                 onAppLockChange = viewModel::setAppLock,
                 appearance = AppearanceActions(viewModel::setThemeMode, viewModel::setThemeColors),
+                backup = BackupActions(onCreate = create::open, onRestore = chooseBackup),
                 updates =
                     UpdateActions(
                         onChoose = updateModel::choose,
@@ -96,6 +111,10 @@ internal fun SettingsRoute(
     val changes = if (shown == ShownChanges.NEWEST) updates?.notice?.changes else updateModel.ownChanges
     if (shown != null && changes != null) {
         ChangesSheet(changes = changes, onDismiss = { shown = null }, onOpenPage = opener::open)
+    }
+    CreateSheet(createPage, create.calls())
+    restoreState.page?.let { page ->
+        RestoreSheet(page, restore.actions(chooseBackup), restore::close)
     }
 }
 
@@ -177,6 +196,8 @@ private fun SettingsList(
         item { LanguageRow(Modifier.padding(top = MaterialTheme.spacing.partGap)) }
         item { SectionHeading(stringResource(R.string.settings_security), Modifier.headingItem(isFirst = false)) }
         item { AppLockRow(option = state.appLock, refusal = state.refusal, onChange = actions.onAppLockChange) }
+        item { SectionHeading(stringResource(R.string.settings_backup), Modifier.headingItem(isFirst = false)) }
+        item { BackupSection(actions.backup) }
         updates?.let { known ->
             item { SectionHeading(stringResource(R.string.settings_updates), Modifier.headingItem(isFirst = false)) }
             item { UpdateSection(known, actions.updates) }

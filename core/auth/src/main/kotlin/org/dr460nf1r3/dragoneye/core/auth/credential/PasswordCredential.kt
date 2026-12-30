@@ -18,4 +18,7 @@ internal data class PasswordCredential(
     }
 
     override fun isFor(method: LoginMethod): Boolean = method == LoginMethod.Password
+
+    /** The header has it in Base64. */
+    override fun isSendable(): Boolean = true
 }

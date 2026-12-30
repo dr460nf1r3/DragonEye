@@ -10,4 +10,9 @@ public data class SilenceRule(
     val leadMinutes: Int = 15,
     /** False for only the silences whose creator is the user of the profile. */
     val isForAll: Boolean = false,
-)
+) {
+    public companion object {
+        /** The minutes that the user can choose for [leadMinutes]. */
+        public val LEADS: List<Int> = listOf(5, 15, 30, 60)
+    }
+}

@@ -20,7 +20,8 @@ for you, because the app then asks Alertmanager by itself. See
 [Background updates](background-updates.md).
 
 Android sees the flavors as two apps, so both can be on one phone. They do not share the profiles.
-To change the flavor, install the other one and add your profiles there again.
+To change the flavor, install the other one and move your profiles to it with a
+[backup](backup.md), or add them there again.
 
 The third APK, `dragoneye-<version>-wear.apk`, is for a watch with Wear OS. Do not install it on the
 phone. See [Watch](watch.md#install-and-update).

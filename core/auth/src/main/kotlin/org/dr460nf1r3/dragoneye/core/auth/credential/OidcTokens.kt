@@ -31,6 +31,8 @@ internal data class OidcTokens(
 
     override fun isFor(method: LoginMethod): Boolean = method == client
 
+    override fun isSendable(): Boolean = bearer.isSendable
+
     override fun isValidAt(now: Instant): Boolean = refreshToken == null || now < renewAt
 }
 

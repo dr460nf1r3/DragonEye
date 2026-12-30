@@ -66,6 +66,79 @@
     <string name="settings_run_unreachable">It ended early, because the server was not reachable.</string>
     <string name="settings_run_failed">It ended early, because a server had an error.</string>
 
+    <string name="settings_backup">Backup</string>
+    <string name="settings_backup_create">Create a backup</string>
+    <string name="settings_backup_create_hint">Profiles, logins and settings</string>
+    <plurals name="settings_backup_content">
+        <item quantity="one">The file has %1$d profile with its login, the saved queries and all settings.</item>
+        <item quantity="other">The file has %1$d profiles with their logins, the saved queries and all settings.</item>
+    </plurals>
+    <string name="settings_backup_content_empty">This phone has no profile, so the file only has the settings.</string>
+    <string name="settings_backup_encrypt">Encrypt with a password</string>
+    <string name="settings_backup_encrypt_hint">Nobody can restore the file without it</string>
+    <string name="settings_backup_repeat">Repeat the password</string>
+    <string name="settings_backup_password_missing">Enter a password</string>
+    <string name="settings_backup_different">The passwords are different</string>
+    <string name="settings_backup_risk">The file is not protected</string>
+    <string name="settings_backup_risk_hint">Anybody who gets the file can use the logins in it.</string>
+    <string name="settings_backup_place">Choose a place</string>
+    <string name="settings_backup_question">Create it without a password?</string>
+    <string name="settings_backup_question_hint">The file has your passwords and tokens as readable text. Anybody who gets it can sign in to your servers with them.</string>
+    <string name="settings_backup_protect">Use a password</string>
+    <string name="settings_backup_unprotected">Create without a password</string>
+    <string name="settings_backup_locked">Not done. Unlock with your fingerprint, your face or the screen lock to continue.</string>
+    <string name="settings_backup_lock_failed">Not done. The unlock did not work: %1$s</string>
+    <string name="settings_backup_not_created">Not created. The phone cannot read all data of the app at the moment. Try again.</string>
+    <string name="settings_backup_ready">Save the backup</string>
+    <string name="settings_backup_ready_hint">The backup is ready, but not saved yet. Choose where the app writes it.</string>
+    <string name="settings_backup_not_written">The app could not write the file there and deleted it. Choose another place.</string>
+    <string name="settings_backup_file_left">The app could not write the file there. An incomplete file is left, so delete it yourself. Choose another place.</string>
+    <string name="settings_backup_no_picker">This phone has no app that can choose a file.</string>
+    <string name="settings_backup_done">Backup saved</string>
+    <string name="settings_backup_kept">Keep the password. Nobody can restore the file without it, and the app does not store it.</string>
+    <string name="settings_backup_plain_hint">The file has no password. Keep it where nobody else can read it.</string>
+    <string name="settings_backup_lost">Backup not saved</string>
+    <string name="settings_backup_lost_hint">Android ended the app while you chose the place, and the backup was only in its memory. Create it again.</string>
+    <string name="settings_backup_lost_file">An empty file can be left at the place that you chose.</string>
+    <string name="settings_backup_again">Create it again</string>
+    <string name="settings_done">Done</string>
+
+    <string name="settings_restore">Restore a backup</string>
+    <string name="settings_restore_hint">Replaces what is in the app</string>
+    <string name="settings_restore_reading">Opening the file</string>
+    <string name="settings_restore_password">The file is encrypted. Enter the password of the backup.</string>
+    <string name="settings_restore_not_decrypted">The password is wrong, or the file is damaged</string>
+    <string name="settings_restore_open">Open the backup</string>
+    <string name="settings_restore_unreadable">Not a backup</string>
+    <string name="settings_restore_unreadable_hint">The file is damaged, or it is no backup of DragonEye. Nothing changed on this phone.</string>
+    <string name="settings_restore_new">Backup of a newer version</string>
+    <string name="settings_restore_new_hint">A newer version of DragonEye wrote this file. Update the app, and then restore the backup. Nothing changed on this phone.</string>
+    <string name="settings_restore_not_read">File not readable</string>
+    <string name="settings_restore_not_read_hint">The app that stores the file did not give it. If it is in a cloud, check your connection or download it first. Nothing changed on this phone.</string>
+    <string name="settings_restore_no_picker">No app for files</string>
+    <string name="settings_restore_another">Choose another file</string>
+    <!-- The date and the version of the app that wrote the file. -->
+    <string name="settings_restore_from">Backup of %1$s, version %2$s</string>
+    <string name="settings_restore_login">With login</string>
+    <string name="settings_restore_no_login">Without login</string>
+    <string name="settings_restore_no_profile">The backup has no profile.</string>
+    <string name="settings_restore_warning">Everything is replaced</string>
+    <plurals name="settings_restore_replaces">
+        <item quantity="one">This replaces the %1$d profile and all settings of this phone.</item>
+        <item quantity="other">This replaces the %1$d profiles and all settings of this phone.</item>
+    </plurals>
+    <string name="settings_restore_replaces_settings">This replaces all settings of this phone. It has no profile yet.</string>
+    <string name="settings_restore_confirm">Replace and restore</string>
+    <string name="settings_restore_running">The app writes the profiles and the settings of the backup.</string>
+    <string name="settings_restore_failed">Backup not restored</string>
+    <string name="settings_restore_failed_hint">The phone could not write the backup. Nothing changed, so your profiles and settings are as before. Free some storage and try again.</string>
+    <string name="settings_restored">Backup restored</string>
+    <plurals name="settings_restored_hint">
+        <item quantity="one">The app now has the %1$d profile and the settings of the backup. The profile can ask you to sign in again.</item>
+        <item quantity="other">The app now has the %1$d profiles and the settings of the backup. A profile can ask you to sign in again.</item>
+    </plurals>
+    <string name="settings_restored_empty">The app now has the settings of the backup. The backup had no profile, so add one to connect the app to your stack.</string>
+
     <string name="settings_updates">Updates</string>
     <string name="settings_updates_check">Look for updates</string>
     <string name="settings_updates_hint">Ask GitHub once a day for a new version. GitHub sees your IP address and the time.</string>

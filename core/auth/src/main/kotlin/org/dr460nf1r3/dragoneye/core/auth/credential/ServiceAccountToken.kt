@@ -14,6 +14,8 @@ internal data class ServiceAccountToken(
 
     override fun isFor(method: LoginMethod): Boolean = method == LoginMethod.ServiceAccount
 
+    override fun isSendable(): Boolean = token.isSendable
+
     companion object {
         /** Null if [pasted] cannot be a token. */
         fun parse(pasted: String): ServiceAccountToken? = Secret.parse(pasted)?.let(::ServiceAccountToken)

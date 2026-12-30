@@ -736,6 +736,8 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `feature/query/src/main/res/drawable/query_log_table.xml`
 - `feature/query/src/main/res/drawable/query_rules.xml`
 - `feature/query/src/main/res/drawable/query_targets.xml`
+- `feature/settings/src/main/res/drawable/settings_backup_create.xml`
+- `feature/settings/src/main/res/drawable/settings_backup_restore.xml`
 - `feature/settings/src/main/res/drawable/settings_edit.xml`
 - `feature/settings/src/main/res/drawable/settings_hide.xml`
 - `feature/settings/src/main/res/drawable/settings_language.xml`

@@ -47,6 +47,7 @@ dependencies {
 
     implementation(project(":core:alerts"))
     implementation(project(":core:auth"))
+    implementation(project(":core:backup"))
     implementation(project(":core:dashboard"))
     implementation(project(":core:device"))
     implementation(project(":core:health"))

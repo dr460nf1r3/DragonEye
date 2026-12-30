@@ -94,6 +94,9 @@ internal class SettingsFiles(
             unreadable = UpdateState(),
         )
 
+    /** No DataStore, because the deletion must also succeed without free storage. */
+    fun restoreJournal(): FileJournal = FileJournal(File(directory, "restore-journal.json"), logger)
+
     private fun <T> open(
         name: String,
         format: KSerializer<T>,

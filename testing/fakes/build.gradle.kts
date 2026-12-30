@@ -5,6 +5,7 @@ plugins {
 dependencies {
     api(project(":core:alerts"))
     api(project(":core:auth"))
+    api(project(":core:backup"))
     api(project(":core:dashboard"))
     api(project(":core:health"))
     api(project(":core:kept"))

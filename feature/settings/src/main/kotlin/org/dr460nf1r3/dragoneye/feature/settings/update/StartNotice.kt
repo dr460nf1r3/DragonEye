@@ -20,11 +20,18 @@ import org.dr460nf1r3.dragoneye.core.ui.state.NoticeButton
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.update.StartCard
 import org.dr460nf1r3.dragoneye.feature.settings.R
+import org.dr460nf1r3.dragoneye.feature.settings.backup.RestoredCard
+import org.dr460nf1r3.dragoneye.feature.settings.backup.RestoredViewModel
 
 /** The card for the start screen, or null if the user has nothing to answer and nothing to read. */
 @Composable
-fun startNotice(viewModel: UpdateViewModel = hiltViewModel()): Notice? {
+fun startNotice(
+    viewModel: UpdateViewModel = hiltViewModel(),
+    restored: RestoredViewModel = hiltViewModel(),
+): Notice? {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val profiles by restored.profiles.collectAsStateWithLifecycle()
+    profiles?.let { return Notice { RestoredCard(profiles = it, onClose = restored::close) } }
     return when (state?.card) {
         StartCard.QUESTION -> {
             Notice { QuestionCard(onChoose = viewModel::choose) }

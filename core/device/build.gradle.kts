@@ -10,6 +10,7 @@ android {
 
 dependencies {
     api(project(":core:auth"))
+    api(project(":core:backup"))
     api(project(":core:dashboard"))
     api(project(":core:kept"))
     api(project(":core:logs"))
@@ -31,6 +32,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.kotlinx.serialization.json)
+    testImplementation(libs.okhttp)
     testImplementation(libs.okhttp.tls)
     testImplementation(libs.robolectric)
 }

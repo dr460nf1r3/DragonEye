@@ -23,8 +23,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 // High enough for the last row above the button.
-private const val TALL = "w400dp-h1560dp-notnight-xhdpi"
-private const val TALL_DARK = "w400dp-h1560dp-night-xhdpi"
+private const val TALL = "w400dp-h1760dp-notnight-xhdpi"
+private const val TALL_DARK = "w400dp-h1760dp-night-xhdpi"
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

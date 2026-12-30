@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
 import org.dr460nf1r3.dragoneye.core.dashboard.ChoiceStore
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.device.settings.read
 import org.dr460nf1r3.dragoneye.core.device.settings.save
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -14,6 +15,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.model.ownerOf
+import org.dr460nf1r3.dragoneye.core.model.then
 
 /**
  * One encrypted file for all profiles, because a value can be the name of a host. The [owners] give null after the end
@@ -51,10 +53,26 @@ internal class EncryptedChoiceStore(
     override suspend fun forget(
         profile: ProfileId,
         end: ProfileEnd,
-    ): Outcome<Unit> =
+    ): Outcome<Unit> = if (deletesChoices(end)) save { StoredChoices(it.profiles - profile) } else Outcome.Success(Unit)
+
+    /** The choices of the [profile] with the digest of their user, or null if a pending one of [ends] deletes them. */
+    suspend fun user(
+        profile: ProfileId,
+        ends: List<ProfileEnd>,
+    ): Outcome<StoredChoices.OfUser?> =
+        file.data.read(logger, CONTENT).then { stored ->
+            Outcome.Success(stored.profiles[profile]?.takeIf { ends.none(::deletesChoices) })
+        }
+
+    suspend fun addUser(
+        profile: ProfileId,
+        choices: StoredChoices.OfUser,
+    ): Outcome<Unit> = save { StoredChoices(it.profiles + (profile to choices)) }
+
+    private fun deletesChoices(end: ProfileEnd): Boolean =
         when (end) {
-            ProfileEnd.SESSION_ENDED -> Outcome.Success(Unit)
-            ProfileEnd.DELETED, ProfileEnd.SIGNED_OUT, ProfileEnd.MOVED -> save { StoredChoices(it.profiles - profile) }
+            ProfileEnd.SESSION_ENDED -> false
+            ProfileEnd.DELETED, ProfileEnd.SIGNED_OUT, ProfileEnd.MOVED -> true
         }
 
     // The user is read in the change, so a write cannot come after the deletion of a sign-out.
@@ -72,5 +90,9 @@ internal class EncryptedChoiceStore(
 
     // The user can work without a kept choice, so the log is sufficient.
     private suspend fun save(change: suspend (StoredChoices) -> StoredChoices): Outcome<Unit> =
-        file.save(logger, "choices of the variables", change)
+        file.save(logger, CONTENT, change)
+
+    private companion object {
+        const val CONTENT = "choices of the variables"
+    }
 }

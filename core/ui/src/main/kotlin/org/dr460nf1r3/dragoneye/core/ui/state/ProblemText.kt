@@ -13,8 +13,17 @@ public fun ProblemText(
     @StringRes text: Int,
     modifier: Modifier = Modifier,
 ) {
+    ProblemText(stringResource(text), modifier)
+}
+
+/** The same for a text that has a part from Android or a server. */
+@Composable
+public fun ProblemText(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     Text(
-        text = stringResource(text),
+        text = text,
         modifier = modifier,
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodySmall,

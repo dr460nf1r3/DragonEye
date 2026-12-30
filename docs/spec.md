@@ -154,6 +154,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `app`                     | Android | Navigation, theme, dependency wiring, flavors                                                                                                                                                    |
 | `core:model`              | JVM     | Profile, time range, errors, the age of a value, the owner of the data of a profile, the ports for settings, the unlock and the log                                                              |
 | `core:auth`               | JVM     | The three login methods, tokens, authenticated HTTP client, the hosts of the local network, parser threads, the name of the user, the owner of a screen, the ports that `core:device` implements |
+| `core:backup`             | JVM     | The format and the encryption of a backup, the order of a restore, the contracts for what a store has in it                                                                                      |
 | `core:device`             | Android | Keystore, encrypted files, profiles, kept data, kept choices, settings, certificate trust, permission for the local network, unlock, appearance, Android log                                     |
 | `core:dashboard`          | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                                                                                       |
 | `core:alerts`             | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                                                                                             |
@@ -189,7 +190,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `feature:query`           | Android | Query console, history and saved queries, targets, rules                                                                                                                                         |
 | `feature:logs`            | Android | The log screen with the selector editor                                                                                                                                                          |
 | `feature:health`          | Android | Stack health                                                                                                                                                                                     |
-| `feature:settings`        | Android | Profiles, login, app lock, the onboarding, the updates and their changes                                                                                                                         |
+| `feature:settings`        | Android | Profiles, login, app lock, the onboarding, the updates, backup and restore                                                                                                                       |
 | `feature:notifications`   | Android | Notification settings of a profile, quiet hours, severity rules                                                                                                                                  |
 | `offline`                 | Android | The work that refreshes the starred dashboards, the alerts and the silences while the app is closed                                                                                              |
 | `push:notifications`      | Android | Notification channels, the notifications and their actions                                                                                                                                       |
@@ -217,13 +218,13 @@ app                ──▶ feature:dashboards, feature:settings, feature:alert
                        feature:query, feature:logs, feature:health, feature:notifications,
                        offline, surface, update, push:notifications, push:work, push:unifiedpush, push:fcm, wear:phone,
                        data:grafana, data:github, data:prometheus, data:loki, data:news, data:alertmanager, data:relay, data:health,
-                       core:alerts, core:auth, core:dashboard, core:device, core:health, core:logs, core:notify,
+                       core:alerts, core:auth, core:backup, core:dashboard, core:device, core:health, core:logs, core:notify,
                        core:query, core:queryview, core:surface, core:transform, core:update, core:wear, core:kept,
                        core:look, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:diagram, core:variableview, core:auth, core:kept, core:look,
                        core:ui, core:model
-feature:settings   ──▶ core:alerts, core:dashboard, core:auth, core:surface, core:update, core:kept, core:look, core:ui,
-                       core:model
+feature:settings   ──▶ core:alerts, core:backup, core:dashboard, core:auth, core:surface, core:update, core:kept,
+                       core:look, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:kept, core:look, core:ui, core:model
 feature:silences   ──▶ core:alerts, core:auth, core:kept, core:look, core:ui, core:model
 feature:history    ──▶ core:alerts, core:kept, core:look, core:ui, core:model
@@ -252,7 +253,7 @@ core:look          ──▶ core:alerts
 core:queryview     ──▶ core:query, core:chart, core:dashboard, core:look, core:ui, core:model
 core:logview       ──▶ core:logs, core:look, core:ui, core:model
 core:variableview  ──▶ core:dashboard, core:look, core:ui, core:model
-core:device        ──▶ core:alerts, core:auth, core:dashboard, core:logs, core:notify, core:query, core:surface,
+core:device        ──▶ core:alerts, core:auth, core:backup, core:dashboard, core:logs, core:notify, core:query, core:surface,
                        core:update, core:kept, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:github        ──▶ core:update
@@ -272,7 +273,8 @@ core:kept          ──▶ core:model
 core:alerts        ──▶ core:kept, core:model
 core:lezer
 core:logs          ──▶ core:alerts, core:lezer, core:model
-core:auth          ──▶ core:model
+core:auth          ──▶ core:backup, core:model
+core:backup        ──▶ core:model
 core:dashboard     ──▶ core:kept, core:logs, core:model
 core:transform     ──▶ core:dashboard, core:model
 relay              ──▶ core:alerts, core:health, core:notify, core:model
@@ -287,7 +289,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - `core:dashboard` depends on `core:logs`, because it reads the log lines out of the answer for a panel. This has no Android, so a test against the test stack proves it.
 - `core:auth`, `core:dashboard`, `core:alerts` and the `data` modules are JVM modules, so their tests can run against the test stack without an emulator.
 - An `ApiRequest` can have headers, but not the ones that `core:auth` or OkHttp sets, for example `Authorization`, `Cookie` or `Host`. `proxyPath` of `core:auth` gives the address of an API behind the data source proxy of Grafana, and each `data` module uses it.
-- Tokens never leave `core:auth`. It opens an encrypted file through the port `SealedStorage`, and `core:device` implements this port without knowledge of the content.
+- Tokens never leave `core:auth`, with one exception: the two parts of the logins in a backup, which `core:backup` writes to the file that the user asked for ([specs/backup.md](specs/backup.md)). `core:auth` opens an encrypted file through the port `SealedStorage`, and `core:device` implements this port without knowledge of the content.
 - `core:health` is not a part of `core:query`, because the relay uses its wire format and does not need the PromQL parser. `core:query` and `core:health` have no Hilt, and the `data` modules provide their classes.
 - `data:health` puts the state of the services together. It gets the parts of Prometheus, Alertmanager and the relay through ports, because no `data` module depends on another one.
 - An address from a server never opens after one tap, because each user who can edit there can write it. A screen gives it as a `ServerAddress` to `addressOpener()` of `core:ui`, and only `AddressHost` around the screens can open it, after a confirmation. An architecture test refuses each other way. The host also takes the links that Compose opens itself. The app opens the page under the ASCII name of its server, so a browser cannot read the name in another way than the app. A dashboard of the active Grafana opens in the app through the package `link`.
@@ -495,7 +497,7 @@ A store with data of a server or a user implements `ProfileData` of `core:model`
 
 | `ProfileEnd`    | Caller                                                                                                            |
 | --------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `DELETED`       | `CascadingProfileStore`                                                                                           |
+| `DELETED`       | `CascadingProfileStore`, and `AppBackups` for the profiles that a restore replaces                                |
 | `MOVED`         | `CascadingProfileStore`, when the profile gets another Grafana URL                                                |
 | `SIGNED_OUT`    | `Sessions.signOut` through the `SessionEnding` of `PushModule`                                                    |
 | `SESSION_ENDED` | `SessionEnds`, when a session ends by itself or another user takes its place, and at each start without a session |
@@ -518,6 +520,8 @@ A vault that cannot be read is not a sign-out. `Sessions.state` gives `Unreadabl
 The deletion comes after the change, because an answer that is on its way can be saved until then. A store has to accept the same call two times. A deletion should not need a key or a readable file, because the Android Keystore can be busy. `FileQueryLogStore` needs both, because one encrypted file has the queries of all profiles. If its deletion fails, the entry stays pending and nobody sees the queries of this profile.
 
 `WatchItems` never fails an end. If Google Play services do not remove the content of a watch, `WatchDebts` keeps this as a debt, and the start of each later change removes it. A phone without a reachable watch would otherwise show `DataLeftNotice` all the time.
+
+A restore replaces all profiles in one write, so it does not use `CascadingProfileStore`. It gives each old ID to `AllProfileData.end` with `DELETED` after this write, and each new ID if it fails before it. At the start of the process, `PushStart` runs only after `StartRepair`, which ends an unfinished restore. `PushSync` and `SessionEnds` thus never work with the profiles of a half restore.
 
 `ProfileStore.delete` cannot fail for its caller. The profile is hidden as soon as its `DELETED` entry is pending, and `FileProfileStore` is a store as the others, so the app also repeats the deletion of the profile itself.
 
@@ -544,6 +548,7 @@ To add a store:
 3. Add a subclass of `ProfileDataContract` of `testing:fakes`. It writes an answer before and after each end, and the next owner must not see it.
 4. Hide data in a file while `PendingEnds` has an end that deletes it. A store that asks `StoredProfileOwners` for its owner needs nothing for this. A store without an owner takes the flow of the pending ends, as `FileSurfaceStore` does, and `PendingEndTest` checks it.
 5. Add a line to the table above.
+6. If the store opens a file, add a `ProfilePart` or a `SettingPart` with the name of the file, or a reason to `BackupPartTest` ([specs/backup.md](specs/backup.md)). This also applies to a file without data of a profile.
 
 `ProfileDataTest` in `architecture-tests` fails when one of these is no `ProfileData`:
 
@@ -633,7 +638,7 @@ A window is wide from 600 dp, which is the medium window size class. `WindowWidt
 - An outlined text field has half a line of space above its outline for the label. This space is a part of the field, so the outline is 8 dp further away from the element above it.
 - A role is not for the size of an icon, a stroke or a component. The drawing of a chart follows Grafana (section 9.5) and does not use the roles.
 
-The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenColumn`, `ListWithDetail`, `Section`, `ChipRow`, `ConnectedChoice`, `Choices`, `ListRow`, `RadioRow`, `CheckRow`, `SwitchRow`, `CardColumn`, `ChoiceSheet`, `ChoicePage`, `ChoiceForm`, `AddressHost`, `AddButton`, `EdgeTextButton`, `EqualButtons`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
+The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenColumn`, `ListWithDetail`, `Section`, `ChipRow`, `ConnectedChoice`, `Choices`, `ListRow`, `InfoRow`, `RadioRow`, `CheckRow`, `SwitchRow`, `CardColumn`, `ChoiceSheet`, `ChoicePage`, `ChoiceForm`, `AddressHost`, `AddButton`, `EdgeTextButton`, `EqualButtons`, `Fact`, `NoticeCard` and `ErrorCard`. A feature only sets the gaps inside its own cards.
 
 A component that more than one place needs is in `core:ui`, and no feature builds it from the parts of Material again. Section 8.3 has the rule of detekt that enforces it.
 
@@ -1268,6 +1273,7 @@ Limits:
 - Each exception of `UnsharedComponent` is necessary: the file exists and still imports the component.
 - No two drawables have the same content. An icon of two modules is in `core:ui`, or in `core:look` if the watch shows it.
 - Each store with data of a profile is a `ProfileData` in the set of the app (section 4.7).
+- Each file of `SettingsFiles` and each file that a class opens through `SealedStorage` has a part in the backup or a reason why not ([specs/backup.md](specs/backup.md)).
 - Only `jsonIn` of `core:model` reads JSON of any form, because it has the limits for a text of a server. `relay` and `testing:stack` are exempt.
 - The log screen and the row of a log line show a text of the server through `visibleName` or `visibleQuery` of `core:model`, which limit it and show hidden signs.
 - The relay compares its secrets in constant time (section 4.6).
@@ -1354,6 +1360,7 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - Tokens and passwords are encrypted at rest with an Android Keystore key. They are not written to logs.
 - The query history and the saved queries are encrypted with the same key, in the file `sealed/queries`, because a query can have host names, label values and tenant names. The first start after an update moves the plain file `settings/queries.json` of an older version into it and deletes the plain one. If the Keystore does not answer, the plain file stays, and the next start tries again.
 - Android makes no backup of the app and copies none of its files to a new phone, because the app stores credentials and the key of the encrypted files never leaves the phone.
+- The user can write a backup with the logins to a file. It is encrypted with a password by default, and the app asks again before it writes one without a password. With the app lock on, a backup and a restore need an unlock. [specs/backup.md](specs/backup.md) has the format.
 - The app does not check the signature of the ID token. It comes directly from the token endpoint over TLS, for which OIDC Core permits this. The app checks the issuer, the audience, the nonce and the expiry time.
 - A sign-out, the removal of a profile and another Grafana URL delete the data of the profile, with each login method. Section 4.7 has the stores and their contract. This includes the snapshots, the query log, the results in memory and the notifications that the user can see.
 - A session that ends by itself keeps the snapshots, because the same user usually signs in again. Until then the app does not read them and writes no new ones. If another user signs in, the app deletes them. Section 6.3 says when the queries go.

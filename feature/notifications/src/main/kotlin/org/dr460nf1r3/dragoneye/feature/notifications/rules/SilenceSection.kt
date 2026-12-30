@@ -21,7 +21,6 @@ import org.dr460nf1r3.dragoneye.feature.notifications.R
 
 private const val ROWS = 3
 private const val HOUR = 60
-private val LEADS = listOf(5, 15, 30, HOUR)
 
 /** The time and the creators are only there while the notification is on. */
 @Composable
@@ -63,7 +62,7 @@ private fun LeadRow(
 ) {
     ButtonsRow(name = stringResource(R.string.notifications_lead), shape = shape) {
         ChipRow(Modifier.selectableGroup()) {
-            LEADS.forEach { lead ->
+            SilenceRule.LEADS.forEach { lead ->
                 ToggleButton(
                     checked = lead == minutes,
                     onCheckedChange = { onChoose(lead) },

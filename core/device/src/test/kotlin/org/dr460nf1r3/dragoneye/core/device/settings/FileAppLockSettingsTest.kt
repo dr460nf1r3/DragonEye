@@ -27,13 +27,13 @@ class FileAppLockSettingsTest {
     @Test
     fun `the app lock is off until the user turns it on`() =
         runTest {
-            val settings = FileAppLockSettings(files.appLock())
+            val settings = FileAppLockSettings(files.appLock(), FakeLogger())
             assertEquals(false, settings.enabled.first())
 
             settings.setEnabled(true)
             restart()
 
-            assertEquals(true, FileAppLockSettings(files.appLock()).enabled.first())
+            assertEquals(true, FileAppLockSettings(files.appLock(), FakeLogger()).enabled.first())
         }
 
     @Test
@@ -41,7 +41,7 @@ class FileAppLockSettingsTest {
         runTest {
             File(folder.root, "app-lock.json").writeText("")
 
-            assertEquals(true, FileAppLockSettings(files.appLock()).enabled.first())
+            assertEquals(true, FileAppLockSettings(files.appLock(), FakeLogger()).enabled.first())
         }
 
     private suspend fun restart() {

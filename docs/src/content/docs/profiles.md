@@ -9,9 +9,10 @@ one for each stack. The app shows the data of the active profile.
 As long as there is no profile, the app starts with three pages: a welcome, the question if it
 should [look for updates](install.md#let-the-app-look-for-updates), and the form for a new
 profile. You can leave them with _Back_ and add the profile later with _Add profile_ in the
-settings.
+settings. If you have a backup of another phone, tap _Restore a backup_ on the first page instead.
+See [Backup and restore](backup.md).
 
-![The first page after the installation, with the button Get started](images/profiles/welcome.png)
+![The first page after the installation, with the buttons Get started and Restore a backup](images/profiles/welcome.png)
 
 ## Add a profile
 

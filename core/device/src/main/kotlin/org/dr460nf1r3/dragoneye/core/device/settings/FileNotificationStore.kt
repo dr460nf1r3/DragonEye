@@ -17,6 +17,8 @@ import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.notify.ProfileNotifications
 import org.dr460nf1r3.dragoneye.core.notify.withoutAlerts
 
+private const val CONTENT = "notifications of a profile"
+
 /** The [profiles] are the stored ones, because a store that deletes the state with its profile needs this one. */
 internal class FileNotificationStore(
     private val file: DataStore<StoredNotifications>,
@@ -25,6 +27,10 @@ internal class FileNotificationStore(
     private val logger: Logger,
 ) : NotificationStore,
     ProfileData {
+    val saved =
+        SavedStates(file, logger, StoredNotifications::profiles) { stored, states ->
+            stored.copy(profiles = states)
+        }
     override val rules: Flow<NotificationRules> = file.data.map { it.rules }.distinctUntilChanged()
 
     override suspend fun updateRules(change: (NotificationRules) -> NotificationRules): Outcome<Unit> =
@@ -44,7 +50,7 @@ internal class FileNotificationStore(
             profile = profile,
             profiles = profiles,
             logger = logger,
-            content = "notifications of a profile",
+            content = CONTENT,
         ) { stored ->
             val state = change(stored.profiles[profile] ?: ProfileNotifications())
             stored.copy(profiles = stored.profiles + (profile to state))
@@ -57,7 +63,7 @@ internal class FileNotificationStore(
     ): Outcome<Unit> =
         when (end) {
             ProfileEnd.DELETED -> {
-                file.save(logger, "notifications of a profile") { it.copy(profiles = it.profiles - profile) }
+                file.save(logger, CONTENT) { it.copy(profiles = it.profiles - profile) }
             }
 
             ProfileEnd.SIGNED_OUT, ProfileEnd.SESSION_ENDED, ProfileEnd.MOVED -> {
