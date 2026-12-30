@@ -94,13 +94,14 @@ class FlameGraphTest {
         show()
 
         press("Total")
-        assertEquals(listOf("total", "main", "work", "idle", "hash"), names)
+        waitForNames("total", "main", "work", "idle", "hash")
         press("Name")
-        assertEquals(listOf("hash", "idle", "main", "total", "work"), names)
+        waitForNames("hash", "idle", "main", "total", "work")
 
         compose.onNode(hasSetTextAction()).performTextInput("A")
-        assertEquals(listOf("hash", "main", "total"), names)
+        waitForNames("hash", "main", "total")
         compose.onNode(hasSetTextAction()).performTextInput("?")
+        waitFor("No function has this text in its name.")
         compose.onNodeWithText("No function has this text in its name.").assertIsDisplayed()
     }
 
@@ -222,7 +223,9 @@ class FlameGraphTest {
     }
 
     private fun press(label: String) {
-        compose.onNode(hasText(label) and hasClickAction()).performClick()
+        val target = hasText(label) and hasClickAction()
+        compose.waitFor(target)
+        compose.onNode(target).performClick()
         compose.waitForIdle()
     }
 
@@ -231,6 +234,9 @@ class FlameGraphTest {
         compose.onNodeWithText("Graph").performClick()
         compose.awaitCalculation()
     }
+
+    private fun waitForNames(vararg expected: String) =
+        compose.waitFor("The names are not ${expected.toList()}") { names == expected.toList() }
 
     private fun waitFor(text: String) = compose.waitFor(hasText(text))
 
