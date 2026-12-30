@@ -23,8 +23,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
 
 - **Low** `core:dashboard` `DashboardSnapshot.kt`: the kept events have no notices. The offline view does not say that an
   annotation query ran without an ad hoc filter.
-- **Low** `core:dashboard` `PanelLinks.kt`: a value with the format `raw`, or a value in a title, can contain a `${__value}`
-  reference. The second phase then fills it in.
 - **Low** `core:chart`: the cells of the heatmap and the histogram offer no links, and the links of an XY point have no
   test of the screen.
 

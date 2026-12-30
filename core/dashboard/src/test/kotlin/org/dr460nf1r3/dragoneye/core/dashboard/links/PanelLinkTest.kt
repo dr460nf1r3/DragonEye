@@ -4,6 +4,7 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldRules
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
@@ -19,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.viewOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.ZoneOffset
 
 class PanelLinkTest {
     private val links = listOf(DataLink(title = "Disk of \$job", url = "/d/disk?var-job=\${job}&\${__url_time_range}"))
@@ -40,10 +42,17 @@ class PanelLinkTest {
 
         val target = zoomed.own.single().target as ResolvedLink.Target.OneDashboard
         assertEquals(TimeWindow(from = "1000", to = "2000"), target.start.window)
-        val address = "/d/disk?var-job=node&from=1000&to=2000&timezone=browser"
         val fields = zoomed.fields
         val options = listOf(fields.defaults) + fields.overrides.map { it.options }
-        assertEquals(List(2) { address }, options.flatMap { it.links.orEmpty() }.map { it.url })
+        val point =
+            DataPoint(
+                text = "",
+                seriesName = "",
+                links = options.flatMap { it.links.orEmpty() },
+                zone = ZoneOffset.UTC,
+                names = { _, _ -> null },
+            )
+        assertEquals(List(2) { target }, point.resolvedLinks().map { it.target })
     }
 
     @Test
