@@ -24,6 +24,7 @@
     <string name="alerts_group_by">Group by</string>
     <string name="alerts_receiver">Receiver</string>
     <string name="alerts_label">Label</string>
+    <string name="alerts_label_filter">Label filter</string>
     <string name="alerts_label_hint">For example instance=~web-.*</string>
     <string name="alerts_label_wrong">Enter a name, one of = != =~ !~ and a value.</string>
     <string name="alerts_add_filter">Add the label filter</string>

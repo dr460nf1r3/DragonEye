@@ -24,6 +24,7 @@
     <string name="alerts_group_by">Gruppieren nach</string>
     <string name="alerts_receiver">Empfänger</string>
     <string name="alerts_label">Label</string>
+    <string name="alerts_label_filter">Label-Filter</string>
     <string name="alerts_label_hint">Zum Beispiel instance=~web-.*</string>
     <string name="alerts_label_wrong">Gib einen Namen, eines von = != =~ !~ und einen Wert ein.</string>
     <string name="alerts_add_filter">Label-Filter hinzufügen</string>

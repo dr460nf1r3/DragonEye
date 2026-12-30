@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.event
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
@@ -8,7 +7,6 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import org.dr460nf1r3.dragoneye.core.chart.time.MomentField
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
+import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
@@ -40,14 +39,12 @@ internal fun AnnotationForm(
     val input = rememberAnnotationInput(form)
     val title = if (form.id == null) R.string.dashboards_annotation_new else R.string.dashboards_annotation_edit
     ChoiceForm(title = stringResource(title), onClose = onClose, modifier = modifier) {
-        OutlinedTextField(
+        InputField(
             state = input.text,
-            label = { Text(stringResource(R.string.dashboards_annotation_text)) },
-            isError = input.isTextMissing,
-            supportingText = if (input.isTextMissing) problem(R.string.dashboards_annotation_no_text) else null,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+            label = stringResource(R.string.dashboards_annotation_text),
+            problem = if (input.isTextMissing) stringResource(R.string.dashboards_annotation_no_text) else null,
             lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = MAX_LINES),
-            modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         )
         TagFields(input.tags, StableList(form.knownTags))
         TimeFields(input, zone)
@@ -95,10 +92,6 @@ private fun TimeFields(
         )
     }
 }
-
-private fun problem(
-    @StringRes text: Int,
-): @Composable () -> Unit = { Text(stringResource(text)) }
 
 @Composable
 private fun SaveButton(

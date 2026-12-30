@@ -99,8 +99,7 @@ private fun ColumnScope.PasswordPart(
         isEnabled = !form.isBusy,
         onDone = { focus.moveFocus(FocusDirection.Down) },
         modifier = newPassword,
-        hint = stringResource(R.string.settings_backup_password_missing).takeIf { problem == PasswordProblem.EMPTY },
-        isError = problem == PasswordProblem.EMPTY,
+        problem = stringResource(R.string.settings_backup_password_missing).takeIf { problem == PasswordProblem.EMPTY },
     )
     SecretField(
         state = passwords.repeated,
@@ -108,8 +107,7 @@ private fun ColumnScope.PasswordPart(
         isEnabled = !form.isBusy,
         onDone = submit,
         modifier = newPassword,
-        hint = stringResource(R.string.settings_backup_different).takeIf { problem == PasswordProblem.DIFFERENT },
-        isError = problem == PasswordProblem.DIFFERENT,
+        problem = stringResource(R.string.settings_backup_different).takeIf { problem == PasswordProblem.DIFFERENT },
     )
     form.problem?.let { CreateProblemText(it) }
     BackupButton(R.string.settings_backup_place, onClick = submit, isBusy = form.isBusy)

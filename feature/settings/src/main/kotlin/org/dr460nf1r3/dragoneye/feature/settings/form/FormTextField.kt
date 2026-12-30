@@ -1,15 +1,13 @@
 package org.dr460nf1r3.dragoneye.feature.settings.form
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.feature.settings.R
 
 internal val ADDRESS =
@@ -28,15 +26,14 @@ internal fun FormTextField(
     keyboard: KeyboardOptions,
     modifier: Modifier = Modifier,
 ) {
-    OutlinedTextField(
+    InputField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(stringResource(label)) },
-        supportingText = (problem?.message ?: hint)?.let { { Text(stringResource(it)) } },
-        isError = problem != null,
-        singleLine = true,
+        label = stringResource(label),
+        modifier = modifier,
+        hint = hint?.let { stringResource(it) },
+        problem = problem?.let { stringResource(it.message) },
         keyboardOptions = keyboard,
-        modifier = modifier.fillMaxWidth(),
     )
 }
 

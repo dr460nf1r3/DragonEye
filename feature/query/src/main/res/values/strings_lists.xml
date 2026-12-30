@@ -17,7 +17,6 @@
     <string name="targets_no_match">No target matches</string>
     <string name="targets_no_match_hint">Remove a part of the filter to see more targets.</string>
     <string name="listing_clear_filter">Clear the filters</string>
-    <string name="listing_clear_search">Clear the search text</string>
     <string name="listing_no_profile_hint">Add a profile in the settings to see the state of its Prometheus.</string>
     <string name="rules_title">Rules</string>
     <string name="rules_search">Name, expression or label</string>

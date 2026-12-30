@@ -5,7 +5,6 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +25,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import org.dr460nf1r3.dragoneye.backEvent
 import org.dr460nf1r3.dragoneye.core.auth.owner.ScreenOwner
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.navigation.LIST_SCREEN
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
@@ -154,5 +154,5 @@ class AppShellTest {
 
 @Composable
 private fun Note() {
-    TextField(rememberTextFieldState(), Modifier.testTag(NOTE))
+    InputField(rememberTextFieldState(), "Note", Modifier.testTag(NOTE))
 }

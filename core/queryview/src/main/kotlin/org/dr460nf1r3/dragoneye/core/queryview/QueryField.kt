@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.core.queryview
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -22,7 +21,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -32,7 +30,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.ui.input.InputLook
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 private const val MAX_LINES = 6
@@ -64,10 +62,11 @@ public fun QueryField(
     val interaction = remember { MutableInteractionSource() }
     val isFocused by interaction.collectIsFocusedAsState()
     val colors = MaterialTheme.colorScheme
+    val lines = TextFieldLineLimits.MultiLine(maxHeightInLines = MAX_LINES)
     Surface(
-        color = colors.surfaceContainerHigh,
-        shape = MaterialTheme.shapes.large,
-        border = BorderStroke(2.dp, if (isFocused) colors.primary else Color.Transparent),
+        color = InputLook.containerColor,
+        shape = InputLook.shape(lines),
+        border = InputLook.border(isFocused),
         modifier = modifier,
     ) {
         Row(Modifier.fillMaxWidth().padding(end = MaterialTheme.spacing.cardPadding)) {
@@ -77,7 +76,7 @@ public fun QueryField(
                 textStyle = queryStyle().copy(color = colors.onSurface),
                 keyboardOptions = queryKeyboard,
                 onKeyboardAction = { onRun() },
-                lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = MAX_LINES),
+                lineLimits = lines,
                 onTextLayout = { onTextLayout(it()) },
                 interactionSource = interaction,
                 cursorBrush = SolidColor(colors.primary),

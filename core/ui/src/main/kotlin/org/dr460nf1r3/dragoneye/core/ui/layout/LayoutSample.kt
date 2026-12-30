@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.ui.layout
 
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -10,7 +9,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -19,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
+import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -88,11 +87,7 @@ internal fun SampleFacts(modifier: Modifier = Modifier) {
         Section("Group", Modifier.padding(MaterialTheme.spacing.cardPadding)) {
             FACTS.forEach { (name, value) -> Fact(name, value) }
             FACTS.forEach { (name, value) -> FactRow(name) { Text(value) } }
-            OutlinedTextField(
-                state = rememberTextFieldState("node"),
-                label = { Text("Label") },
-                modifier = Modifier.fillMaxWidth(),
-            )
+            InputField(rememberTextFieldState("node"), "Label")
             ConnectedChoice(options = STATES, chosen = STATES.first(), onChoose = {}) { it }
             ScrollingChipRow(contentPadding = PaddingValues()) {
                 items(STATES.size) { AssistChip(onClick = {}, label = { Text(STATES[it]) }) }

@@ -7,10 +7,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
+import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.matcher.MatcherFields
@@ -66,6 +67,7 @@ internal fun SilenceFields(
                 hint = R.string.silences_comment_hint,
                 problem = R.string.silences_no_comment.takeIf { SilenceProblem.NO_COMMENT in state.problems },
                 onChange = { actions.onChange(form.copy(comment = it)) },
+                lineLimits = TextFieldLineLimits.Default,
             )
             TextInput(
                 text = form.creator,
@@ -95,14 +97,16 @@ private fun TextInput(
     @StringRes problem: Int?,
     onChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
 ) {
-    OutlinedTextField(
+    InputField(
         value = text,
         onValueChange = onChange,
-        modifier = modifier.fillMaxWidth(),
-        label = { Text(stringResource(label)) },
-        isError = problem != null,
-        supportingText = (problem ?: hint)?.let { { Text(stringResource(it)) } },
+        label = stringResource(label),
+        modifier = modifier,
+        hint = hint?.let { stringResource(it) },
+        problem = problem?.let { stringResource(it) },
+        lineLimits = lineLimits,
         keyboardOptions =
             KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
     )

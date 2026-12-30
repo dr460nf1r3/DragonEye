@@ -2,8 +2,6 @@ package org.dr460nf1r3.dragoneye.core.ui.status
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
@@ -12,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.look.ThemeContrast
 import org.dr460nf1r3.dragoneye.core.ui.theme.BRAND_SCHEMES
 import org.dr460nf1r3.dragoneye.core.ui.theme.GRAPHIC
 import org.dr460nf1r3.dragoneye.core.ui.theme.TEXT
+import org.dr460nf1r3.dragoneye.core.ui.theme.allSchemes
 import org.dr460nf1r3.dragoneye.core.ui.theme.assertContrast
 import org.dr460nf1r3.dragoneye.core.ui.theme.contrast
 import org.junit.Assert.assertTrue
@@ -32,14 +31,8 @@ private const val DIFFERENT_AREA = 0.02f
 
 @RunWith(RobolectricTestRunner::class)
 class SeverityColorTest {
-    private val context = RuntimeEnvironment.getApplication()
-
     private val schemes: Map<String, ColorScheme> =
-        BRAND_SCHEMES +
-            mapOf(
-                "dynamic light" to dynamicLightColorScheme(context),
-                "dynamic dark" to dynamicDarkColorScheme(context),
-            ) +
+        allSchemes(RuntimeEnvironment.getApplication()) +
             (0 until 360 step 30).flatMap { hue ->
                 listOf(
                     "wallpaper $hue light" to lightColorScheme(primary = wallpaper(hue, lightness = 0.35f)),

@@ -2,10 +2,10 @@ package org.dr460nf1r3.dragoneye.feature.alerts.action
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
+import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
@@ -78,11 +79,11 @@ internal fun SilenceForm(
             },
             onTime = { time = it },
         )
-        OutlinedTextField(
+        InputField(
             state = comment,
-            label = { Text(stringResource(R.string.alerts_comment)) },
-            placeholder = { Text(defaultComment) },
-            modifier = Modifier.fillMaxWidth(),
+            label = stringResource(R.string.alerts_comment),
+            placeholder = defaultComment,
+            lineLimits = TextFieldLineLimits.Default,
         )
         Text(
             text = stringResource(R.string.alerts_sheet_hint),

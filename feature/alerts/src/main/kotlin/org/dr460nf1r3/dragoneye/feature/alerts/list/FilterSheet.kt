@@ -1,18 +1,14 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.list
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -28,6 +24,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.toLabelMatcher
+import org.dr460nf1r3.dragoneye.core.ui.input.InputAction
+import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
@@ -123,24 +121,19 @@ private fun MatcherField(onAdd: (LabelMatcher) -> Unit) {
             text.clearText()
         }
     }
-    OutlinedTextField(
+    InputField(
         state = text,
-        isError = isWrong,
-        supportingText = {
-            Text(stringResource(if (isWrong) R.string.alerts_label_wrong else R.string.alerts_label_hint))
-        },
-        trailingIcon = {
-            IconButton(onClick = add) {
-                Icon(
-                    painter = painterResource(Icons.drawable.ui_add),
-                    contentDescription = stringResource(R.string.alerts_add_filter),
-                )
-            }
-        },
+        label = stringResource(R.string.alerts_label_filter),
+        hint = stringResource(R.string.alerts_label_hint),
+        problem = if (isWrong) stringResource(R.string.alerts_label_wrong) else null,
+        action =
+            InputAction(
+                icon = Icons.drawable.ui_add,
+                description = stringResource(R.string.alerts_add_filter),
+                onClick = add,
+            ),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
         onKeyboardAction = { add() },
-        lineLimits = TextFieldLineLimits.SingleLine,
-        modifier = Modifier.fillMaxWidth(),
     )
 }
 
