@@ -295,6 +295,7 @@ The snackbar for a change and its "Undo" is `NoticeEffect` of `core:ui`, which t
   notices, because it does not speak for the other panels.
 - The notice of a denied query is not kept. The offline view then has no events of this query and does not say why.
 - If the events do not fit into the size limit, their notices are left out too.
+- The refresh in the background reads the events too ([Offline state](offline.md#refresh-in-the-background)).
 - If a query of a round fails, the snapshot keeps its events and its age. A panel result that is saved before the events
   arrive also keeps them.
 - If Grafana denies a query, its kept events are deleted, because the user must not see them any more.

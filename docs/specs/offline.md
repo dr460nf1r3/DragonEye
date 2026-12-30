@@ -109,8 +109,12 @@ the dashboard list, each with its age.
   because it can be another one tomorrow.
 - A run uses the code of the fill with results of its own. An open screen thus never shows a value that a refresh
   changed.
-- A run does not read the annotations and the alert states, so the kept ones stay from the last time that the
-  dashboard was open.
+- A run also reads the annotations and the alert states if the dashboard has a chart that shows them. It uses the switches
+  of the dashboard and the width of a phone. If one of these queries fails, the kept events stay, and the run has no error
+  because of it.
+- A panel can have an error of the app itself, for example because the app does not have a transformation or cannot write
+  the values of a variable into a query. A repetition gives the same error. A dashboard that only has such panels is thus
+  complete: the run counts it, and the phone keeps its titles and texts. A wrong query of the dashboard is an error.
 - A run starts with the dashboard whose data is the oldest. If its time is too short for all of them, each one still
   gets its turn. A dashboard that is not complete at the end keeps its old data.
 - WorkManager runs it as one unique periodic work per profile, on the one `WorkManager` of the application. Android can

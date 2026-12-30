@@ -24,11 +24,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
 - **Low** `core:chart`: the cells of the heatmap and the histogram offer no links, and the links of an XY point have no
   test of the screen.
 
-## Offline state
-
-- **Low** `core:dashboard` `LiveDashboardRefresh.kt`: the refresh in the background reports an error for a dashboard that only
-  has panels without a query that the app can run. It also does not read the annotations.
-
 ## Not verified
 
 These items have no proof, because they need a device or a service that the test stack does not have:

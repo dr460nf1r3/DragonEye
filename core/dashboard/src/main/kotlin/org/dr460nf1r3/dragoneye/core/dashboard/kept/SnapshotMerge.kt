@@ -29,7 +29,7 @@ internal fun DashboardSnapshot.over(
     val known = earlier?.panelsFor(view).orEmpty()
     val carried = known.filterKeys { it !in omitted && problems[it]?.isEndOfEarlierValue != true }
     val all = carried + panels
-    val isEmpty = all.isEmpty() && known.isEmpty() && asked.isNotEmpty()
+    val isEmpty = all.isEmpty() && known.isEmpty() && asked.any { problems[it]?.isLimitOfApp != true }
     val hasLoss =
         earlier?.panels.orEmpty().keys.any { key ->
             key in asked && key !in all && key !in omitted && problems[key]?.isOfOneRequest != true
@@ -68,6 +68,12 @@ internal fun DashboardEvents.after(
         notices = (earlier + notices.filterIsInstance<EventNotice.Kept>()).distinct(),
     )
 }
+
+/**
+ * True if the stack works and the app itself cannot give the panel a result, for example because it cannot write the
+ * query. The next attempt has the same error, so nothing is worth a wait.
+ */
+internal val StackError.isLimitOfApp: Boolean get() = this is StackError.NoResult && this !is StackError.QueryFailed
 
 private fun Map<PanelKey, SnapshotPanel>.newest() = values.maxOfOrNull { it.readAt }
 

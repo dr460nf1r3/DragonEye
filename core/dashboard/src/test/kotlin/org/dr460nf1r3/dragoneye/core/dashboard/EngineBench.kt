@@ -108,6 +108,14 @@ internal class EngineBench(
     private val states = PanelStates(panelAnswers, results)
     val fill = PanelFill(reader = states, results = results, periods = periods, requests = requests)
 
+    private val events =
+        EventReader(
+            queries = EventQueries(requests, details),
+            annotations = annotations,
+            alerts = alerts,
+            permits = permits,
+        )
+
     private val execution =
         PanelExecution(
             reader = states,
@@ -133,13 +141,7 @@ internal class EngineBench(
             execution = execution,
             events =
                 EventExecution(
-                    reader =
-                        EventReader(
-                            queries = EventQueries(requests, details),
-                            annotations = annotations,
-                            alerts = alerts,
-                            permits = permits,
-                        ),
+                    reader = events,
                     results = results,
                     snapshots = snapshots,
                     periods = periods,
@@ -170,7 +172,13 @@ internal class EngineBench(
             viewer = viewer,
             kept = kept,
             panels =
-                UnseenPanels(answers = panelAnswers, writer = writer, periods = periods, requests = requests),
+                UnseenPanels(
+                    answers = panelAnswers,
+                    writer = writer,
+                    periods = periods,
+                    requests = requests,
+                    events = events,
+                ),
         )
 
     suspend fun snapshot(): DashboardSnapshot? = kept.read(SAMPLE_PROFILE, KEPT_DASHBOARD, "node")?.value
