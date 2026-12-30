@@ -275,13 +275,15 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 - `WatchItems` is the only way to the items. It has one lock and one time limit for all its callers, so a task of Google Play
   services that never ends cannot stop a sign-out. A limit for each caller would leave a gap when a new caller comes.
-- A write that fails is a debt. An answer of the server that did not get to the watch, also after a time limit, marks its profile
-  as unwritten. `WatchFollower` reads and writes this profile again after 1 second, and then with longer pauses up to 15 minutes.
-  Without this, the watch could say "No active alerts" until the next refresh. A phone without a watch has no such debt. This one
-  is only in memory. If the process ends in this time, the next refresh corrects the item, and until then its data is at most 30
-  minutes current.
-- If content must go and its item can be neither emptied nor deleted, the item is a debt too, and the next change settles it
-  first. This debt is also in the state file of the surfaces, with the ID of the profile and the reason and no name or address.
+- A write that fails is a debt. `Debts` has both kinds, the updates and the removals, and `WatchDebts` keeps them in the state file
+  of the surfaces, with the ID of the profile and without a name or an address. They are thus known after the end of the process.
+- An update is an answer of the server that did not get to the watch, also after a time limit. `WatchFollower` reads and
+  writes its profile again after 1 second, and then with longer pauses up to 15 minutes. It also does this at the start of each
+  process. Without this, the watch could say "No active alerts" until the next refresh, because the old item is complete. A
+  phone without a watch has no such debt. The debt starts when the write fails, which needs at most 4 seconds. If the process
+  ends in this time, or does not start again, the next refresh in the background corrects the item.
+- A removal is content that must go while its item can be neither emptied nor deleted. The next change settles it
+  first. The debt also has the reason that the watch then shows.
   After a new Grafana URL and the end of the process, nothing else knows that the item has the alerts of the old server. The item
   has no mark of its server, because each mark that the phone can compare also lets somebody test a guess of the address.
 - `DataLayerOutlet` only reads and deletes the items of the own node. A watch can have two phones, and the Data Layer shows

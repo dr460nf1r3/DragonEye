@@ -1,11 +1,13 @@
 package org.dr460nf1r3.dragoneye.core.wear
 
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
@@ -35,11 +37,9 @@ public class WatchItems
     ) : ProfileData {
         // Two parts of the app can change an item at the same time, and the last one must know what the first one did.
         private val mutex = Mutex()
-        private val debts = MutableStateFlow(emptyMap<ProfileId, ReadProblem?>())
+        private val debts = MutableStateFlow(Debts())
         private var isLoaded = false
-
-        /** The profiles whose content must still go, each with the problem that the watch then shows. */
-        internal val owed: StateFlow<Map<ProfileId, ReadProblem?>> = debts.asStateFlow()
+        internal val owed: StateFlow<Debts> = debts.asStateFlow()
 
         /** Null if Google Play services do not say it. */
         internal suspend fun hasWatch(): Boolean? = withTimeoutOrNull(OUTLET_LIMIT) { outlet.hasWatch() }
@@ -70,9 +70,14 @@ public class WatchItems
         internal suspend fun owe(
             profile: ProfileId,
             problem: ReadProblem?,
-        ) {
-            ifFileWorks { stored.update { it + (profile to problem) } }
-            debts.update { it + (profile to problem) }
+        ) = book { it.copy(removals = it.removals + (profile to problem)) }
+
+        /** The watch did not get the last answer for the [profile]. */
+        internal suspend fun oweUpdate(profile: ProfileId) = book { it.copy(updates = it.updates + profile) }
+
+        /** The watch has the last answer for the [profiles], or must not get it any more. */
+        internal suspend fun payUpdates(profiles: Set<ProfileId>) {
+            if (debts.value.updates.any { it in profiles }) book { it.copy(updates = it.updates - profiles) }
         }
 
         private suspend fun settle(): Boolean {
@@ -83,15 +88,19 @@ public class WatchItems
                         debts.update { old + it }
                     }
             }
-            return debts.value.all { (profile, problem) ->
-                outlet.empty(profile, problem).also { isEmpty -> if (isEmpty) pay(profile) }
+            return debts.value.removals.all { (profile, problem) ->
+                outlet.empty(profile, problem).also { isEmpty ->
+                    if (isEmpty) book { it.copy(removals = it.removals - profile) }
+                }
             }
         }
 
-        private suspend fun pay(profile: ProfileId) {
-            ifFileWorks { stored.update { it - profile } }
-            debts.update { it - profile }
-        }
+        // Each new debt starts the correction again, which can end the caller before the file has the debt.
+        private suspend fun book(change: (Debts) -> Debts) =
+            withContext(NonCancellable) {
+                ifFileWorks { stored.update(change) }
+                debts.update(change)
+            }
 
         // Without it, this process still knows its own debts, and the next change tries it again.
         private inline fun ifFileWorks(work: () -> Unit): Boolean =

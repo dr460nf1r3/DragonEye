@@ -25,6 +25,8 @@ public data class SurfaceState(
     > = emptyMap(),
     /** The profiles whose content must still go from the watch, each with the problem that it then shows. */
     val watchDebts: Map<ProfileId, ReadProblem?> = emptyMap(),
+    /** The profiles with an answer of the server that did not get to the watch. */
+    val watchUpdates: Set<ProfileId> = emptySet(),
     val alerts: Map<ProfileId, Reading<AlertCounts>> = emptyMap(),
     val stats: Map<Int, Reading<StatValues>> = emptyMap(),
 ) {

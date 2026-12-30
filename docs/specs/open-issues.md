@@ -16,8 +16,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
 
 ## Wear OS
 
-- **Medium** `core:wear` `WatchPublisher.kt`: the app remembers only in memory that an update did not reach the watch. If the process ends
-  first, the watch shows the old alerts until the next refresh. After 30 minutes it marks them as old.
 - **Low** `core:wear` `OwnHosts.kt` and `TextDecoder.kt`: the search for the host of the profile in a text for the watch does not find a host in
   Base64, in a hash, with spaces between its letters, or an IPv4 address as one number. A host of one word such as
   `grafana` is only found with a port, `//` or `@`.

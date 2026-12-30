@@ -11,6 +11,7 @@ import kotlinx.coroutines.runBlocking
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.notify.NotificationAction
+import org.dr460nf1r3.dragoneye.core.wear.Debts
 import org.dr460nf1r3.dragoneye.core.wear.PhoneReply
 import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
 import org.dr460nf1r3.dragoneye.core.wear.Refusal
@@ -84,11 +85,11 @@ class WatchGraphTest {
     fun `the items of the publisher lose their content with the Grafana of the profile`() {
         val items = requests().part("refresh").part("publisher").part("items")
         val debts = items.part("debts") as StateFlow<*>
-        assertEquals(emptyMap<Any, Any>(), debts.value)
+        assertEquals(Debts(), debts.value)
 
         runBlocking { profiles().save(HOME.copy(grafanaUrl = "https://other.example.org")) }
 
-        assertEquals(mapOf(HOME.id to null), debts.value)
+        assertEquals(Debts(removals = mapOf(HOME.id to null)), debts.value)
     }
 
     @Test
