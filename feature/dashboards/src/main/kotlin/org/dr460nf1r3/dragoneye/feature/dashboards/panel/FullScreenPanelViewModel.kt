@@ -178,7 +178,7 @@ internal class FullScreenPanelViewModel
                 .transformLatest { query ->
                     val isManual = query.refreshes != followed
                     followed = query.refreshes
-                    val start = PanelResults(query.subject, shown = mapOf(key to last))
+                    val start = PanelResults(query.view, shown = mapOf(key to last), opening = query.opening)
                     val results = feed.follow(query, start, isManual).map { it.shown[key] ?: PanelResult() }
                     emitAll(results.onEach { last = it })
                 }

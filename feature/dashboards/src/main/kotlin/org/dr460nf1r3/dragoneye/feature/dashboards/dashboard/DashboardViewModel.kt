@@ -74,6 +74,7 @@ internal class DashboardViewModel
         /** Null while no link to several dashboards is open. */
         val linked: StateFlow<LinkedDashboards?> = links.linked
 
+        // The loader can have newer results than the feed, so the state reads the ones of the dashboard.
         val state: StateFlow<DashboardState> =
             combine(
                 flow = connection.loaded,
@@ -85,7 +86,7 @@ internal class DashboardViewModel
                     ),
                 flow3 = dashboard.choices,
                 flow4 = combine(connection.star.onStart { emit(null) }, refusedStar, ::Pair),
-            ) { loaded, (panels, events), choices, (star, refusedStar) ->
+            ) { loaded, (_, events), choices, (star, refusedStar) ->
                 when (loaded) {
                     LoadedDashboard.Loading -> {
                         DashboardState.Loading
@@ -100,7 +101,7 @@ internal class DashboardViewModel
                         val content =
                             loaded.toContent(
                                 choices = choices,
-                                panels = panels,
+                                panels = feed.resultsFor(loaded, dashboard.panels),
                                 events = events.eventsFor(loaded),
                                 device = connection.device.zone(),
                                 recent = connection.device.recentPeriod(),

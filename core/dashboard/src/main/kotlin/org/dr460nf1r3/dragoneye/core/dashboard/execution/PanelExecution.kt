@@ -59,8 +59,13 @@ internal class PanelExecution
                         .flatMap { it.panels }
                         .filter { it.key in view.widths }
                 val queried = panels.filter { it.isRead && !view.resolved.isWaiting(it) }
-                var states = panels.associate { it.key to firstState(it, view, session) }
                 var due = queried.filterNot { session.canReuse(it) }
+                val dueAtStart = due.mapTo(mutableSetOf()) { it.key }
+                var states =
+                    panels.associate { panel ->
+                        val isDue = panel.key in dueAtStart
+                        panel.key to firstState(panel = panel, view = view, session = session, isDue = isDue)
+                    }
                 val querying = MutableStateFlow(true)
                 emit(states)
                 coroutineScope {
@@ -106,10 +111,11 @@ internal class PanelExecution
             panel: Panel,
             view: DashboardView,
             session: PanelResults.Session,
+            isDue: Boolean,
         ): PanelState {
             val range = periodOf(view).rangeOf(view.window)
             return when {
-                panel.isRead -> session.results[panel.key]?.state ?: PanelState.Loading
+                panel.isRead -> session.results[panel.key]?.run { state.copy(isDue = isDue) } ?: PanelState.Loading
                 range == null -> PanelState.Failed(invalidPeriod(view.window))
                 else -> PanelState.Ready(NO_DATA, range, periods.now())
             }

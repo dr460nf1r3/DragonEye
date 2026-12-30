@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.open
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
@@ -26,8 +27,10 @@ internal sealed interface LoadedDashboard {
         /** Why the last change or refresh did not work. The rest of the state is then from before it. */
         val problem: StackError? = null,
     ) : LoadedDashboard {
-        /** Results with another subject are for other variables or another time, so they must not be shown. */
-        val subject: Any =
-            Triple(profile.id, resolved.copy(dashboard = resolved.dashboard.copy(isStarred = false)), window)
+        val subject: Any = toView().subject
     }
 }
+
+/** Results with another subject can be for other variables or another time. */
+internal val DashboardView.subject: Any
+    get() = Triple(profile.id, resolved.copy(dashboard = resolved.dashboard.copy(isStarred = false)), window)

@@ -8,7 +8,6 @@ import kotlin.time.Duration
 
 /** Two equal queries need one run. The [opening] and the [refreshes] ask for new results of the same view. */
 internal data class PanelQuery(
-    val subject: Any,
     val view: DashboardView,
     val snapshot: DashboardSnapshot?,
     val opening: Int,
@@ -21,7 +20,6 @@ internal fun LoadedDashboard.Ready.toQuery(
     refreshes: Int,
 ): PanelQuery =
     PanelQuery(
-        subject = subject,
         view = toView(widths, refresh.intervalFor(resolved.dashboard)),
         snapshot = snapshot,
         opening = opening,
@@ -29,8 +27,8 @@ internal fun LoadedDashboard.Ready.toQuery(
     )
 
 internal fun LoadedDashboard.Ready.toView(
-    widths: Map<PanelKey, Int>,
-    refresh: Duration?,
+    widths: Map<PanelKey, Int> = emptyMap(),
+    refresh: Duration? = null,
 ): DashboardView =
     DashboardView(profile = profile, resolved = resolved, window = window, refresh = refresh, widths = widths)
 

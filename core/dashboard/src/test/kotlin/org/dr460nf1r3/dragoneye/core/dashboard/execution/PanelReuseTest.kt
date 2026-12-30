@@ -18,6 +18,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SharedPanel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
@@ -106,6 +107,38 @@ class PanelReuseTest {
             assertEquals(listOf("down", "up{x}"), bench.expressions())
             assertEquals(emptySet<PanelKey>(), steps.last().waiting)
         }
+
+    @Test
+    fun `an answer is right in another view only for a panel that asks the same`() =
+        runTest {
+            val bench = EngineBench(this)
+            val dashboard = dashboard(panels, variables = listOf(job))
+            val before = viewOf(bench.resolve(dashboard))
+            val changed = viewOf(bench.resolve(dashboard, selecting("job" to chosen("b"))))
+            val later = before.copy(window = TimeWindow(from = "now-2h", to = "now"))
+
+            assertEquals(setOf(PanelKey("free")), bench.viewer.samePanels(changed, earlier = before))
+            assertEquals(emptySet<PanelKey>(), bench.viewer.samePanels(later, earlier = before))
+        }
+
+    @Test
+    fun `an earlier answer is due only while the app asks for a new one`() =
+        runTest {
+            val bench = EngineBench(this)
+            val resolved = bench.resolve(dashboard(panels, variables = listOf(job)))
+            bench.viewer.panels(viewOf(resolved, "free")).last()
+
+            val scrolled = bench.viewer.panels(viewOf(resolved, "free", "uses")).toList()
+            assertEquals(listOf(false, false), scrolled.dueOf("free"))
+
+            val repeated = bench.viewer.panels(viewOf(resolved, "free", "uses")).toList()
+            assertEquals(listOf(true, false), listOf(repeated.first(), repeated.last()).dueOf("free"))
+            val session = bench.results.open(viewOf(resolved, "free"))
+            assertEquals(listOf(false, false), session.results.values.map { it.state.isDue })
+        }
+
+    private fun List<Map<PanelKey, PanelState>>.dueOf(panel: String) =
+        map { (it.getValue(PanelKey(panel)) as PanelState.Ready).isDue }
 
     // Only the requests after the change stay in the bench.
     private suspend fun EngineBench.statesAfterChange(

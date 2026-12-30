@@ -73,6 +73,9 @@ the dashboard list, each with its age.
 - An earlier result only counts if it answers the same question: the queries with all values filled in, the time range
   and the transformations (`questionOf`). A change of a variable that a panel does not use thus keeps its result, on the
   screen and in the kept dashboard. Without this rule, the values of one host would stand under the name of another.
+- The rule also counts when the dashboard of the server takes the place of the kept one, and after each change of a
+  variable or of the time range. `DashboardViewer.samePanels` names the panels that ask the same in both. They keep
+  their answer on the screen, without the error of the last attempt.
 - The annotations count only while the values of all variables are the same, because each query of an annotation can use
   each variable.
 - After a change of the time range or of the variables, the app keeps the complete earlier dashboard until each panel
@@ -330,6 +333,12 @@ keeps its colour.
 - It is the first item of the content. It appears and goes away with the springs of `MaterialTheme.motionScheme`.
 - While the first attempt runs, the kept content has only the age and the progress indicator. The banner comes with
   the failure. After the success, the content changes in place and the scroll position stays.
+- A dashboard with kept results opens like a pull to refresh. The one indicator is at the top, until each panel on the
+  screen with a kept result has a new answer or an error. Only a panel without a result has an indicator on its card.
+- The kept dashboard stays on the screen until all variables of the new one have their values. Otherwise the panels
+  that wait for a variable would be empty for a moment. Without a kept dashboard, a panel shows its result before the
+  variables that it does not use are there.
+- A scroll and the refresh interval do not show the indicator at the top.
 
 ### Screens
 

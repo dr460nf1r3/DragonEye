@@ -196,7 +196,7 @@ internal class PanelResults
             fun answering(view: DashboardView): Session {
                 val same =
                     (results.keys + fills.keys + problems.keys).filterTo(mutableSetOf()) { key ->
-                        view.questionOf(key)?.let { it == this.view?.questionOf(key) } == true
+                        view.asksAsIn(this.view, key)
                     }
                 return with(
                     results = results.filterKeys(same::contains),
