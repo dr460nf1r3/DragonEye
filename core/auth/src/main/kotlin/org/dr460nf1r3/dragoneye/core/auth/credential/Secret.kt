@@ -11,6 +11,9 @@ import java.util.Base64
 internal value class Secret(
     val value: String,
 ) {
+    /** OkHttp throws for a header with another character. */
+    val isSendable: Boolean get() = HEADER_TEXT.matches(value)
+
     /** The value in a form that identifies it but does not give it away. */
     fun digest(): String = encode(MessageDigest.getInstance("SHA-256").digest(value.encodeToByteArray()))
 
@@ -21,8 +24,8 @@ internal value class Secret(
         private val random = SecureRandom()
         private val HEADER_TEXT = Regex("[!-~]+")
 
-        /** Null if [pasted] cannot be a token. OkHttp throws for a header with such a character. */
-        fun parse(pasted: String): Secret? = pasted.trim().takeIf(HEADER_TEXT::matches)?.let(::Secret)
+        /** Null if [pasted] cannot be a token. */
+        fun parse(pasted: String): Secret? = Secret(pasted.trim()).takeIf { it.isSendable }
 
         fun random(): Secret = Secret(encode(ByteArray(RANDOM_BYTES).also(random::nextBytes)))
 

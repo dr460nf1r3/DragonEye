@@ -13,7 +13,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import kotlinx.coroutines.MainScope
-import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceState
 import org.dr460nf1r3.dragoneye.core.ui.address.Address
 import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
@@ -22,17 +21,11 @@ import org.dr460nf1r3.dragoneye.core.update.ReleaseVersion
 import org.dr460nf1r3.dragoneye.core.update.UpdateState
 import org.dr460nf1r3.dragoneye.core.update.choose
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
-import org.dr460nf1r3.dragoneye.feature.settings.offline.SavedDataViewModel
-import org.dr460nf1r3.dragoneye.feature.settings.overview.SettingsRoute
-import org.dr460nf1r3.dragoneye.feature.settings.overview.SettingsViewModel
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppearanceSettings
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceUnlock
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeOfflineStore
+import org.dr460nf1r3.dragoneye.feature.settings.backup.BackupBench
+import org.dr460nf1r3.dragoneye.feature.settings.backup.RestoredViewModel
+import org.dr460nf1r3.dragoneye.feature.settings.overview.SettingsBench
+import org.dr460nf1r3.dragoneye.feature.settings.overview.SettingsRouteOf
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
-import org.dr460nf1r3.dragoneye.testing.fakes.profileDataOf
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -137,39 +130,15 @@ class UpdateFlowTest {
 
     private fun openStart() {
         val model = bench.viewModel(FakeProfileStore(HOME))
-        compose.setContent { startNotice(model)?.card() }
+        val restored = RestoredViewModel(BackupBench(MainScope()).run)
+        compose.setContent { startNotice(model, restored)?.card() }
     }
 
     private fun openSettings() {
-        val settings =
-            SettingsViewModel(
-                profiles = FakeProfileStore(),
-                sessions = FakeSessions(),
-                appLock = FakeAppLockSettings(),
-                screenLock = { true },
-                unlock = FakeDeviceUnlock(),
-                appearance = FakeAppearanceSettings(),
-            )
-        val kept = FakeKeptStore()
-        val offline =
-            SavedDataViewModel(
-                store = FakeOfflineStore(),
-                kept = kept,
-                writer = KeptWriter(kept, MainScope()),
-                data = profileDataOf { emptySet() },
-            )
-        val updates = bench.viewModel()
+        val settings = SettingsBench(bench)
         compose.setContent {
             CompositionLocalProvider(LocalUriHandler provides AddressOpener { opened += it }) {
-                SettingsRoute(
-                    onBack = {},
-                    onOpenProfile = {},
-                    onAddProfile = {},
-                    onOpenNotifications = {},
-                    viewModel = settings,
-                    offline = offline,
-                    updateModel = updates,
-                )
+                SettingsRouteOf(settings)
             }
         }
     }

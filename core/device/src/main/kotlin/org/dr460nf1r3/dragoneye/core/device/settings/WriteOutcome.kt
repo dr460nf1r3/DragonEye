@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.device.settings
 
 import androidx.datastore.core.DataStore
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -16,6 +17,18 @@ internal suspend fun <T> DataStore<T>.save(
     content: String,
     change: suspend (T) -> T,
 ): Outcome<Unit> = outcomeOf(logger, content) { updateData { change(it) } }.then { Outcome.Success(Unit) }
+
+/** The value at this moment, or a failure if the phone cannot read the [content]. */
+internal suspend fun <T> Flow<T>.read(
+    logger: Logger,
+    content: String,
+): Outcome<T> =
+    try {
+        Outcome.Success(first())
+    } catch (exception: IOException) {
+        logger.warn("The $content cannot be read", exception)
+        Outcome.Failure(StackError.StorageFailed)
+    }
 
 /** A full disk is the usual reason for a [write] that fails. */
 internal suspend fun <T> outcomeOf(

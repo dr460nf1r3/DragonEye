@@ -1,5 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.auth
 
+import org.dr460nf1r3.dragoneye.core.auth.backup.RelayTokenPart
+import org.dr460nf1r3.dragoneye.core.auth.backup.SessionPart
 import org.dr460nf1r3.dragoneye.core.auth.http.GrafanaServer
 import org.dr460nf1r3.dragoneye.core.auth.http.Transport
 import org.dr460nf1r3.dragoneye.core.auth.oidc.OidcServer
@@ -11,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.auth.session.SessionCredentials
 import org.dr460nf1r3.dragoneye.core.auth.session.SessionHttp
 import org.dr460nf1r3.dragoneye.core.auth.session.SessionVault
 import org.dr460nf1r3.dragoneye.core.auth.session.VaultSessions
+import org.dr460nf1r3.dragoneye.core.backup.ProfilePart
 import org.dr460nf1r3.dragoneye.core.model.EndedLogins
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import java.time.Clock
@@ -39,6 +42,9 @@ public class Authentication(
     public val relayHttp: RelayHttp = relay
 
     internal val loginData = LoginData(vault)
+
+    /** The logins in a backup, which are the only way of a token out of this module. */
+    public val backupParts: Set<ProfilePart<*>> = setOf(SessionPart(vault), RelayTokenPart(vault))
 
     /** The same sessions, but each sign-out goes through the [ending]. */
     public fun sessions(ending: SessionEnding): Sessions =

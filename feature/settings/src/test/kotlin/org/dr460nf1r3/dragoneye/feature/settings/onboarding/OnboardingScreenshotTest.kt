@@ -21,11 +21,11 @@ class OnboardingScreenshotTest {
     @Test
     @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
-    fun welcome() = picture("Onboarding_welcome") { WelcomeScreen(onStart = {}) }
+    fun welcome() = picture("Onboarding_welcome") { WelcomeScreen(onStart = {}, onRestore = {}) }
 
     @Test
     @Config(qualifiers = GERMAN + PHONE)
-    fun welcomeInGerman() = picture("Onboarding_welcome_german") { WelcomeScreen(onStart = {}) }
+    fun welcomeInGerman() = picture("Onboarding_welcome_german") { WelcomeScreen(onStart = {}, onRestore = {}) }
 
     @Test
     @Config(qualifiers = GERMAN + PHONE)

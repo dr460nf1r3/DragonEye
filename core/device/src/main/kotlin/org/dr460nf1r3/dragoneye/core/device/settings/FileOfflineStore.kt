@@ -29,6 +29,8 @@ internal class FileOfflineStore(
     private val logger: Logger,
 ) : OfflineStore,
     ProfileData {
+    val saved =
+        SavedStates(file, logger, StoredOffline::profiles) { stored, states -> stored.copy(profiles = states) }
     override val enabled: Flow<Boolean> = file.data.map { it.isOn }.distinctUntilChanged()
 
     override suspend fun setEnabled(value: Boolean): Outcome<Unit> =

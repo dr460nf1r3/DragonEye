@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.settings.overview
 
+import androidx.annotation.StringRes
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Text
@@ -81,19 +82,28 @@ internal fun AppLockRow(
 @ReadOnlyComposable
 private fun AppLockOption.hint(refusal: UnlockResult.Refused?): String =
     when {
-        this == AppLockOption.UNAVAILABLE || refusal is UnlockResult.NoScreenLock -> {
+        this == AppLockOption.UNAVAILABLE -> {
             stringResource(R.string.settings_app_lock_unavailable)
         }
 
-        refusal is UnlockResult.Failed -> {
-            stringResource(R.string.settings_app_lock_failed, refusal.message)
-        }
-
         refusal != null -> {
-            stringResource(R.string.settings_app_lock_refused)
+            refusal.text(refused = R.string.settings_app_lock_refused, failed = R.string.settings_app_lock_failed)
         }
 
         else -> {
             stringResource(R.string.settings_app_lock_hint)
         }
+    }
+
+/** Why the app did not go on without an unlock. The text of [failed] has a place for the reason of Android. */
+@Composable
+@ReadOnlyComposable
+internal fun UnlockResult.Refused.text(
+    @StringRes refused: Int,
+    @StringRes failed: Int,
+): String =
+    when (this) {
+        UnlockResult.NoScreenLock -> stringResource(R.string.settings_app_lock_unavailable)
+        is UnlockResult.Failed -> stringResource(failed, message)
+        UnlockResult.Dismissed, UnlockResult.NoPrompt -> stringResource(refused)
     }

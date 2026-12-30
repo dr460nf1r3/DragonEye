@@ -18,6 +18,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import java.io.IOException
@@ -68,23 +69,41 @@ internal class FileQueryLogStore(
      * nobody knows this user after a sign-out.
      */
     suspend fun adoptOldLogs() {
-        file.save(logger, CONTENT) { stored ->
-            stored.logs.entries.fold(stored) { all, (profile, log) ->
-                ownerOf(profile)?.let { all.with(profile, it, log) } ?: all
-            }
-        }
+        file.save(logger, CONTENT) { it.adopted() }
     }
+
+    /** All users of the [profile] by their digest, without what its pending [ends] still have to delete. */
+    suspend fun users(
+        profile: ProfileId,
+        ends: List<ProfileEnd>,
+    ): Outcome<Map<String, QueryLog>?> =
+        file.data.read(logger, CONTENT).then { stored ->
+            Outcome.Success(ends.fold(stored.adopted()) { left, end -> left.after(profile, end) }.users[profile])
+        }
+
+    suspend fun addUsers(
+        profile: ProfileId,
+        users: Map<String, QueryLog>,
+    ): Outcome<Unit> = file.save(logger, CONTENT) { it.copy(users = it.users + (profile to users)) }
+
+    private suspend fun StoredQueries.adopted(): StoredQueries =
+        logs.entries.fold(this) { all, (profile, log) ->
+            ownerOf(profile)?.let { all.with(profile, it, log) } ?: all
+        }
 
     /** The saved queries are the work of their user, who can sign in again. */
     override suspend fun forget(
         profile: ProfileId,
         end: ProfileEnd,
-    ): Outcome<Unit> =
-        file.save(logger, CONTENT) { stored ->
-            when (end) {
-                ProfileEnd.SIGNED_OUT, ProfileEnd.SESSION_ENDED -> stored.withoutHistory(profile)
-                ProfileEnd.DELETED, ProfileEnd.MOVED -> stored.without(profile)
-            }
+    ): Outcome<Unit> = file.save(logger, CONTENT) { it.after(profile, end) }
+
+    private fun StoredQueries.after(
+        profile: ProfileId,
+        end: ProfileEnd,
+    ): StoredQueries =
+        when (end) {
+            ProfileEnd.SIGNED_OUT, ProfileEnd.SESSION_ENDED -> withoutHistory(profile)
+            ProfileEnd.DELETED, ProfileEnd.MOVED -> without(profile)
         }
 
     private fun logOf(

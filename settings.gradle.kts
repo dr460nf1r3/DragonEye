@@ -22,6 +22,7 @@ include(
     ":architecture-tests",
     ":core:alerts",
     ":core:auth",
+    ":core:backup",
     ":core:chart",
     ":core:dashboard",
     ":core:device",

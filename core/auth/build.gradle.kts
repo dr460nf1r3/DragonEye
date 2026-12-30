@@ -11,6 +11,7 @@ dependencies {
     api(libs.kotlinx.serialization.core)
     api(libs.okhttp)
 
+    implementation(project(":core:backup"))
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp.coroutines)
     implementation(libs.okio)

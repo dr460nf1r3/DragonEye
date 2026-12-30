@@ -9,7 +9,9 @@ import org.dr460nf1r3.dragoneye.feature.settings.onboarding.WelcomeRoute
 
 /** The pages before the form of the first profile. Each one is a screen, so the back gesture works as everywhere. */
 internal fun EntryProviderScope<NavKey>.onboardingEntries(navigator: Navigator) {
-    entry<WelcomeKey> { WelcomeRoute(onStart = { navigator.open(UpdateQuestionKey) }) }
+    entry<WelcomeKey> {
+        WelcomeRoute(onStart = { navigator.open(UpdateQuestionKey) }, onLeave = navigator::back)
+    }
     entry<UpdateQuestionKey> {
         UpdateQuestionRoute(
             onBack = navigator::back,

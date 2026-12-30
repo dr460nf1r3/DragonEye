@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.Lifecycle
+import org.dr460nf1r3.dragoneye.backup.NO_REPAIR
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.junit.Rule
@@ -51,5 +52,7 @@ class AppSetupGateTest {
     }
 
     private fun show() =
-        compose.setContent { DragonEyeTheme(isMotionRemoved = true) { AppSetupGate(settings).Guard { Text(PROFILE) } } }
+        compose.setContent {
+            DragonEyeTheme(isMotionRemoved = true) { AppSetupGate(settings, NO_REPAIR).Guard { Text(PROFILE) } }
+        }
 }

@@ -28,7 +28,7 @@ internal class FileProfileStore(
             val position = stored.profiles.indexOfFirst { it.id == profile.id }
             val profiles = stored.profiles.toMutableList()
             if (position < 0) profiles += profile else profiles[position] = profile
-            StoredProfiles(profiles.toList(), active = stored.active ?: profile.id)
+            stored.copy(profiles = profiles.toList(), active = stored.active ?: profile.id)
         }
 
     override suspend fun update(
@@ -55,11 +55,21 @@ internal class FileProfileStore(
         end: ProfileEnd,
     ): Outcome<Unit> = if (end == ProfileEnd.DELETED) remove(profile) else Outcome.Success(Unit)
 
+    /** The mark of the last [replaceAll]. */
+    suspend fun lastRestore(): Outcome<String?> = file.data.map { it.restore }.read(logger, "profiles")
+
+    /** Nothing tells the stores of the profiles that are gone, so the caller must end them. */
+    suspend fun replaceAll(
+        profiles: List<Profile>,
+        active: ProfileId?,
+        restore: String,
+    ): Outcome<Unit> = write { StoredProfiles(profiles = profiles, active = active, restore = restore) }
+
     private suspend fun remove(id: ProfileId): Outcome<Unit> =
         write { stored ->
             val remaining = stored.profiles.filter { it.id != id }
             val active = if (stored.active == id) remaining.firstOrNull()?.id else stored.active
-            StoredProfiles(remaining, active)
+            stored.copy(profiles = remaining, active = active)
         }
 
     private suspend fun write(change: (StoredProfiles) -> StoredProfiles): Outcome<Unit> =

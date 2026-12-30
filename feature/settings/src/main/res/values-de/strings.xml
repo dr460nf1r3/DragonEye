@@ -66,6 +66,79 @@
     <string name="settings_run_unreachable">Danach war der Server nicht erreichbar.</string>
     <string name="settings_run_failed">Danach hatte ein Server einen Fehler.</string>
 
+    <string name="settings_backup">Sicherung</string>
+    <string name="settings_backup_create">Sicherung erstellen</string>
+    <string name="settings_backup_create_hint">Profile, Anmeldungen und Einstellungen</string>
+    <plurals name="settings_backup_content">
+        <item quantity="one">Die Datei enthält %1$d Profil mit seiner Anmeldung, die gespeicherten Abfragen und alle Einstellungen.</item>
+        <item quantity="other">Die Datei enthält %1$d Profile mit ihren Anmeldungen, die gespeicherten Abfragen und alle Einstellungen.</item>
+    </plurals>
+    <string name="settings_backup_content_empty">Dieses Gerät hat kein Profil, deshalb enthält die Datei nur die Einstellungen.</string>
+    <string name="settings_backup_encrypt">Mit Passwort verschlüsseln</string>
+    <string name="settings_backup_encrypt_hint">Ohne Passwort lässt sich die Datei nicht wiederherstellen</string>
+    <string name="settings_backup_repeat">Passwort wiederholen</string>
+    <string name="settings_backup_password_missing">Gib ein Passwort ein</string>
+    <string name="settings_backup_different">Die Passwörter sind verschieden</string>
+    <string name="settings_backup_risk">Die Datei ist nicht geschützt</string>
+    <string name="settings_backup_risk_hint">Wer die Datei bekommt, kann die Anmeldungen darin benutzen.</string>
+    <string name="settings_backup_place">Ort auswählen</string>
+    <string name="settings_backup_question">Ohne Passwort erstellen?</string>
+    <string name="settings_backup_question_hint">Die Datei enthält deine Passwörter und Tokens als lesbaren Text. Wer sie bekommt, kann sich damit an deinen Servern anmelden.</string>
+    <string name="settings_backup_protect">Passwort verwenden</string>
+    <string name="settings_backup_unprotected">Ohne Passwort erstellen</string>
+    <string name="settings_backup_locked">Nicht ausgeführt. Entsperre mit Fingerabdruck, Gesicht oder Displaysperre, um fortzufahren.</string>
+    <string name="settings_backup_lock_failed">Nicht ausgeführt. Das Entsperren hat nicht funktioniert: %1$s</string>
+    <string name="settings_backup_not_created">Nicht erstellt. Das Gerät kann gerade nicht alle Daten der App lesen. Versuche es erneut.</string>
+    <string name="settings_backup_ready">Sicherung speichern</string>
+    <string name="settings_backup_ready_hint">Die Sicherung ist fertig, aber noch nicht gespeichert. Wähle, wohin die App sie schreibt.</string>
+    <string name="settings_backup_not_written">Die App konnte die Datei dort nicht schreiben und hat sie gelöscht. Wähle einen anderen Ort.</string>
+    <string name="settings_backup_file_left">Die App konnte die Datei dort nicht schreiben. Eine unvollständige Datei ist übrig, lösche sie selbst. Wähle einen anderen Ort.</string>
+    <string name="settings_backup_no_picker">Dieses Gerät hat keine App, mit der sich eine Datei auswählen lässt.</string>
+    <string name="settings_backup_done">Sicherung gespeichert</string>
+    <string name="settings_backup_kept">Bewahre das Passwort auf. Ohne es lässt sich die Datei nicht wiederherstellen, und die App speichert es nicht.</string>
+    <string name="settings_backup_plain_hint">Die Datei hat kein Passwort. Bewahre sie dort auf, wo niemand sonst sie lesen kann.</string>
+    <string name="settings_backup_lost">Sicherung nicht gespeichert</string>
+    <string name="settings_backup_lost_hint">Android hat die App beendet, während du den Ort ausgewählt hast, und die Sicherung war nur im Arbeitsspeicher. Erstelle sie noch einmal.</string>
+    <string name="settings_backup_lost_file">Am ausgewählten Ort kann eine leere Datei übrig sein.</string>
+    <string name="settings_backup_again">Noch einmal erstellen</string>
+    <string name="settings_done">Fertig</string>
+
+    <string name="settings_restore">Sicherung wiederherstellen</string>
+    <string name="settings_restore_hint">Ersetzt alles, was in der App ist</string>
+    <string name="settings_restore_reading">Datei wird geöffnet</string>
+    <string name="settings_restore_password">Die Datei ist verschlüsselt. Gib das Passwort der Sicherung ein.</string>
+    <string name="settings_restore_not_decrypted">Das Passwort ist falsch, oder die Datei ist beschädigt</string>
+    <string name="settings_restore_open">Sicherung öffnen</string>
+    <string name="settings_restore_unreadable">Keine Sicherung</string>
+    <string name="settings_restore_unreadable_hint">Die Datei ist beschädigt, oder sie ist keine Sicherung von DragonEye. Auf diesem Gerät hat sich nichts geändert.</string>
+    <string name="settings_restore_new">Sicherung einer neueren Version</string>
+    <string name="settings_restore_new_hint">Eine neuere Version von DragonEye hat diese Datei geschrieben. Aktualisiere die App und stelle die Sicherung danach wieder her. Auf diesem Gerät hat sich nichts geändert.</string>
+    <string name="settings_restore_not_read">Datei nicht lesbar</string>
+    <string name="settings_restore_not_read_hint">Die App, in der die Datei liegt, hat sie nicht herausgegeben. Wenn sie in einer Cloud liegt, prüfe deine Verbindung oder lade sie zuerst herunter. Auf diesem Gerät hat sich nichts geändert.</string>
+    <string name="settings_restore_no_picker">Keine App für Dateien</string>
+    <string name="settings_restore_another">Andere Datei auswählen</string>
+    <!-- The date and the version of the app that wrote the file. -->
+    <string name="settings_restore_from">Sicherung vom %1$s, Version %2$s</string>
+    <string name="settings_restore_login">Mit Anmeldung</string>
+    <string name="settings_restore_no_login">Ohne Anmeldung</string>
+    <string name="settings_restore_no_profile">Die Sicherung enthält kein Profil.</string>
+    <string name="settings_restore_warning">Alles wird ersetzt</string>
+    <plurals name="settings_restore_replaces">
+        <item quantity="one">%1$d Profil und alle Einstellungen dieses Geräts werden ersetzt.</item>
+        <item quantity="other">%1$d Profile und alle Einstellungen dieses Geräts werden ersetzt.</item>
+    </plurals>
+    <string name="settings_restore_replaces_settings">Alle Einstellungen dieses Geräts werden ersetzt. Es hat noch kein Profil.</string>
+    <string name="settings_restore_confirm">Ersetzen und wiederherstellen</string>
+    <string name="settings_restore_running">Die App schreibt die Profile und die Einstellungen der Sicherung.</string>
+    <string name="settings_restore_failed">Sicherung nicht wiederhergestellt</string>
+    <string name="settings_restore_failed_hint">Das Gerät konnte die Sicherung nicht schreiben. Nichts hat sich geändert, deine Profile und Einstellungen sind wie vorher. Gib Speicherplatz frei und versuche es erneut.</string>
+    <string name="settings_restored">Sicherung wiederhergestellt</string>
+    <plurals name="settings_restored_hint">
+        <item quantity="one">Die App hat jetzt %1$d Profil und die Einstellungen der Sicherung. Das Profil kann eine neue Anmeldung verlangen.</item>
+        <item quantity="other">Die App hat jetzt %1$d Profile und die Einstellungen der Sicherung. Ein Profil kann eine neue Anmeldung verlangen.</item>
+    </plurals>
+    <string name="settings_restored_empty">Die App hat jetzt die Einstellungen der Sicherung. Sie enthielt kein Profil. Lege eines an, um die App mit deinem Stack zu verbinden.</string>
+
     <string name="settings_updates">Updates</string>
     <string name="settings_updates_check">Nach Updates suchen</string>
     <string name="settings_updates_hint">Einmal am Tag bei GitHub nach einer neuen Version fragen. GitHub sieht deine IP-Adresse und die Uhrzeit.</string>

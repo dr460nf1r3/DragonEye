@@ -8,6 +8,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
+import org.dr460nf1r3.dragoneye.core.backup.JournalFile
+import org.dr460nf1r3.dragoneye.core.backup.ProfileListStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedChoiceStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedKeptStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedStorage
@@ -26,13 +28,12 @@ import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileSurfaceStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileUpdateSettings
+import org.dr460nf1r3.dragoneye.core.device.settings.SavedProfileList
 import org.dr460nf1r3.dragoneye.core.device.settings.SettingsFiles
 import org.dr460nf1r3.dragoneye.core.device.settings.StoredProfileOwners
 import org.dr460nf1r3.dragoneye.core.device.settings.applyNightMode
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.logs.LogSettingsStore
-import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
-import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.ownerOf
@@ -110,11 +111,12 @@ internal class DeviceFiles(
             logger = logger,
         )
     val surfaces: SurfaceStore = FileSurfaceStore(settings.surfaces(), pendingEnds.ends)
-    val appLock: AppLockSettings = FileAppLockSettings(settings.appLock())
+    val appLock = FileAppLockSettings(settings.appLock(), logger)
     val logSettings: LogSettingsStore = FileLogSettingsStore(settings.logs(), logger)
     val updates: UpdateSettings = FileUpdateSettings(settings.updates(), logger)
-    val appearance: AppearanceSettings =
-        FileAppearanceSettings(settings.appearance(), logger, context::applyNightMode)
+    val appearance = FileAppearanceSettings(settings.appearance(), logger, context::applyNightMode)
+    val profileList: ProfileListStore = SavedProfileList(shown = profiles, saved = savedProfiles, logger = logger)
+    val restoreJournal: JournalFile = settings.restoreJournal()
 
     init {
         scope.launch { deleteUnwanted() }

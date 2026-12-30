@@ -4,6 +4,8 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import org.dr460nf1r3.dragoneye.core.backup.JournalFile
+import org.dr460nf1r3.dragoneye.core.backup.ProfileListStore
 import org.dr460nf1r3.dragoneye.core.dashboard.ChoiceStore
 import org.dr460nf1r3.dragoneye.core.kept.KeptStore
 import org.dr460nf1r3.dragoneye.core.kept.OfflineStore
@@ -22,6 +24,12 @@ internal object StoreModule {
 
     @Provides
     fun choices(files: DeviceFiles): ChoiceStore = files.choices
+
+    @Provides
+    fun profileList(files: DeviceFiles): ProfileListStore = files.profileList
+
+    @Provides
+    fun restoreJournal(files: DeviceFiles): JournalFile = files.restoreJournal
 
     @Provides
     fun profiles(files: DeviceFiles): ProfileStore = files.profiles

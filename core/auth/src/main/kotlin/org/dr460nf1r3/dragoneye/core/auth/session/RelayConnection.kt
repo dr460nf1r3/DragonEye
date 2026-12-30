@@ -35,10 +35,10 @@ internal class RelayConnection(
     ): Outcome<Unit> =
         urlOf(profile).then { url ->
             val token = Secret.parse(pasted)
-            if (token == null) NOT_A_TOKEN else change { it + (profile.id to StoredRelay(url, token)) }
+            if (token == null) NOT_A_TOKEN else vault.keepRelay(profile.id, StoredRelay(url, token))
         }
 
-    override suspend fun delete(profile: ProfileId): Outcome<Unit> = change { it - profile }
+    override suspend fun delete(profile: ProfileId): Outcome<Unit> = vault.keepRelay(profile, relay = null)
 
     override suspend fun send(
         profile: Profile,
@@ -64,12 +64,6 @@ internal class RelayConnection(
         }
 
     private fun urlOf(profile: Profile): Outcome<String> = profile.relayUrl?.let { Outcome.Success(it) } ?: NO_RELAY
-
-    private suspend fun change(edit: (Map<ProfileId, StoredRelay>) -> Map<ProfileId, StoredRelay>): Outcome<Unit> =
-        vault.update { it.copy(relays = edit(it.relays)) }.then { Outcome.Success(Unit) }
-
-    private fun StoredLogins.relayOf(profile: Profile): StoredRelay? =
-        relays[profile.id]?.takeIf { it.url == profile.relayUrl }
 
     private fun responseOf(answer: Answer): Outcome<ApiResponse> =
         if (answer.status == HttpURLConnection.HTTP_UNAUTHORIZED) {

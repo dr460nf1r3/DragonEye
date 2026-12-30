@@ -55,6 +55,7 @@ export const sidebar = [
       "watch",
       "offline",
       "background-updates",
+      "backup",
       "appearance",
     ],
   },

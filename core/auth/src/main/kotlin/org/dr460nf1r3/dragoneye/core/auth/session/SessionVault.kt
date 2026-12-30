@@ -77,6 +77,15 @@ internal class SessionVault(
     suspend fun deleteEnded(): Outcome<Unit> =
         if (ended.profiles.first().isEmpty()) Outcome.Success(Unit) else update { it }.then { Outcome.Success(Unit) }
 
+    /** Replaces the token of the relay of the [profile], or deletes it without a [relay]. */
+    suspend fun keepRelay(
+        profile: ProfileId,
+        relay: StoredRelay?,
+    ): Outcome<Unit> =
+        update { logins ->
+            logins.copy(relays = logins.relays - profile + listOfNotNull(relay).map { profile to it })
+        }.then { Outcome.Success(Unit) }
+
     /** Drops a login of the same profile that waits for the browser, or its redirect replaces the [session]. */
     suspend fun add(session: StoredSession): Outcome<StoredLogins> {
         val id = session.profile.id

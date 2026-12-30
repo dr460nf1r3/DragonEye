@@ -15,6 +15,9 @@ internal sealed interface Credential {
 
     /** False if the app knows without a request that Grafana does not accept the credential any more. */
     fun isValidAt(now: Instant): Boolean = true
+
+    /** False if a request cannot have the credential, which is only possible if it comes from a file of a user. */
+    fun isSendable(): Boolean
 }
 
 internal fun Request.Builder.withBearer(token: Secret): Request.Builder =
