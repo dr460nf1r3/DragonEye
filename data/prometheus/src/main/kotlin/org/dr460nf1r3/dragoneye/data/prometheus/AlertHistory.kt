@@ -12,7 +12,6 @@ import kotlin.time.toJavaDuration
 
 private const val NAME_LABEL = "alertname"
 private const val SEVERITY_LABEL = "severity"
-private const val FIRING = "firing"
 private const val TEMPLATE = "{{"
 
 /** All that Prometheus knows about the alerts of the charts. The [seriesOf] gives the series for a rule. */
@@ -52,6 +51,7 @@ internal class AlertHistory(
             series.periodsOf(labels, active).map { period ->
                 val since = series.startOf(labels, period, wait)
                 val until = series.steps.until
+                val isStartRead = period.start > series.steps.first && !series.lacks(labels)
                 ChartEvent.AlertState(
                     start = (since ?: period.start).coerceAtMost(until),
                     end = if (period.isActive) until else period.end.coerceAtMost(until),
@@ -60,7 +60,7 @@ internal class AlertHistory(
                     isFiring = isFiring,
                     labels = labels - common.toSet(),
                     expression = rule.expression,
-                    isStartKnown = since != null || period.start > series.steps.first,
+                    isStartKnown = since != null || isStartRead,
                     isActive = period.isActive,
                 )
             }

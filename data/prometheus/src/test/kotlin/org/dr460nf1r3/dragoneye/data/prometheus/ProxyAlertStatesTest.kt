@@ -128,8 +128,13 @@ class ProxyAlertStatesTest {
             assertTrue("A query changes something", http.requests.all { it.isRead })
             val asked = http.requests.mapNotNull { it.field("query") }.toSet()
             val names = """{alertname=~"Down|Fast \\(all\\)"}"""
+            val firing = names.replace("}", newValue = """,alertstate="firing"}""")
             assertEquals(
-                setOf("max_over_time(ALERTS$names[15s])", "max_over_time(ALERTS_FOR_STATE$names[15s])", "ALERTS$names"),
+                setOf(
+                    "max_over_time(ALERTS$names[15s])",
+                    "max_over_time(ALERTS_FOR_STATE$names[15s])",
+                    "sort_desc(ALERTS$firing + 1 or ALERTS$names)",
+                ),
                 asked,
             )
             val request = http.requests.last { it.path.endsWith("/query_range") }
@@ -191,6 +196,26 @@ class ProxyAlertStatesTest {
             repeat(500) { states += series(DOWN + mapOf("alertstate" to "firing", "job" to "$it"), 90 to 1.0) }
 
             assertEquals(true, read().isIncomplete)
+        }
+
+    /** A server of an old version refuses the queries for the alerts that fire. */
+    @Test
+    fun `does not say since when an alert fires if its series is missing`() =
+        runTest {
+            repeat(500) { states += series(DOWN + mapOf("alertstate" to "pending", "job" to "$it"), 90 to 1.0) }
+            active += DOWN + ("alertstate" to "firing")
+            val answer = http.answer
+            http.answer = { request ->
+                if ("@ end()" in request.field("query").orEmpty()) {
+                    Outcome.Failure(StackError.QueryFailed("parse error"))
+                } else {
+                    answer(request)
+                }
+            }
+
+            val shown = read().byPanel.getValue(PANEL).single { it.isFiring }
+
+            assertEquals(true to false, shown.isActive to shown.isStartKnown)
         }
 
     @Test

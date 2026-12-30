@@ -10,8 +10,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
 
 ## Annotations
 
-- **Medium** `data:prometheus` `ProxyAlertStates.kt`: if more than 500 alerts were active in the time range, one that is
-  firing can be missing, because Prometheus chooses the series that it returns. The app shows a notice.
 - **Low** `core:chart` `EventMarks.kt`: the marks appear after the chart when a dashboard opens, so the height of the plot
   changes one time.
 

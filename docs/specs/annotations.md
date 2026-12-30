@@ -177,8 +177,16 @@ An alert that fires now is never missing and never shown as ended. These rules f
   fixed value and is not compared. If several rules fit, the series belongs to the one with the most fixed labels, and
   then to the one with the longest step. It is thus never shown two times.
 - One request returns at most 500 series, and a chart has at most 1,000 states: the ones that fire now, then the other
-  active ones and then the newest. Above one of these limits the app shows a notice that alerts can be missing. This is
-  the only case in which an alert that fires now can be missing, and the notice says so.
+  active ones and then the newest. Above one of these limits the app shows a notice that alerts are missing.
+- Prometheus chooses the series of a cut answer, so the app decides which ones it can lose:
+  - The instant query sorts with `sort_desc`, and a firing alert has a higher value than a pending one. The limit thus
+    removes the pending ones first. This needs no further request.
+  - If the range query is cut, the app asks two more range queries, for the states and the starts of the alerts that fire
+    at the end. They use `and ignoring(alertstate)` with a selector at `@ end()`, which Prometheus has since version
+    2.33. A stack with fewer alerts never gets these queries. If they fail, the firing alerts are still there from the
+    instant query, and the sheet says "Since before".
+- An alert that fires now can thus only be missing if more than 500 alerts fire at the same time, and the notice is there
+  then. An alert that waits, or one that fired before, can be missing above 500 series.
 - An alert that starts and ends between two evaluations has no sample and does not appear.
 - The app only knows the rules that Prometheus has when it reads them. A rule that was deleted or renamed has no states
   in the chart.

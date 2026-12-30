@@ -271,6 +271,9 @@ profile. A query of another data source has a switch without a function. If a qu
 fails, its answer is not complete or a filter is missing, the sheet says so and the menu entry has a mark.
 The panels still show their data.
 
+The app reads at most 500 alerts with one query. If there are more, it takes the ones that fire now first, and the sheet
+says _Alert states not complete_.
+
 A Prometheus query makes an annotation of each value above 0. An expression such as
 `up == 0` returns the value 0 and thus shows nothing, also in Grafana. Use
 `up == bool 0` instead, which returns 1 for a target that is down.

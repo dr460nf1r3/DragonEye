@@ -55,7 +55,8 @@ class AlertRuleChoiceTest {
         vararg labels: Pair<String, String>,
     ): List<String> {
         val metric = mapOf("alertname" to "Down", "instance" to "a", "alertstate" to "firing") + labels
-        val series = AlertSeries(STEPS, WireMatrix(emptyList()), WireMatrix(emptyList()))
+        val series =
+            AlertSeries(STEPS, AlertSeries.Answer(WireMatrix(emptyList()), WireMatrix(emptyList())), firing = null)
         val active = ActiveAlerts(WireVector(listOf(WireVector.Sample(metric, NOW))))
         val history = AlertHistory(active, rules.associateWith { series })
         val states = history.statesFor(mapOf(PANEL to ChartRules(rules).matching(CHART)))

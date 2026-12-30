@@ -169,6 +169,48 @@ class AlertNowTest {
             )
         }
 
+    @Test
+    fun `an alert that fires is there with its start, also if too many alerts are active`() =
+        runTest {
+            serveWaiting()
+            serve("Down", 15, NOW - 45 * MINUTE..NOW)
+            serve("Slow", HOUR, NOW - 3 * HOUR..NOW)
+
+            val answer = answer(4.hours, resolution = 40.seconds)
+
+            val firing = answer.byPanel.getValue(PANEL).filter { it.isFiring }
+            assertEquals(mapOf("Down" to true, "Slow" to true), firing.associate { it.name to it.isActive })
+            val down = firing.single { it.name == "Down" }
+            assertNear(expected = NOW - 45 * MINUTE, actual = down.start.epochSecond, distance = 40)
+            assertTrue("Others are missing", answer.isIncomplete)
+        }
+
+    @Test
+    fun `an alert that ended does not fire, also if too many alerts wait`() =
+        runTest {
+            serveWaiting()
+            serve("Down", 15, NOW - 45 * MINUTE..NOW - 20)
+
+            val firing = read(1.hours).filter { it.isFiring }
+
+            assertEquals(listOf("Down" to false), firing.map { it.name to it.isActive })
+        }
+
+    @Test
+    fun `asks for more only if an answer is cut`() =
+        runTest {
+            serve("Down", 15, NOW - 45 * MINUTE..NOW)
+            read(1.hours)
+            assertEquals(3, server.queries.size)
+
+            serveWaiting()
+            server.queries.clear()
+            read(1.hours)
+            assertEquals(5, server.queries.size)
+        }
+
+    private fun serveWaiting() = repeat(600) { serve("Waiting$it", 15, NOW - 45 * MINUTE..NOW, wait = 24 * HOUR) }
+
     private fun serve(
         name: String,
         interval: Long,
