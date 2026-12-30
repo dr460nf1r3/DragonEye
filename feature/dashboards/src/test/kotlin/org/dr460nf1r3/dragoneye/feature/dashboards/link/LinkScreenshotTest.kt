@@ -1,11 +1,19 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.link
 
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.variableview.VariableButton
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.ButtonPair
+import org.dr460nf1r3.dragoneye.testing.fakes.customVariable
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -49,13 +57,31 @@ class LinkScreenshotTest {
     fun pointRefused() = links("Link_point_unsafe_german", POINT.copy(links = POINT.links + REFUSED))
 
     @Test
-    fun chips() {
-        compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) {
-                LinkChips(StableList(POINT.links.drop(1) + REFUSED), onOpen = {}, contentPadding = PaddingValues())
+    @Config(qualifiers = PHONE_DARK)
+    fun list() =
+        compose.windowPicture("Links_list_dark") {
+            LinksSheet(StableList(POINT.links + REFUSED), onOpen = {}, onDismiss = {})
+        }
+
+    @Test
+    fun buttons() = buttons("Links_buttons")
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE_DARK, fontScale = 2f)
+    fun buttonsGermanLargeFont() = buttons("Links_buttons_german_dark_large_font")
+
+    // The buttons above the panels, with one link and with several ones, and without variables.
+    private fun buttons(name: String) {
+        val host = customVariable("host", listOf("web-1:9100"))
+        val hosts = StableList(listOf(host, customVariable("job", listOf("node"))))
+        compose.windowPicture(name) {
+            Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sectionGap)) {
+                ButtonPair(main = { Variables(hosts) }, side = { LinksButton(StableList(POINT.links), onOpen = {}) })
+                ButtonPair(main = { Variables(StableList(listOf(host))) }, side = { SingleLink("Runbook") })
+                ButtonPair(main = { Variables(hosts) }, side = { SingleLink("What to do if a host does not answer") })
+                ButtonPair(main = {}, side = { SingleLink("Runbook") })
             }
         }
-        compose.windowPicture("Link_chips_unsafe")
     }
 
     private fun links(
@@ -68,3 +94,10 @@ class LinkScreenshotTest {
         compose.windowPicture(name)
     }
 }
+
+@Composable
+private fun Variables(variables: StableList<ResolvedVariable>) = VariableButton(variables, onOpen = {})
+
+@Composable
+private fun SingleLink(name: String) =
+    LinksButton(StableList(listOf(ResolvedLink(name, ResolvedLink.Target.Browser(ADDRESS)))), onOpen = {})

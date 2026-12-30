@@ -52,6 +52,17 @@ class ChoiceSheetTest {
     fun `a long title ends before the buttons in the largest font`() = assertTitleEnds("Schließen")
 
     @Test
+    @Config(qualifiers = PHONE, fontScale = 2f)
+    fun `the action is below a word that does not fit next to it`() {
+        show("Datenbanken")
+
+        val title = boundsOf("Datenbanken")
+        val action = boundsOf("Reset")
+        assertTrue("The action $action is not below $title", action.top >= title.bottom)
+        assertTrue("The word is in several lines: $title", title.height < 60.dp)
+    }
+
+    @Test
     fun `the first line of the title is on the line of the button`() {
         show("Interval")
 

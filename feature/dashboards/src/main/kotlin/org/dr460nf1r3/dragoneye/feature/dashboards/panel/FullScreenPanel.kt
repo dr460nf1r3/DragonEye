@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -45,7 +44,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.component.isDiagram
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.onSpaceChanged
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationAction
-import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkChips
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinksButton
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import java.time.Instant
@@ -126,11 +125,7 @@ private fun PanelStatus(
     StaleMark(state.result, state.zone)
     UnfilteredMark(state.result, hasDetails = true)
     if (state.links.isNotEmpty()) {
-        LinkChips(
-            links = StableList(state.links),
-            onOpen = { onAction(FullScreenPanelAction.OpenLink(it)) },
-            contentPadding = PaddingValues(),
-        )
+        LinksButton(StableList(state.links), onOpen = { onAction(FullScreenPanelAction.OpenLink(it)) })
     }
 }
 

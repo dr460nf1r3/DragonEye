@@ -4,14 +4,15 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
@@ -89,13 +90,15 @@ class VariableScreenTest {
     }
 
     @Test
-    fun `a switch changes with one tap`() {
+    fun `a switch changes with one tap in the list`() {
         open(switchVariable("debug", isOn = true))
+        compose.tap("debug: On")
 
-        compose.onNodeWithText("debug").assertIsSelected().performClick()
-        compose.settle()
+        compose.onNode(isToggleable()).assertIsOn()
+        compose.tap("debug")
 
         assertEquals(VariableValue.Chosen(listOf(option("0"))), kept("debug"))
+        compose.onNode(isToggleable()).assertIsOff()
     }
 
     @Test
@@ -141,10 +144,51 @@ class VariableScreenTest {
     }
 
     @Test
-    fun `the row says which variable still loads`() {
+    fun `the button says that a variable still loads`() {
         open(customVariable("job", listOf("node")).copy(isLoading = true))
 
         compose.onNode(hasStateDescription("Loading")).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the button names the variable that failed`() {
+        val failed = VariableProblem.Failed(StackError.Unreachable)
+        open(customVariable("job", listOf("node")), customVariable("disk", listOf("sda")).copy(problem = failed))
+
+        compose.onNode(hasStateDescription("disk: The values did not load")).assertIsDisplayed()
+    }
+
+    @Test
+    fun `a value that says too little has its label on the button`() {
+        val all = customVariable("job", listOf("node", "mysql"), isMulti = true).copy(value = VariableValue.All)
+        open(all, customVariable("disk", listOf("sda")))
+
+        compose.onNodeWithText("job: All").assertIsDisplayed()
+        compose.onNodeWithText("+ 1 more", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun `the button counts the values of a variable in front of the other variables`() {
+        val jobs = listOf("node", "mysql", "redis")
+        open(
+            customVariable(name = "job", options = jobs, chosen = jobs, isMulti = true),
+            customVariable("disk", listOf("sda")),
+        )
+
+        compose.onNodeWithText("job: 3 values").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a variable that the app does not support says why`() {
+        val scope =
+            Variable.Unsupported(name = "scope", label = null, isHidden = false, saved = null, typeName = "scopes")
+        open(ResolvedVariable(scope, emptyList(), VariableValue.Chosen(emptyList())))
+        compose.tap("scope: Not supported")
+
+        compose
+            .onNodeWithText("The app does not have variables of the type “scopes”", substring = true)
+            .assertIsDisplayed()
+        compose.onNodeWithText("scope").assertIsNotEnabled()
     }
 
     @Test
@@ -158,6 +202,20 @@ class VariableScreenTest {
         assertEquals(VariableValue.Chosen(listOf(option("b2"))), kept("v2"))
         compose.tap("Reset")
         assertNull(kept("v1"))
+        compose.onNodeWithText("Variables").assertIsDisplayed()
+        compose.onAllNodesWithText("Reset").assertCountEquals(0)
+    }
+
+    @Test
+    fun `the page of a single variable has the reset`() {
+        openSheet(customVariable("job", listOf("node", "mysql")))
+        compose.onAllNodesWithText("Reset").assertCountEquals(0)
+        compose.tap("mysql")
+        compose.tap("job: mysql")
+        compose.tap("Reset")
+
+        assertNull(kept())
+        compose.onNodeWithText("job: node").assertIsDisplayed()
         compose.onAllNodesWithText("Reset").assertCountEquals(0)
     }
 
@@ -175,18 +233,7 @@ class VariableScreenTest {
     }
 
     @Test
-    fun `the variables of the menu are behind the last chip`() {
-        val job = customVariable("job", listOf("node"))
-        val inMenu = VariableTraits(place = VariableTraits.Place.MENU)
-        open(job.copy(variable = (job.variable as Variable.Custom).copy(traits = inMenu)))
-
-        compose.onAllNodesWithText("job", substring = true).assertCountEquals(0)
-        compose.tap("More variables")
-        compose.onNodeWithText("job").assertIsDisplayed()
-    }
-
-    @Test
-    fun `a chip without its label still says it to a reader of the screen`() {
+    fun `a button without the label still says it to a reader of the screen`() {
         val job = customVariable("job", listOf("node"))
         val short = VariableTraits(place = VariableTraits.Place.CHIP_WITHOUT_LABEL)
         open(job.copy(variable = (job.variable as Variable.Custom).copy(traits = short)))
@@ -198,7 +245,7 @@ class VariableScreenTest {
     private fun openFirstOfList() {
         val many = List(5) { customVariable("v$it", listOf("a$it", "b$it")) }
         open(*many.toTypedArray())
-        compose.tap("All variables")
+        compose.tap("a0")
         compose.tap("v1")
     }
 

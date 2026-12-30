@@ -48,9 +48,10 @@ import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
-import org.dr460nf1r3.dragoneye.core.variableview.VariableBar
+import org.dr460nf1r3.dragoneye.core.variableview.VariableButton
 import org.dr460nf1r3.dragoneye.core.variableview.VariablePage
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.ButtonPair
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.absenceOf
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.ends
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
@@ -61,7 +62,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelArrangement
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBand
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.PanelBandLayout
 import org.dr460nf1r3.dragoneye.feature.dashboards.layout.bandsOf
-import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkChips
+import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinksButton
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 private const val CLOSED_ARROW = -90f
@@ -105,16 +106,7 @@ internal fun DashboardPanels(
             modifier = Modifier.fillMaxSize(),
         ) {
             notices(state, onAction, Modifier.padding(sides))
-            variables(section = null, state = state, onOpen = onOpenVariable, onAction = onAction, sides = sides)
-            if (state.links.isNotEmpty()) {
-                item(key = "links", contentType = "links") {
-                    LinkChips(
-                        links = StableList(state.links),
-                        onOpen = { onAction(DashboardAction.OpenLink(it)) },
-                        contentPadding = sides,
-                    )
-                }
-            }
+            choices(section = null, state = state, onOpen = onOpenVariable, onAction = onAction, sides = sides)
             if (state.rows.all { it.panels.isEmpty() }) {
                 item(key = "empty") {
                     NoPanels(Modifier.fillParentMaxHeight(EMPTY_SHARE))
@@ -123,7 +115,7 @@ internal fun DashboardPanels(
             state.rows.forEach { row ->
                 heading(row, onAction, sides)
                 if (!row.isCollapsed) {
-                    variables(section = row, state = state, onOpen = onOpenVariable, onAction = onAction, sides = sides)
+                    choices(section = row, state = state, onOpen = onOpenVariable, onAction = onAction, sides = sides)
                     items(bands.getValue(row.key), key = { it.key }, contentType = { "band" }) { band ->
                         Band(
                             band = band,
@@ -179,8 +171,8 @@ private fun LazyListScope.heading(
     }
 }
 
-// The variables of the whole dashboard have no section.
-private fun LazyListScope.variables(
+// The variables of the whole dashboard have no section, and only the dashboard has links.
+private fun LazyListScope.choices(
     section: PanelRow?,
     state: DashboardState.Content,
     onOpen: (VariablePage) -> Unit,
@@ -188,16 +180,24 @@ private fun LazyListScope.variables(
     sides: PaddingValues,
 ) {
     val variables = section?.variables ?: state.variables
-    if (variables.isEmpty()) return
-    item(key = "variables/${section?.key.orEmpty()}", contentType = "variables") {
-        VariableBar(
-            variables = StableList(variables),
-            onOpen = onOpen,
-            onEvent = { onAction(DashboardAction.ChangeVariables(it)) },
-            contentPadding = sides,
-            section = section?.let { SectionKey(it.key) },
-            disabledReason = state.choiceProblem(),
-            isResettable = section == null && state.hasOwnValues,
+    val links = if (section == null) state.links else emptyList()
+    if (variables.isEmpty() && links.isEmpty()) return
+    item(key = "choices/${section?.key.orEmpty()}", contentType = "choices") {
+        ButtonPair(
+            main = {
+                VariableButton(
+                    variables = StableList(variables),
+                    onOpen = onOpen,
+                    section = section?.let { SectionKey(it.key) },
+                    isReadOnly = state.snapshot != null,
+                )
+            },
+            side = {
+                if (links.isNotEmpty()) {
+                    LinksButton(StableList(links), onOpen = { onAction(DashboardAction.OpenLink(it)) })
+                }
+            },
+            modifier = Modifier.padding(sides),
         )
     }
 }

@@ -46,7 +46,7 @@ value. If it is _None_, the card has no colour and no mark. If the query returns
 values, the card lists them, and its last line has the number of the ones without space.
 Open the panel in full screen to see them all.
 
-![A dashboard on a phone, with the variables and the links above the panels and the toolbar at the bottom](images/dashboards/dashboard.png)
+![A dashboard on a phone, with the button of the variables and the button of the links above the panels, and the toolbar at the bottom](images/dashboards/dashboard.png)
 
 The same dashboard on a wide screen has the grid of Grafana:
 
@@ -89,20 +89,25 @@ dashboard. The app keeps the values of the variables. See
 
 ### Variables and tabs
 
-The variables of the dashboard are above the panels. See
+The button above the panels shows a value and opens the list of all variables. See
 [Dashboard variables](variables.md) for their values, the filters and the repeated
 panels.
 
 If the dashboard has tabs, the app shows them below the variables. A tab or a row can
-have its own variables, which are then below its title. The app only queries the
+have its own variables. Their button is then below its title. The app only queries the
 panels of the open tab.
 
 ![A dashboard with the tabs Hosts, Databases, Network and Storage. The tab Hosts has its own variable, and a row in it has the tabs CPU and Memory](images/dashboards/tabs.png)
 
 ### Links
 
-The links of a dashboard are below the variables. The icon shows where a link
-goes:
+The button _Links_ next to the variables opens the list of the links. With a large font or a
+long name, it is below them. If the dashboard has only one link, the button has its name and
+opens it directly.
+
+![The list of the links of a dashboard. The last link is grey and says that its address is not a web page](images/dashboards/links-list.png)
+
+The icon shows where a link goes:
 
 - A link to another dashboard of the same Grafana server opens in the app.
 - A link to the dashboards with certain tags opens a list of them. A dashboard is
@@ -115,11 +120,11 @@ the other dashboard starts with them. An address that sets them itself has the
 same effect, for example `?from=now-1h&to=now&var-job=node`. See
 [Values from a link](variables.md#values-from-a-link).
 
-Panels and values can have links too. The links of a panel are above the chart when
-the panel is in full screen. A value with links has a mark. Tap it to see them.
+Panels and values can have links too. The links of a panel have the same button, above the
+chart when the panel is in full screen. A value with links has a mark. Tap it to see them.
 
 If an address is not a web page, for example one that starts with `javascript:` or
-`intent:`, its link is grey and says so.
+`intent:`, its link in the list is grey and says so.
 
 ![The value 50% of the host web-1 with the pages and dashboards that its links open](images/dashboards/links.png)
 

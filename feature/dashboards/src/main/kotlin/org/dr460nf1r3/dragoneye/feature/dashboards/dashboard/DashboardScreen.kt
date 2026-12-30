@@ -309,6 +309,7 @@ private fun Dashboard(
         lookup = lookup,
         onEvent = { onAction(DashboardAction.ChangeVariables(it)) },
         onSignIn = { onAction(DashboardAction.SignIn) },
+        readOnlyReason = state.readOnlyReason(),
     )
 }
 

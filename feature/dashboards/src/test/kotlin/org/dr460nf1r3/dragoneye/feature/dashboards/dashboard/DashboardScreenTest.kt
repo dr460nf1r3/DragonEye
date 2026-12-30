@@ -54,6 +54,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
 import org.dr460nf1r3.dragoneye.testing.fakes.customVariable
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.dr460nf1r3.dragoneye.testing.screens.settle
+import org.dr460nf1r3.dragoneye.testing.screens.tap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -182,7 +183,6 @@ class DashboardScreenTest {
         open()
 
         val reason = "Not available until the server answers again"
-        compose.onNodeWithText("job: node").assertIsNotEnabled().assert(hasStateDescription(reason))
         compose
             .onNodeWithContentDescription("Time range: Last 3 hours")
             .assertIsNotEnabled()
@@ -193,6 +193,8 @@ class DashboardScreenTest {
             .assert(hasStateDescription("Off. $reason"))
         compose.onNodeWithContentDescription("Refresh").assertIsEnabled()
         compose.onNodeWithText("You can change the time", substring = true).assertExists()
+        compose.tap("job: node")
+        compose.onNodeWithText("You can change the values when the server answers again.").assertIsDisplayed()
     }
 
     @Test

@@ -7,8 +7,27 @@
     <string name="variableview_search_values">Search values</string>
     <string name="variableview_no_values">There are no values.</string>
     <string name="variableview_not_supported">Not supported</string>
-    <string name="variableview_all_variables">All variables</string>
-    <string name="variableview_more_variables">More variables</string>
+    <string name="variableview_not_supported_hint">The app does not have variables of the type “%1$s”. The panels use the saved value.</string>
+    <string name="variableview_variables">Variables</string>
+    <!-- Behind a value on a button, with the number of the variables that are not on it -->
+    <plurals name="variableview_and_more">
+        <item quantity="one">+ %1$d more</item>
+        <item quantity="other">+ %1$d more</item>
+    </plurals>
+    <plurals name="variableview_more_variables">
+        <item quantity="one">%1$d more variable</item>
+        <item quantity="other">%1$d more variables</item>
+    </plurals>
+    <plurals name="variableview_values">
+        <item quantity="one">%1$d value</item>
+        <item quantity="other">%1$d values</item>
+    </plurals>
+    <plurals name="variableview_filters">
+        <item quantity="one">%1$d filter</item>
+        <item quantity="other">%1$d filters</item>
+    </plurals>
+    <string name="variableview_on">On</string>
+    <string name="variableview_off">Off</string>
     <string name="variableview_reset">Reset</string>
     <string name="variableview_values_missing">The values did not load</string>
     <string name="variableview_other_source">The app cannot read values from a data source of the type %1$s.</string>

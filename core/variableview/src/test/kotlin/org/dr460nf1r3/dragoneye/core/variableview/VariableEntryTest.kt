@@ -11,46 +11,37 @@ import org.dr460nf1r3.dragoneye.testing.fakes.filterVariable
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class VariableChipTest {
+class VariableEntryTest {
     private val job = customVariable("job", listOf("node"))
     private val filter = LabelFilter("job", Operator.EQUAL, listOf("node"))
 
     @Test
-    fun `a dashboard with more than four variables starts with the list of all`() {
-        val four = List(4) { customVariable("v$it", listOf("a")) }
-
-        assertEquals(four.map(VariableChip::Value), chipsOf(four))
-        assertEquals(VariableChip.Overview, chipsOf(four + job).first())
-    }
-
-    @Test
-    fun `the variables of the menu are behind the last chip`() {
+    fun `the variables of the menu are at the end`() {
         val inMenu = job.withPlace(VariableTraits.Place.MENU)
         val host = customVariable("host", listOf("web-1"))
 
-        assertEquals(listOf(VariableChip.Value(host), VariableChip.More(listOf(inMenu))), chipsOf(listOf(inMenu, host)))
+        assertEquals(listOf(host, inMenu), listOf(inMenu, host).forUser())
     }
 
     @Test
-    fun `each filter has a chip before the one that adds a filter`() {
+    fun `each filter has a row before the one that adds a filter`() {
         val filters = filterVariable(filter, hasGroups = true)
 
         assertEquals(
             listOf(
-                VariableChip.Filter(filters, filter),
-                VariableChip.NewFilter(filters),
-                VariableChip.Groups(filters),
+                VariableEntry.Filter(filters, filter),
+                VariableEntry.NewFilter(filters),
+                VariableEntry.Groups(filters),
             ),
-            chipsOf(listOf(filters)),
+            filters.entries(),
         )
     }
 
     @Test
-    fun `the reset is in the list of all variables or in the row`() {
-        val many = List(5) { customVariable("v$it", listOf("a")) }
+    fun `filters that cannot change have no row to add one`() {
+        val filters = filterVariable(filter)
 
-        assertEquals(VariableChip.Reset, chipsOf(listOf(job), isResettable = true).last())
-        assertEquals(false, VariableChip.Reset in chipsOf(many, isResettable = true))
+        assertEquals(listOf(VariableEntry.Filter(filters, filter)), filters.entries(isReadOnly = true))
     }
 
     @Test

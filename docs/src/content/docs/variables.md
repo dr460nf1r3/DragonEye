@@ -5,15 +5,24 @@ title: Dashboard variables
 A variable is a value that the queries, the titles and the links of a dashboard use,
 for example the name of a host. The app supports the variables of Grafana 13.
 
-Each variable has a button above the panels of the [dashboard](dashboards.md). If
-there are more than four, the first button is _All variables_. It opens a list of all
-of them, which is faster than to scroll through the buttons.
+A button above the panels of the [dashboard](dashboards.md) shows the most important value
+and the number of the other variables, for example _web-1:9100 + 4 more_. The most
+important value is the one of the first variable that is a query, such as a host. If no
+variable is a query, the app takes a value that the author of the dashboard entered, and a
+data source or an interval only if there is nothing else.
 
-![The list of all variables, with a warning at the variable Disk, two filters and the button to add a filter](images/variables/all.png)
+Tap the button to open the list of all variables. A variable that Grafana has in the menu of
+the dashboard is at the end.
+
+![The list of all variables, with a warning at the variable Disk, a switch, two filters and the row to add a filter](images/variables/all.png)
+
+If there is only one variable, the button shows its name and value, and opens its values
+directly.
 
 ## Choose a value
 
-Tap a variable to choose a value. If the variable allows several values, select them
+Tap a variable in the list to choose a value. The list is then open again, so you can change
+another one. A switch changes in the list itself. If the variable allows several values, select them
 and tap _Apply_. _All_ is available if it is enabled for the variable in Grafana. From
 9 values on, there is a search field.
 
@@ -23,7 +32,7 @@ If the variable permits it in Grafana, you can use a value that is not in the li
 Tap _Other value_, or enter the value in the search field.
 
 A text box variable has a text field instead of a list. The value can be empty, and the
-button then shows _None_. The _auto_ option of an interval variable depends on the time
+list then shows _None_. The _auto_ option of an interval variable depends on the time
 range.
 
 If another variable depends on the one that you change, its values are loaded again. A
@@ -80,8 +89,8 @@ _Not all panels are shown_. Open the dashboard in Grafana to see the others.
 
 The app keeps the values that you choose, for each profile and dashboard. They are
 encrypted on the phone and not saved in Grafana. To go back to the values of the
-dashboard, tap _Reset_. It is behind the last variable, or in _All variables_ if there is
-this button.
+dashboard, open the list of the variables and tap _Reset_. It is only there if a value is not
+the one of the dashboard.
 
 - A value that does not exist any more is replaced when you open the dashboard.
 - If you sign out, delete the profile or change its Grafana URL, the values are deleted.
@@ -90,7 +99,7 @@ this button.
   detected field of Loki, because these are parts of log lines.
 
 Without a connection, a [saved dashboard](dashboards.md#without-a-connection) has the
-values that it had when its data was saved. You cannot change them.
+values that it had when its data was saved. The list shows them, but you cannot change them.
 
 A [widget](home-screen.md#widgets) has its own values, which are not encrypted.
 
@@ -102,7 +111,7 @@ the value that the app keeps, and the kept value does not change until you chang
 variable.
 
 As in Grafana, `?var-job=All` selects _All_ if the variable has it, even if it also has an
-option with the name `All`. Select such an option above the panels instead.
+option with the name `All`. Select such an option in the list of the variables instead.
 
 Somebody else can write a link, so its values must not add a part to a query. The app
 has these rules for each value that the variable does not offer, also if you typed it:
@@ -121,7 +130,7 @@ has these rules for each value that the variable does not offer, also if you typ
 A name can still change the result, because the app does not know which names have a
 meaning at this place. For example, in `$a $x $b` the value `unless` for `x` makes another
 operation than `and`, and `inf` as a limit removes the limit. If you open a link from
-somebody else, look at the values above the panels. A variable that is hidden in Grafana is
+somebody else, look at the values in the list of the variables. A variable that is hidden in Grafana is
 not there, but a link can set it too.
 
 This is different from Grafana, which sends any text. If a text box of your dashboard
@@ -132,7 +141,9 @@ works.
 
 ## If a variable fails
 
-The button of the variable has a warning. Tap it to see the reason. The variable keeps its
+The button above the panels has a warning, and so has the variable in the list. Tap the
+variable to see the reason. If a variable still loads, there is a loading sign at the same
+places. The variable keeps its
 last value, and you can enter another one if the variable permits it. _Try again_ loads the
 values of all variables again.
 
@@ -154,6 +165,8 @@ your account may not have the permission to read them.
 - Variables that query a data source other than Prometheus and Loki. The variable keeps
   the value that is saved in the dashboard, and its page names the type of the data source.
 - Scopes, which are experimental in Grafana.
+- A variable of a type that the app does not know. It is in the list with its type, and the
+  panels use the value that is saved in the dashboard.
 - Conditions of a single query. The query always runs. Conditions of a row, a tab or a panel
   work.
 - A custom variable in the JSON format whose whole JSON is the value of another variable.

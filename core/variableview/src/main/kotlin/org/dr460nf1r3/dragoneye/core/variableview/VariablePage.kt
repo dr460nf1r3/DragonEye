@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.variableview
 import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SectionKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 
 /** One page of the sheet of the variables. The [section] is null for the variables of the whole dashboard. */
@@ -10,11 +11,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 public sealed interface VariablePage {
     public val section: SectionKey?
 
-    /** The list of the variables. With [isMenu] it only has the ones that Grafana has in a menu. */
+    /** The list of the variables. */
     @Serializable
     public data class Overview(
         override val section: SectionKey?,
-        val isMenu: Boolean = false,
     ) : VariablePage
 
     /** A page about the variable with this [name]. */
@@ -44,18 +44,27 @@ public sealed interface VariablePage {
     ) : OfVariable
 }
 
-/** Null for a chip that opens no page. */
-internal fun VariableChip.page(section: SectionKey?): VariablePage? =
-    when (this) {
-        VariableChip.Overview -> VariablePage.Overview(section)
-        is VariableChip.More -> VariablePage.Overview(section, isMenu = true)
-        is VariableChip.Value -> VariablePage.Value(variable.variable.name, section)
-        is VariableChip.Filter -> VariablePage.Filter(variable.variable.name, section, variable.placeOf(this))
-        is VariableChip.NewFilter -> VariablePage.Filter(variable.variable.name, section, index = null)
-        is VariableChip.Groups -> VariablePage.Groups(variable.variable.name, section)
-        VariableChip.Reset -> null
+internal fun VariableEntry.page(section: SectionKey?): VariablePage {
+    val name = variable.variable.name
+    return when (this) {
+        is VariableEntry.Value -> VariablePage.Value(name, section)
+        is VariableEntry.Filter -> VariablePage.Filter(name, section, variable.filtered.filters.indexOf(filter))
+        is VariableEntry.NewFilter -> VariablePage.Filter(name, section, index = null)
+        is VariableEntry.Groups -> VariablePage.Groups(name, section)
     }
+}
+
+/** A single variable opens its options, if it has exactly one page for them and the user can change it. */
+internal fun firstPage(
+    variables: List<ResolvedVariable>,
+    section: SectionKey?,
+    isReadOnly: Boolean,
+): VariablePage {
+    val single = variables.singleOrNull()?.takeUnless { isReadOnly }?.variable
+    return if (single?.hasOnePage == true) VariablePage.Value(single.name, section) else VariablePage.Overview(section)
+}
+
+private val Variable.hasOnePage: Boolean
+    get() = this !is Variable.Switch && this !is Variable.Filters && this !is Variable.Unsupported
 
 internal val VariablePage.OfVariable.key: VariableKey get() = VariableKey(name, section)
-
-private fun ResolvedVariable.placeOf(chip: VariableChip.Filter): Int = filtered.filters.indexOf(chip.filter)

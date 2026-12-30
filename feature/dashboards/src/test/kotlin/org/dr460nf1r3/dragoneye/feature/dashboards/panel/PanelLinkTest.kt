@@ -104,6 +104,7 @@ class PanelLinkTest {
 
     @Test
     fun `a page of the panel gives its address to the confirmation`() {
+        compose.tap("Links")
         compose.tap("Runbook")
 
         assertEquals(listOf<Any>(ServerAddress(RUNBOOK)), opened)
@@ -148,6 +149,7 @@ class PanelLinkTest {
     @Test
     fun `a link to several dashboards lets the user choose`() {
         screens.catalog.summaries += summary("network", title = "Network", tags = listOf("os"))
+        compose.tap("Links")
         compose.tap("Several")
         compose.tap("Network")
 
