@@ -13,7 +13,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /**
@@ -45,9 +44,6 @@ public fun ChipRow(
 public fun VisibleSizes(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified, content = content)
 }
-
-/** A chip in a row that scrolls is never wider, so a part of the next one shows that there is more. */
-public val MaxChipWidth: Dp = 280.dp
 
 /** Chips in one row that scrolls behind the margin of the screen. */
 @Composable

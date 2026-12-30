@@ -25,6 +25,8 @@ import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.ui.button.OtherButton
+import org.dr460nf1r3.dragoneye.core.ui.label.Pill
+import org.dr460nf1r3.dragoneye.core.ui.label.toPillText
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -145,16 +147,7 @@ private fun Matchers(
     silence: Silence,
     modifier: Modifier = Modifier,
 ) {
-    val spacing = MaterialTheme.spacing
     ChipRow(modifier) {
-        silence.matchers.forEach { matcher ->
-            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-                Text(
-                    text = matcher.toString(),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = spacing.chipPadding, vertical = spacing.lineGap),
-                )
-            }
-        }
+        silence.matchers.forEach { matcher -> Pill(matcher.toPillText()) }
     }
 }

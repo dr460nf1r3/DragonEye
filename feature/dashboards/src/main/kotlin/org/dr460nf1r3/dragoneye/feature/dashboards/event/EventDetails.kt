@@ -38,6 +38,8 @@ import org.dr460nf1r3.dragoneye.core.ui.button.OtherButton
 import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
+import org.dr460nf1r3.dragoneye.core.ui.label.Pill
+import org.dr460nf1r3.dragoneye.core.ui.label.PillText
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.layout.Fact
@@ -146,13 +148,23 @@ private fun AnnotationFacts(
     val text = rememberPlainText(annotation)
     if (!text.isNullOrEmpty()) LinkedText(text)
     Fact(name = stringResource(R.string.dashboards_event_time), value = annotation.period(zone))
-    if (annotation.tags.isNotEmpty()) {
-        Fact(
-            name = stringResource(R.string.dashboards_event_tags),
-            value = annotation.tags.joinToString { serverLine(it) },
-        )
-    }
+    if (annotation.tags.isNotEmpty()) Tags(annotation)
     annotation.author?.let { Fact(name = stringResource(R.string.dashboards_event_author), value = serverLine(it)) }
+}
+
+@Composable
+private fun Tags(annotation: ChartEvent.Annotation) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap),
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+    ) {
+        Text(
+            text = stringResource(R.string.dashboards_event_tags),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelLarge,
+        )
+        ChipRow { annotation.tags.forEach { Pill(PillText(serverLine(it))) } }
+    }
 }
 
 @Composable

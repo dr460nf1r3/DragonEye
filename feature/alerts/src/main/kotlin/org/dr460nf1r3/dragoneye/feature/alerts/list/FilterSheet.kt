@@ -7,6 +7,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -19,14 +20,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.toLabelMatcher
 import org.dr460nf1r3.dragoneye.core.ui.button.EdgeTextButton
 import org.dr460nf1r3.dragoneye.core.ui.input.InputAction
 import org.dr460nf1r3.dragoneye.core.ui.input.InputField
+import org.dr460nf1r3.dragoneye.core.ui.label.PillText
+import org.dr460nf1r3.dragoneye.core.ui.label.RemovableChip
+import org.dr460nf1r3.dragoneye.core.ui.label.toPillText
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
@@ -145,23 +147,30 @@ internal fun MatcherChips(
     onChoose: (ListChoice) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val filter = choice.filter
+    if (filter.receivers.isEmpty() && filter.matchers.isEmpty()) return
     val receiver = stringResource(R.string.alerts_receiver)
-    val filters =
-        choice.filter.receivers.map { "$receiver: $it" to choice.withReceiver(it) } +
-            choice.filter.matchers.map { it.toString() to choice.withoutMatcher(it) }
-    if (filters.isNotEmpty()) {
-        ChipRow(modifier) {
-            filters.forEach { (text, without) ->
-                val description = stringResource(R.string.alerts_remove_filter, text)
-                InputChip(
-                    selected = true,
-                    onClick = { onChoose(without) },
-                    label = { Text(text) },
-                    trailingIcon = { Icon(painterResource(Icons.drawable.ui_clear), contentDescription = null) },
-                    shape = CircleShape,
-                    modifier = Modifier.semantics { contentDescription = description },
-                )
-            }
+    ChipRow(modifier) {
+        filter.receivers.forEach { name ->
+            FilterPart(
+                text = PillText(value = name, name = "$receiver: "),
+                description = "$receiver: $name",
+                onRemove = { onChoose(choice.withReceiver(name)) },
+            )
+        }
+        filter.matchers.forEach { matcher ->
+            FilterPart(
+                text = matcher.toPillText(),
+                description = matcher.toString(),
+                onRemove = { onChoose(choice.withoutMatcher(matcher)) },
+            )
         }
     }
 }
+
+@Composable
+private fun FilterPart(
+    text: PillText,
+    description: String,
+    onRemove: () -> Unit,
+) = RemovableChip(text, stringResource(R.string.alerts_remove_filter, description), onRemove)

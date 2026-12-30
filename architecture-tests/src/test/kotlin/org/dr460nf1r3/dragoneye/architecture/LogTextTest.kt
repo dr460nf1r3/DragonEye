@@ -3,7 +3,8 @@ package org.dr460nf1r3.dragoneye.architecture
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-private val TEXT = Regex("""\b(?:Text|RemovableChip)\(""")
+private val TEXT = Regex("""\b(?:Text|ActionChip|ChoiceChip|MenuChip)\(""")
+private val PILL = Regex("""\bPillText\(""")
 private val PAGE = Regex("""\bChoice(?:Page|Form|List)\(""")
 private val PAGE_TEXT = Regex("""^(?:title|explanation) = """)
 private val FACT = Regex("""\bFact\(""")
@@ -26,8 +27,9 @@ class LogTextTest {
                 file.text.callsOf(TEXT).mapNotNull { call -> call.find { "text = " in it } ?: call.firstOrNull() }
             val formatted = file.text.callsOf(RESOURCE).flatMap { it.drop(1) }
             val facts = file.text.callsOf(FACT).flatMap { it.take(2) }
+            val pills = file.text.callsOf(PILL).flatten()
             val headers = file.text.callsOf(PAGE).flatMap { it.filter(PAGE_TEXT::containsMatchIn) }
-            (shown + facts + formatted + headers).map { "${file.name}: ${it.replace(NAME, "")}" }
+            (shown + pills + facts + formatted + headers).map { "${file.name}: ${it.replace(NAME, "")}" }
         }
 
     @Test

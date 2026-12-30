@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.toLabelMatcher
 import org.dr460nf1r3.dragoneye.core.ui.input.InputAction
 import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.label.RemovableChip
+import org.dr460nf1r3.dragoneye.core.ui.label.toPillText
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.history.R
@@ -38,7 +39,7 @@ internal fun LabelFilter(
             ChipRow {
                 filter.matchers.forEach { matcher ->
                     RemovableChip(
-                        text = matcher.toString(),
+                        text = matcher.toPillText(),
                         description = stringResource(R.string.history_label_remove, matcher.toString()),
                         onRemove = { onRemove(matcher) },
                     )

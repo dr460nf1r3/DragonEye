@@ -25,17 +25,7 @@ class EventDetailsTest {
     @Test
     fun `only the events on the screen are there, and the end of the list says how many are missing`() {
         val events = List(100) { ShownEvent(OWN.copy(text = "Note $it"), isEditable = true, isDeletable = true) }
-        compose.setContent {
-            Themed {
-                EventDetails(
-                    details = EventSheet.Details(events, hidden = 4_901),
-                    zone = UTC,
-                    onSignIn = {},
-                    onAction = {},
-                    onClose = {},
-                )
-            }
-        }
+        show(EventSheet.Details(events, hidden = 4_901))
 
         val headings = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
         val composed = compose.onAllNodes(headings).fetchSemanticsNodes().size
@@ -44,4 +34,16 @@ class EventDetailsTest {
         compose.onNode(hasScrollAction()).performScrollToNode(notice)
         compose.onNode(notice).assertIsDisplayed()
     }
+
+    @Test
+    fun `each tag stands for itself, and TalkBack reads them after their name`() {
+        show(EventSheet.Details(listOf(ShownEvent(OWN, isEditable = false, isDeletable = false)), hidden = 0))
+
+        compose.onNode(hasText("Tags") and hasText("deploy") and hasText("web")).assertIsDisplayed()
+    }
+
+    private fun show(details: EventSheet.Details) =
+        compose.setContent {
+            Themed { EventDetails(details = details, zone = UTC, onSignIn = {}, onAction = {}, onClose = {}) }
+        }
 }
