@@ -468,9 +468,16 @@ case does not compile without a text. The list, the screen of an alert, the dimm
   data from after the end of the request. The only offer is to open the alert on the phone. Newer data alone is no proof, because
   the phone reads the alerts and writes an item before it sends the silence.
 - The watch then sends one `Refresh` with the ID of the action, which changes nothing on the server. The phone waits for an action
-  that still runs, and does not start one with this ID any more. It reads the alerts and answers with the time of this data. If
-  this answer is lost too, data ends the doubt when it is 83 seconds newer than the request (`ENDS_WITHIN`): one minute for the
-  two clocks and the way, 15 seconds for a late undo and 8 seconds for the write.
+  that still runs, and does not start one with this ID any more. It reads the alerts and answers with the time from which data has
+  the end of the action.
+- For a write with a known end, this is the time of the new data. A write that the phone stopped after 8 seconds, or whose answer
+  was lost, can still get to Alertmanager. The data proxy of Grafana gives up after 30 seconds by default, so the time is then
+  30 seconds after the phone stopped to wait. If the process of the phone ended after the action, the new one only has its ID and
+  answers with 30 seconds from now. The watch sends one more `Refresh` when this time is over.
+- An administrator can set a longer time limit in Grafana (`[dataproxy] timeout`), which the phone does not know. A write that
+  needs longer can then come after the mark is gone. This is a limit of the design.
+- If the answer to the `Refresh` is lost too, data ends the doubt when it is 113 seconds newer than the request (`ENDS_WITHIN`): one
+  minute for the two clocks and the way, 15 seconds for a late undo, 8 seconds for the write and 30 seconds for Grafana.
 - A silenced alert has no action, because the phone would answer `NothingToDo`.
 - The watch always sends the state of its screen lock and does not decide itself, so the rules are in one place.
 - A failed refresh has the text "try again", because it changes nothing. A failed action never has it if the phone could

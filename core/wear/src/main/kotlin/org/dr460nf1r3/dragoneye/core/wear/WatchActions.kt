@@ -29,10 +29,15 @@ private val KEPT_FOR = (UNDO_FOR + 5.seconds).toJavaDuration()
 // The watch waits 20 seconds for an answer. The rest is for two clocks that are not equal.
 private val VALID_FOR = Duration.ofMinutes(1)
 
+// The data proxy of Grafana gives up after 30 seconds by default. Until then, a write that the phone stopped can still
+// get to Alertmanager.
+private val SERVER_LIMIT = Duration.ofSeconds(30)
+private val LATEST_WRITE = REQUEST_LIMIT.toJavaDuration() + SERVER_LIMIT
+
 private const val MAX_ID_LENGTH = 64
 
-/** The phone does an action or an undo in this time or never, also if its clock differs from the one of the watch. */
-public val ENDS_WITHIN: Duration = VALID_FOR + KEPT_FOR + REQUEST_LIMIT.toJavaDuration()
+/** The server does an action or an undo in this time or never, also if its clock differs from the one of the watch. */
+public val ENDS_WITHIN: Duration = VALID_FOR + KEPT_FOR + LATEST_WRITE
 
 /** Writes to Alertmanager at once and never two times. An undo ends the silence of an action. */
 @Singleton
@@ -60,11 +65,14 @@ public class WatchActions
                     ActionEnd(WatchAnswer.Refused(refusal ?: Refusal.NO_PROFILE))
                 } else {
                     val change = ActionEnd.Change(profile, request.alert, isUndo = false)
-                    val attempt = Attempt(request, silence = null, endedAt = clock.instant())
+                    val now = clock.instant()
+                    val attempt =
+                        Attempt(request = request, silence = null, endedAt = now, shownFrom = now + LATEST_WRITE)
                     attempts[request.id] = attempt
                     val result = limited { actions.run(profile, request.action, setOf(request.alert)) }
                     val silence = (result as? ActionResult.Done)?.silence
-                    attempts[request.id] = attempt.copy(silence = silence, endedAt = clock.instant())
+                    attempts[request.id] =
+                        attempt.copy(silence = silence, endedAt = clock.instant(), shownFrom = endOf(result))
                     result.toEnd(change)
                 }
             }
@@ -89,27 +97,40 @@ public class WatchActions
                     }
 
                     else -> {
-                        attempts[request.id] = attempt.copy(silence = null)
-                        limited { actions.undo(profile, attempt.silence) }
-                            .toEnd(ActionEnd.Change(profile, attempt.request.alert, isUndo = true))
+                        val used = attempt.copy(silence = null, shownFrom = clock.instant() + LATEST_WRITE)
+                        attempts[request.id] = used
+                        val result = limited { actions.undo(profile, attempt.silence) }
+                        attempts[request.id] = used.copy(shownFrom = endOf(result))
+                        result.toEnd(ActionEnd.Change(profile, attempt.request.alert, isUndo = true))
                     }
                 }
             }
 
         /**
-         * Waits for the action with this [id] and its undo. After that, neither of them can start. False if nobody can
-         * promise it.
+         * Waits for the action with this [id] and its undo. After that, neither of them can start. Data from the
+         * returned time on has their end. Null if nobody can promise it.
          */
-        internal suspend fun close(id: String): Boolean =
+        internal suspend fun close(id: String): Instant? =
             mutex.withLock {
-                attempts[id]?.let { attempts[id] = it.copy(silence = null) }
+                val attempt = attempts[id]
+                if (attempt != null) attempts[id] = attempt.copy(silence = null)
                 val now = clock.instant()
-                id.length <= MAX_ID_LENGTH && isNew(id, until = now + VALID_FOR + VALID_FOR) != null
+                val isNew = if (id.length > MAX_ID_LENGTH) null else isNew(id, until = now + VALID_FOR + VALID_FOR)
+                when (isNew) {
+                    null -> null
+                    true -> attempt?.shownFrom ?: now
+                    false -> attempt?.shownFrom ?: now + SERVER_LIMIT
+                }
             }
 
-        // The same bytes can arrive a second time, and after an undo they would make a new silence.
+        // Null if the server can still do it.
+        private fun endOf(result: ActionResult?): Instant =
+            clock.instant() + if (result == null) SERVER_LIMIT else Duration.ZERO
+
+        // The same bytes can arrive a second time, and after an undo they would make a new silence. A new process only
+        // knows from the log that a write can still be on its way.
         private suspend fun refusalOfCopy(request: WatchRequest.Act): Refusal? =
-            when (isNew(request.id, until = checkNotNull(request.sentAt) + VALID_FOR)) {
+            when (isNew(request.id, until = checkNotNull(request.sentAt) + VALID_FOR + LATEST_WRITE)) {
                 null -> Refusal.NOT_SAVED
                 false -> Refusal.INVALID
                 true -> null
@@ -156,6 +177,8 @@ public class WatchActions
             /** Null if there is nothing to take back. */
             val silence: SilenceId?,
             val endedAt: Instant,
+            /** Data from this time on has the end of the last write. */
+            val shownFrom: Instant,
         )
     }
 

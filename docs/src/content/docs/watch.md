@@ -124,8 +124,9 @@ If the connection breaks during an action, the watch cannot know whether the pho
 ![The watch says No answer from the phone, and that the change may be saved or not](images/watch/no-answer-round.png)
 
 Look at the alert on the phone before you do it again. The watch has no action for this
-alert until the phone sends data from after the action. This can need one to two minutes if the
-connection is still bad.
+alert until the phone sends data from after the action. This can need about 40 seconds, because the
+server can still save the change after the phone stopped to wait. If the connection is still bad, it
+can need two minutes.
 
 ## Tile
 
