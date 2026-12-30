@@ -88,10 +88,15 @@ class UnsharedComponent(
 
         val SHARED =
             mapOf(
+                "ActionChip" to listOf("AssistChip", "SuggestionChip"),
                 "AddButton" to listOf("ExtendedFloatingActionButton", "FloatingActionButton"),
+                "BarTextButton or EdgeTextButton" to listOf("TextButton"),
                 "CheckRow" to listOf("Checkbox"),
+                "ChoiceChip or MenuChip" to listOf("ElevatedFilterChip", "FilterChip"),
                 "ChoiceSheet" to listOf("ModalBottomSheet"),
-                "ConnectedChoice" to listOf("ButtonGroup", "ToggleButton"),
+                "ConnectedChoice or MultiChoice" to listOf("ButtonGroup", "ToggleButton"),
+                "ContentCard" to listOf("Card", "ElevatedCard", "OutlinedCard"),
+                "DateDialog or DateRangeDialog" to listOf("DatePicker", "DatePickerDialog", "DateRangePicker"),
                 "InputField, SecretInputField or SearchField" to
                     listOf(
                         "BasicSecureTextField",
@@ -102,6 +107,8 @@ class UnsharedComponent(
                         "TextField",
                     ),
                 "ListRow, RadioRow, CheckRow or SwitchRow" to listOf("ListItem", "SegmentedListItem"),
+                "MainButton, FirstButton, SecondButton, OtherButton or NoticeButton" to
+                    listOf("Button", "ElevatedButton", "FilledTonalButton", "OutlinedButton"),
                 "MenuButton, OverflowMenu or MenuAnchor" to
                     listOf(
                         "CheckableDropdownMenuItem",
@@ -110,6 +117,7 @@ class UnsharedComponent(
                         "DropdownMenuPopup",
                         "SelectableDropdownMenuItem",
                     ),
+                "QuestionDialog or DeletionDialog" to listOf("AlertDialog", "BasicAlertDialog"),
                 "RadioRow" to listOf("RadioButton"),
                 "RefreshBox or RefreshList" to listOf("PullToRefreshBox"),
                 "RemovableChip" to listOf("InputChip"),
@@ -123,6 +131,7 @@ class UnsharedComponent(
                         "TopAppBar",
                         "TwoRowsTopAppBar",
                     ),
+                "SplitButton" to listOf("SplitButtonLayout"),
                 "SwipeRow" to listOf("SwipeToDismissBox"),
                 "SwitchRow" to listOf("Switch"),
                 "TimeDialog" to listOf("TimePicker", "TimePickerDialog"),
