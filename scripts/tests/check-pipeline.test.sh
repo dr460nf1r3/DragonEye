@@ -3,6 +3,7 @@ source "$(dirname "$0")/test-lib.sh"
 
 ci=.github/workflows/ci.yml
 docs=.github/workflows/docs.yml
+worker=.github/workflows/gradient-worker.yml
 patch=.github/enable-triggers.patch
 no_defect='$ a # a comment'
 
@@ -87,6 +88,14 @@ refuses "check-pipeline: refuses a read permission without a reason" "the permis
 	broken "$ci" 's/^    name: Release build/&\n    permissions:\n      issues: read/'
 refuses "check-pipeline: refuses a permission of a job in the docs" "the permissions of the jobs" \
 	broken "$docs" 's/^    name: Build the website/&\n    permissions:\n      contents: write/'
+refuses "check-pipeline: refuses another trigger of the Gradient worker" "gradient-worker.yml must start only manually" \
+	broken "$worker" 's/^  workflow_dispatch:/  pull_request:\n&/'
+refuses "check-pipeline: refuses access to the repository for the Gradient worker" "only have the permission id-token" \
+	broken "$worker" 's/^  contents: none/  contents: write/'
+refuses "check-pipeline: refuses permissions for the job of the Gradient worker" "without own permissions" \
+	broken "$worker" 's/^  worker:/&\n    permissions: write-all/'
+refuses "check-pipeline: refuses the token of the repository in the Gradient worker" "must not name a secret" \
+	broken "$worker" "s/^          EVALUATION_ID: .*/&\n          TOKEN: \${{ github.token }}/"
 refuses "check-pipeline: refuses another environment for the website" "it must be github-pages" \
 	broken "$docs" 's/^      name: github-pages/      name: website/'
 refuses "check-pipeline: refuses the environment with the keys for the website" "because it has the signing keys" \

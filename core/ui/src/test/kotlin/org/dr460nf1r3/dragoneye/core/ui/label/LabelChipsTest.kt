@@ -39,6 +39,18 @@ class LabelChipsTest {
         compose.onNodeWithText("severity: critical").assertIsDisplayed().assertHasNoClickAction()
     }
 
+    @Test
+    fun `hidden signs are numbers, and a tap gives the original text`() {
+        val labels = mapOf("te\u200Bam" to "safe\u202Egpj.exe", "empty" to "", "unit" to """system\x2dcryptsetup""")
+        compose.setContent { LabelChips(Labels(labels), onSelect = { name, value -> selected += name to value }) }
+
+        listOf("""te\u200Bam: safe\u202Egpj.exe""", "empty: \"\"", """unit: system\x2dcryptsetup""").forEach {
+            compose.onNodeWithText(it).performClick()
+        }
+
+        assertEquals(labels.toList(), selected)
+    }
+
     private companion object {
         val LABELS = mapOf("severity" to "critical", "instance" to "web-1:9100")
     }

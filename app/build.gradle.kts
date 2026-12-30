@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         applicationId = "org.dr460nf1r3.dragoneye"
-        versionName = "0.3.0"
+        versionName = "0.3.1"
     }
 
     buildFeatures.buildConfig = true

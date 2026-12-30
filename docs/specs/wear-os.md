@@ -327,7 +327,7 @@ The content of an item must not outlive its user, because the Data Layer has it 
   the whole item instead of its content. A start of the process then deletes the items of the profiles without a login, and with
   the app lock on all of them, and reads the alerts again.
 - A failure of the network keeps the last content with its age. If the phone cannot read the last content, it writes nothing for
-  the failure.
+  the failure. A refusal of the server (status 403 or 404) removes the content, also if the phone cannot read it.
 
 ### Link into the app
 
@@ -427,7 +427,8 @@ case does not compile without a text. The list, the screen of an alert, the dimm
   during a request, and the change can be saved then.
 - An item without content shows its reason, for example "Signed out". An open alert disappears with it.
 - The app asks for new data when the user opens it, if the data of a profile is older than a minute or its last attempt failed. A
-  failed request keeps the old alerts on the screen, with their age and the reason.
+  failed request keeps the old alerts on the screen, with their age and the reason. A refusal of the server
+  removes them.
 - With one profile, the list has no name of a profile. With several, the heading of a group has the name, and below it the age of the
   data or the reason why there is none. Both are one element for TalkBack, because "As of 10:08" alone does not say whose data it
   is. The gap above the name is larger than the one below it.
@@ -486,8 +487,12 @@ case does not compile without a text. The list, the screen of an alert, the dimm
 
 - Both count the alerts of all profiles, and the tile has the title "Alerts". A surface with one profile would hide a critical
   alert of another one.
-- The system changes to the old content by itself. Each profile becomes old at its own time (`WatchAlerts.currentUntil`),
-  so the timeline of the tile and of the complication has one more entry for each of these times.
+- The system changes the tile to the old content by itself. Each profile becomes old at its own time (`WatchAlerts.currentUntil`),
+  so the timeline of the tile has one more entry for each of these times.
+- The complication has no timeline. The watch face of a Pixel Watch 4 crashed after an update to a version that sent one with an
+  entry for each profile (`View#loadTimedTexture: startTime is later than endTime`). The library cuts the times to full seconds,
+  so two profiles that the phone read in the same second gave an entry with the same start and end. That this entry caused the
+  crash is likely, but not proven. Without a timeline, the watch face gets no time at all.
 - If the watch does not know the current alerts of a profile, for example because it is signed out, the counts have a doubt.
   The complication then has a question mark after each number and says the reason in its description.
 - An old tile says "Old data" and has the date and the time of the last answer. It has no name of an alert, and without an
@@ -513,5 +518,6 @@ case does not compile without a text. The list, the screen of an alert, the dimm
 - `wear:watch` has no empty default for the set of `PhoneDataObserver`. The watch app does not build if nothing updates
   the tile.
 - The watch asks for an update of both when an item of the phone changes. The phone writes the same content at most every
-  10 minutes, so the watch does not limit this again. The complication has no update period.
+  10 minutes, so the watch does not limit this again. The system also asks the complication
+  every 10 minutes, so it marks old data up to 10 minutes late.
 - The preview of the tile is a copy of the reference image `AlertsTile_large`, scaled to 400 × 400 px.

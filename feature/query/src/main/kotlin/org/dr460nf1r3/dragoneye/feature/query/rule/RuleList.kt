@@ -29,6 +29,7 @@ import org.dr460nf1r3.dragoneye.core.ui.state.Emptiness
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyListState
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.AgePosition
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.age
 import org.dr460nf1r3.dragoneye.feature.query.R
@@ -147,7 +148,7 @@ private fun RuleGroup.evaluationText(time: ShownTime): String =
     lastEvaluation?.let { last ->
         stringResource(
             R.string.rules_group_evaluated,
-            time.age(last, ChronoUnit.SECONDS),
+            time.age(last, AgePosition.INSIDE, ChronoUnit.SECONDS),
             evaluationDuration.text(),
         )
     } ?: stringResource(R.string.rules_not_evaluated)

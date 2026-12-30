@@ -10,9 +10,21 @@ public data class DashboardEvents(
     private val EventNotice.error: StackError?
         get() =
             when (this) {
-                is EventNotice.Failed -> error
-                is EventNotice.AlertsFailed -> error
-                is EventNotice.Limited, is EventNotice.Unsupported, EventNotice.AlertsIncomplete -> null
+                is EventNotice.Failed -> {
+                    error
+                }
+
+                is EventNotice.AlertsFailed -> {
+                    error
+                }
+
+                is EventNotice.Limited,
+                is EventNotice.Unfiltered,
+                is EventNotice.Unsupported,
+                EventNotice.AlertsIncomplete,
+                -> {
+                    null
+                }
             }
 
     /** False if a query gave no answer. A denial is an answer, because the user must not see the events. */

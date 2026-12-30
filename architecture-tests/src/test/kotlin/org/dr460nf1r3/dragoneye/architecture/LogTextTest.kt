@@ -86,7 +86,7 @@ class LogTextTest {
         val OWN_TEXTS =
             mapOf(
                 "BuilderEditor: shown" to "It uses visibleQuery.",
-                "LiveStatus: live.phase.text()" to "It is a word of the app.",
+                "LiveStatus: text" to "It is a word of the app or the rate.",
                 "LiveStatus: rateText(rate)" to "It is a number with words of the app.",
                 "ChoiceList: row" to "It uses visibleName.",
                 "ChoiceList: title" to "The step that calls it gives a safe text.",

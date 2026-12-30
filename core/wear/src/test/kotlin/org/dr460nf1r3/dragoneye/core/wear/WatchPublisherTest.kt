@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -99,6 +100,24 @@ class WatchPublisherTest {
             bench.alerts.alerts(HOME)
             bench.outlet.isUnreadable = false
             assertEquals("new alerts need no old ones", 0, bench.details()?.run { alerts.size })
+        }
+
+    @Test
+    fun `a refusal removes the alerts, also ones that the phone cannot read`() =
+        runTest {
+            val refused = StackError.Forbidden("no permission")
+            listOf(false, true).forEach { isUnreadable ->
+                bench.server.error = null
+                bench.server.alerts += alert()
+                bench.alerts.alerts(HOME)
+                bench.outlet.isUnreadable = isUnreadable
+                bench.server.error = refused
+
+                bench.alerts.alerts(HOME)
+
+                bench.outlet.isUnreadable = false
+                assertEquals(Reading<WatchContent>(problem = ReadProblem.FAILED), bench.item()?.reading)
+            }
         }
 
     @Test

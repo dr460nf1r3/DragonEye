@@ -6,7 +6,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -27,14 +26,14 @@ internal fun LayoutSample(
     hasPane: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val behavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scroll = rememberBarScroll()
     Scaffold(
         topBar = {
-            ScreenTopBar(title = "Rules", scrollBehavior = behavior, subtitle = "home", onBack = {}) {
+            ScreenTopBar(title = "Rules", scroll = scroll, subtitle = "home", onBack = {}) {
                 OverflowMenu(Menu())
             }
         },
-        modifier = modifier,
+        modifier = modifier.barScroll(scroll),
     ) { insets ->
         val detail: @Composable () -> Unit = {
             ChoiceForm("HostDown", onClose = null) { Section("Labels") { SampleChips() } }

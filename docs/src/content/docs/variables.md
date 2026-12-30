@@ -64,7 +64,7 @@ such as `json` or `logfmt`.
 
 If the app cannot put the filter into a query, the panel shows _A filter is missing_. It
 then has more data than you chose. Open the panel in full screen to see which queries
-this concerns.
+this concerns. For an annotation query, the notice is in the sheet _Annotations_.
 
 _Group by_ adds labels to the sums of the Prometheus queries. For example, `sum(up)` with
 the label `job` gives one series for each job. It has no effect on Loki queries. The query

@@ -253,6 +253,43 @@ class EventExecutionTest {
             assertEquals(listOf(EventNotice.Limited(prometheus.name, MOST_EVENTS)), events.notices)
         }
 
+    /** A query that fails shows nothing, so only its error matters. */
+    @Test
+    fun `a notice names a query that runs without a filter, next to the notice for its limit`() =
+        runTest {
+            val answers =
+                mapOf(
+                    "one" to Outcome.Success(listOf(annotation("fine"))),
+                    "full" to Outcome.Success(List(MOST_EVENTS) { annotation("$it") }),
+                    "refused" to Outcome.Failure(StackError.QueryFailed("parse error")),
+                    "filtered" to Outcome.Success(emptyList()),
+                )
+            val bench = EngineBench(this)
+            bench.annotations.answer = { answers.getValue(it.query.name) }
+            val filters = filterVariable(LabelFilter("env", LabelFilter.Operator.EQUAL, listOf("test")))
+            val dashboard = dashboard(rowOf(chart("1"))).copy(sourceTypes = mapOf("prometheus" to "prometheus"))
+            val resolved = bench.resolve(dashboard).copy(variables = listOf(filters))
+            val broken = Source.Prometheus(sourceUid = "prometheus", expression = "broken")
+            val queries =
+                arrayOf(
+                    query(broken, name = "one"),
+                    query(broken, name = "full"),
+                    query(broken, name = "refused"),
+                    query(broken.copy(expression = "up"), name = "filtered"),
+                )
+
+            val events = bench.viewer.events(requestOf(resolved, *queries)).last()
+
+            val expected =
+                listOf(
+                    EventNotice.Unfiltered("one"),
+                    EventNotice.Unfiltered("full"),
+                    EventNotice.Limited("full", MOST_EVENTS),
+                    EventNotice.Failed("refused", StackError.QueryFailed("parse error")),
+                )
+            assertEquals(expected, events.notices)
+        }
+
     @Test
     fun `a notice names each query that shows less than Grafana`() =
         runTest {

@@ -4,6 +4,7 @@ import android.content.Context
 import android.text.format.Formatter
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
+import org.dr460nf1r3.dragoneye.core.ui.time.AgePosition
 import org.dr460nf1r3.dragoneye.core.ui.time.TimeText
 import java.text.NumberFormat
 import java.time.Duration
@@ -30,7 +31,8 @@ internal class HealthText(
 
     fun size(bytes: Long): String = Formatter.formatShortFileSize(context, bytes)
 
-    fun age(time: Instant): String = times.age(time, now)
+    /** For a sentence that does not start with it. */
+    fun age(time: Instant): String = times.age(time, now, AgePosition.INSIDE)
 
     fun uptime(startedAt: Instant): String = times.duration(Duration.between(startedAt, now))
 }

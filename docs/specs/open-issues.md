@@ -34,7 +34,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
   changes one time.
 - **Low** `feature:silences` `SilenceFormViewModel.kt`, `SilenceListViewModel.kt`: each write (save, extend, end, undo) ends if the user
   closes the screen before the server answers. The server can have the change, and no message says so.
-- **Low** `core:ui` `LabelChips.kt`: shows the labels of the server without the rule for hidden signs.
 
 ## Panel types
 
@@ -46,8 +45,8 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
 
 ## Dashboard variables
 
-- **Low** `core:dashboard` `EventQueries.kt`: an annotation query that cannot have an ad hoc filter runs without it, and no
-  notice says so.
+- **Low** `core:dashboard` `DashboardSnapshot.kt`: the kept events have no notices. The offline view does not say that an
+  annotation query ran without an ad hoc filter.
 - **Low** `core:dashboard` `PanelLinks.kt`: a value with the format `raw`, or a value in a title, can contain a `${__value}`
   reference. The second phase then fills it in.
 - **Low** `core:chart`: the cells of the heatmap and the histogram offer no links, and the links of an XY point have no
@@ -63,10 +62,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
   not revoke its token at the server.
 - **Low** `core:dashboard` `LiveDashboardRefresh.kt`: the refresh in the background reports an error for a dashboard that only
   has panels without a query that the app can run. It also does not read the annotations.
-- **Low** `core:model` `ReadingRules.kt`: after a refusal of the server (status 403 or 404), a widget and the watch keep the last
-  value and mark it as old, while a screen removes it.
-- **Low** `core:ui`: in German, an age inside a sentence can start with a capital letter, for example _Seit 11:48, Vor 12
-  Minuten_.
 
 ## Not verified
 
@@ -77,6 +72,8 @@ These items have no proof, because they need a device or a service that the test
   test starts the release build of the watch app after R8.
 - The look of the complication on the watch faces of Google, Samsung and other manufacturers. The reference images come from
   the renderer of the library, and a watch face can change the font, the size, the order of the lines and the colours.
+- The crash of the watch face of a Pixel Watch 4 with the complication of 0.3.0. The cause is likely, but not proven
+  ([Wear OS tile and app](wear-os.md#tile-and-complication)).
 - TalkBack, the haptics and the gestures are only tested as semantics on the JVM.
 - The regular expressions for hidden signs, dashes and accents ran on the JVM. Android compiles them with ICU, which can
   read a class of characters in another way.

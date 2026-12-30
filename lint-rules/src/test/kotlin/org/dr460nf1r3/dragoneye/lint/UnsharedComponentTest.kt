@@ -79,6 +79,14 @@ class UnsharedComponentTest {
     }
 
     @Test
+    fun `names the shared scroll of a top bar`() {
+        rule.assertFinds(
+            "import androidx.compose.material3.TopAppBarDefaults",
+            correction = "Use rememberBarScroll or rememberHidingBarScroll of core:ui",
+        )
+    }
+
+    @Test
     fun `names the shared text field`() {
         rule.assertFinds(
             "import androidx.compose.foundation.text.BasicSecureTextField",
@@ -107,7 +115,7 @@ class UnsharedComponentTest {
             "import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar",
             "import androidx.compose.material3.ListItemDefaults",
             "import androidx.compose.material3.LocalContentColor",
-            "import androidx.compose.material3.TopAppBarDefaults",
+            "import androidx.compose.material3.TopAppBarScrollBehavior",
             "import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy",
             "import androidx.compose.material3.rememberDatePickerState",
         )

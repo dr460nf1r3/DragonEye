@@ -49,6 +49,8 @@ own code, because Grafana only links its own alerts to a panel.
 - The limit is the limit of the query, or 100, and never more than 1,000. Grafana returns the newest annotations and
   does not say that others are missing. If an answer has as many annotations as the limit, the app shows a notice. The
   same maximum and the same notice apply to a Prometheus query, of which the app keeps the newest annotations.
+- A Prometheus query that cannot have an ad hoc filter runs without it, and a notice says so. It can be there together with
+  the notice of the limit. If the query fails, only the failure is there.
 - The panels, the annotation queries and the alert states share 4 permits, so a dashboard never has more than 4 queries
   at the same time.
 - A query applies to all panels, to the selected ones or to all except the selected ones. An annotation that belongs

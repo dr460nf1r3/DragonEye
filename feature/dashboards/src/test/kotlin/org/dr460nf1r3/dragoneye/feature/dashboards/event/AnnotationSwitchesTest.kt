@@ -36,13 +36,14 @@ class AnnotationSwitchesTest {
                     listOf(
                         EventNotice.Unsupported(NAME),
                         EventNotice.Limited(NAME, limit = 100),
+                        EventNotice.Unfiltered(NAME),
                         EventNotice.Failed(NAME, StackError.Unreachable),
                     ),
             )
         compose.setContent { Themed { AnnotationSwitches(settings, onAction = { actions += it }, onClose = {}) } }
 
         compose.onAllNodesWithText("\u202E", substring = true).assertCountEquals(0)
-        compose.onAllNodesWithText("Deploy", substring = true).assertCountEquals(4)
+        compose.onAllNodesWithText("Deploy", substring = true).assertCountEquals(5)
         compose.onNodeWithText("web, db", substring = true).performClick()
 
         assertEquals(listOf(EventAction.SwitchQuery(NAME, isOn = false)), actions)

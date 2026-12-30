@@ -9,13 +9,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -30,6 +28,8 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
+import org.dr460nf1r3.dragoneye.core.ui.layout.barScroll
+import org.dr460nf1r3.dragoneye.core.ui.layout.rememberHidingBarScroll
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
@@ -85,7 +85,7 @@ internal fun AlertDetailScreen(
     modifier: Modifier = Modifier,
     zone: ZoneId = deviceZone(),
 ) {
-    val scroll = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val scroll = rememberHidingBarScroll()
     val snackbars = remember { SnackbarHostState() }
     val opener = addressOpener()
     val content = state as? AlertDetailState.Content
@@ -95,13 +95,13 @@ internal fun AlertDetailScreen(
         topBar = {
             ScreenTopBar(
                 title = content?.alert?.name ?: stringResource(R.string.alerts_detail),
-                scrollBehavior = scroll,
+                scroll = scroll,
                 time = content?.run { loaded.time },
                 onBack = onBack.takeUnless { isNextToList },
             )
         },
         snackbarHost = { SnackbarHost(snackbars) },
-        modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
+        modifier = modifier.barScroll(scroll),
     ) { insets ->
         when (state) {
             AlertDetailState.Loading -> {

@@ -8,6 +8,18 @@
 
 All notable changes to DragonEye.
 
+## [0.3.1] - 2026-12-30
+
+### Bug fixes
+
+- The watch complication sends one simple content to the watch face, because its timeline probably caused a crash of the watch face
+- The top bar keeps its colour after a pull to refresh
+- The status of the live log tail stays on its line, with shorter texts
+- A widget and the watch remove a value that the server refuses or does not find, and no longer show it as an old one
+- Hidden signs in the labels of alerts, silences, rules and targets are visible as their numbers
+- A notice says if an annotation query of a dashboard runs without a filter that you chose
+- In German, an age inside a sentence starts with a small letter
+
 ## [0.3.0] - 2026-12-30
 
 ### Features

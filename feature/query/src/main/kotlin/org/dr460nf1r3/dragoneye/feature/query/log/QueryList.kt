@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
+import org.dr460nf1r3.dragoneye.core.ui.layout.belowBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.layout.readableWidth
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
@@ -42,7 +43,7 @@ internal fun QueryList(
             state = scroll,
             contentPadding = PaddingValues(top = MaterialTheme.spacing.headingGap, bottom = bottom),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-            modifier = modifier.readableWidth().fillMaxHeight(),
+            modifier = modifier.belowBar(scroll).readableWidth().fillMaxHeight(),
         ) {
             itemsIndexed(queries, key = { _, query -> query.key }) { index, query ->
                 QueryRow(

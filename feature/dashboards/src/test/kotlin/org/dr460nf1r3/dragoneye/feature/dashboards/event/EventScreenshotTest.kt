@@ -79,8 +79,9 @@ private val PROBLEMS =
         notices =
             listOf(
                 EventNotice.Unsupported("Tickets"),
+                EventNotice.Failed(BUILT_IN.name, StackError.Unreachable),
+                EventNotice.Unfiltered("Outages"),
                 EventNotice.Limited("Deployments", limit = 100),
-                EventNotice.Failed("Outages", StackError.QueryFailed("parse error at char 5")),
                 EventNotice.AlertsIncomplete,
             ),
     )

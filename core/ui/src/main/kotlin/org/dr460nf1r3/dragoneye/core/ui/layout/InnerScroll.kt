@@ -8,9 +8,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -57,12 +54,6 @@ public fun Modifier.innerScroll(): Modifier {
     val state = rememberScrollState()
     return keepsScroll().verticalScroll(state = state, enabled = state.hasMore)
 }
-
-/** The bar of a [page] with an [InnerList]. Only a swipe on the page itself hides or shows it. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-public fun pageScrollBehavior(page: ScrollableState): TopAppBarScrollBehavior =
-    TopAppBarDefaults.enterAlwaysScrollBehavior(canScroll = remember(page) { { page.isScrollInProgress } })
 
 private val ScrollableState.hasMore: Boolean get() = canScrollForward || canScrollBackward
 

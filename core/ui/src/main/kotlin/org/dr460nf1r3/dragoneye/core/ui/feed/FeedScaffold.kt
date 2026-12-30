@@ -4,13 +4,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.layout.barScroll
+import org.dr460nf1r3.dragoneye.core.ui.layout.rememberBarScroll
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
@@ -31,13 +31,13 @@ public fun <T> FeedScaffold(
     subtitle: String? = null,
     content: @Composable (FeedState.Loaded<T>, PaddingValues) -> Unit,
 ) {
-    val behavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val scroll = rememberBarScroll()
     Scaffold(
-        modifier = modifier.nestedScroll(behavior.nestedScrollConnection),
+        modifier = modifier.barScroll(scroll),
         topBar = {
             ScreenTopBar(
                 title = title,
-                scrollBehavior = behavior,
+                scroll = scroll,
                 subtitle = subtitle,
                 time = (state as? FeedState.Loaded)?.time,
                 onBack = onBack,

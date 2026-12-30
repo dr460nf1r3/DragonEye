@@ -99,8 +99,7 @@ class ComplicationScreenshotTest {
         isDimmed: Boolean,
     ): ComplicationDrawable {
         val density = activity.resources.displayMetrics.density
-        val timeline = checkNotNull(alertsComplication(activity, type, glance))
-        val data = timeline.timelineEntries.firstOrNull()?.complicationData ?: timeline.defaultComplicationData
+        val data = checkNotNull(alertsComplication(activity, type, glance.now))
         return ComplicationDrawable(activity).apply {
             isInAmbientMode = isDimmed
             isBurnInProtectionOn = isDimmed

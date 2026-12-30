@@ -50,7 +50,10 @@ Start and stop:
 - _Live_ runs the query for the chosen period, and then opens the tail. The query is in the history one time.
 - During the tail, the button _Run_ is _Stop_. A state line is in the place of the button _Live_, and the period button stays
   next to it, so that the user can change the period. The state line says _Live_ and the number of lines per second, or
-  _Connecting_, or _Waiting for the network_.
+  _Connecting_, or _No network_.
+- The state line has one line with short texts, for example _3 lines/s_, and TalkBack reads the long ones. Its place never
+  depends on its text, or the list would move with each new number. It asks for the width of the longest state, so with a
+  large font it is always below the period button. If the space is too small, the number is cut and not the state.
 - _Stop_ keeps the lines. A change of the query, the period or a filter from the detail of a line runs the new query and
   continues the tail. A text in the editor that did not run changes nothing.
 - A period with a fixed end has no tail. _Live_ then changes the period to the last hour.

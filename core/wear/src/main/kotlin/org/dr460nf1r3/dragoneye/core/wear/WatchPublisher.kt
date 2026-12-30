@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
 import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.isRefusal
 import org.dr460nf1r3.dragoneye.core.model.isRepetitionOf
 import org.dr460nf1r3.dragoneye.core.model.next
 import org.dr460nf1r3.dragoneye.core.model.then
@@ -126,7 +127,7 @@ public class WatchPublisher
             }
 
         // The user can sign out, choose another Grafana or delete the profile while the answer is on its way. A failure
-        // needs the old item, because it keeps the last alerts.
+        // needs the old item, because it keeps the last alerts. A refusal does not keep them.
         private suspend fun WatchOutlet.publish(
             reader: Profile,
             answer: Outcome<List<Alert>>,
@@ -137,7 +138,7 @@ public class WatchPublisher
             val valid = sources.logins.check(id).then { answer }
             val items = items()
             val old = items?.get(id)
-            val hasUnknownContent = items == null && valid is Outcome.Failure && valid.error != StackError.SignedOut
+            val hasUnknownContent = items == null && valid is Outcome.Failure && !valid.error.isRefusal
             val reading = old?.reading.next(valid, clock.instant()) { it.forWatch(profile.hosts) }
             if (hasUnknownContent) owe(id)
             return hasUnknownContent || store(facts.describe(profile, reading), old)

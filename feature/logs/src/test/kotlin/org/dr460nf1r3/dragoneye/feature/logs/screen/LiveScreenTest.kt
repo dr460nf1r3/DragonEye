@@ -8,6 +8,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -50,7 +51,7 @@ class LiveScreenTest {
     fun `a new line is visible at the newest place, and a stop keeps it`() {
         show()
         text("Live").performClick()
-        compose.waitFor(hasText("no new lines", substring = true))
+        compose.waitFor(hasContentDescription("no new lines"))
         receive()
 
         compose.waitFor(hasText("new 1"))

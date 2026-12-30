@@ -234,6 +234,9 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
   accent after its letter, because Loki compares the bytes. Not visible are other letters and signs with the same
   picture, for example of two scripts, a joiner or a variation selector where an emoji or a script needs it, and a
   difference behind the cut of two texts with the same length.
+- `visibleLabel` is for `LabelChips` of `core:ui`, which shows the labels of alerts, silences, rules and targets. It is as
+  `visibleName`, but a backslash stays single, because systemd writes one into the names of its units. The text `\u202E`
+  thus looks the same as the sign.
 - `visibleQuery` is for a query and for the chips of the builder, which have a part of a query. In contrast to
   `visibleName`, it keeps line breaks, tabs and backslashes, because they belong to the language, and it leaves out the
   white space at both ends, which has no effect.

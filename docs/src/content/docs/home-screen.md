@@ -103,6 +103,10 @@ If you sign out, or if the session ends, the app deletes the values of the profi
 widgets then show _Signed out_ without an old value. After you sign out, a stat panel for
 which you chose variables must be set up again.
 
+The value also goes away if the server refuses the request (status 403) or does not find
+the dashboard or the panel (status 404). The widget then only shows _Server error_ or
+_Not found_.
+
 A widget without any value shows only the reason. It never shows `0` if the app does not
 know the number. If a small widget does not have space for the whole reason, it shows a
 symbol. TalkBack still reads the reason, and a tap does the same as with the text:

@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
 import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -15,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.ui.feed.FeedState
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
+import org.dr460nf1r3.dragoneye.core.ui.layout.belowBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.itemMotion
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -54,12 +56,14 @@ internal fun ServiceGrid(
         insets = insets,
         modifier = modifier,
     ) {
+        val grid = rememberLazyStaggeredGridState()
         LazyVerticalStaggeredGrid(
+            state = grid,
             columns = StaggeredGridCells.Adaptive(CARD_WIDTH),
             contentPadding = screenPadding(insets),
             horizontalArrangement = Arrangement.spacedBy(cardGap),
             verticalItemSpacing = cardGap,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.belowBar(grid).fillMaxSize(),
         ) {
             item(key = "summary", span = StaggeredGridItemSpan.FullLine) {
                 HealthSummary(

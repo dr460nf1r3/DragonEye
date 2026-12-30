@@ -44,10 +44,13 @@ internal class EventQueries
             val values = Interpolation(request.resolved.variables, globals)
             return request.queries.filter { it.isOn }.mapNotNull { query ->
                 val named = query.copy(name = values.label(query.name))
-                val source = sourceOf(request, query.source, values)
-                val tagged = (source as? Outcome.Success)?.value as? Source.Tagged
-                val prepared = source.then { Outcome.Success(request.asking(named.copy(source = it), period, range)) }
-                Prepared(named, prepared).takeUnless { tagged?.run { tags.isEmpty() } == true }
+                val sent = sourceOf(request, query.source, values)
+                val known = (sent as? Outcome.Success)?.value
+                val tagged = known?.source as? Source.Tagged
+                val hasNoTag = tagged?.run { tags.isEmpty() } == true
+                val prepared =
+                    sent.then { Outcome.Success(request.asking(named.copy(source = it.source), period, range)) }
+                Prepared(named, prepared, isUnfiltered = known?.isUnfiltered == true).takeUnless { hasNoTag }
             }
         }
 
@@ -55,22 +58,23 @@ internal class EventQueries
             request: EventRequest,
             source: Source,
             values: Interpolation,
-        ): Outcome<Source> =
+        ): Outcome<Sent> =
             when (source) {
                 is Source.Tagged -> {
-                    Outcome.Success(source.copy(tags = source.tags.flatMap(values::each).filter { it.isNotEmpty() }))
+                    val tags = source.tags.flatMap(values::each).filter { it.isNotEmpty() }
+                    Outcome.Success(Sent(source.copy(tags = tags)))
                 }
 
                 is Source.Prometheus -> {
                     if (values.source(source.sourceUid) == request.profile.prometheusUid) {
                         prometheus(request, source, values)
                     } else {
-                        Outcome.Success(Source.Unsupported)
+                        Outcome.Success(Sent(Source.Unsupported))
                     }
                 }
 
                 is Source.ThisDashboard, Source.Unsupported -> {
-                    Outcome.Success(source)
+                    Outcome.Success(Sent(source))
                 }
             }
 
@@ -78,7 +82,7 @@ internal class EventQueries
             request: EventRequest,
             source: Source.Prometheus,
             values: Interpolation,
-        ): Outcome<Source> {
+        ): Outcome<Sent> {
             val target =
                 Target(
                     refId = "Anno",
@@ -92,15 +96,15 @@ internal class EventQueries
                     model = JsonObject(emptyMap()),
                 )
             return requests.filtered(target, values, request.resolved.dashboard).then { sent ->
-                Outcome.Success(
+                val asked =
                     source.copy(
                         sourceUid = sent.target.sourceUid,
                         expression = sent.target.expression,
                         step = sent.target.minStep,
                         titleFormat = source.titleFormat?.let(values::label),
                         textFormat = source.textFormat?.let(values::label),
-                    ),
-                )
+                    )
+                Outcome.Success(Sent(asked, isUnfiltered = !sent.isComplete))
             }
         }
 
@@ -129,6 +133,13 @@ internal class EventQueries
         data class Prepared(
             val query: AnnotationQuery,
             val request: Outcome<AnnotationRequest>,
+            /** True if the query runs without one of the filters. */
+            val isUnfiltered: Boolean,
+        )
+
+        private data class Sent(
+            val source: Source,
+            val isUnfiltered: Boolean = false,
         )
     }
 

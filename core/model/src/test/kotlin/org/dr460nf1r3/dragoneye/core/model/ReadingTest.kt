@@ -42,6 +42,16 @@ class ReadingTest {
         assertEquals(Reading<Int>(problem = ReadProblem.SIGNED_OUT), ended)
     }
 
+    /** The server knows the user and gives nothing, so nobody may see the value from before. */
+    @Test
+    fun `a refusal of the server removes the value, and another failure does not`() {
+        val after = { error: StackError -> read(at = now).next(Outcome.Failure(error), now) { value: Int -> value } }
+
+        assertEquals(Reading<Int>(problem = ReadProblem.FAILED), after(StackError.Forbidden("no permission")))
+        assertEquals(Reading<Int>(problem = ReadProblem.GONE), after(StackError.NotFound))
+        assertEquals(1, after(StackError.Server(status = 500, message = null)).last?.value)
+    }
+
     @Test
     fun `the same value is a repetition only for a time, and not after a change`() {
         val old = read(at = now)

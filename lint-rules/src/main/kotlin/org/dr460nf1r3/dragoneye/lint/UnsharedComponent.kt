@@ -48,7 +48,8 @@ class UnsharedComponent(
     ): Boolean {
         val isInMaterial = import.startsWith(MATERIAL) && !import.startsWith("${MATERIAL}adaptive.")
         val isType = name.first().isLowerCase() || TYPE.containsMatchIn(name)
-        return if (isInMaterial) !isType && name !in PARTS else import in OTHER_COMPONENTS
+        val isUnknown = !isType && name !in PARTS
+        return if (isInMaterial) name in SHARED || isUnknown else import in OTHER_COMPONENTS
     }
 
     private companion object {
@@ -135,6 +136,7 @@ class UnsharedComponent(
                 "SwipeRow" to listOf("SwipeToDismissBox"),
                 "SwitchRow" to listOf("Switch"),
                 "TimeDialog" to listOf("TimePicker", "TimePickerDialog"),
+                "rememberBarScroll or rememberHidingBarScroll" to listOf("TopAppBarDefaults"),
             ).flatMap { (shared, wrapped) -> wrapped.map { it to shared } }.toMap()
     }
 }

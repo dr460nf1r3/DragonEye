@@ -34,7 +34,7 @@
     <string name="health_none">Keine</string>
     <string name="health_configuration">Konfiguration</string>
     <string name="health_configuration_loaded">Geladen: %1$s</string>
-    <string name="health_configuration_refused">Das letzte Neuladen ist fehlgeschlagen. Der Dienst verwendet noch die Konfiguration von %1$s.</string>
+    <string name="health_configuration_refused">Das letzte Neuladen ist fehlgeschlagen. Der Dienst verwendet noch die alte Konfiguration (geladen: %1$s).</string>
     <string name="health_series">Aktive Zeitreihen</string>
     <string name="health_storage">Speicher</string>
     <string name="health_retention">Aufbewahrung</string>

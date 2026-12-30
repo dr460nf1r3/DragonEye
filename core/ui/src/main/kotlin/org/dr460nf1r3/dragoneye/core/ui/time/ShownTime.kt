@@ -27,5 +27,6 @@ public fun ShownTime.moment(
 @ReadOnlyComposable
 public fun ShownTime.age(
     time: Instant,
+    position: AgePosition,
     smallest: ChronoUnit = ChronoUnit.MINUTES,
-): String = timeText(zone).age(time, now, smallest)
+): String = timeText(zone).age(time = time, now = now, position = position, smallest = smallest)

@@ -268,7 +268,7 @@ limit in the query applies, or 100 if it has none.
 
 The app runs the queries of Grafana itself and of the Prometheus server in the
 profile. A query of another data source has a switch without a function. If a query
-fails or its answer is not complete, the sheet says so and the menu entry has a mark.
+fails, its answer is not complete or a filter is missing, the sheet says so and the menu entry has a mark.
 The panels still show their data.
 
 A Prometheus query makes an annotation of each value above 0. An expression such as

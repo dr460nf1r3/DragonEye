@@ -45,7 +45,6 @@ class TimeTextTest {
         val text = text(is24Hour = true)
 
         assertEquals("27. Dez. 2026, 14:30", text.moment(NOW))
-        assertEquals("Vor 12 Minuten", text.age(time = NOW - Duration.ofMinutes(12), now = NOW))
         assertEquals("2 Std., 5 Min.", text.duration(Duration.ofMinutes(125)))
     }
 
@@ -95,23 +94,45 @@ class TimeTextTest {
 
     @Test
     fun `an age has the largest unit that fits`() {
-        assertEquals("12 minutes ago", text.age(time = NOW - Duration.ofSeconds(750), now = NOW))
-        assertEquals("0 minutes ago", text.age(time = NOW - Duration.ofSeconds(12), now = NOW))
+        assertEquals("12 minutes ago", age(Duration.ofSeconds(750)))
+        assertEquals("0 minutes ago", age(Duration.ofSeconds(12)))
+        assertEquals("12 seconds ago", age(Duration.ofSeconds(12), smallest = ChronoUnit.SECONDS))
+        assertEquals("3 days ago", age(Duration.ofDays(3)))
+        assertEquals("Dec 1, 2026", age(Duration.parse("P26DT2H30M")))
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun `an age inside a sentence has a small letter in German, but a date does not change`() {
+        val ages = listOf(Duration.ofMinutes(12), Duration.ofDays(1), Duration.ofDays(2), Duration.ofDays(8))
+
         assertEquals(
-            "12 seconds ago",
-            text.age(time = NOW - Duration.ofSeconds(12), now = NOW, smallest = ChronoUnit.SECONDS),
+            listOf("Vor 12 Minuten", "Gestern", "Vorgestern", "19. Dez. 2026"),
+            ages.map { age(it) },
         )
-        assertEquals("3 days ago", text.age(time = NOW - Duration.ofDays(3), now = NOW))
-        assertEquals("Dec 1, 2026", text.age(time = Instant.parse("2026-12-01T12:00:00Z"), now = NOW))
+        assertEquals(
+            listOf("vor 12 Minuten", "gestern", "vorgestern", "19. Dez. 2026"),
+            ages.map { age(it, AgePosition.INSIDE) },
+        )
+    }
+
+    @Test
+    fun `an age inside an English sentence keeps the capital of a month`() {
+        val ages = listOf(Duration.ofMinutes(12), Duration.ofDays(1), Duration.ofDays(7), Duration.ofDays(8))
+
+        assertEquals(
+            listOf("12 minutes ago", "yesterday", "Dec 20, 2026", "Dec 19, 2026"),
+            ages.map { age(it, AgePosition.INSIDE) },
+        )
     }
 
     @Test
     fun `a server whose clock is ahead tells nothing from the future`() {
-        val ahead = NOW + Duration.ofMinutes(5)
+        val ahead = Duration.ofMinutes(-5)
 
-        assertEquals("0 minutes ago", text.age(time = ahead, now = NOW))
-        assertEquals("0 seconds ago", text.age(time = ahead, now = NOW, smallest = ChronoUnit.SECONDS))
-        assertEquals("< 1 min", text.duration(Duration.between(ahead, NOW)))
+        assertEquals("0 minutes ago", age(ahead))
+        assertEquals("0 seconds ago", age(ahead, smallest = ChronoUnit.SECONDS))
+        assertEquals("< 1 min", text.duration(ahead))
     }
 
     @Test
@@ -156,6 +177,12 @@ class TimeTextTest {
     fun `a measured time has the decimal separator of the language`() {
         assertEquals("1,2\u00a0Sek.", text.duration(Duration.ofMillis(1_234), ChronoUnit.MILLIS))
     }
+
+    private fun age(
+        length: Duration,
+        position: AgePosition = AgePosition.START,
+        smallest: ChronoUnit = ChronoUnit.MINUTES,
+    ) = text.age(time = NOW - length, now = NOW, position = position, smallest = smallest)
 
     private fun text(
         zone: ZoneId = ZoneOffset.UTC,

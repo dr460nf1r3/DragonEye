@@ -41,15 +41,23 @@
     <string name="logs_gap_hint">The time above has more lines than Loki gives in one answer.</string>
     <string name="logs_live">Live</string>
     <string name="logs_live_connecting">Connecting</string>
-    <string name="logs_live_no_network">Waiting for the network</string>
-    <!-- Follows “Live”. %1$s is the number of lines per second or one of the texts for a slow log. -->
+    <!-- The status has only the space next to the period button, so each visible text is short. -->
+    <string name="logs_live_no_network">No network</string>
+    <!-- A screen reader speaks the texts with “spoken” in their name in place of the short ones. -->
+    <string name="logs_live_no_network_spoken">Waiting for the network</string>
+    <!-- Follows “Live”. %1$s is the number of lines per second, for example “3 lines/s” or “&lt;1 line/s”. -->
     <string name="logs_live_rate">\u0020· %1$s</string>
     <plurals name="logs_live_lines">
+        <item quantity="one">%1$,d line/s</item>
+        <item quantity="other">%1$,d lines/s</item>
+    </plurals>
+    <string name="logs_live_slow">&lt;1 line/s</string>
+    <plurals name="logs_live_lines_spoken">
         <item quantity="one">%1$,d line per second</item>
         <item quantity="other">%1$,d lines per second</item>
     </plurals>
-    <string name="logs_live_slow">less than 1 line per second</string>
-    <string name="logs_live_quiet">no new lines</string>
+    <string name="logs_live_slow_spoken">less than 1 line per second</string>
+    <string name="logs_live_quiet_spoken">no new lines</string>
     <plurals name="logs_live_waiting">
         <item quantity="one">%1$,d new line</item>
         <item quantity="other">%1$,d new lines</item>
