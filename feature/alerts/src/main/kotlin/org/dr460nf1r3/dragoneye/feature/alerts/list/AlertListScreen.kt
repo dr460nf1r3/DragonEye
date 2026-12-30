@@ -8,7 +8,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -26,6 +24,8 @@ import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.layout.barScroll
+import org.dr460nf1r3.dragoneye.core.ui.layout.rememberBarScroll
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
 import org.dr460nf1r3.dragoneye.core.ui.navigation.menuEntries
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
@@ -93,7 +93,7 @@ internal fun AlertListScreen(
     sharedElements: SharedElements? = null,
     zone: ZoneId = deviceZone(),
 ) {
-    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+    val scroll = rememberBarScroll()
     val snackbars = remember { SnackbarHostState() }
     val content = state as? AlertListState.Content
     val time = ShownTime(now = content?.run { loaded.now } ?: Instant.EPOCH, zone = zone)
@@ -101,7 +101,7 @@ internal fun AlertListScreen(
         topBar = {
             ScreenTopBar(
                 title = stringResource(R.string.alerts_title),
-                scrollBehavior = scroll,
+                scroll = scroll,
                 onBack = actions.onBack,
                 time = content?.run { loaded.time },
             ) {
@@ -110,7 +110,7 @@ internal fun AlertListScreen(
             }
         },
         snackbarHost = { SnackbarHost(snackbars) },
-        modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
+        modifier = modifier.barScroll(scroll),
     ) { insets ->
         AlertListBody(
             state = state,

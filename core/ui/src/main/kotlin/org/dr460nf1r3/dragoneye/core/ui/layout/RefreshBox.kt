@@ -88,7 +88,7 @@ private fun ItemColumn(
     LazyColumn(
         state = state,
         contentPadding = screenPadding(insets, buttonHeight),
-        modifier = modifier.readableWidth().fillMaxSize(),
+        modifier = modifier.belowBar(state).readableWidth().fillMaxSize(),
         content = content,
     )
 }

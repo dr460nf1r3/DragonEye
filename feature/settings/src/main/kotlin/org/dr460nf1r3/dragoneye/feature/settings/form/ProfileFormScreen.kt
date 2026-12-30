@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -23,6 +22,8 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.layout.barScroll
+import org.dr460nf1r3.dragoneye.core.ui.layout.rememberBarScroll
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -77,15 +78,16 @@ internal fun ProfileFormScreen(
     relayToken: TextFieldState = remember { TextFieldState() },
 ) {
     val isNew = (state as? ProfileFormState.Editing)?.isNew ?: true
+    val scroll = rememberBarScroll()
     Scaffold(
         topBar = {
             ScreenTopBar(
                 title = stringResource(if (isNew) R.string.settings_add_profile else R.string.settings_edit),
-                scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
+                scroll = scroll,
                 onBack = actions.onBack,
             ) { step?.let { StepMark(it) } }
         },
-        modifier = modifier.imePadding(),
+        modifier = modifier.barScroll(scroll).imePadding(),
     ) { insets ->
         when (state) {
             ProfileFormState.Loading, is ProfileFormState.Saved -> {

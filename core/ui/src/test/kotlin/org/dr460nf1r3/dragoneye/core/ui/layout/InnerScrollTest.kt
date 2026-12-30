@@ -8,10 +8,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -42,9 +40,10 @@ class InnerScrollTest {
 
     private val page = LazyListState()
     private val inner = LazyListState()
-    private lateinit var bar: TopAppBarScrollBehavior
+    private lateinit var bar: BarScroll
     private var refreshes = 0
 
+    private val barOffset get() = checkNotNull(bar.behavior).state.heightOffset
     private val pageOffset get() = page.firstVisibleItemIndex to page.firstVisibleItemScrollOffset
 
     @Test
@@ -64,11 +63,11 @@ class InnerScrollTest {
 
         repeat(5) { swipe { swipeUp() } }
         assertFalse(inner.canScrollForward)
-        assertEquals(start, pageOffset to bar.state.heightOffset)
+        assertEquals(start, pageOffset to barOffset)
 
         repeat(5) { swipe { swipeDown() } }
         assertFalse(inner.canScrollBackward)
-        assertEquals(start, pageOffset to bar.state.heightOffset)
+        assertEquals(start, pageOffset to barOffset)
         assertEquals(0, refreshes)
     }
 
@@ -89,7 +88,7 @@ class InnerScrollTest {
         swipe { swipeUp() }
 
         assertTrue(page.canScrollBackward)
-        assertTrue("${bar.state.heightOffset}", bar.state.heightOffset < 0)
+        assertTrue("$barOffset", barOffset < 0)
     }
 
     @Test
@@ -111,13 +110,14 @@ class InnerScrollTest {
         swipe(HEADING) { swipeUp(startY = bottom, endY = bottom - 300) }
 
         assertTrue(page.canScrollBackward)
-        assertTrue("${bar.state.heightOffset}", bar.state.heightOffset < 0)
+        assertTrue("$barOffset", barOffset < 0)
         assertFalse(inner.canScrollBackward)
     }
 
     private fun assertPageStays() {
         assertEquals(0 to 0, pageOffset)
-        assertEquals(0f, bar.state.heightOffset)
+        assertEquals(0f, barOffset)
+        assertFalse(bar.isOverContent)
     }
 
     // The heading stays on the screen, and the page can scroll in both directions.
@@ -129,7 +129,7 @@ class InnerScrollTest {
             up()
         }
         assertTrue(page.canScrollBackward)
-        return pageOffset to bar.state.heightOffset
+        return pageOffset to barOffset
     }
 
     private fun swipe(
@@ -145,13 +145,17 @@ class InnerScrollTest {
         height: Int = 300,
     ) = compose.setContent {
         Themed {
-            bar = pageScrollBehavior(page)
+            bar = rememberHidingBarScroll()
             Scaffold(
-                topBar = { ScreenTopBar(title = "Services", scrollBehavior = bar) },
-                modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
+                topBar = { ScreenTopBar(title = "Services", scroll = bar) },
+                modifier = Modifier.barScroll(bar),
             ) { insets ->
                 RefreshBox(isRefreshing = false, onRefresh = { refreshes++ }, insets = insets) {
-                    LazyColumn(state = page, contentPadding = PaddingValues(16.dp)) {
+                    LazyColumn(
+                        state = page,
+                        contentPadding = PaddingValues(16.dp),
+                        modifier = Modifier.belowBar(page),
+                    ) {
                         item { Box(Modifier.testTag(HEADING).fillMaxWidth().height(200.dp)) }
                         item {
                             Box(Modifier.testTag(INNER).fillMaxWidth().height(height.dp)) {

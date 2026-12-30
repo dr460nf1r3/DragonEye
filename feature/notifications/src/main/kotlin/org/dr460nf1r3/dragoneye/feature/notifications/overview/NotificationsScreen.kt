@@ -10,16 +10,16 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.notify.PushChoice
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.layout.barScroll
+import org.dr460nf1r3.dragoneye.core.ui.layout.rememberBarScroll
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.WindowWidth
@@ -45,14 +45,14 @@ internal fun NotificationsScreen(
     actions: NotificationSettingsActions,
     modifier: Modifier = Modifier,
 ) {
-    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+    val scroll = rememberBarScroll()
     val snackbars = remember { SnackbarHostState() }
     Scaffold(
-        modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
+        modifier = modifier.barScroll(scroll),
         topBar = {
             ScreenTopBar(
                 title = stringResource(R.string.notifications_title),
-                scrollBehavior = scroll,
+                scroll = scroll,
                 onBack = actions.onBack,
             )
         },

@@ -5,11 +5,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
@@ -17,6 +15,8 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.layout.barScroll
+import org.dr460nf1r3.dragoneye.core.ui.layout.rememberBarScroll
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
@@ -36,7 +36,7 @@ internal fun QueryLogScreen(
     actions: QueryLogActions,
     modifier: Modifier = Modifier,
 ) {
-    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+    val scroll = rememberBarScroll()
     val snackbars = remember { SnackbarHostState() }
     val content = state as? QueryLogState.Content
     DeletionNotice(
@@ -53,14 +53,14 @@ internal fun QueryLogScreen(
             topBar = {
                 ScreenTopBar(
                     title = stringResource(R.string.query_log_title),
-                    scrollBehavior = scroll,
+                    scroll = scroll,
                     onBack = actions.onBack,
                 ) {
                     if (isHistoryVisible && hasHistory) DeleteHistoryButton(actions.onDeleteHistory)
                 }
             },
             snackbarHost = { SnackbarHost(snackbars) },
-            modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
+            modifier = Modifier.barScroll(scroll),
         ) { insets ->
             when (state) {
                 QueryLogState.Loading -> {

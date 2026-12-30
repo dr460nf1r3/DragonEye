@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -122,7 +121,7 @@ private fun Bar(
     ScreenTopBar(
         title = title,
         modifier = Modifier.testTag(BAR),
-        scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(),
+        scroll = rememberBarScroll(),
         time = time,
         onBack = onBack,
         content = content,
