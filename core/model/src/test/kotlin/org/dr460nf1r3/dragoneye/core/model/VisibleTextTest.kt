@@ -160,6 +160,17 @@ class VisibleTextTest {
         assertEquals(names.size, names.map { Normalizer.normalize(visibleName(it), Normalizer.Form.NFC) }.toSet().size)
     }
 
+    /** systemd writes a dash in the name of a unit as `\x2d`, and the user compares it with the name on the server. */
+    @Test
+    fun `a label keeps its backslashes and shows each other sign as a name does`() {
+        listOf("""/system-systemd\x2dcryptsetup""", """\\server\share\""")
+            .forEach { assertEquals(it, visibleLabel(it)) }
+        assertEquals("""a\\u202Eb""", visibleLabel("a\\\u202Eb"))
+
+        listOf("", "\"\"", " prod\n", "safe\u202Egpj.exe", "\u001B[0mprod", "a\u2010b", "x".repeat(1_001))
+            .forEach { assertEquals(visibleName(it), visibleLabel(it)) }
+    }
+
     /** The space between the parts of a query has no effect, and its strings already have their own escapes. */
     @Test
     fun `a query keeps its lines and its backslashes`() {

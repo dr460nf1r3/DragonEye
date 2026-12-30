@@ -34,7 +34,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
   changes one time.
 - **Low** `feature:silences` `SilenceFormViewModel.kt`, `SilenceListViewModel.kt`: each write (save, extend, end, undo) ends if the user
   closes the screen before the server answers. The server can have the change, and no message says so.
-- **Low** `core:ui` `LabelChips.kt`: shows the labels of the server without the rule for hidden signs.
 
 ## Panel types
 
