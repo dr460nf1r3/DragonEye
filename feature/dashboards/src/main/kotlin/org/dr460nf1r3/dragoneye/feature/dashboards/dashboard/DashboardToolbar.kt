@@ -1,10 +1,12 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
@@ -14,6 +16,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -38,7 +41,7 @@ internal fun DashboardToolbar(
     modifier: Modifier = Modifier,
 ) {
     val disabledReason = state.choiceProblem()
-    HorizontalFloatingToolbar(expanded = true, modifier = modifier) {
+    HorizontalFloatingToolbar(expanded = true, modifier = modifier.keepsTaps()) {
         TimeButton(
             window = state.window,
             zone = state.zone,
@@ -57,6 +60,7 @@ internal fun DashboardToolbar(
     }
 }
 
+// The layout of the two buttons sets the smallest target to zero for them.
 @Composable
 private fun RefreshButton(
     interval: Duration?,
@@ -66,6 +70,7 @@ private fun RefreshButton(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
+    val target = LocalMinimumInteractiveComponentSize.current
     val choices = listOf(null) + (REFRESH_INTERVALS + listOfNotNull(interval)).distinct().sorted()
     val entries =
         choices.map { Menu.Entry(it.text(), onClick = { onChoose(it) }, isChosen = it == interval) }
@@ -77,6 +82,7 @@ private fun RefreshButton(
                         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                         onRefresh()
                     },
+                    modifier = Modifier.heightIn(min = target),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.dashboards_refresh),
@@ -91,6 +97,7 @@ private fun RefreshButton(
                     isOpen = isOpen,
                     disabledReason = intervalProblem,
                     onOpenChange = onOpenChange,
+                    modifier = Modifier.heightIn(min = target),
                 )
             },
         )
@@ -103,6 +110,7 @@ private fun IntervalButton(
     isOpen: Boolean,
     disabledReason: String?,
     onOpenChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val name = stringResource(R.string.dashboards_refresh_interval)
     val value = interval.text()
@@ -113,7 +121,7 @@ private fun IntervalButton(
         onCheckedChange = onOpenChange,
         enabled = disabledReason == null,
         modifier =
-            Modifier.semantics {
+            modifier.semantics {
                 contentDescription = name
                 stateDescription = description
             },
@@ -122,6 +130,9 @@ private fun IntervalButton(
         Icon(painterResource(Icons.drawable.ui_drop_down), contentDescription = null)
     }
 }
+
+// Without its own input, the toolbar gives a tap beside a button to the panel behind it.
+private fun Modifier.keepsTaps(): Modifier = pointerInput(Unit) {}
 
 // The short form of Grafana, for example "30s".
 @Composable
