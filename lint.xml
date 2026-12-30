@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <lint>
+    <!-- These checks ask the repositories for newer versions, so a release of a library would break the build of an
+         unchanged commit. Renovate proposes each update, and only 7 days after its release. -->
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="NewerVersionAvailable" severity="ignore" />
     <!-- The same list as in detekt.yml. A calculation of a panel is deep below the border that shows its failure, and
          only the app has a log. -->
     <issue id="ComposeCompositionLocalUsage">
