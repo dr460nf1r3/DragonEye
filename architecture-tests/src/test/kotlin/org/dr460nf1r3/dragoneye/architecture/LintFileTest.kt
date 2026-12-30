@@ -29,6 +29,9 @@ class LintFileTest {
             mapOf(
                 "lint.xml" to
                     listOf(
+                        """<issue id="AndroidGradlePluginVersion" severity="ignore" />""",
+                        """<issue id="GradleDependency" severity="ignore" />""",
+                        """<issue id="NewerVersionAvailable" severity="ignore" />""",
                         """<issue id="ComposeCompositionLocalUsage">""",
                         """<option name="allowed-composition-locals" value="LocalPanelFailure,LocalPanelLogger" />""",
                     ),
