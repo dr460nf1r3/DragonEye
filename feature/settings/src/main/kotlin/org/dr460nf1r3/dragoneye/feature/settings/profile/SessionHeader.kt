@@ -3,9 +3,6 @@ package org.dr460nf1r3.dragoneye.feature.settings.profile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +19,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
+import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
@@ -66,8 +64,8 @@ internal fun SessionHeader(
         )
         when {
             running != null && running.step != LoginStep.BROWSER -> LinearWavyProgressIndicator()
-            running != null -> SignInButton(R.string.settings_browser_again, onSignIn)
-            isSignedOut && method is LoginMethod.Oidc -> SignInButton(R.string.settings_sign_in, onSignIn)
+            running != null -> MainButton(stringResource(R.string.settings_browser_again), onSignIn)
+            isSignedOut && method is LoginMethod.Oidc -> MainButton(stringResource(R.string.settings_sign_in), onSignIn)
         }
         if (isSignedOut) CredentialForm(method, isEnabled = running == null, onSubmit = onSubmit)
     }
@@ -83,17 +81,6 @@ private fun CredentialForm(
         is LoginMethod.Oidc -> Unit
         LoginMethod.Password -> PasswordForm(isEnabled, onSubmit)
         LoginMethod.ServiceAccount -> TokenForm(isEnabled, onSubmit)
-    }
-}
-
-@Composable
-private fun SignInButton(
-    label: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Button(onClick = onClick, modifier = modifier.heightIn(min = ButtonDefaults.MediumContainerHeight)) {
-        Text(text = stringResource(label), style = MaterialTheme.typography.labelLargeEmphasized)
     }
 }
 

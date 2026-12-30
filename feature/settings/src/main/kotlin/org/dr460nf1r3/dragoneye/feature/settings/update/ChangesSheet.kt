@@ -3,17 +3,14 @@ package org.dr460nf1r3.dragoneye.feature.settings.update
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.ui.address.ReleasePage
+import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
@@ -56,10 +53,7 @@ internal fun ChangesContent(
             )
         }
         changes.page?.let { page ->
-            Button(
-                onClick = { onOpenPage(page) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight),
-            ) { Text(stringResource(R.string.settings_updates_page)) }
+            MainButton(stringResource(R.string.settings_updates_page), onClick = { onOpenPage(page) })
         }
     }
 }

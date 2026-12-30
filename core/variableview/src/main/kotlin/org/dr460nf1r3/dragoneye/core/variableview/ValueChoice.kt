@@ -3,12 +3,9 @@ package org.dr460nf1r3.dragoneye.core.variableview
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +30,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.isSearchedByServer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.offeredChoice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.selectionText
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
 import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
@@ -87,9 +85,7 @@ private fun TypedValue(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             onKeyboardAction = { apply() },
         )
-        Button(onClick = apply, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.variableview_apply))
-        }
+        MainButton(stringResource(R.string.variableview_apply), apply)
     }
 }
 

@@ -3,14 +3,10 @@ package org.dr460nf1r3.dragoneye.feature.settings.login
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -22,6 +18,7 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
 import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
@@ -109,16 +106,11 @@ private fun SecretForm(
                     .testTag(SetupTags.LOGIN_PASSWORD)
                     .semantics { secretType?.let { contentType = it } },
         )
-        Button(
+        MainButton(
+            text = stringResource(R.string.settings_sign_in),
             onClick = submit,
-            enabled = isReady,
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = ButtonDefaults.MediumContainerHeight)
-                    .testTag(SetupTags.LOGIN_SUBMIT),
-        ) {
-            Text(stringResource(R.string.settings_sign_in), style = MaterialTheme.typography.labelLargeEmphasized)
-        }
+            modifier = Modifier.testTag(SetupTags.LOGIN_SUBMIT),
+            isEnabled = isReady,
+        )
     }
 }

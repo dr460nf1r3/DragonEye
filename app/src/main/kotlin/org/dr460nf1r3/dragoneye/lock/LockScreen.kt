@@ -3,15 +3,11 @@ package org.dr460nf1r3.dragoneye.lock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,6 +23,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.R
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
+import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.readableWidth
 import org.dr460nf1r3.dragoneye.core.ui.state.HeroMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -62,11 +61,9 @@ internal fun LockScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
-            Button(onClick = onUnlock, modifier = Modifier.heightIn(min = ButtonDefaults.MediumContainerHeight)) {
-                Text(stringResource(R.string.app_unlock), style = MaterialTheme.typography.labelLargeEmphasized)
-            }
+            MainButton(stringResource(R.string.app_unlock), onUnlock, Modifier.readableWidth())
             if (problem is UnlockResult.NoScreenLock) {
-                OutlinedButton(onClick = onOpenSettings) { Text(stringResource(R.string.app_security_settings)) }
+                SecondButton(stringResource(R.string.app_security_settings), onOpenSettings)
             }
         }
     }

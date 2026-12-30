@@ -151,7 +151,6 @@ dragoneye:
       - "feature/settings/ChangesSheet.kt: Button"
       - "feature/settings/CredentialForm.kt: Button"
       - "feature/settings/LocalNetworkDialog.kt: TextButton"
-      - "feature/settings/PageButton.kt: Button"
       - "feature/settings/ProfileFormScreen.kt: Button"
       - "feature/settings/ProfileScreen.kt: OutlinedButton"
       - "feature/settings/ProfileTopBar.kt: TextButton"

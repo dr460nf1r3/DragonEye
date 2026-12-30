@@ -4,16 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenList
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -98,13 +96,11 @@ private fun Buttons(
         verticalArrangement = Arrangement.spacedBy(spacing.partGap),
         modifier = Modifier.padding(top = spacing.sectionGap),
     ) {
-        Button(
+        MainButton(
+            text = stringResource(if (values.isBusy) Icons.string.ui_loading else R.string.surface_save),
             onClick = actions.onSave,
-            enabled = !values.isBusy && !values.isPanelMissing,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(if (values.isBusy) Icons.string.ui_loading else R.string.surface_save))
-        }
+            isEnabled = !values.isBusy && !values.isPanelMissing,
+        )
         if (values.source.isChanged) ResetButton(onClick = { actions.onVariable(VariableEvent.Reset) })
     }
 }

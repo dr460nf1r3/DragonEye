@@ -18,6 +18,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
+import org.dr460nf1r3.dragoneye.core.ui.button.mainButtonSize
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
@@ -129,7 +131,13 @@ private fun PlainQuestion(
     ) {
         form.problem?.let { CreateProblemText(it) }
         BackupButton(R.string.settings_backup_protect, onProtect, isBusy = form.isBusy)
-        if (!form.isBusy) SecondButton(R.string.settings_backup_unprotected, onCreate)
+        if (!form.isBusy) {
+            SecondButton(
+                text = stringResource(R.string.settings_backup_unprotected),
+                onClick = onCreate,
+                modifier = Modifier.mainButtonSize(),
+            )
+        }
     }
 }
 

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.Button
@@ -18,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
+import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
 import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
@@ -124,11 +124,5 @@ private fun SaveButton(
             state.isNew -> R.string.silences_silence
             else -> R.string.silences_save
         }
-    Button(
-        onClick = onSave,
-        enabled = !state.isSaving,
-        modifier = modifier.heightIn(min = ButtonDefaults.MediumContainerHeight).fillMaxWidth(),
-    ) {
-        Text(stringResource(text), style = MaterialTheme.typography.titleMediumEmphasized)
-    }
+    MainButton(text = stringResource(text), onClick = onSave, modifier = modifier, isEnabled = !state.isSaving)
 }

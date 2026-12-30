@@ -4,10 +4,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +20,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
+import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
@@ -91,16 +91,16 @@ internal fun SilenceForm(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         LabelChips(Labels(choice.labels))
-        Button(
+        MainButton(
+            text = stringResource(R.string.alerts_silence_until, shown),
             onClick = { onSilence(end, comment.text.toString().ifBlank { defaultComment }) },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text(stringResource(R.string.alerts_silence_until, shown))
-        }
+        )
         choice.alerts.singleOrNull()?.let { alert ->
-            TextButton(onClick = { onEdit(alert.fingerprint) }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.alerts_edit))
-            }
+            SecondButton(
+                text = stringResource(R.string.alerts_edit),
+                onClick = { onEdit(alert.fingerprint) },
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
