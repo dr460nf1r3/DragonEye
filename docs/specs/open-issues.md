@@ -16,7 +16,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
 
 ## Wear OS
 
-- **Low** `core:wear` `WatchContent.kt`: with more than 300 suppressed alerts, the watch says _Not all alerts_ for the others.
 - **Low** `wear:app` `WatchList.kt`: if there is less than 30 dp of space, the button at the edge has no label until the user scrolls.
 
 ## Annotations

@@ -1,12 +1,16 @@
 package org.dr460nf1r3.dragoneye.core.wear
 
+import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.notify.NotificationAction
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_WATCH_ALERTS
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private const val ITEM =
@@ -14,6 +18,22 @@ private const val ITEM =
         """{"counts":{"CRITICAL":1},"details":{"alerts":[{"fingerprint":"00000000000000a1","name":"DiskFull",""" +
         """"severity":"CRITICAL","summary":"The disk of db-1 is full","startedAt":"2026-12-27T12:00:00Z",""" +
         """"isSilenced":false,"labels":{"instance":"db-1"}}],"total":1}},"readAt":"2026-12-27T14:00:00Z"}},"isAppLocked":false}}"""
+
+private val SUPPRESSED = listOf(DISK, Fingerprint("ffffffffffffffff"))
+private val SUPPRESSING =
+    SAMPLE_WATCH_ALERTS.copy(
+        reading =
+            Reading(
+                Dated(
+                    WatchContent(
+                        counts = emptyMap(),
+                        details = WatchContent.Details(emptyList(), total = 0, suppressed = SUPPRESSED),
+                        suppressed = SUPPRESSED.size,
+                    ),
+                    NOW,
+                ),
+            ),
+    )
 
 /** The two apps have an update of their own, so each of them meets the bytes of another version. */
 class WatchFormatTest {
@@ -115,6 +135,28 @@ class WatchFormatTest {
         val item = ITEM.replace(oldValue = ""","isAppLocked":false""", newValue = "")
 
         assertEquals(SAMPLE_WATCH_ALERTS.copy(isAppLocked = null), WatchAlerts.decode(item.encodeToByteArray()))
+    }
+
+    /** The IDs need half the space of a list, so the item has more of them. */
+    @Test
+    fun `the format of the suppressed alerts does not change without a new version`() {
+        val item = SUPPRESSING.toBytes().decodeToString()
+
+        assertTrue(item, """"suppressedIds":"AAAAAAAAAKH//////////w=="},"suppressed":2}""" in item)
+        assertEquals(SUPPRESSING, WatchAlerts.decode(item.encodeToByteArray()))
+    }
+
+    /** Until the user updates both apps, the watch must say too little and never that the alert is over. */
+    @Test
+    fun `the list of suppressed alerts of the last version does not break the item`() {
+        val ids = """"suppressedIds":"AAAAAAAAAKH//////////w==""""
+        val item =
+            SUPPRESSING.toBytes().decodeToString().replace(ids, newValue = """"suppressed":["00000000000000a1"]""")
+        val data = dataOf(item)
+
+        val state = data.stateWithout(PhoneTarget(SUPPRESSING.profile, DISK), NOW)
+
+        assertTrue("$state", state is WatchState.Incomplete)
     }
 
     @Test

@@ -213,9 +213,13 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
   than 100 KB, also with Chinese text, which needs three bytes for each character.
 - Active alerts come before silenced ones, and in both parts the highest severity is first. The item has the total,
   so the watch can show "50 of 73".
-- An inhibited or muted alert is not in the list, because nobody can act on it. The item has the fingerprints of at most 300 of them
-  and their number, so the watch does not say that such an alert is over. If there are more than 300, the watch says "Not
-  all alerts" for one that it does not find. With the app lock on, the item only has the number.
+- An inhibited or muted alert is not in the list, because nobody can act on it. The item has the number of them and their
+  fingerprints, so the watch does not say that such an alert is over. With the app lock on, the item only has the number.
+- The fingerprints are one text in Base64 with 8 bytes for each of them (`PackedFingerprints`), and they get all the space that the
+  alerts leave. This is enough for at least 500 with the longest texts, and for several thousand with usual ones. For an alert
+  that has no space, the watch says "Not all alerts". The limit of the Data Layer makes this necessary.
+- The text is in the field `suppressedIds`, which needs no new version. If only one of the two apps has it, the number of
+  suppressed alerts is higher than the number of known fingerprints. The watch then says "Not all alerts" and never "Alert is over".
 - The item says in `isAppLocked` whether the app lock is the reason for missing names. After the lock is turned off, the names
   come with the next answer of the server, and until then the watch says that the phone has not sent them. The field has a
   default, and the watch has the same text for unknown and for no lock, so this field alone needs no new version.
