@@ -9,13 +9,11 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
 import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.dialog.QuestionDialog
+import org.dr460nf1r3.dragoneye.core.ui.state.ProblemText
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /**
@@ -39,19 +37,10 @@ public fun ManyAlertsDialog(
         mark = Severity.WARNING,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.partGap)) {
-            refusal?.let { Refusal(it) }
+            refusal?.let { ProblemText(it.explanation()) }
             Text(stringResource(R.string.ui_many_alerts_hint))
         }
     }
-}
-
-@Composable
-private fun Refusal(refusal: UnlockResult.Refused) {
-    Text(
-        text = refusal.explanation(),
-        color = MaterialTheme.colorScheme.error,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-    )
 }
 
 @Composable

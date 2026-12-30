@@ -35,8 +35,8 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
+import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
-import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
 import org.dr460nf1r3.dragoneye.core.ui.theme.Spacing
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
@@ -117,14 +117,12 @@ private fun EvaluationError(
     error: String,
     modifier: Modifier = Modifier,
 ) {
-    val (color, onColor) = MaterialTheme.colorScheme.containerOf(Severity.CRITICAL)
-    Surface(
-        color = color,
-        contentColor = onColor,
-        shape = MaterialTheme.shapes.large,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        SelectionContainer { Text(error, Modifier.padding(MaterialTheme.spacing.cardPadding)) }
+    SelectionContainer(modifier) {
+        NoticeCard(
+            severity = Severity.CRITICAL,
+            title = stringResource(R.string.rules_evaluation_failed),
+            explanation = error,
+        )
     }
 }
 
