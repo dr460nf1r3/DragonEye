@@ -77,6 +77,7 @@
           );
           emulator = import ./nix/emulator.nix { inherit pkgs android wear; };
           relay = import ./nix/relay.nix { inherit pkgs; };
+          relayImage = import ./nix/relay-image.nix { inherit pkgs relay; };
           inherit (chaotic.legacyPackages.${system}) jscpd;
           secrets = import ./nix/secrets.nix { inherit pkgs; };
           duplication = import ./nix/duplication.nix { inherit pkgs jscpd; };
@@ -109,6 +110,7 @@
             treefmt
             stack
             relay
+            relayImage
             emulator
             ;
           inherit (android) withEmulator;
@@ -128,6 +130,8 @@
               treefmt
               duplication
               secrets
+              relay
+              relayImage
               ;
             android = androidWithoutEmulator;
             src = ./.;
@@ -139,7 +143,23 @@
 
       devShells = forAllSystems ({ devshells, ... }: devshells);
 
-      packages = forAllSystems ({ stack, relay, ... }: stack // { inherit relay; });
+      packages = forAllSystems (
+        {
+          pkgs,
+          stack,
+          relay,
+          relayImage,
+          ...
+        }:
+        stack
+        // {
+          inherit relay;
+        }
+        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+          relay-image = relayImage.images.${pkgs.go.GOARCH};
+          relay-image-index = relayImage.index;
+        }
+      );
 
       nixosModules.relay =
         { pkgs, ... }:

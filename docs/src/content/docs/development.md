@@ -65,7 +65,7 @@ Nix only sees files that git knows. If a check cannot find a new file, add the
 file with `git add` first.
 
 On Linux, the check `relay` builds the [relay package](#relay-package) and starts it in
-a virtual machine. Without KVM, QEMU emulates the processor, and this check takes about
+a virtual machine, and the check `relay-image` does the same with the [relay image](#relay-image). Without KVM, QEMU emulates the processor, and the check `relay` takes about
 10 minutes.
 
 Apart from the relay package, `nix flake check` does not run Gradle. The
@@ -246,6 +246,28 @@ scripts/update-relay-lock.sh
 The script downloads all files again, because it starts Gradle with an empty cache. If
 Maven Central refuses the downloads, wait and repeat the command.
 
+### Relay image
+
+`nix build .#relay-image` makes the [container image](relay.md#container) of the relay for the processor of
+your machine. To load it into Docker, run:
+
+```sh
+docker load --input result
+```
+
+`nix build .#relay-image-index` makes the images for amd64 and arm64 in one directory, which is what a
+release publishes. The image does not contain the whole packages of Nix, because the package of Java
+alone has more than 500 MiB. `nix/relay-image.nix` copies only the libraries that Java opens, and `jlink` makes
+a Java runtime with only the modules in the list `modules`. If a library of the relay needs another
+module, the relay fails with `NoClassDefFoundError`. Add the module to the list.
+
+On Linux, the flake check `relay-image` starts the image in a virtual machine with the files and the
+commands of the user documentation. It also fails if the image has more than 50 MB. The check does not run the
+image for the other processor. The flake check `relay-image-index` only builds the images for both.
+
+A new package in the registry of GitHub is private. After the first release with the image, set its visibility to public in the
+settings of the package, or nobody else can download it.
+
 ### Dependency updates
 
 All versions of the libraries and Gradle plugins are in
@@ -287,6 +309,7 @@ Google hosts. The repositories of the project do not change. On a cloud machine 
 | `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake                                            | everything |
 | `Sign`            | Signed APKs, the F-Droid repository and checksums, after an approval                                                | tags       |
 | `Release`         | The attestation and the GitHub release with the files of `Sign`                                                     | tags       |
+| `Relay image`     | The container image of the relay in the registry of GitHub, and its attestation                                     | tags       |
 | `Website`         | The documentation and the F-Droid repository of the release on GitHub Pages                                         | tags       |
 
 `Flake check` runs first, and a job does not start if a job that it needs has

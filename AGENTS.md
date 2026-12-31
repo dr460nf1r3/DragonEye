@@ -40,10 +40,10 @@ your task before you start.
   - `formatter.nix`: treefmt. An exclude needs a comment with its reason.
   - `git-hooks.nix`: the commit hooks, run by prek.
   - `checks.nix`: the flake checks `formatting`, `file-size`, `duplication`,
-    `secrets`, `renovate`, `pipeline`, `scripts`, `docs` and `relay`, which starts the module in a VM.
+    `secrets`, `renovate`, `pipeline`, `scripts`, `docs`, `relay-image-index`, and `relay` and `relay-image`, which start the module and the container in a VM.
   - `duplication.nix`, `secrets.nix`: the jscpd and trufflehog scans of the hooks and the checks.
   - `docs.nix`, `java.nix`, `stack.nix`: the website, JDK and Gradle, the processes of the test stack (Linux only).
-  - `relay.nix`, `relay-module.nix`: the package and the NixOS module of the relay. After an update of a
+  - `relay.nix`, `relay-module.nix`, `relay-image.nix`: the package, the NixOS module and the container image of the relay. After an update of a
     library, `scripts/update-relay-lock.sh` writes `relay-deps.json`.
 - `dev/stack/`: configuration of the test stack. `authelia.yml` is a Go template, not plain YAML.
 - `scripts/`: the checks, the release, `e2e.sh` and the scripts that `nix/stack.nix`
