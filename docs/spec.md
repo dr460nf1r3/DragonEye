@@ -678,21 +678,21 @@ A component that more than one place needs is in `core:ui`, and no feature build
 
 DragonEye uses the newest features of Android and Jetpack that fit the app. `compileSdk` and `targetSdk` follow the latest stable API level. Compatibility code exists only down to the minimum SDK.
 
-| Feature                    | Use in DragonEye                                                                                                                                |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Predictive back            | Mandatory on each transition: back to home, between screens, sheets, search, panes                                                              |
-| Shared element transitions | Dashboard card to dashboard, alert row to alert detail, panel to full-screen panel                                                              |
-| Edge-to-edge               | All screens, with correct insets for bars, cutouts and the keyboard                                                                             |
-| Dynamic colour             | Default theme. Themed (monochrome) launcher icon. The settings offer the colours of DragonEye instead, and a light or dark theme.               |
-| Splash screen API          | Animated start, no custom splash activity                                                                                                       |
-| Haptics                    | Feedback on refresh, silence, threshold and state changes, only through `LocalHapticFeedback`. A test with `FeltHaptics` covers each of them.   |
-| Notifications              | Channels by severity, one group for each alert group, direct actions, a Live Update for an own silence that ends, a colour by severity          |
-| App widgets (Glance)       | Firing alert count. One stat panel.                                                                                                             |
-| Quick Settings tile        | Firing alert count, opens the alert list                                                                                                        |
-| App shortcuts              | Starred dashboards, alerts, new silence                                                                                                         |
-| Adaptive and desktop       | List-detail panes, foldables, desktop windows, keyboard shortcuts, pointer hover                                                                |
-| Per-app language           | English and German. The selection is in the system settings, and the settings of the app open it.                                               |
-| Baseline profile           | Fast start and smooth scroll in release builds. The profiles of the libraries are in the APKs, the app has no profile of its own (section 7.6). |
+| Feature                    | Use in DragonEye                                                                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Predictive back            | Mandatory on each transition: back to home, between screens, sheets, search, panes                                                            |
+| Shared element transitions | Dashboard card to dashboard, alert row to alert detail, panel to full-screen panel                                                            |
+| Edge-to-edge               | All screens, with correct insets for bars, cutouts and the keyboard                                                                           |
+| Dynamic colour             | Default theme. Themed (monochrome) launcher icon. The settings offer the colours of DragonEye instead, and a light or dark theme.             |
+| Splash screen API          | Animated start, no custom splash activity                                                                                                     |
+| Haptics                    | Feedback on refresh, silence, threshold and state changes, only through `LocalHapticFeedback`. A test with `FeltHaptics` covers each of them. |
+| Notifications              | Channels by severity, one group for each alert group, direct actions, a Live Update for an own silence that ends, a colour by severity        |
+| App widgets (Glance)       | Firing alert count. One stat panel.                                                                                                           |
+| Quick Settings tile        | Firing alert count, opens the alert list                                                                                                      |
+| App shortcuts              | Starred dashboards, alerts, new silence                                                                                                       |
+| Adaptive and desktop       | List-detail panes, foldables, desktop windows, keyboard shortcuts, pointer hover                                                              |
+| Per-app language           | English and German. The selection is in the system settings, and the settings of the app open it.                                             |
+| Baseline profile           | Fast start and smooth scroll in release builds. The APKs have the profiles of the libraries and a recorded profile of the app (section 7.6).  |
 
 Predictive back and shared element transitions use the Navigation 3 and Compose APIs. No transition can replace the system back preview with a custom animation that ignores the gesture progress.
 
@@ -1160,8 +1160,8 @@ Rules for the end-to-end job:
 
 Rules for release builds:
 
-- R8 and resource shrinking are on. The APKs contain the baseline profiles of the libraries.
-- `testing:baselineprofile` records the profile of the app, from the start to the first dashboard. `with-stack scripts/baseline-profile.sh` runs it on a connected device or on the emulator and writes the profile to `app/src/main/generated/baselineProfiles`. A person commits it, so a release build needs no device and stays equal. The repository has no such profile yet. `BaselineProfileTest` permits this until 30 June 2027 (`MISSING_UNTIL`). The build type of the recording, `nonMinifiedRelease`, has no R8, because the names that R8 gives are different in the next build. With a profile in the repository, the test fails if it has no code of the app, if it has such names or if `MISSING_UNTIL` is not null. After that it also fails if the profile is missing.
+- R8 and resource shrinking are on. The APKs contain the baseline profiles of the libraries and the one of the app.
+- `testing:baselineprofile` records the profile of the app, from the start to the first dashboard. `with-stack scripts/baseline-profile.sh` runs it on a connected device or on the emulator and writes the profile to `app/src/main/generated/baselineProfiles`. A person commits it, so a release build needs no device and stays equal. The build type of the recording, `nonMinifiedRelease`, has no R8, because the names that R8 gives are different in the next build. `BaselineProfileTest` fails if the profile is missing, has no code of the app or has such names.
 - Two builds of one commit give equal files. The job `Release build` proves it with `scripts/check-reproducible.sh`, which builds the APKs and the relay archive a second time from a clone in another directory, without the build cache. The encrypted dependency list that AGP adds for Google Play is off, because nobody else can read it.
 
 Rules for the jobs `Sign` and `Release`:

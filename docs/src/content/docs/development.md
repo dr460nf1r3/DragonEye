@@ -197,8 +197,8 @@ R8 removes unused code and resources from these APKs. They are not signed, so
 Android does not install them. `scripts/sign-release.sh` signs them in the pipeline,
 and there is no signing configuration in Gradle.
 
-The APKs contain the baseline profiles of the libraries, for example of Compose. The
-app has no [profile of its own](#baseline-profile) yet.
+The APKs contain the baseline profiles of the libraries, for example of Compose, and the
+[profile of the app](#baseline-profile).
 
 A second build of the same commit gives the same files, byte for byte, if it uses the
 same development shell. To check this, commit your changes, build the files with the
@@ -210,25 +210,26 @@ Gradle plugin does not find the commit, so an APK from there differs in this fil
 
 A baseline profile lists the code that Android compiles before the first start of the
 app. The module `testing:baselineprofile` records it on a device, from the start to the
-first dashboard. Start the [emulator](#emulator) in another terminal, or connect one
-device that permits `adb root`, and run:
+first dashboard. Record it again after a large change of the start or of the dashboard
+screen, because the build ignores the lines for code that does not exist anymore.
+
+Start the [emulator](#emulator) in another terminal, or connect one device that permits
+`adb root`, and run:
 
 ```sh
 with-stack scripts/baseline-profile.sh
 ```
 
 The script installs the CA of the test stack on the device and writes the profile to
-`app/src/main/generated/baselineProfiles/`. Set `MISSING_UNTIL` in
-`BaselineProfileTest.kt` to `null` and commit both. The architecture tests fail
-afterwards if the profile is missing.
+`app/src/main/generated/baselineProfiles/`. Commit this directory. The architecture tests
+fail if the profile is missing.
 
 The recording uses a build without R8, because R8 gives short names such as `Lb45;` to the
 classes and these names change with each build. If the profile has such names, the
 architecture tests refuse it.
 
-The repository has no recorded profile, so the app only has the profiles of its libraries.
-`ScriptedSetupTest` finds the elements of its steps until the
-login on the real screens. The recording itself may still need a correction. It sets the
+`ScriptedSetupTest` finds the elements of the steps until the login on the real screens, so
+a changed screen fails there and not first in the recording. The recording sets the
 language of the app, and not of the device, to English.
 
 ### Relay package
