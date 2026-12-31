@@ -43,6 +43,7 @@ internal class DashboardLoader
         private val own: OwnProfile,
         private val sessions: Sessions,
         private val choices: KeptChoices,
+        private val recent: RecentDashboards,
     ) {
         /**
          * Asks the server again when an attempt of [asks], the owner of the choices or the profile changes. A permitted
@@ -60,8 +61,10 @@ internal class DashboardLoader
                 } else {
                     combine(owner(profile), asks.attempts, ::Pair).flatMapLatest { (owner, _) ->
                         dashboard.noteOwner(owner)
-                        ProfileLoad(profile = profile, uid = uid, dashboard = dashboard, refreshes = asks.refreshes)
-                            .states()
+                        val load =
+                            ProfileLoad(profile = profile, uid = uid, dashboard = dashboard, refreshes = asks.refreshes)
+                        recent
+                            .noting(profile, uid, load.states())
                             .onEach { state -> if (state is LoadedDashboard.Ready) dashboard.shown = state }
                     }
                 }
@@ -128,7 +131,12 @@ internal class DashboardLoader
                             emit(last)
                         } else {
                             emit(kept?.copy(isLoading = true) ?: LoadedDashboard.Loading)
-                            emitAll(resolve(request, last?.takeIf { ready -> ready.opening == dashboard.opening }))
+                            emitAll(
+                                resolve(
+                                    request,
+                                    last?.takeIf { ready -> ready.canContinue(request, dashboard.opening) },
+                                ),
+                            )
                         }
                         if (request.hasTimeVariables) emitAll(refreshed(request))
                     }
@@ -212,9 +220,15 @@ internal class DashboardLoader
             private fun keep(ready: LoadedDashboard.Ready): LoadedDashboard = ready.also { dashboard.loaded = it }
 
             private fun LoadedDashboard.Ready.answers(request: ResolutionRequest): Boolean =
-                opening == dashboard.opening && window == request.window && selection == request.selection
+                canContinue(request, dashboard.opening) && window == request.window && selection == request.selection
         }
     }
+
+// A period such as `now/d` starts at another time in another zone, so no earlier answer counts.
+internal fun LoadedDashboard.Ready.canContinue(
+    request: ResolutionRequest,
+    current: Int,
+): Boolean = opening == current && resolved.dashboard.timeZone == request.dashboard.timeZone
 
 private fun ticks(interval: Duration?): Flow<Unit> =
     flow {

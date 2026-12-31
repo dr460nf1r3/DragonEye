@@ -4,6 +4,9 @@
     <string name="dashboards_settings">Einstellungen</string>
     <string name="dashboards_search">Dashboards suchen</string>
     <string name="dashboards_starred">Favoriten</string>
+    <string name="dashboards_recent">Zuletzt geöffnet</string>
+    <string name="dashboards_recent_clear">Leeren</string>
+    <string name="dashboards_recent_clear_all">Zuletzt geöffnete Dashboards leeren</string>
     <string name="dashboards_not_saved">Nicht auf diesem Gerät gespeichert</string>
     <string name="dashboards_not_saved_short">Nicht gespeichert</string>
     <string name="dashboards_not_saved_hint">Die App speichert die Daten eines Dashboards mit Stern, sobald du es mit einer Verbindung öffnest.</string>
@@ -66,6 +69,11 @@
 
     <string name="dashboards_description">Beschreibung des Panels</string>
     <string name="dashboards_console">In der Abfragekonsole öffnen</string>
+    <string name="dashboards_filter_table">Tabelle filtern</string>
+    <string name="dashboards_share">Teilen</string>
+    <string name="dashboards_share_image">Als Bild teilen</string>
+    <string name="dashboards_share_table">Als CSV teilen</string>
+    <string name="dashboards_share_failed">Es wurde nichts geteilt, weil die Datei nicht geschrieben werden konnte.</string>
     <string name="dashboards_show_logs">Logs anzeigen</string>
     <string name="dashboards_show_logs_of">Logs der Abfrage %1$s anzeigen</string>
     <string name="dashboards_apply_range">Für das Dashboard verwenden</string>

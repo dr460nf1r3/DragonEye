@@ -10,9 +10,11 @@ import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.model.FormOrigin
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
+import org.dr460nf1r3.dragoneye.core.ui.navigation.Prefill
 import org.dr460nf1r3.dragoneye.feature.silences.DISK
 import org.dr460nf1r3.dragoneye.feature.silences.NODES
 import org.dr460nf1r3.dragoneye.feature.silences.PROFILE
@@ -28,6 +30,7 @@ import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblem.Reason.F
 import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblem.Reason.Unconfirmed
 import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblem.Write
 import org.dr460nf1r3.dragoneye.feature.silences.silence
+import org.dr460nf1r3.dragoneye.testing.fakes.FakePrefilledWrites.End
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.startSession
@@ -80,6 +83,33 @@ class ClosedScreenTest {
                 assertEquals(write to Failed(StackError.AnswerLost), told.write to told.reason)
                 screens.problems.close(told)
                 assertNull(problem())
+            }
+        }
+
+    @Test
+    fun `the place of the values learns the end of a save after the form is closed`() =
+        runTest {
+            val origin = FormOrigin("card")
+            val values = SilenceFormKey.Values(matchers = listOf(DISK), minutes = 60, comment = "Disk swap")
+            val ends =
+                mapOf<() -> Unit, End>(
+                    {} to End(origin, isSaved = true),
+                    { silences.error = StackError.Unreachable } to End(origin, error = StackError.Unreachable),
+                    {
+                        silences.error = null
+                        silences.areAnswersLost = true
+                    } to End(origin, error = StackError.AnswerLost),
+                )
+
+            ends.forEach { (prepare, end) ->
+                prepare()
+                screens.prefilled.ends.clear()
+                screens.form(SilenceFormKey(prefill = Prefill(values, origin))).apply { save() }.close()
+                assertEquals("$end is too early", emptyList<End>(), screens.prefilled.ends)
+
+                server.answer()
+
+                assertEquals(listOf(end), screens.prefilled.ends)
             }
         }
 

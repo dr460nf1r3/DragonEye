@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.ui.layout
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.ui.R
@@ -81,15 +83,20 @@ internal fun PositionedMenu(
                     containerColor = menuColor(),
                 ) {
                     entries.forEachIndexed { place, entry ->
-                        MenuItem(
-                            entry = entry,
-                            isMulti = menu.isMulti,
-                            shapes = MenuDefaults.itemShape(index = place, count = entries.size),
-                            onClick = {
-                                isOpen = menu.isMulti
-                                entry.onClick()
-                            },
-                        )
+                        val onClick = entry.onClick
+                        if (onClick == null) {
+                            MenuFact(entry)
+                        } else {
+                            MenuItem(
+                                entry = entry,
+                                isMulti = menu.isMulti,
+                                shapes = MenuDefaults.itemShape(index = place, count = entries.size),
+                                onClick = {
+                                    isOpen = menu.isMulti
+                                    onClick()
+                                },
+                            )
+                        }
                     }
                 }
             }
@@ -122,6 +129,7 @@ private fun MenuItem(
                 leadingIcon = icon,
                 trailingContent = mark,
                 supportingText = detail,
+                enabled = entry.isEnabled,
             )
         }
 
@@ -135,6 +143,7 @@ private fun MenuItem(
                 checkedLeadingIcon = check,
                 trailingContent = mark,
                 supportingText = detail,
+                enabled = entry.isEnabled,
                 colors = choiceColors,
             )
         }
@@ -149,9 +158,21 @@ private fun MenuItem(
                 selectedLeadingIcon = check,
                 trailingContent = mark,
                 supportingText = detail,
+                enabled = entry.isEnabled,
                 colors = choiceColors,
             )
         }
+    }
+}
+
+// Its place and its fonts are the ones of the entries around it.
+@Composable
+private fun MenuFact(entry: Menu.Entry) {
+    Column(
+        modifier = Modifier.padding(MaterialTheme.spacing.cardPadding).semantics(mergeDescendants = true) {},
+    ) {
+        MenuText(entry.label, MaterialTheme.typography.labelLarge)
+        entry.detail?.let { MenuText(it, MaterialTheme.typography.bodySmall) }
     }
 }
 

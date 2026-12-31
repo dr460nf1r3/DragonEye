@@ -14,6 +14,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.rememberIsMotionRemoved
 import org.dr460nf1r3.dragoneye.surface.surfaces
+import org.dr460nf1r3.dragoneye.surface.widget.ChartWidgetReceiver
 import org.dr460nf1r3.dragoneye.surface.widget.StatWidgetReceiver
 
 /** Android opens it for a new widget and removes the widget if the user leaves without an answer. */
@@ -56,8 +57,13 @@ internal class WidgetSetupActivity : ComponentActivity() {
     private fun request(): SetupRequest? {
         val widget = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         val provider = AppWidgetManager.getInstance(this).getAppWidgetInfo(widget)?.provider ?: return null
-        val isStat = provider.className == StatWidgetReceiver::class.java.name
-        return SetupRequest(widget, if (isStat) SetupRequest.Kind.STAT else SetupRequest.Kind.ALERTS)
+        val kind =
+            when (provider.className) {
+                StatWidgetReceiver::class.java.name -> SetupRequest.Kind.STAT
+                ChartWidgetReceiver::class.java.name -> SetupRequest.Kind.CHART
+                else -> SetupRequest.Kind.ALERTS
+            }
+        return SetupRequest(widget, kind)
     }
 
     companion object {

@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_chat_new">New chat</string>
+    <string name="assistant_chat_kept">Kept chats</string>
+    <string name="assistant_chat_none">No chats</string>
+    <string name="assistant_chat_none_hint">A chat is here after its first answer.</string>
+    <string name="assistant_chat_none_off">The settings of the assistant keep no chats.</string>
+    <string name="assistant_chat_delete">Delete the chat “%1$s”</string>
+    <string name="assistant_chat_delete_question">Delete this chat?</string>
+    <string name="assistant_chat_delete_text">This phone deletes the chat. The model server can still have what you sent.</string>
+    <string name="assistant_chat_tokens">Tokens of this chat</string>
+    <string name="assistant_chat_question">Question</string>
+    <string name="assistant_chat_send">Send</string>
+    <string name="assistant_chat_stop">Stop the answer</string>
+    <string name="assistant_chat_offline">You can read the chats. A new question needs a network.</string>
+    <string name="assistant_chat_empty">What do you want to know?</string>
+    <string name="assistant_chat_model" translatable="false">%1$s · %2$s · %3$s</string>
+    <string name="assistant_chat_context_remove">Do not send this with the question</string>
+    <string name="assistant_chat_context_alerts" translatable="false">Alerts:\u0020</string>
+    <string name="assistant_chat_context_alert" translatable="false">Alert:\u0020</string>
+    <string name="assistant_chat_context_dashboard" translatable="false">Dashboard:\u0020</string>
+    <string name="assistant_chat_context_panel" translatable="false">Panel:\u0020</string>
+    <string name="assistant_chat_context_query">Query:\u0020</string>
+    <string name="assistant_chat_context_logs" translatable="false">Logs:\u0020</string>
+    <string name="assistant_chat_context_silences">Silences:\u0020</string>
+    <string name="assistant_chat_running">The assistant answers</string>
+    <string name="assistant_chat_finished">The answer is complete</string>
+    <string name="assistant_chat_ended">The answer has ended</string>
+    <string name="assistant_chat_waiting">Waiting for the model</string>
+    <string name="assistant_chat_sources_none">No source read</string>
+    <string name="assistant_chat_step_running">Runs</string>
+    <string name="assistant_chat_step_failed">Failed: %1$s</string>
+    <string name="assistant_chat_step_partial">%1$s, the stack has more</string>
+    <string name="assistant_chat_tool_unknown">Unknown tool</string>
+    <string name="assistant_chat_alerts">Alerts</string>
+    <string name="assistant_chat_tool_history">Alert history</string>
+    <string name="assistant_chat_tool_silences">Silences</string>
+    <string name="assistant_chat_tool_metrics">Metrics</string>
+    <string name="assistant_chat_tool_find_metrics">Names of metrics</string>
+    <string name="assistant_chat_tool_logs">Logs</string>
+    <string name="assistant_chat_tool_find_labels">Labels of the logs</string>
+    <string name="assistant_chat_tool_rules">Rules</string>
+    <string name="assistant_chat_tool_targets">Targets</string>
+    <string name="assistant_chat_tool_health">Stack health</string>
+    <string name="assistant_chat_tool_dashboards">Dashboards</string>
+    <string name="assistant_chat_tool_panel">Values of a panel</string>
+    <string name="assistant_chat_tool_annotations">Annotations</string>
+    <string name="assistant_chat_tool_suggestion">Suggestion</string>
+    <string name="assistant_chat_copy">Copy the answer</string>
+    <string name="assistant_chat_show_query">Show query</string>
+    <string name="assistant_chat_show_logs">Show logs</string>
+    <string name="assistant_chat_continue">Continue</string>
+    <string name="assistant_chat_stopped">Stopped</string>
+    <string name="assistant_chat_stopped_hint">What arrived before stays here.</string>
+    <string name="assistant_chat_limit">The question needs many steps</string>
+    <string name="assistant_chat_limit_hint">The assistant stopped after its limit of requests. It can go on from here.</string>
+    <string name="assistant_chat_incomplete">The answer is incomplete</string>
+    <string name="assistant_chat_incomplete_hint">The server ended it at the limit of its length.</string>
+    <string name="assistant_chat_no_profile">This chat has ended</string>
+    <string name="assistant_chat_no_profile_hint">It belongs to another profile or user. The question was not sent.</string>
+    <string name="assistant_chat_is_off">The assistant is off</string>
+    <string name="assistant_chat_is_off_hint">This profile has no model. The question was not sent.</string>
+    <string name="assistant_chat_changed">The model server is another one now</string>
+    <string name="assistant_chat_changed_hint">This chat only goes on with its first server. The question was not sent.</string>
+    <string name="assistant_chat_dismiss">Dismiss the suggestion</string>
+    <string name="assistant_chat_change">Change</string>
+    <string name="assistant_chat_undo">Undo</string>
+    <string name="assistant_chat_check_again">Check again</string>
+    <string name="assistant_chat_is_old">This suggestion is older than 15 minutes. The first tap only checks it again.</string>
+    <string name="assistant_chat_renewed">The app checked the suggestion again. Look at the values and confirm.</string>
+    <string name="assistant_chat_working">In progress</string>
+    <string name="assistant_chat_done">Done</string>
+    <string name="assistant_chat_undone">Undone</string>
+    <string name="assistant_chat_dismissed">Dismissed</string>
+    <string name="assistant_chat_saved_changed">Saved with your changes</string>
+    <string name="assistant_chat_not_undone">Not undone</string>
+    <string name="assistant_chat_unknown">The result is not known</string>
+    <string name="assistant_chat_unknown_hint">The change may be saved or not. Check the current state before you repeat it.</string>
+    <string name="assistant_chat_refused_read_only">Nothing was changed. The access of the assistant is “Read only” now.</string>
+    <string name="assistant_chat_refused_profile">Nothing was changed. The suggestion belongs to another profile or user.</string>
+    <string name="assistant_chat_refused_outdated">Nothing was changed. This was changed or removed after the suggestion.</string>
+    <string name="assistant_chat_before">Before: %1$s</string>
+    <string name="assistant_chat_acknowledgement">Acknowledgement</string>
+    <string name="assistant_chat_acknowledge">Acknowledge</string>
+    <string name="assistant_chat_new_silence">New silence</string>
+    <string name="assistant_chat_create_silence">Create silence</string>
+    <string name="assistant_chat_changed_silence">Change of a silence</string>
+    <string name="assistant_chat_change_silence">Save silence</string>
+    <string name="assistant_chat_longer_silence">Longer silence</string>
+    <string name="assistant_chat_extend_silence">Extend silence</string>
+    <string name="assistant_chat_silence_end">End of a silence</string>
+    <string name="assistant_chat_end_silence">End silence</string>
+    <string name="assistant_chat_new_annotation">New annotation</string>
+    <string name="assistant_chat_create_annotation">Add annotation</string>
+    <string name="assistant_chat_changed_annotation">Change of an annotation</string>
+    <string name="assistant_chat_change_annotation">Save annotation</string>
+    <string name="assistant_chat_old_annotation">Deletion of an annotation</string>
+    <string name="assistant_chat_delete_annotation">Delete annotation</string>
+    <string name="assistant_chat_star">Star for a dashboard</string>
+    <string name="assistant_chat_add_star">Add star</string>
+    <string name="assistant_chat_star_removal">Removal of a star</string>
+    <string name="assistant_chat_remove_star">Remove star</string>
+    <string name="assistant_chat_saved_query">Saved query</string>
+    <string name="assistant_chat_save_query">Save query</string>
+    <string name="assistant_chat_notifications">Notifications</string>
+    <string name="assistant_chat_change_notifications">Save notifications</string>
+    <string name="assistant_chat_value_matching">Matching alerts</string>
+    <string name="assistant_chat_value_matchers">Matchers</string>
+    <string name="assistant_chat_value_duration">Duration from your tap</string>
+    <string name="assistant_chat_value_end">End</string>
+    <string name="assistant_chat_value_comment">Comment</string>
+    <string name="assistant_chat_value_model_comment">Comment, written by the assistant</string>
+    <string name="assistant_chat_value_model_text">Text, written by the assistant</string>
+    <string name="assistant_chat_value_model_name">Name, written by the assistant</string>
+    <string name="assistant_chat_value_model_tags">Tags, written by the assistant</string>
+    <string name="assistant_chat_value_text">Text</string>
+    <string name="assistant_chat_value_tags">Tags</string>
+    <string name="assistant_chat_value_time">Time</string>
+    <string name="assistant_chat_value_period">%1$s to %2$s</string>
+    <string name="assistant_chat_value_dashboard">Dashboard</string>
+    <string name="assistant_chat_value_panel">Panel</string>
+    <string name="assistant_chat_value_language">Language</string>
+    <string name="assistant_chat_value_view">View</string>
+    <string name="assistant_chat_value_table">Table</string>
+    <string name="assistant_chat_value_graph">Graph</string>
+    <string name="assistant_chat_value_query">Query</string>
+    <string name="assistant_chat_value_receivers">Receivers</string>
+    <string name="assistant_chat_value_all">All</string>
+    <string name="assistant_chat_value_none">None</string>
+    <string name="assistant_chat_value_critical">Critical alerts</string>
+    <string name="assistant_chat_value_warning">Warnings</string>
+    <string name="assistant_chat_value_info">Information</string>
+    <string name="assistant_chat_value_other">Other alerts</string>
+    <string name="assistant_chat_value_rule">%1$s, in the quiet hours: %2$s</string>
+    <string name="assistant_chat_value_sound">Sound</string>
+    <string name="assistant_chat_value_silent">Silent</string>
+    <string name="assistant_chat_value_hidden">Not shown</string>
+    <string name="assistant_chat_value_quiet">Quiet hours</string>
+    <string name="assistant_chat_value_quiet_text">%1$s to %2$s, %3$s</string>
+    <string name="assistant_chat_value_until">until %1$s</string>
+    <string name="assistant_chat_tool_data_sources">Data sources</string>
+    <string name="assistant_chat_tool_free_query">Free query</string>
+    <plurals name="assistant_chat_tokens_count">
+        <item quantity="one">%1$,d sent, %2$,d received</item>
+        <item quantity="other">%1$,d sent, %2$,d received</item>
+    </plurals>
+    <plurals name="assistant_chat_context_active">
+        <item quantity="one">%1$d active</item>
+        <item quantity="other">%1$d active</item>
+    </plurals>
+    <plurals name="assistant_chat_sources_failed">
+        <item quantity="one">%1$s, %2$d failed</item>
+        <item quantity="other">%1$s, %2$d failed</item>
+    </plurals>
+    <plurals name="assistant_chat_size_data_sources">
+        <item quantity="one">%1$d data source</item>
+        <item quantity="other">%1$d data sources</item>
+    </plurals>
+    <plurals name="assistant_chat_sources">
+        <item quantity="one">Read %1$d source</item>
+        <item quantity="other">Read %1$d sources</item>
+    </plurals>
+    <plurals name="assistant_chat_size_alerts">
+        <item quantity="one">%1$d alert</item>
+        <item quantity="other">%1$d alerts</item>
+    </plurals>
+    <plurals name="assistant_chat_size_occurrences">
+        <item quantity="one">%1$d occurrence</item>
+        <item quantity="other">%1$d occurrences</item>
+    </plurals>
+    <plurals name="assistant_chat_size_silences">
+        <item quantity="one">%1$d silence</item>
+        <item quantity="other">%1$d silences</item>
+    </plurals>
+    <plurals name="assistant_chat_size_series">
+        <item quantity="one">%1$d series</item>
+        <item quantity="other">%1$d series</item>
+    </plurals>
+    <plurals name="assistant_chat_size_rows">
+        <item quantity="one">%1$d row</item>
+        <item quantity="other">%1$d rows</item>
+    </plurals>
+    <plurals name="assistant_chat_size_metrics">
+        <item quantity="one">%1$d metric</item>
+        <item quantity="other">%1$d metrics</item>
+    </plurals>
+    <plurals name="assistant_chat_size_labels">
+        <item quantity="one">%1$d label</item>
+        <item quantity="other">%1$d labels</item>
+    </plurals>
+    <plurals name="assistant_chat_size_values">
+        <item quantity="one">%1$d value</item>
+        <item quantity="other">%1$d values</item>
+    </plurals>
+    <plurals name="assistant_chat_size_lines">
+        <item quantity="one">%1$d log line</item>
+        <item quantity="other">%1$d log lines</item>
+    </plurals>
+    <plurals name="assistant_chat_size_rules">
+        <item quantity="one">%1$d rule</item>
+        <item quantity="other">%1$d rules</item>
+    </plurals>
+    <plurals name="assistant_chat_size_targets">
+        <item quantity="one">%1$d target</item>
+        <item quantity="other">%1$d targets</item>
+    </plurals>
+    <plurals name="assistant_chat_size_services">
+        <item quantity="one">%1$d service</item>
+        <item quantity="other">%1$d services</item>
+    </plurals>
+    <plurals name="assistant_chat_size_dashboards">
+        <item quantity="one">%1$d dashboard</item>
+        <item quantity="other">%1$d dashboards</item>
+    </plurals>
+    <plurals name="assistant_chat_size_panels">
+        <item quantity="one">%1$d panel</item>
+        <item quantity="other">%1$d panels</item>
+    </plurals>
+    <plurals name="assistant_chat_size_annotations">
+        <item quantity="one">%1$d annotation</item>
+        <item quantity="other">%1$d annotations</item>
+    </plurals>
+    <string-array name="assistant_chat_start">
+        <item>What is wrong at the moment?</item>
+        <item>What changed in the last hour?</item>
+        <item>Is a service close to a limit?</item>
+    </string-array>
+    <string-array name="assistant_chat_start_alerts">
+        <item>Do these alerts have one cause?</item>
+        <item>Which alert is the most urgent one?</item>
+        <item>What changed before the first alert?</item>
+    </string-array>
+    <string-array name="assistant_chat_start_alert">
+        <item>What is the cause of this alert?</item>
+        <item>How often did this alert fire before?</item>
+        <item>Which logs belong to this alert?</item>
+    </string-array>
+    <string-array name="assistant_chat_start_dashboard">
+        <item>What is unusual on this dashboard?</item>
+        <item>What changed in this period?</item>
+        <item>Which alerts belong to this dashboard?</item>
+    </string-array>
+    <string-array name="assistant_chat_start_panel">
+        <item>What does this panel show?</item>
+        <item>Why did these values change?</item>
+        <item>Are these values usual?</item>
+    </string-array>
+    <string-array name="assistant_chat_start_query">
+        <item>What does this query calculate?</item>
+        <item>How can I improve this query?</item>
+        <item>Is the result unusual?</item>
+    </string-array>
+    <string-array name="assistant_chat_start_logs">
+        <item>Which errors are in these logs?</item>
+        <item>When did the first error occur?</item>
+        <item>Which metrics belong to these logs?</item>
+    </string-array>
+    <string-array name="assistant_chat_start_silences">
+        <item>Which silences hide a current problem?</item>
+        <item>Which silence ends next?</item>
+        <item>Which silences are not needed any more?</item>
+    </string-array>
+</resources>

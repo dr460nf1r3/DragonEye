@@ -43,5 +43,7 @@ class LogLineSheetScreenshotTest {
     fun german() = sheet("Sheet_german")
 
     private fun sheet(name: String) =
-        compose.windowPicture(name) { LogLineSheet(line = DETAILED_LINE, zone = ZoneOffset.UTC, onDismiss = {}) }
+        compose.windowPicture(name) {
+            LogLineSheet(line = DETAILED_LINE, zone = ZoneOffset.UTC, onDismiss = {}, onShowSurrounding = {})
+        }
 }

@@ -5,6 +5,8 @@
   treefmt,
   duplication,
   secrets,
+  relay,
+  relayImage,
   android,
 }:
 let
@@ -54,6 +56,7 @@ in
     pkgs.runCommand "check-scripts"
       {
         nativeBuildInputs = pipelineTools ++ [
+          pkgs.crane
           pkgs.fdroidserver
           pkgs.git-cliff
           pkgs.jdk21
@@ -80,4 +83,13 @@ in
     inherit pkgs;
     relayModule = self.nixosModules.relay;
   };
+
+  relay-image = import ./relay-image-test.nix {
+    inherit pkgs;
+    inherit (relay) version;
+    image = relayImage.images.${pkgs.go.GOARCH};
+  };
+
+  # A release publishes the index only after the signed APKs, which is too late to find an error in the other image.
+  relay-image-index = relayImage.index;
 }

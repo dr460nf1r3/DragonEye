@@ -14,11 +14,15 @@ public class SyntaxNode private constructor(
     public val isError: Boolean
         get() = name == ERROR_NAME
 
-    /** This node and all nodes in it, each one before its children. */
+    /** This node and all nodes in it, each one before its children. A deep tree needs no more of the call stack. */
     public fun preorder(): Sequence<SyntaxNode> =
         sequence {
-            yield(this@SyntaxNode)
-            children.forEach { yieldAll(it.preorder()) }
+            val open = ArrayDeque(listOf(this@SyntaxNode))
+            while (open.isNotEmpty()) {
+                val node = open.removeLast()
+                yield(node)
+                open += node.reversed
+            }
         }
 
     /** The smallest node with the [position] between its borders. A position on the border is not in the node. */

@@ -30,15 +30,20 @@ By default the file is encrypted with your password (AES-256-GCM, with a key fro
 not store this password. If you lose it, nobody can restore the file, and there is no way to reset it. As
 long as the old phone still works, create a new backup with another password.
 
-If you turn _Encrypt with a password_ off, the file has your passwords and tokens as readable text.
-Anybody who gets the file can sign in to your servers with them, so the app asks again before it creates
-the file.
+If you turn _Encrypt with a password_ off, the file has your passwords, your tokens and the API keys of
+your [model servers](assistant.md) as readable text. Anybody who gets the file can sign in to your servers
+and use the models at your expense, so the app asks again before it creates the file.
 
 ![The sheet for a new backup without a password, with a warning that the file is not protected](images/backup/no-password.png)
 
-If somebody else got such a file, change the passwords of the Grafana users, revoke the service account
-tokens in Grafana, end the sessions at the OIDC provider, and ask the operator of the
-[relay](profiles.md#relay) for a new token.
+If somebody else got such a file, do the following for each login and key in it:
+
+- Change the passwords of the Grafana users.
+- Revoke the service account tokens in Grafana.
+- End the sessions at the OIDC provider.
+- Ask the operator of the [relay](profiles.md#relay) for a new token.
+- Revoke the API keys at the provider of the model, or on your own model server, and enter new ones in the
+  settings of the assistant.
 
 ## Restore a backup
 
@@ -72,11 +77,12 @@ file can have the same session.
 - The [widgets](home-screen.md) and the data of the [watch](watch.md). A widget of a replaced profile needs
   a new choice.
 - The data for the use [without a connection](offline.md). The app loads it again.
+- The list of the [recent dashboards](dashboards.md#dashboard-list).
 - The registration at the relay and the notifications that Android shows. The app registers again, and an
   alert that still fires can appear again.
 
-The saved queries, the [query history](query-history.md) and the chosen values of variables are in the
-file.
+The saved queries, the [query history](query-history.md), the
+[templates for silences](silences.md#templates) and the chosen values of variables are in the file.
 
 ## Logins after a restore
 

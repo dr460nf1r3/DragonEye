@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.core.net.toUri
 import org.dr460nf1r3.dragoneye.MainActivity
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
 import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
@@ -13,11 +14,13 @@ private const val ACTIONS = "org.dr460nf1r3.dragoneye.link"
 private const val ALERTS = "$ACTIONS.ALERTS"
 private const val NEW_SILENCE = "$ACTIONS.NEW_SILENCE"
 private const val DASHBOARD = "$ACTIONS.DASHBOARD"
+private const val PANEL = "$ACTIONS.PANEL"
 private const val GROUP = "$ACTIONS.GROUP"
 private const val PROBLEM = "$ACTIONS.PROBLEM"
 private const val SILENCES = "$ACTIONS.SILENCES"
 private const val PROFILE = "$ACTIONS.profile"
 private const val UID = "$ACTIONS.uid"
+private const val KEY = "$ACTIONS.key"
 private const val LABELS = "$ACTIONS.labels"
 
 /** What a touch outside of the app opens. A web page can open the one of the watch too, so no link may change data. */
@@ -71,9 +74,23 @@ internal fun Link.toIntent(context: Context): Intent {
 
 private fun Intent.describe(destination: SurfaceDestination) {
     when (destination) {
-        is SurfaceDestination.Alerts -> action = ALERTS
-        SurfaceDestination.NewSilence -> action = NEW_SILENCE
-        is SurfaceDestination.Dashboard -> setAction(DASHBOARD).putExtra(UID, destination.uid)
+        is SurfaceDestination.Alerts -> {
+            action = ALERTS
+        }
+
+        SurfaceDestination.NewSilence -> {
+            action = NEW_SILENCE
+        }
+
+        is SurfaceDestination.Dashboard -> {
+            setAction(DASHBOARD).putExtra(UID, destination.uid)
+        }
+
+        is SurfaceDestination.PanelPage -> {
+            setAction(PANEL)
+                .putExtra(UID, destination.uid)
+                .putExtra(KEY, destination.panel.value)
+        }
     }
 }
 
@@ -95,14 +112,29 @@ internal fun Intent.link(): Link? {
     }
 }
 
+/** The text that another app shares, or null for another intent. Any app can send it, so it must not change data. */
+internal fun Intent.sharedText(): String? =
+    if (action == Intent.ACTION_SEND && flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+        getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty()
+    } else {
+        null
+    }
+
 private fun Intent.linkIn(profile: ProfileId): Link? =
     when (action) {
         DASHBOARD -> getStringExtra(UID)?.let { Link.Surface(SurfaceDestination.Dashboard(profile, uid = it)) }
+        PANEL -> panelIn(profile)
         GROUP -> getBundleExtra(LABELS)?.let { Link.Group(profile, it.toLabels()) }
         PROBLEM -> Link.Problem(profile)
         SILENCES -> Link.Silences(profile)
         else -> null
     }
+
+private fun Intent.panelIn(profile: ProfileId): Link? {
+    val uid = getStringExtra(UID)
+    val panel = getStringExtra(KEY)?.let(::PanelKey)
+    return if (uid == null || panel == null) null else Link.Surface(SurfaceDestination.PanelPage(profile, uid, panel))
+}
 
 private fun Bundle.toLabels(): Map<String, String> = keySet().associateWith { getString(it).orEmpty() }
 

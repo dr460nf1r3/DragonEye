@@ -12,7 +12,10 @@ private const val ELLIPSIS = "\u2026"
 private val CAN_END: Set<String> =
     (
         (SEVERAL.values + REVERSED_VALUES.values).mapNotNull { it.name } +
-            listOf(SINGLE, SEVERAL, GERMAN_VALUES).map { it.title }
+            listOf(SINGLE, SEVERAL, GERMAN_VALUES).map { it.title } +
+            listOf(THREE_LINES, MANY_LINES).flatMap { chart ->
+                chart.data.frames.map { it.fields.last().name } + chart.panel.title
+            }
     ).toSet()
 
 /** Each text of the widget that a user cannot read to its end, with the reason. */

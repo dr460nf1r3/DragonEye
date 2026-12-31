@@ -34,6 +34,7 @@ public val StackError.isOfOneRequest: Boolean
         when (this) {
             is StackError.Server -> status in CLIENT_ERRORS && status != TOO_MANY_REQUESTS
 
+            StackError.AlreadyRequested,
             StackError.AnswerTooLarge,
             StackError.NotFound,
             is StackError.Forbidden,

@@ -72,6 +72,7 @@ internal fun SilenceSections(
                     onOpen = { actions.onOpen(silence) },
                     onExtend = { actions.onExtend(silence, it) },
                     onExpire = { actions.onExpire(silence) },
+                    onSaveTemplate = { actions.onSaveTemplate(silence) },
                     modifier = Modifier.itemMotion(this).gapAbove(index, spacing.cardGap),
                 )
             }

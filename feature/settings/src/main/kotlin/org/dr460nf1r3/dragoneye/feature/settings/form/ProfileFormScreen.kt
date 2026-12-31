@@ -20,10 +20,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
+import org.dr460nf1r3.dragoneye.core.ui.choice.CertificateSwitch
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.barScroll
 import org.dr460nf1r3.dragoneye.core.ui.layout.rememberBarScroll
+import org.dr460nf1r3.dragoneye.core.ui.permission.LocalNetworkDialog
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorCard
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -85,7 +87,8 @@ internal fun ProfileFormScreen(
                 title = stringResource(if (isNew) R.string.settings_add_profile else R.string.settings_edit),
                 scroll = scroll,
                 onBack = actions.onBack,
-            ) { step?.let { StepMark(it) } }
+                content = { step?.let { StepMark(it) } },
+            )
         },
         modifier = modifier.barScroll(scroll).imePadding(),
     ) { insets ->
@@ -128,6 +131,8 @@ private fun FormContent(
         CertificateSwitch(
             isTrusted = state.form.areUserCertificatesTrusted,
             onChange = { actions.onChange(state.form.copy(areUserCertificatesTrusted = it)) },
+            warning = stringResource(R.string.settings_certificates_warning_text),
+            switchModifier = Modifier.testTag(SetupTags.PROFILE_USER_CERTIFICATES),
         )
         MainButton(
             text = stringResource(if (state.isNew) R.string.settings_save_new else R.string.settings_save),

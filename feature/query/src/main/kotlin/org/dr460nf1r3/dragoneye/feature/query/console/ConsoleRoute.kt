@@ -5,12 +5,14 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextRange
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.query.completion.CompletionList
+import org.dr460nf1r3.dragoneye.core.ui.navigation.ReportContent
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleLinks
@@ -26,6 +28,7 @@ internal fun ConsoleRoute(
     viewModel: ConsoleViewModel = hiltViewModel<ConsoleViewModel, ConsoleViewModel.Factory> { it.create(key) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ReportContent(remember(state) { state.shown() })
     val text = rememberTextFieldState(viewModel.expression)
     LaunchedEffect(viewModel, text) {
         snapshotFlow { text.text.toString() to text.selection.end }.collect { (query, cursor) ->
@@ -36,6 +39,7 @@ internal fun ConsoleRoute(
         state = if (isSignedOut) state.signedOut() else state,
         text = text,
         zone = deviceZone(),
+        firstName = key.prefill?.values,
         actions =
             ConsoleActions(
                 onBack = onBack.takeIf { key.query != null },

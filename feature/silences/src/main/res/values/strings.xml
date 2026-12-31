@@ -56,11 +56,11 @@
     <string name="silences_matches_everything">Add a matcher that needs a value. The silence would otherwise match all alerts.</string>
 
     <plurals name="silences_matched">
-        <item quantity="one">Matches %1$d alert</item>
-        <item quantity="other">Matches %1$d alerts</item>
+        <item quantity="one">Matches %1$d alert now</item>
+        <item quantity="other">Matches %1$d alerts now</item>
     </plurals>
-    <string name="silences_matches_none">Matches no alert</string>
-    <string name="silences_matches_none_hint">Nothing fires now that has these labels.</string>
+    <string name="silences_matches_none">Matches no alert now</string>
+    <string name="silences_matches_none_hint">Nothing fires that has these labels.</string>
     <string name="silences_matched_loading">Counting the alerts</string>
     <string name="silences_matched_incomplete">Complete the matchers to see the alerts</string>
     <plurals name="silences_more">
@@ -68,9 +68,14 @@
         <item quantity="other">and %1$d more</item>
     </plurals>
 
-    <string name="silences_end">End</string>
+    <string name="silences_start">Start</string>
+    <string name="silences_start_now">Now</string>
+    <string name="silences_starts_now">Starts now</string>
     <string name="silences_starts">Starts %1$s</string>
-    <string name="silences_other_end">Other time</string>
+    <string name="silences_start_time">Start time</string>
+    <string name="silences_starts_too_early">The start must be in the future</string>
+    <string name="silences_other_time">Other time</string>
+    <string name="silences_end">End</string>
     <string name="silences_end_time">End time</string>
     <string name="silences_too_early">The end must be in the future and after the start</string>
     <string name="silences_comment">Comment</string>
@@ -83,4 +88,28 @@
 
     <string name="silences_saved">Silence saved</string>
     <string name="silences_done">Done</string>
+
+    <string name="silences_save_template">Save as template</string>
+    <string name="silences_templates">Templates</string>
+    <string name="silences_empty">Empty silence</string>
+    <string name="silences_template_summary" translatable="false">%1$s · %2$s</string>
+    <string name="silences_template_change">Edit</string>
+    <string name="silences_template_delete_question">Delete this template?</string>
+    <string name="silences_template_delete_hint">The app deletes “%1$s”. The silences that you made with it stay as they are. You cannot undo this.</string>
+    <string name="silences_template_not_deleted">Template not deleted</string>
+    <string name="silences_template_new">New template</string>
+    <string name="silences_template_edit">Edit template</string>
+    <string name="silences_template_name">Name</string>
+    <string name="silences_template_name_hint">The work that repeats, for example “Reboot web-1”</string>
+    <string name="silences_template_no_name">Enter a name for the template</string>
+    <string name="silences_template_name_in_use">Another template has this name</string>
+    <string name="silences_template_comment_hint">The reason. If you leave it empty, each new silence asks for it.</string>
+    <string name="silences_template_save">Save template</string>
+    <string name="silences_duration">Duration</string>
+    <string name="silences_other_duration">Other duration</string>
+    <string name="silences_number">Number</string>
+    <string name="silences_wrong_number">Enter a number from 1 to %1$d</string>
+    <string name="silences_minutes">Minutes</string>
+    <string name="silences_hours">Hours</string>
+    <string name="silences_days">Days</string>
 </resources>

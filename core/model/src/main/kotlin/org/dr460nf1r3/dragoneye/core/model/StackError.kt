@@ -14,6 +14,9 @@ public sealed interface StackError {
      */
     public data object AnswerLost : StackError
 
+    /** The same change is on its way, or it was sent before. The app sent nothing. */
+    public data object AlreadyRequested : StackError
+
     /** Android refuses connections to a private address until the user grants the local network permission. */
     public data object LocalNetworkBlocked : StackError
 

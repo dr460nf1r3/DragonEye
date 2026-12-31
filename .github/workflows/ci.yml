@@ -315,6 +315,41 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: nix develop .#release -c scripts/publish-release.sh "$TAG" signed
 
+  # Nix builds the image from the source in its sandbox, which has no network and not the token of the job.
+  relay-image:
+    name: Relay image
+    needs: release
+    if: github.ref_type == 'tag' && !cancelled() && needs.release.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # Pushes the image.
+      id-token: write # Signs the attestation.
+      attestations: write # Stores the attestation.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # For the same reasons as in the job sign.
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          set_as_trusted_user: false
+          github_access_token: none
+      - name: Build the image for amd64 and arm64
+        run: nix build .#relay-image-index --out-link relay-image --print-build-logs
+      - name: Push the image
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: nix develop .#release -c scripts/publish-relay-image.sh "$TAG" relay-image ghcr.io/dr460nf1r3/dragoneye-relay >>"$GITHUB_OUTPUT"
+      - name: Attest the provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/dr460nf1r3/dragoneye-relay
+          subject-digest: ${{ steps.push.outputs.digest }}
+
   # The release of a workflow starts no other workflow, so this job calls it.
   website:
     name: Website

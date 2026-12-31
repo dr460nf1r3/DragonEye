@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.ConfirmationGuard
 import org.dr460nf1r3.dragoneye.core.alerts.ObservedAlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.RemoteControl
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceChanges
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceListener
@@ -20,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.DeviceUnlock
 import java.time.Clock
+import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -59,6 +61,10 @@ internal interface AlertmanagerModule {
             appLock: AppLockSettings,
             unlock: DeviceUnlock,
         ): RemoteControl = RemoteControl(source, silences, ConfirmationGuard(appLock, unlock))
+
+        @Provides
+        @Singleton
+        fun changes(): SilenceChanges = SilenceChanges()
 
         @Provides
         fun drafts(clock: Clock): SilenceDrafts = SilenceDrafts(clock)

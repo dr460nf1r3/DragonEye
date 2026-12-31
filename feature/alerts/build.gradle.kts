@@ -43,6 +43,7 @@ dependencies {
 
     testImplementation(project(":testing:fakes"))
     testImplementation(project(":testing:screens"))
+    testImplementation(libs.androidx.activity.compose)
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

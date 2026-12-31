@@ -14,15 +14,23 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.dr460nf1r3.dragoneye.core.chart.TableControl
+import org.dr460nf1r3.dragoneye.core.chart.rememberTableControl
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
+import org.dr460nf1r3.dragoneye.core.logs.surrounding.LinePlace
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.SharedFile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
+import org.dr460nf1r3.dragoneye.core.ui.layout.BarActions
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.navigation.ReportContent
+import org.dr460nf1r3.dragoneye.core.ui.share.rememberSharing
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -40,8 +48,7 @@ private val LOW_WINDOW = 480.dp
 
 @Composable
 internal fun FullScreenPanelRoute(
-    uid: String,
-    panel: String,
+    key: FullScreenPanelKey,
     onBack: () -> Unit,
     onSignIn: () -> Unit,
     onOpenQuery: (PanelExpression) -> Unit,
@@ -49,13 +56,13 @@ internal fun FullScreenPanelRoute(
     onOpenPanel: (PanelKey) -> Unit,
     onUseList: (ListingAction.Leave) -> Unit,
     onOpenLogs: (PanelLogs) -> Unit,
+    onShowSurrounding: (LinePlace) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FullScreenPanelViewModel =
-        hiltViewModel<FullScreenPanelViewModel, FullScreenPanelViewModel.Factory> {
-            it.create(FullScreenPanelKey(uid, panel))
-        },
+        hiltViewModel<FullScreenPanelViewModel, FullScreenPanelViewModel.Factory> { it.create(key) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ReportContent(remember(state) { state.shown() })
     val desk by viewModel.annotations.state.collectAsStateWithLifecycle()
     val point by viewModel.touched.value.collectAsStateWithLifecycle()
     val linked by viewModel.linked.collectAsStateWithLifecycle()
@@ -83,6 +90,10 @@ internal fun FullScreenPanelRoute(
                 onOpenLogs(action.logs)
             }
 
+            is FullScreenPanelAction.ShowSurrounding -> {
+                onShowSurrounding(action.place)
+            }
+
             is FullScreenPanelAction.OpenBrowser -> {
                 opener.open(ServerAddress(action.address))
             }
@@ -93,7 +104,7 @@ internal fun FullScreenPanelRoute(
 
             is FullScreenPanelAction.OpenLink -> {
                 viewModel.follow(action.link)
-                action.link.target.leave(uid = uid, onOpenDashboard = onOpenDashboard, opener = opener) {
+                action.link.target.leave(uid = key.uid, onOpenDashboard = onOpenDashboard, opener = opener) {
                     action.panel?.let(onOpenPanel) ?: onBack()
                 }
             }
@@ -108,6 +119,7 @@ internal fun FullScreenPanelRoute(
         files = viewModel.files,
         desk = desk,
         onAction = follow,
+        onSave = viewModel.save,
         modifier = modifier,
     )
     PanelSheets(point, linked, follow)
@@ -156,8 +168,11 @@ internal fun FullScreenPanelScreen(
     modifier: Modifier = Modifier,
     files: PanelFiles = PanelFiles.None,
     desk: DeskState = DeskState(),
+    table: TableControl = rememberTableControl(),
+    onSave: suspend (SharedFile) -> Outcome<String> = { Outcome.Failure(StackError.StorageFailed) },
 ) {
     val snackbars = remember { SnackbarHostState() }
+    val sharing = rememberSharing<PanelShare>()
     if (state is FullScreenPanelState.Content) {
         EventWindows(
             desk = desk,
@@ -166,6 +181,7 @@ internal fun FullScreenPanelScreen(
             onSignIn = { onAction(FullScreenPanelAction.SignIn) },
             onAction = { onAction(FullScreenPanelAction.Annotate(it)) },
         )
+        PanelSharing(sharing = sharing, state = state, table = table, snackbars = snackbars, onSave = onSave)
     }
     BoxWithConstraints(modifier) {
         val isLow = maxHeight < LOW_WINDOW
@@ -177,15 +193,23 @@ internal fun FullScreenPanelScreen(
                     title = content?.run { panel.title },
                     time = content?.time,
                     onBack = { onAction(FullScreenPanelAction.Back) },
-                    aside = { if (isLow && content != null) ZoomActions(content, onAction) },
-                ) {
-                    content?.let { PanelBarActions(it, onAction) }
-                }
+                    actions =
+                        content?.let { shown ->
+                            panelActions(
+                                state = shown,
+                                onFilter = table::openFilters,
+                                onShare = sharing::ask,
+                                onAction = onAction,
+                            )
+                        } ?: BarActions(),
+                    content = { if (isLow && content != null) ZoomActions(content, onAction) },
+                )
             },
         ) { insets ->
             PanelOrState(
                 state = state,
                 files = files,
+                table = table,
                 hasActionsBelow = !isLow,
                 onAction = onAction,
                 modifier = Modifier.padding(insets).fillMaxSize(),
@@ -198,6 +222,7 @@ internal fun FullScreenPanelScreen(
 private fun PanelOrState(
     state: FullScreenPanelState,
     files: PanelFiles,
+    table: TableControl,
     hasActionsBelow: Boolean,
     onAction: (FullScreenPanelAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -220,6 +245,7 @@ private fun PanelOrState(
             FullScreenPanel(
                 state = state,
                 files = files,
+                table = table,
                 hasActionsBelow = hasActionsBelow,
                 onAction = onAction,
                 modifier = modifier,

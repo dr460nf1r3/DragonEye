@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelList
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelReading
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.hasLineVariables
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
@@ -34,8 +35,9 @@ internal class LivePanelReader
             profile: Profile,
             uid: String,
             selection: VariableSelection,
+            window: TimeWindow?,
         ): Outcome<PanelList> =
-            resolving(profile, uid, selection) { resolved ->
+            resolving(profile = profile, uid = uid, selection = selection, window = window) { resolved ->
                 val view = viewOf(profile, resolved)
                 val period = periods.periodOf(resolved.dashboard)
                 val listed =
@@ -54,8 +56,9 @@ internal class LivePanelReader
             uid: String,
             panel: PanelKey,
             selection: VariableSelection,
+            window: TimeWindow?,
         ): Outcome<PanelReading?> =
-            resolving(profile, uid, selection) { resolved ->
+            resolving(profile = profile, uid = uid, selection = selection, window = window) { resolved ->
                 val found = resolved.panels().find { it.key == panel }
                 when {
                     found == null -> Outcome.Failure(StackError.NotFound)
@@ -68,11 +71,13 @@ internal class LivePanelReader
             profile: Profile,
             uid: String,
             selection: VariableSelection,
+            window: TimeWindow?,
             answer: suspend (ResolvedDashboard) -> Outcome<T>,
         ): Outcome<T> =
             threads.calculate {
                 val resolved =
-                    catalog.load(profile, uid).then { dashboard ->
+                    catalog.load(profile, uid).then { loaded ->
+                        val dashboard = loaded.copy(window = window ?: loaded.window)
                         viewer.resolve(
                             profile = profile,
                             dashboard = dashboard,
@@ -91,7 +96,8 @@ internal class LivePanelReader
             val dashboard = resolved.dashboard
             val answer = answers.answer(panel, viewOf(profile, resolved), periods.periodOf(dashboard))
             return answer.then { found ->
-                val reading = PanelReading(panel, found.data, periods.zoneOf(dashboard, panel))
+                val zone = periods.zoneOf(dashboard, panel)
+                val reading = PanelReading(panel = panel, data = found.data, zone = zone, range = found.range)
                 Outcome.Success(reading.takeUnless { found.isConfidential })
             }
         }

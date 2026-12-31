@@ -16,12 +16,17 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.visibleLabel
 import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
 import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.dialog.TimeDialog
 import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
+import org.dr460nf1r3.dragoneye.core.ui.label.Pill
+import org.dr460nf1r3.dragoneye.core.ui.label.PillText
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
@@ -36,7 +41,7 @@ internal fun SilenceSheet(
     choice: SilenceChoice,
     zone: ZoneId,
     onSilence: (SilenceEnd, comment: String) -> Unit,
-    onEdit: (Fingerprint) -> Unit,
+    onEdit: (ProfileId, Fingerprint) -> Unit,
     onCancel: () -> Unit,
 ) {
     ChoiceSheet(onDismiss = onCancel) { onClose ->
@@ -50,7 +55,7 @@ internal fun SilenceForm(
     choice: SilenceChoice,
     zone: ZoneId,
     onSilence: (SilenceEnd, comment: String) -> Unit,
-    onEdit: (Fingerprint) -> Unit,
+    onEdit: (ProfileId, Fingerprint) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -81,24 +86,44 @@ internal fun SilenceForm(
             placeholder = defaultComment,
             lineLimits = TextFieldLineLimits.Default,
         )
-        Text(
-            text = stringResource(R.string.alerts_sheet_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        LabelChips(Labels(choice.labels))
+        when (choice) {
+            is SilenceChoice.Shared -> {
+                Hint(R.string.alerts_sheet_hint)
+                LabelChips(Labels(choice.labels))
+                if (choice.leftOut.isNotEmpty()) {
+                    Hint(R.string.alerts_left_out_hint)
+                    ChipRow { choice.leftOut.forEach { Pill(PillText(visibleLabel(it))) } }
+                }
+            }
+
+            is SilenceChoice.Each -> {
+                Hint(R.string.alerts_each_hint)
+            }
+        }
         MainButton(
             text = stringResource(R.string.alerts_silence_until, shown),
             onClick = { onSilence(end, comment.text.toString().ifBlank { defaultComment }) },
         )
-        choice.alerts.singleOrNull()?.let { alert ->
+        val single = choice as? SilenceChoice.Shared
+        single?.alerts?.singleOrNull()?.let { alert ->
             SecondButton(
                 text = stringResource(R.string.alerts_edit),
-                onClick = { onEdit(alert.fingerprint) },
+                onClick = { onEdit(single.profile, alert.fingerprint) },
                 modifier = Modifier.fillMaxWidth(),
             )
         }
     }
+}
+
+@Composable
+private fun Hint(
+    @StringRes text: Int,
+) {
+    Text(
+        text = stringResource(text),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @get:StringRes

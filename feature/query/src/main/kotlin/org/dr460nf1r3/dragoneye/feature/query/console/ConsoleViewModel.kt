@@ -33,7 +33,7 @@ import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 internal class ConsoleViewModel
     @AssistedInject
     constructor(
-        @Assisted key: ConsoleKey,
+        @Assisted private val key: ConsoleKey,
         saved: SavedStateHandle,
         own: OwnProfile,
         private val kept: KeptQueries,
@@ -163,7 +163,7 @@ internal class ConsoleViewModel
             val profile = profile ?: return
             val query = draft.query.value
             viewModelScope.launch {
-                kept.save(profile.id, name) {
+                kept.save(profile.id, name, key.prefill?.origin) {
                     if (query.isForLines) withSavedLogs(it, expression = query.expression) else withSaved(it, query)
                 }
             }

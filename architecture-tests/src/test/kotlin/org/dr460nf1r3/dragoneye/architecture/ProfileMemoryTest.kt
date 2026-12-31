@@ -41,13 +41,16 @@ class ProfileMemoryTest {
         val RULES =
             mapOf(
                 "GuardedProfile" to "It is the rule of the open screens, and gives nothing after another owner.",
+                "GuardedProfiles" to "It has the rule of GuardedProfile for each profile.",
                 "LogRuns" to "It is a part of a view model, which OwnedScreens closes for the next user.",
+                "SurroundingRuns" to "It is a part of a view model, which OwnedScreens closes for the next user.",
                 "KeptAttempt" to "Its memory has the owner, and another one gets nothing.",
-                "AlertFeed" to "It has the last state of its KeptFeed, which starts again for another owner.",
+                "ProfileAlerts" to "It has the last state of its KeptFeed, which starts again for another owner.",
+                "ListFeed" to "It has only profiles that OwnProfiles gives, and drops the parts of each other one.",
                 "OpenDashboard" to "OwnProfile ends for another owner, and forget drops all of it.",
                 "OpenDashboards" to "It only has the OpenDashboard of each open screen.",
                 "WaitingWrites" to "KeptWriter is the ProfileData that drops them.",
-                "AlertControl" to "It is a part of a view model, which OwnedScreens closes for the next user.",
+                "ActionStates" to "It is a part of a view model, which OwnedScreens closes for the next user.",
                 "SilenceFormEditor" to "It is a part of a view model, which OwnedScreens closes for the next user.",
                 "SilenceProblems" to "Each problem has the owner, and another one does not see it.",
                 "AllProfileData" to "It has only the IDs of what must go.",
@@ -67,6 +70,8 @@ class ProfileMemoryTest {
                 "PanelSetup" to
                     "It is a part of the setup of one widget, and each dashboard that the user opens replaces it.",
                 "FcmPreferences" to "It has only the public values of the Firebase project.",
+                "Conversation" to
+                    "It is a part of the view model of one owner, which forgets the chat when another owner follows.",
             )
     }
 }

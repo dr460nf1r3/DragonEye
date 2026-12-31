@@ -25,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.texts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent.Part
 import org.dr460nf1r3.dragoneye.core.look.Severity
+import org.dr460nf1r3.dragoneye.core.ui.share.isInPicture
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
@@ -47,7 +48,7 @@ internal fun PieChartPanel(
             legendShare = LEGEND_SHARE,
             pie = { PiePlot(items, content) },
             legend =
-                if (content.legend.isVisible) {
+                if (content.legend.isVisible || isInPicture) {
                     { PieLegend(rows, parts) }
                 } else {
                     null

@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelList
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelReading
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -34,13 +35,17 @@ class FakePanelReader : PanelReader {
     /** The selection of each question. */
     val selections = mutableListOf<VariableSelection>()
 
+    /** The window of each question. */
+    val windows = mutableListOf<TimeWindow?>()
+
     override suspend fun panels(
         profile: Profile,
         uid: String,
         selection: VariableSelection,
+        window: TimeWindow?,
     ): Outcome<PanelList> =
         error.orElse {
-            selections += selection
+            record(selection, window)
             whileReading()
             val listed =
                 dashboards[uid].orEmpty().map { reading ->
@@ -55,8 +60,9 @@ class FakePanelReader : PanelReader {
         uid: String,
         panel: PanelKey,
         selection: VariableSelection,
+        window: TimeWindow?,
     ): Outcome<PanelReading?> =
-        error.orElse { selections += selection }.then {
+        error.orElse { record(selection, window) }.then {
             val found = dashboards[uid]?.find { reading -> reading.panel.key == panel }
             if (found == null) {
                 Outcome.Failure(StackError.NotFound)
@@ -64,4 +70,12 @@ class FakePanelReader : PanelReader {
                 Outcome.Success(found.takeUnless { refused[panel] == ListedPanel.Refusal.CONFIDENTIAL })
             }
         }
+
+    private fun record(
+        selection: VariableSelection,
+        window: TimeWindow?,
+    ) {
+        selections += selection
+        windows += window
+    }
 }

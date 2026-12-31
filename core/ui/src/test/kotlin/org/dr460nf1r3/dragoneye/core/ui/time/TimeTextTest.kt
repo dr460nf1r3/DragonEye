@@ -46,6 +46,7 @@ class TimeTextTest {
 
         assertEquals("27. Dez. 2026, 14:30", text.moment(NOW))
         assertEquals("2 Std., 5 Min.", text.duration(Duration.ofMinutes(125)))
+        assertEquals("2 Stunden, 5 Minuten", text.duration(Duration.ofMinutes(125), isShort = false))
     }
 
     @Test
@@ -127,6 +128,16 @@ class TimeTextTest {
     }
 
     @Test
+    fun `a visit has its weekday, and its date after a week`() {
+        val ages = listOf("PT-5M", "PT59S", "PT5M", "P1D", "P2D", "P6DT14H", "P6DT15H").map(Duration::parse)
+
+        assertEquals(
+            listOf("Just now", "Just now", "5 minutes ago", "Yesterday", "Friday", "Monday", "Dec 20, 2026"),
+            ages.map { text.visit(time = NOW - it, now = NOW) },
+        )
+    }
+
+    @Test
     fun `a server whose clock is ahead tells nothing from the future`() {
         val ahead = Duration.ofMinutes(-5)
 
@@ -150,6 +161,13 @@ class TimeTextTest {
         assertEquals(lengths.values.toList(), lengths.keys.map { text.duration(it) })
         assertEquals("5 min, 42 sec", text.duration(Duration.parse("PT5M42S"), ChronoUnit.SECONDS))
         assertEquals("0 sec", text.duration(Duration.ZERO, ChronoUnit.SECONDS))
+    }
+
+    @Test
+    fun `a chosen duration is in whole words`() {
+        assertEquals("30 minutes", text.duration(Duration.ofMinutes(30), isShort = false))
+        assertEquals("1 hour, 30 minutes", text.duration(Duration.ofMinutes(90), isShort = false))
+        assertEquals("1 day", text.duration(Duration.ofDays(1), isShort = false))
     }
 
     @Test

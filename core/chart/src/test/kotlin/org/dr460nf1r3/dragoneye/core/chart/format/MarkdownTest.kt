@@ -85,7 +85,28 @@ class MarkdownTest {
     }
 
     @Test
+    fun `a table stays as its source text`() {
+        assertEquals("<p>| a | b |<br>| - | - |<br>| 1 | 2 |</p>", markdownToHtml("| a | b |\n| - | - |\n| 1 | 2 |"))
+    }
+
+    @Test
     fun `an empty text has no paragraph`() {
         assertEquals("", markdownToHtml(" \n\n"))
+    }
+
+    @Test
+    fun `each mark of a single character ends at its own end`() {
+        assertEquals(
+            "<p><b>1</b> and <b>2</b>, <i>a</i> or <i>b</i></p>",
+            markdownToHtml("**1** and **2**, *a* or *b*"),
+        )
+    }
+
+    /** The text comes from a dashboard, and the panel reads it on the main thread. */
+    @Test(timeout = 5_000)
+    fun `a long line without the end of its marks does not stop the app`() {
+        listOf("[", "[a](", " __a", "*a ").map { it.repeat(60_000 / it.length) }.forEach { line ->
+            assertEquals("<p>${line.trim()}</p>", markdownToHtml(line))
+        }
     }
 }

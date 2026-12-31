@@ -4,7 +4,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
-import org.dr460nf1r3.dragoneye.feature.settings.login.clearSecret
+import org.dr460nf1r3.dragoneye.core.ui.input.clearSecret
 
 /** The two fields for the password of a new backup. */
 internal class Passwords {

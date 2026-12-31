@@ -46,11 +46,6 @@ class AlertActionTest {
     private val bench =
         AlertBench(web[0], web[1], alert(instance = "db-1"), alert(name = "Other", severity = null))
 
-    private val AlertListViewModel.notice: ActionNotice?
-        get() = actions.value.notice
-
-    private inline fun <reified T : ActionNotice> AlertListViewModel.noticeOf(): T = checkNotNull(notice as? T)
-
     @Test
     fun `an acknowledgement of a group has the shared labels, the user and an undo`() =
         runTest {
@@ -139,7 +134,7 @@ class AlertActionTest {
             assertNull(viewModel.actions.value.question)
             assertEquals(emptyList<SilenceDraft>(), bench.silences.saved)
 
-            viewModel.handle(ActionEvent.Confirm(question.attempt))
+            viewModel.handle(question.confirm)
             settle()
             assertEquals(11, viewModel.noticeOf<ActionNotice.Done>().alerts)
             assertEquals("the app lock is off", 0, bench.unlock.requests)
@@ -155,7 +150,7 @@ class AlertActionTest {
             val question = ask(viewModel, many)
             assertNull(question.submission.refusal)
 
-            viewModel.handle(ActionEvent.Confirm(question.attempt))
+            viewModel.handle(question.confirm)
             settle()
             assertEquals(
                 question.copy(submission = question.submission.copy(refusal = UnlockResult.Dismissed)),
@@ -164,7 +159,7 @@ class AlertActionTest {
             assertEquals(emptyList<SilenceDraft>(), bench.silences.saved)
 
             bench.unlock.result = UnlockResult.Unlocked
-            viewModel.handle(ActionEvent.Confirm(question.attempt))
+            viewModel.handle(question.confirm)
             settle()
             assertEquals(11, viewModel.noticeOf<ActionNotice.Done>().alerts)
         }
@@ -185,7 +180,10 @@ class AlertActionTest {
             val strangers = listOf(web[0], web[1].copy(labels = mapOf("alertname" to "Else")))
             val viewModel = open()
             val events =
-                listOf(ActionEvent.Start(AlertAction.Acknowledge(strangers)), ActionEvent.ChooseSilence(strangers))
+                listOf(
+                    ActionEvent.Start(PROFILE.id, AlertAction.Acknowledge(strangers)),
+                    ActionEvent.ChooseSilence(PROFILE.id, strangers),
+                )
             events.forEach { event ->
                 viewModel.handle(event)
                 settle()
@@ -201,9 +199,9 @@ class AlertActionTest {
     fun `the sheet knows what the silence matches, and the silence has the end and the comment of the user`() =
         runTest {
             val viewModel = open()
-            viewModel.handle(ActionEvent.ChooseSilence(web))
+            viewModel.handle(ActionEvent.ChooseSilence(PROFILE.id, web))
             settle()
-            val choice = checkNotNull(viewModel.actions.value.choice)
+            val choice = checkNotNull(viewModel.actions.value.choice as? SilenceChoice.Shared)
             assertEquals(mapOf("alertname" to "InstanceDown", "job" to "node", "severity" to "critical"), choice.labels)
             assertEquals(3, choice.matched)
 
@@ -307,11 +305,11 @@ class AlertActionTest {
         runTest {
             val viewModel = open(SlowSilences(bench.silences))
             repeat(2) { start(viewModel, AlertAction.Acknowledge(web)) }
-            assertTrue(viewModel.actions.value.isRunning(web[0]))
+            assertTrue(viewModel.actions.value.isRunning(PROFILE.id, web[0]))
             settle(3.seconds)
 
             assertEquals(1, bench.silences.saved.size)
-            assertTrue(!viewModel.actions.value.isRunning(web[0]))
+            assertTrue(!viewModel.actions.value.isRunning(PROFILE.id, web[0]))
         }
 
     @Test
@@ -328,6 +326,7 @@ class AlertActionTest {
     private fun AlertListViewModel.shownSilence(): SilenceState? =
         (state.value as AlertListState.Content)
             .loaded
+            .single()
             .silences
             .values
             .singleOrNull()
@@ -340,7 +339,7 @@ class AlertActionTest {
         viewModel: AlertListViewModel,
         action: AlertAction,
     ) {
-        viewModel.handle(ActionEvent.Start(action))
+        viewModel.handle(ActionEvent.Start(PROFILE.id, action))
         settle()
     }
 

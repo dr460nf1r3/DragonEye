@@ -44,7 +44,7 @@ internal fun plotLayout(
     return layout.copy(shapes = layout.seriesShapes(text))
 }
 
-private fun PlotLayout.seriesShapes(text: PlotText): List<SeriesShape> =
+internal fun PlotLayout.seriesShapes(text: PlotText): List<SeriesShape> =
     axes.flatMap { layout ->
         layout.axis.drawnSeries.map { series ->
             seriesShape(series = series, frame = frame, scale = layout.values.scale, text = text)

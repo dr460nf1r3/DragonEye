@@ -16,8 +16,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.mostNeeded
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.PrefilledWrites
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.then
+import org.dr460nf1r3.dragoneye.core.ui.navigation.Prefill
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.AnnotationContent
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.OpenDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.find
@@ -41,8 +44,9 @@ internal class AnnotationDesk(
         val ready = dashboard.loaded ?: return
         when (action) {
             is AnnotationAction.Show -> show(ready, action.events)
-            is AnnotationAction.Add -> write(ready, id = null, action.toDraft())
-            is AnnotationAction.Edit -> write(ready, action.annotation.id, action.annotation.toDraft())
+            is AnnotationAction.Add -> write(ready, EventSheet.Form(id = null, draft = action.toDraft()))
+            is AnnotationAction.Edit -> write(ready, action.annotation.toForm())
+            is AnnotationAction.Fill -> write(ready, action.prefill.toForm())
             is AnnotationAction.AskDeletion -> ask(action.annotation)
             AnnotationAction.Delete -> delete(ready)
             is AnnotationAction.Save -> save(ready, action.draft)
@@ -68,10 +72,9 @@ internal class AnnotationDesk(
 
     private fun write(
         ready: LoadedDashboard.Ready,
-        id: Long?,
-        draft: AnnotationDraft,
+        form: EventSheet.Form,
     ) {
-        open(EventSheet.Form(id, draft))
+        open(form)
         scope.launch {
             val tags = services.editor.tags(ready.profile)
             if (tags is Outcome.Success) propose(tags.value)
@@ -92,12 +95,14 @@ internal class AnnotationDesk(
     ) {
         val form = (state.value.sheet as? EventSheet.Form)?.takeIf { it.isSaveable } ?: return
         change(form) {
-            if (form.id == null) {
-                create(ready, draft).then { Outcome.Success(AnnotationNotice.Created(it)) }
-            } else {
-                services.editor
-                    .update(profile = ready.profile, id = form.id, before = form.draft, after = draft)
-                    .then { Outcome.Success(AnnotationNotice.Changed) }
+            services.prefilled.write(form.origin) {
+                if (form.id == null) {
+                    create(ready, draft).then { Outcome.Success(AnnotationNotice.Created(it)) }
+                } else {
+                    services.editor
+                        .update(profile = ready.profile, id = form.id, before = form.before, after = draft)
+                        .then { Outcome.Success(AnnotationNotice.Changed) }
+                }
             }
         }
     }
@@ -142,7 +147,11 @@ internal class AnnotationDesk(
         val change = ++changes
         waiting?.let { open(it.waitingFor(change)) }
         writer.write(run) { outcome ->
-            if (scope.isActive) mutableState.update { it.after(change, outcome) } else dashboard.show(outcome.notice)
+            if (scope.isActive) {
+                mutableState.update { it.after(change, outcome) }
+            } else {
+                dashboard.show(outcome.notice)
+            }
         }
     }
 
@@ -152,6 +161,7 @@ internal class AnnotationDesk(
         constructor(
             val editor: AnnotationEditor,
             val sessions: Sessions,
+            val prefilled: PrefilledWrites,
         )
 }
 
@@ -182,4 +192,7 @@ internal fun EventSheet.failed(error: StackError): EventSheet =
 
 internal fun AnnotationAction.Add.toDraft() = AnnotationDraft(text = "", tags = emptyList(), start = start, end = end)
 
-internal fun ChartEvent.Annotation.toDraft() = AnnotationDraft(text = text, tags = tags, start = start, end = end)
+internal fun ChartEvent.Annotation.toForm() = EventSheet.Form(id = id, draft = toDraft())
+
+internal fun Prefill<AnnotationContent>.toForm() =
+    EventSheet.Form(id = values.id, draft = values.draft, before = values.before, origin = origin)

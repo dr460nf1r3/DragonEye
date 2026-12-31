@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.feature.settings.HOME
 import org.dr460nf1r3.dragoneye.feature.settings.WORK
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertListSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
@@ -32,7 +33,7 @@ class ProfileSelectorViewModelTest {
     @Test
     fun `only another profile than the active one is a change`() =
         runTest {
-            val viewModel = ProfileSelectorViewModel(store, FakeSessions())
+            val viewModel = ProfileSelectorViewModel(store, FakeAlertListSettings(), FakeSessions())
             val (home, work) = viewModel.profiles.first { it.isNotEmpty() }
 
             viewModel.choose(home)

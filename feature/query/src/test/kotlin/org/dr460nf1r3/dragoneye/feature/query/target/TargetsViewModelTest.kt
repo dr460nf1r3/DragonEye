@@ -59,6 +59,14 @@ class TargetsViewModelTest {
         }
 
     @Test
+    fun `the key gives the first search`() =
+        runTest {
+            val viewModel = open(TargetsKey(search = "web-2")).also { watch(it) }
+
+            assertEquals(listOf("web-2:9100"), viewModel.hosts())
+        }
+
+    @Test
     fun `each part of the filter narrows the list, and all parts go together`() =
         runTest {
             val viewModel = open().also { watch(it) }

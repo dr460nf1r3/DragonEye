@@ -65,7 +65,7 @@ Nix only sees files that git knows. If a check cannot find a new file, add the
 file with `git add` first.
 
 On Linux, the check `relay` builds the [relay package](#relay-package) and starts it in
-a virtual machine. Without KVM, QEMU emulates the processor, and this check takes about
+a virtual machine, and the check `relay-image` does the same with the [relay image](#relay-image). Without KVM, QEMU emulates the processor, and the check `relay` takes about
 10 minutes.
 
 Apart from the relay package, `nix flake check` does not run Gradle. The
@@ -197,8 +197,8 @@ R8 removes unused code and resources from these APKs. They are not signed, so
 Android does not install them. `scripts/sign-release.sh` signs them in the pipeline,
 and there is no signing configuration in Gradle.
 
-The APKs contain the baseline profiles of the libraries, for example of Compose. The
-app has no [profile of its own](#baseline-profile) yet.
+The APKs contain the baseline profiles of the libraries, for example of Compose, and the
+[profile of the app](#baseline-profile).
 
 A second build of the same commit gives the same files, byte for byte, if it uses the
 same development shell. To check this, commit your changes, build the files with the
@@ -210,21 +210,26 @@ Gradle plugin does not find the commit, so an APK from there differs in this fil
 
 A baseline profile lists the code that Android compiles before the first start of the
 app. The module `testing:baselineprofile` records it on a device, from the start to the
-first dashboard. Start the [emulator](#emulator) in another terminal, or connect one
-device that permits `adb root`, and run:
+first dashboard. Record it again after a large change of the start or of the dashboard
+screen, because the build ignores the lines for code that does not exist anymore.
+
+Start the [emulator](#emulator) in another terminal, or connect one device that permits
+`adb root`, and run:
 
 ```sh
 with-stack scripts/baseline-profile.sh
 ```
 
 The script installs the CA of the test stack on the device and writes the profile to
-`app/src/main/generated/baselineProfiles/`. Set `MISSING_UNTIL` in
-`BaselineProfileTest.kt` to `null` and commit both. The architecture tests fail
-afterwards if the profile is missing.
+`app/src/main/generated/baselineProfiles/`. Commit this directory. The architecture tests
+fail if the profile is missing.
 
-The repository has no recorded profile, so the app only has the profiles of its libraries.
-`ScriptedSetupTest` finds the elements of its steps until the
-login on the real screens. The recording itself may still need a correction. It sets the
+The recording uses a build without R8, because R8 gives short names such as `Lb45;` to the
+classes and these names change with each build. If the profile has such names, the
+architecture tests refuse it.
+
+`ScriptedSetupTest` finds the elements of the steps until the login on the real screens, so
+a changed screen fails there and not first in the recording. The recording sets the
 language of the app, and not of the device, to English.
 
 ### Relay package
@@ -240,6 +245,28 @@ scripts/update-relay-lock.sh
 
 The script downloads all files again, because it starts Gradle with an empty cache. If
 Maven Central refuses the downloads, wait and repeat the command.
+
+### Relay image
+
+`nix build .#relay-image` makes the [container image](relay.md#container) of the relay for the processor of
+your machine. To load it into Docker, run:
+
+```sh
+docker load --input result
+```
+
+`nix build .#relay-image-index` makes the images for amd64 and arm64 in one directory, which is what a
+release publishes. The image does not contain the whole packages of Nix, because the package of Java
+alone has more than 500 MiB. `nix/relay-image.nix` copies only the libraries that Java opens, and `jlink` makes
+a Java runtime with only the modules in the list `modules`. If a library of the relay needs another
+module, the relay fails with `NoClassDefFoundError`. Add the module to the list.
+
+On Linux, the flake check `relay-image` starts the image in a virtual machine with the files and the
+commands of the user documentation. It also fails if the image has more than 50 MB. The check does not run the
+image for the other processor. The flake check `relay-image-index` only builds the images for both.
+
+A new package in the registry of GitHub is private. After the first release with the image, set its visibility to public in the
+settings of the package, or nobody else can download it.
 
 ### Dependency updates
 
@@ -282,6 +309,7 @@ Google hosts. The repositories of the project do not change. On a cloud machine 
 | `Pipeline result` | Fails if a job before it failed, was cancelled or was skipped by mistake                                            | everything |
 | `Sign`            | Signed APKs, the F-Droid repository and checksums, after an approval                                                | tags       |
 | `Release`         | The attestation and the GitHub release with the files of `Sign`                                                     | tags       |
+| `Relay image`     | The container image of the relay in the registry of GitHub, and its attestation                                     | tags       |
 | `Website`         | The documentation and the F-Droid repository of the release on GitHub Pages                                         | tags       |
 
 `Flake check` runs first, and a job does not start if a job that it needs has

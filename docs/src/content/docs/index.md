@@ -25,6 +25,8 @@ The app can do the following:
 - Search the logs of a Loki data source. See [Logs](logs.md).
 - Show the targets and the rules of Prometheus, and the state of the services. See
   [Targets and rules](targets-and-rules.md) and [Stack health](stack-health.md).
+- Find the cause of a problem with an AI model that you choose, and suggest a change that you
+  confirm. This is off by default. See [Assistant](assistant.md).
 - Notify you of a new alert while the app is closed, and acknowledge or silence it
   from the notification. See [Notifications](notifications.md).
 - Show the number of firing alerts and the values of a panel on the home screen. See

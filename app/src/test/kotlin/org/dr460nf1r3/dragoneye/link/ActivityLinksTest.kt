@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.link
 import android.app.PendingIntent
 import android.content.Intent
 import org.dr460nf1r3.dragoneye.MainActivity
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
 import org.junit.Assert.assertEquals
@@ -21,8 +22,15 @@ class ActivityLinksTest {
     private val home = ProfileId("home")
     private val node = mapOf("job" to "node", "zone" to "eu")
     private val nodes = SurfaceDestination.Dashboard(home, "nodes")
+    private val cpu = SurfaceDestination.PanelPage(home, "nodes", PanelKey("7"))
     private val destinations =
-        listOf(nodes, SurfaceDestination.NewSilence, SurfaceDestination.Alerts(home), SurfaceDestination.Alerts(null))
+        listOf(
+            nodes,
+            cpu,
+            SurfaceDestination.NewSilence,
+            SurfaceDestination.Alerts(home),
+            SurfaceDestination.Alerts(null),
+        )
     private val notifications = listOf(links.open(home, node), links.open(home, null), links.openSilences(home))
     private val PendingIntent.intent: Intent get() = shadowOf(this).savedIntent
 
@@ -66,6 +74,7 @@ class ActivityLinksTest {
 
         assertFalse(office.filterEquals(links.open(nodes)))
         assertTrue(links.open(nodes).filterEquals(links.open(nodes)))
+        assertFalse(links.open(cpu).filterEquals(links.open(cpu.copy(panel = PanelKey("8")))))
     }
 
     @Test

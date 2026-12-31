@@ -14,6 +14,8 @@ Swipe the table to the side to see the columns that do not fit. Tap the panel to
 there to see the whole line with all its labels. If the option _Enable log details_ is off, the row opens with only the
 values of its columns.
 
+In full screen you can sort the lines by a column and search in them. See [Sort and filter](table.md#sort-and-filter).
+
 ## Options
 
 | Setting in Grafana                                  | Support in the app                                                    |
@@ -26,7 +28,8 @@ values of its columns.
 | Options and overrides of the fields                 | Supported, as in a [table](table.md#options-and-cell-types)           |
 | OpenTelemetry attributes in one column              | The column is left out. Choose single labels instead                  |
 | Controls, field selector, download, link to a line  | Ignored                                                               |
-| Filter by a value, width of the details             | Ignored                                                               |
+| Column filter                                       | Supported in full screen, as in a [table](table.md#sort-and-filter)   |
+| Filter by a value in the details, their width       | Ignored                                                               |
 
 A field that no line has is left out. If no chosen field is left, the panel says _No log lines_.
 
@@ -35,7 +38,7 @@ A field that no line has is left out. If no chosen field is left, the panel says
 - The table shows the lines of one query, as in Grafana. If the panel has more queries, use a logs panel to see all of
   them together.
 - A long line ends with an ellipsis, unless the text wraps or the panel sets a larger column width. A cell never has more
-  than the first 1,000 characters. The details have the whole line.
+  than the first 1,000 characters, and the search only reads these. The details have the whole line.
 - If the log details are enabled, the data links of a value cannot be opened. Turn off _Enable log details_ in the panel
   to get them in the values of the row.
 - The time in the column has the unit that is set for the field. The details show it with milliseconds.

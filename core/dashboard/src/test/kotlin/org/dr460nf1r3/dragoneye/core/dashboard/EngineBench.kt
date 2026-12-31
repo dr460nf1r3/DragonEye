@@ -58,6 +58,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelQueries
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelTransformer
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeRecentDashboardStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSourceVariables
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import java.time.Instant
@@ -85,6 +86,7 @@ internal class EngineBench(
     val alertLists = FakeAlertListing()
     val feeds = FakeFeedReader()
     val profiles = FakeProfileStore(SAMPLE_PROFILE)
+    val recent = FakeRecentDashboardStore()
     val files = FakeGrafanaFiles()
     val clock = SchedulerClock(test)
     private val periods = DashboardPeriods(clock, zone, test.testTimeSource)
@@ -104,6 +106,7 @@ internal class EngineBench(
                     annotations = annotations,
                     feeds = feeds,
                     profiles = profiles,
+                    recent = recent,
                 ),
             work = work,
         )

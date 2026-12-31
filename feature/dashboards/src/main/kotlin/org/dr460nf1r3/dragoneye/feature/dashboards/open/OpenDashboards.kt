@@ -3,7 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.open
 import androidx.lifecycle.SavedStateHandle
 import dagger.hilt.android.scopes.ActivityRetainedScoped
 import kotlinx.serialization.json.Json
-import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import javax.inject.Inject
 
 private const val SAVED_CHOICES = "choices"
@@ -26,13 +26,14 @@ internal class OpenDashboards
 
         /** The choices in [saved] are newer than the link that led to the dashboard. */
         fun enter(
-            key: DashboardKey,
+            uid: String,
+            start: DashboardStart,
             saved: SavedStateHandle,
         ) {
             val isNew = SAVED_CHOICES !in saved
-            val dashboard = find(key.uid, saved)
+            val dashboard = find(uid, saved)
             dashboard.visits++
-            if (isNew) dashboard.start(key.start)
+            if (isNew && start != DashboardStart()) dashboard.start(start)
         }
 
         fun close(uid: String) {

@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.alerts.template.SilenceTemplate
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
 
@@ -20,6 +21,7 @@ internal fun SilenceFormRoute(
     onBack: () -> Unit,
     onSignIn: () -> Unit,
     onOpenAlert: (Fingerprint) -> Unit,
+    onSaveTemplate: (SilenceTemplate) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SilenceFormViewModel =
         hiltViewModel<SilenceFormViewModel, SilenceFormViewModel.Factory> { it.create(key) },
@@ -39,6 +41,7 @@ internal fun SilenceFormRoute(
                 onChange = viewModel::change,
                 onEndAfter = viewModel::endAfter,
                 onSave = viewModel::save,
+                onSaveTemplate = { viewModel.template?.let(onSaveTemplate) },
                 onConfirm = viewModel::confirm,
                 onCancel = viewModel::cancel,
                 onUndo = viewModel::undo,

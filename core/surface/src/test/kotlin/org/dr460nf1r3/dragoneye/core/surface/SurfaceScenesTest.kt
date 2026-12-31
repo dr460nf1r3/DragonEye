@@ -23,15 +23,17 @@ import java.time.ZoneOffset
 
 private const val ALERTS = 1
 private const val STAT = 2
+private const val CHART = 3
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class SurfaceScenesTest {
     private val store =
         FakeSurfaceStore(
             SurfaceState(
-                widgets = mapOf(ALERTS to HOME_ALERTS, STAT to HOME_CPU),
+                widgets = mapOf(ALERTS to HOME_ALERTS, STAT to HOME_CPU, CHART to HOME_CHART),
                 alerts = mapOf(HOME.id to readAt(TWO_CRITICAL)),
                 stats = mapOf(STAT to readAt(CPU)),
+                charts = mapOf(CHART to readAt(CPU_CHART)),
             ),
         )
     private val profiles = FakeProfileStore(OFFICE, HOME)
@@ -54,6 +56,18 @@ class SurfaceScenesTest {
                 ),
                 stat,
             )
+        }
+
+    @Test
+    fun `a chart leads to its panel, and the app lock hides it`() =
+        runTest {
+            val panel = SurfaceDestination.PanelPage(HOME.id, "nodes", HOME_CHART.panel)
+            val current = SurfaceContent.Current(CPU_CHART, NOW)
+            assertEquals(SurfaceScene(HOME.name, current, panel), scenes().chart(CHART).first())
+
+            lock.setEnabled(true)
+            val locked = SurfaceContent.Missing(Reason.LOCKED)
+            assertEquals(SurfaceScene(null, locked, panel), scenes().chart(CHART).first())
         }
 
     @Test

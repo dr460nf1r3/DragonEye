@@ -34,18 +34,27 @@ class BackupContentTest {
     @Test
     fun `a file of the first format stays readable by each store`() =
         runTest {
-            val file = checkNotNull(javaClass.getResource("/format-1.dragoneye")).readBytes()
-            val phone = phone("new")
-            val opened = phone.backups.open(file, PASSWORD) as OpenedBackup.Ready
-
-            assertEquals(Outcome.Success(Unit), phone.backups.restore(opened.backup))
-            assertEquals(phone("old").fill().visible(), phone.visible())
+            assertEquals(phone("old").fillFirstFormat().visible(), restored("format-1").visible())
         }
+
+    @Test
+    fun `a file with the templates of the silences stays readable`() =
+        runTest {
+            assertEquals(phone("old").fillWithTemplates().visible(), restored("format-1-templates").visible())
+        }
+
+    private suspend fun restored(name: String): BackupPhone {
+        val file = checkNotNull(javaClass.getResource("/$name.dragoneye")).readBytes()
+        val phone = phone(name)
+        val opened = phone.backups.open(file, PASSWORD) as OpenedBackup.Ready
+        assertEquals(Outcome.Success(Unit), phone.backups.restore(opened.backup))
+        return phone
+    }
 
     @Test
     fun `a value that no screen lets the user choose makes the file unreadable`() =
         runTest {
-            val phone = phone("one").fill()
+            val phone = phone("one").fill().fillAssistant()
             val file = phone.readableFile()
             val changes =
                 listOf(
@@ -56,8 +65,13 @@ class BackupContentTest {
                     """"token":"account-secret"""" to """"token":"account\nsecret"""",
                     """"token":"relay-secret"""" to """"token":"relay secret"""",
                     """"clientId":"dragoneye"""" to """"clientId":"other"""",
+                    """"minutes":30""" to """"minutes":0""",
                     """"start":"22:00"""" to """"start":"25:00"""",
                     """"ranAt":"2026""" to """"ranAt":"26""",
+                    """"address":"https://models""" to """"address":"http://models""",
+                    """"model":"small"""" to """"model":" """",
+                    """"key":"$MODEL_KEY"""" to """"key":"model\nsecret"""",
+                    """"id":"local"""" to """"id":"cloud"""",
                     """"mode":"dark"""" to """"mode":"later"""",
                 )
 

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import org.dr460nf1r3.dragoneye.MainActivity
 import org.dr460nf1r3.dragoneye.RealScreens
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
 import org.junit.Rule
@@ -36,6 +37,7 @@ class OnboardingLinksTest {
             Link.Surface(SurfaceDestination.Alerts(deleted)),
             Link.Surface(SurfaceDestination.NewSilence),
             Link.Surface(SurfaceDestination.Dashboard(deleted, uid = "nodes")),
+            Link.Surface(SurfaceDestination.PanelPage(deleted, uid = "nodes", panel = PanelKey("7"))),
             Link.Group(deleted, mapOf("job" to "node")),
             Link.Silences(deleted),
             Link.Problem(deleted),

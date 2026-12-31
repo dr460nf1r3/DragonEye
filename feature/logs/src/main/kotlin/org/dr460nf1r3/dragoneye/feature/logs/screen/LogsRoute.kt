@@ -5,11 +5,13 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.dr460nf1r3.dragoneye.core.ui.navigation.ReportContent
 import org.dr460nf1r3.dragoneye.core.ui.time.deviceZone
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsLinks
@@ -25,6 +27,7 @@ internal fun LogsRoute(
     viewModel: LogsViewModel = hiltViewModel<LogsViewModel, LogsViewModel.Factory> { it.create(key) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ReportContent(remember(state) { state.shown() })
     val drafts = viewModel.drafts
     val text = rememberTextFieldState(drafts.expression)
     val revision = (state as? LogsState.Open)?.run { draft.revision }

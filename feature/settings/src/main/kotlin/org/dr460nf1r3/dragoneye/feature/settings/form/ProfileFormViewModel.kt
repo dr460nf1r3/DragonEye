@@ -26,7 +26,7 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.then
-import org.dr460nf1r3.dragoneye.feature.settings.login.clearSecret
+import org.dr460nf1r3.dragoneye.core.ui.input.clearSecret
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelayProblem
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelaySetup
 import org.dr460nf1r3.dragoneye.feature.settings.relay.RelayState

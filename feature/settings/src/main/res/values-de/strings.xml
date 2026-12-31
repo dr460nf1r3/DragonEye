@@ -5,6 +5,8 @@
     <string name="settings_no_profile">Es gibt noch kein Profil. Lege eines an, um die App mit deinem Stack zu verbinden.</string>
     <string name="settings_add_profile">Profil anlegen</string>
     <string name="settings_switch_profile">Profil wechseln</string>
+    <string name="settings_all_profiles">Alle Profile</string>
+    <string name="settings_all">Alle</string>
     <string name="settings_active">Aktiv</string>
     <string name="settings_signed_in_as">Angemeldet als %1$s</string>
     <string name="settings_signed_out">Abgemeldet</string>
@@ -14,7 +16,7 @@
     <string name="settings_key_text">Android findet den Schlüssel der verschlüsselten Daten nicht. Starte zuerst das Gerät neu. Wenn diese Meldung danach bleibt, ist der Schlüssel verloren, und niemand kann die Daten mehr lesen. Lösche dann die verschlüsselten Daten und melde dich neu an.</string>
     <string name="settings_key_delete">Verschlüsselte Daten löschen</string>
     <string name="settings_key_delete_title">Verschlüsselte Daten aller Profile löschen?</string>
-    <string name="settings_key_delete_text">Du verlierst die Anmeldungen, die Relay-Tokens, die gespeicherten und die letzten Abfragen, die Werte der Dashboard-Variablen und die Offline-Daten aller Profile. Die Profile und die Einstellungen der App bleiben. Danach musst du dich neu anmelden und die Relay-Tokens neu eingeben.</string>
+    <string name="settings_key_delete_text">Du verlierst die Anmeldungen, die Relay-Tokens, die gespeicherten und die letzten Abfragen, die Vorlagen für Stummschaltungen, die Werte der Dashboard-Variablen, die zuletzt geöffneten Dashboards und die Offline-Daten aller Profile. Die Profile und die Einstellungen der App bleiben. Danach musst du dich neu anmelden und die Relay-Tokens neu eingeben.</string>
     <string name="settings_notifications">Benachrichtigungen</string>
     <string name="settings_alerts">Alerts auf diesem Gerät</string>
     <string name="settings_alerts_hint">Wie neue Alerts dich erreichen, welche einen Ton haben, und die Ruhezeiten</string>
@@ -87,10 +89,10 @@
     <string name="settings_backup_password_missing">Gib ein Passwort ein</string>
     <string name="settings_backup_different">Die Passwörter sind verschieden</string>
     <string name="settings_backup_risk">Die Datei ist nicht geschützt</string>
-    <string name="settings_backup_risk_hint">Wer die Datei bekommt, kann die Anmeldungen darin benutzen.</string>
+    <string name="settings_backup_risk_hint">Wer die Datei bekommt, kann die Anmeldungen und API-Schlüssel darin benutzen.</string>
     <string name="settings_backup_place">Ort auswählen</string>
     <string name="settings_backup_question">Ohne Passwort erstellen?</string>
-    <string name="settings_backup_question_hint">Die Datei enthält deine Passwörter und Tokens als lesbaren Text. Wer sie bekommt, kann sich damit an deinen Servern anmelden.</string>
+    <string name="settings_backup_question_hint">Die Datei enthält deine Passwörter, deine Tokens und die API-Schlüssel deiner Modellserver als lesbaren Text. Wer sie bekommt, kann sich damit an deinen Servern anmelden und die Modelle auf deine Kosten nutzen.</string>
     <string name="settings_backup_protect">Passwort verwenden</string>
     <string name="settings_backup_unprotected">Ohne Passwort erstellen</string>
     <string name="settings_backup_locked">Nicht ausgeführt. Entsperre mit Fingerabdruck, Gesicht oder Displaysperre, um fortzufahren.</string>
@@ -198,8 +200,6 @@
     <string name="settings_user_name">Benutzername</string>
     <string name="settings_password">Passwort</string>
     <string name="settings_token">Token des Servicekontos</string>
-    <string name="settings_show">Text anzeigen</string>
-    <string name="settings_hide">Text verbergen</string>
 
     <string name="settings_cancelled">Anmeldung abgebrochen</string>
     <string name="settings_cancelled_hint">Der Browser wurde geschlossen, bevor die Anmeldung fertig war.</string>
@@ -237,9 +237,6 @@
     <string name="settings_issuer_hint">Die Adresse des OIDC-Providers</string>
     <string name="settings_client_id">Client-ID</string>
     <string name="settings_client_id_hint">Die ID der App beim OIDC-Provider</string>
-    <string name="settings_advanced">Erweitert</string>
-    <string name="settings_open">Offen</string>
-    <string name="settings_closed">Geschlossen</string>
     <string name="settings_scopes">Scopes</string>
     <string name="settings_scopes_hint">Mit Leerzeichen dazwischen. Ohne offline_access musst du dich neu anmelden, wenn die Anmeldung abläuft.</string>
     <string name="settings_redirect">Redirect-URI</string>
@@ -281,10 +278,6 @@
     <string name="settings_acknowledgement_hint">In Minuten, von 1 bis 1440, das ist ein Tag</string>
     <string name="settings_limit">Alerts ohne Rückfrage</string>
     <string name="settings_limit_hint">Die App fragt nach, bevor eine Stummschaltung mehr Alerts verbirgt. Von 0 bis 1000</string>
-    <string name="settings_local_network">Server in deinem lokalen Netzwerk</string>
-    <string name="settings_local_network_text">%1$s steht in deinem lokalen Netzwerk. Android verbindet die App nur mit deiner Erlaubnis damit und fragt dich im nächsten Schritt.</string>
-    <string name="settings_local_network_continue">Weiter</string>
-    <string name="settings_not_now">Nicht jetzt</string>
     <string name="settings_problem_missing">Gib einen Wert ein</string>
     <string name="settings_problem_https">Die Adresse muss mit https:// beginnen</string>
     <string name="settings_problem_address">Das ist nicht die Adresse eines Servers</string>
@@ -295,9 +288,6 @@
     <string name="settings_problem_minutes">Gib eine ganze Zahl von 1 bis 1440 ein</string>
     <string name="settings_problem_limit">Gib eine ganze Zahl von 0 bis 1000 ein</string>
     <string name="settings_problem_locked">Nicht gespeichert. Mit eingeschalteter App-Sperre braucht eine höhere Zahl Fingerabdruck, Gesicht oder Displaysperre.</string>
-    <string name="settings_certificates">Benutzerzertifikaten vertrauen</string>
-    <string name="settings_certificates_hint">Für einen Server mit deiner eigenen Zertifizierungsstelle</string>
-    <string name="settings_certificates_warning">Weniger Schutz</string>
     <string name="settings_certificates_warning_text">Jede Zertifizierungsstelle, die auf diesem Gerät installiert ist, kann dann die Verbindungen dieses Profils mitlesen. Android prüft sie dann auch nicht mehr auf Certificate Transparency.</string>
     <string name="settings_save">Speichern</string>
     <string name="settings_save_new">Speichern und anmelden</string>

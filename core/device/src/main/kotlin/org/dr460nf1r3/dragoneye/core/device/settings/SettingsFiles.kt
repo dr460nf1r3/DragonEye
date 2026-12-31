@@ -1,12 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.device.settings
 
 import androidx.datastore.core.DataStore
-import androidx.datastore.core.DataStoreFactory
-import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import com.google.crypto.tink.Aead
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
-import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
 import org.dr460nf1r3.dragoneye.core.logs.LogSettings
 import org.dr460nf1r3.dragoneye.core.model.Appearance
 import org.dr460nf1r3.dragoneye.core.model.Logger
@@ -14,14 +11,16 @@ import org.dr460nf1r3.dragoneye.core.surface.SurfaceState
 import org.dr460nf1r3.dragoneye.core.update.UpdateState
 import java.io.File
 
-/** The settings that are not secret. */
+/** The settings that are not secret. Only the journal of a restore is encrypted. */
 internal class SettingsFiles(
     private val directory: File,
-    private val scope: CoroutineScope,
+    scope: CoroutineScope,
     private val logger: Logger,
 ) {
+    private val files = JsonFiles(directory, scope, logger)
+
     fun profiles(): DataStore<StoredProfiles> =
-        open(
+        files.open(
             name = "profiles.json",
             format = serializer<StoredProfiles>(),
             initial = StoredProfiles(),
@@ -30,7 +29,7 @@ internal class SettingsFiles(
 
     /** Only a user who used the setting has the file. If it is damaged, the app must not open without a question. */
     fun appLock(): DataStore<StoredAppLock> =
-        open(
+        files.open(
             name = "app-lock.json",
             format = serializer<StoredAppLock>(),
             initial = StoredAppLock(isEnabled = false),
@@ -38,7 +37,7 @@ internal class SettingsFiles(
         )
 
     fun appearance(): DataStore<Appearance> =
-        open(
+        files.open(
             name = "appearance.json",
             format = serializer<Appearance>(),
             initial = Appearance(),
@@ -46,7 +45,7 @@ internal class SettingsFiles(
         )
 
     fun notifications(): DataStore<StoredNotifications> =
-        open(
+        files.open(
             name = "notifications.json",
             format = serializer<StoredNotifications>(),
             initial = StoredNotifications(),
@@ -55,7 +54,7 @@ internal class SettingsFiles(
 
     /** A user who turned the offline data off has the file. If it is damaged, the phone must not keep data again. */
     fun offline(): DataStore<StoredOffline> =
-        open(
+        files.open(
             name = "offline.json",
             format = serializer<StoredOffline>(),
             initial = StoredOffline(),
@@ -63,7 +62,7 @@ internal class SettingsFiles(
         )
 
     fun pendingEnds(): DataStore<StoredPendingEnds> =
-        open(
+        files.open(
             name = "pending-ends.json",
             format = serializer<StoredPendingEnds>(),
             initial = StoredPendingEnds(),
@@ -71,7 +70,7 @@ internal class SettingsFiles(
         )
 
     fun surfaces(): DataStore<SurfaceState> =
-        open(
+        files.open(
             name = "surfaces.json",
             format = serializer<SurfaceState>(),
             initial = SurfaceState(),
@@ -79,15 +78,23 @@ internal class SettingsFiles(
         )
 
     fun logs(): DataStore<LogSettings> =
-        open(
+        files.open(
             name = "logs.json",
             format = serializer<LogSettings>(),
             initial = LogSettings(),
             unreadable = LogSettings(),
         )
 
+    fun alertList(): DataStore<StoredAlertList> =
+        files.open(
+            name = "alert-list.json",
+            format = serializer<StoredAlertList>(),
+            initial = StoredAlertList(),
+            unreadable = StoredAlertList(),
+        )
+
     fun updates(): DataStore<UpdateState> =
-        open(
+        files.open(
             name = "updates.json",
             format = serializer<UpdateState>(),
             initial = UpdateState(),
@@ -95,22 +102,6 @@ internal class SettingsFiles(
         )
 
     /** No DataStore, because the deletion must also succeed without free storage. */
-    fun restoreJournal(): FileJournal = FileJournal(File(directory, "restore-journal.json"), logger)
-
-    private fun <T> open(
-        name: String,
-        format: KSerializer<T>,
-        initial: T,
-        unreadable: T,
-    ): DataStore<T> =
-        DataStoreFactory.create(
-            serializer = JsonDataSerializer(format, initial),
-            corruptionHandler =
-                ReplaceFileCorruptionHandler { exception ->
-                    logger.warn("The settings file $name cannot be read", exception)
-                    unreadable
-                },
-            scope = scope,
-            produceFile = { File(directory, name) },
-        )
+    fun restoreJournal(key: Aead): FileJournal =
+        FileJournal(file = File(directory, "restore-journal.json"), key = key, logger = logger)
 }

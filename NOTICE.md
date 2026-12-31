@@ -272,6 +272,7 @@ Kibana: Copyright 2012-2013 Elasticsearch BV".
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/AscendingNumbers.kt`                       | `packages/grafana-data/src/transformations/transformers/joinDataFrames.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `AscendingNumbersTest`                                                                 |
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/AxisKey.kt`                                | `packages/grafana-ui/src/components/uPlot/internal.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `TimeSeriesModelTest`, no upstream test, written from the documented behaviour         |
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/CalculatedText.kt`                         | `packages/grafana-ui/src/components/uPlot/utils.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `StackingTest`                                                                         |
+| `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/CellValues.kt`                             | `packages/grafana-ui/src/components/Table/TableNG/utils.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `NestedCellsTest`                                                                      |
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/GaugeRange.kt`                             | `packages/grafana-ui/src/components/RadialGauge/ThresholdsBar.tsx`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `GaugeRangeTest`, no upstream test, written from the documented behaviour              |
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/JoinedTimes.kt`                            | `packages/grafana-data/src/transformations/transformers/joinDataFrames.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `BarChartsTest`                                                                        |
 | `core/chart/src/main/kotlin/org/dr460nf1r3/dragoneye/core/chart/data/PanelFields.kt`                            | `packages/grafana-data/src/field/fieldOverrides.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `PanelFieldsTest`                                                                      |
@@ -698,6 +699,7 @@ repository. They were converted to vector drawables. The text
 of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 
 - `core/chart/src/main/res/drawable/chart_link.xml`
+- `core/chart/src/main/res/drawable/chart_sort.xml`
 - `core/chart/src/main/res/drawable/chart_time.xml`
 - `core/logview/src/main/res/drawable/logview_copy.xml`
 - `core/logview/src/main/res/drawable/logview_filter_for.xml`
@@ -708,7 +710,6 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `core/look/src/main/res/drawable/look_ok.xml`
 - `core/look/src/main/res/drawable/look_warning.xml`
 - `core/queryview/src/main/res/drawable/queryview_run.xml`
-- `core/queryview/src/main/res/drawable/queryview_save.xml`
 - `core/queryview/src/main/res/drawable/queryview_stop.xml`
 - `core/ui/src/main/res/drawable/ui_add.xml`
 - `core/ui/src/main/res/drawable/ui_alert.xml`
@@ -719,18 +720,25 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `core/ui/src/main/res/drawable/ui_dashboard.xml`
 - `core/ui/src/main/res/drawable/ui_delete.xml`
 - `core/ui/src/main/res/drawable/ui_done.xml`
+- `core/ui/src/main/res/drawable/ui_edit.xml`
 - `core/ui/src/main/res/drawable/ui_expand.xml`
+- `core/ui/src/main/res/drawable/ui_filter.xml`
 - `core/ui/src/main/res/drawable/ui_health.xml`
+- `core/ui/src/main/res/drawable/ui_hide.xml`
 - `core/ui/src/main/res/drawable/ui_history.xml`
 - `core/ui/src/main/res/drawable/ui_lock.xml`
 - `core/ui/src/main/res/drawable/ui_log.xml`
 - `core/ui/src/main/res/drawable/ui_more.xml`
 - `core/ui/src/main/res/drawable/ui_query.xml`
+- `core/ui/src/main/res/drawable/ui_save.xml`
 - `core/ui/src/main/res/drawable/ui_search.xml`
 - `core/ui/src/main/res/drawable/ui_settings.xml`
+- `core/ui/src/main/res/drawable/ui_share.xml`
+- `core/ui/src/main/res/drawable/ui_show.xml`
 - `core/variableview/src/main/res/drawable/variableview_variables.xml`
-- `feature/alerts/src/main/res/drawable/alerts_filter.xml`
 - `feature/alerts/src/main/res/drawable/alerts_silence.xml`
+- `feature/assistant/src/main/res/drawable/assistant_send.xml`
+- `feature/assistant/src/main/res/drawable/assistant_stop.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_annotations.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_info.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_refresh.xml`
@@ -745,10 +753,7 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `feature/query/src/main/res/drawable/query_targets.xml`
 - `feature/settings/src/main/res/drawable/settings_backup_create.xml`
 - `feature/settings/src/main/res/drawable/settings_backup_restore.xml`
-- `feature/settings/src/main/res/drawable/settings_edit.xml`
-- `feature/settings/src/main/res/drawable/settings_hide.xml`
 - `feature/settings/src/main/res/drawable/settings_language.xml`
-- `feature/settings/src/main/res/drawable/settings_show.xml`
 - `surface/src/main/res/drawable/surface_gone.xml`
 - `surface/src/main/res/drawable/surface_no_alertmanager.xml`
 - `surface/src/main/res/drawable/surface_no_profile.xml`
@@ -786,6 +791,6 @@ These drawables were drawn for this project and are not from an icon set.
 | `core/look/src/main/res/drawable/ic_launcher_monochrome.xml`   | Eye of the themed launcher icon             |
 | `docs/logo.svg`                                                | Launcher icon for the readme                |
 | `app/src/main/res/drawable/splash_eye.xml`                     | Animated eye at the start of the app        |
-| `core/ui/src/main/res/drawable/ui_eye.xml`                     | Eye in the status bar                       |
+| `core/ui/src/main/res/drawable/ui_eye.xml`                     | Eye in the status bar and of the assistant  |
 | `wear/tile/src/main/res/drawable/complication_eye.xml`         | Eye of the complication                     |
 | `wear/tile/src/main/res/drawable/complication_eye_outline.xml` | Eye of the complication on a dimmed display |

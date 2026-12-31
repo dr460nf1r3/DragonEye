@@ -23,6 +23,7 @@ public val StackError.severity: Severity
         when (this) {
             StackError.SignedOut -> Severity.INFO
 
+            StackError.AlreadyRequested,
             StackError.AnswerLost,
             StackError.LocalNetworkBlocked,
             is StackError.NoNetwork,
@@ -50,6 +51,7 @@ public val StackError.title: Int
             StackError.Unreachable -> R.string.ui_unreachable
             is StackError.NoNetwork -> reason.title
             StackError.AnswerLost -> R.string.ui_answer_lost
+            StackError.AlreadyRequested -> R.string.ui_already_requested
             StackError.LocalNetworkBlocked -> R.string.ui_local_network
             StackError.UntrustedCertificate -> R.string.ui_certificate
             StackError.SignedOut -> R.string.ui_signed_out
@@ -90,9 +92,9 @@ public fun StackError.message(): StackErrorMessage =
 private fun StackError.explanation(): String =
     when (this) {
         is StackError.NoNetwork -> stringResource(reason.hint)
-        StackError.Unreachable, StackError.AnswerLost, StackError.LocalNetworkBlocked -> stringResource(noAnswerHint)
-        StackError.UntrustedCertificate -> stringResource(R.string.ui_certificate_hint)
-        StackError.SignedOut -> stringResource(R.string.ui_signed_out_hint)
+        StackError.Unreachable, StackError.LocalNetworkBlocked -> stringResource(unreachableHint)
+        StackError.AnswerLost, StackError.AlreadyRequested -> stringResource(uncertainHint)
+        StackError.UntrustedCertificate, StackError.SignedOut -> stringResource(distrustHint)
         is StackError.RedirectedToLogin -> stringResource(R.string.ui_redirected_hint, host)
         is StackError.Forbidden -> explanation()
         StackError.NotFound -> stringResource(R.string.ui_not_found_hint)
@@ -103,13 +105,20 @@ private fun StackError.explanation(): String =
     }
 
 @get:StringRes
-private val StackError.noAnswerHint: Int
+private val StackError.unreachableHint: Int
     get() =
-        when {
-            this == StackError.AnswerLost -> R.string.ui_answer_lost_hint
-            this == StackError.LocalNetworkBlocked -> R.string.ui_local_network_hint
-            else -> R.string.ui_unreachable_hint
-        }
+        if (this == StackError.LocalNetworkBlocked) R.string.ui_local_network_hint else R.string.ui_unreachable_hint
+
+// The user has to check if the change is made.
+@get:StringRes
+private val StackError.uncertainHint: Int
+    get() =
+        if (this == StackError.AlreadyRequested) R.string.ui_already_requested_hint else R.string.ui_answer_lost_hint
+
+// The phone does not trust the server, or the server does not trust the user.
+@get:StringRes
+private val StackError.distrustHint: Int
+    get() = if (this == StackError.SignedOut) R.string.ui_signed_out_hint else R.string.ui_certificate_hint
 
 @Composable
 @ReadOnlyComposable

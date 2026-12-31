@@ -30,6 +30,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.RUNBOOK
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.FullScreenPanelKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
@@ -86,12 +87,12 @@ class PanelLinkTest {
             CompositionLocalProvider(LocalUriHandler provides AddressOpener { opened += it }) {
                 DragonEyeTheme(isMotionRemoved = true) {
                     FullScreenPanelRoute(
-                        uid = UID,
-                        panel = key.value,
+                        key = FullScreenPanelKey(uid = UID, panel = key.value),
                         onBack = { opened += "back" },
                         onSignIn = {},
                         onOpenQuery = {},
                         onOpenLogs = {},
+                        onShowSurrounding = {},
                         onOpenDashboard = { opened += it },
                         onOpenPanel = {},
                         onUseList = {},

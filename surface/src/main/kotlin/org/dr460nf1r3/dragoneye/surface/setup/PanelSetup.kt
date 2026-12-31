@@ -37,6 +37,7 @@ internal class PanelSetup
         private val choices: ChoiceStore,
         editor: VariableEditor,
     ) {
+        private var kind = SetupRequest.Kind.STAT
         private var list: PanelList? = null
         private var chosen: ListedPanel? = null
         private var selection = VariableSelection()
@@ -44,9 +45,11 @@ internal class PanelSetup
         val lookup: VariableLookup = EditorLookup(editor, view = { list?.view })
 
         suspend fun panelsOf(
+            kind: SetupRequest.Kind,
             profile: Profile,
             dashboard: String,
         ): Content {
+            this.kind = kind
             chosen = null
             selection = choices.read(profile, dashboard)?.asKept() ?: VariableSelection()
             return when (val answer = reader.panels(profile, dashboard, selection)) {
@@ -59,8 +62,8 @@ internal class PanelSetup
                     selection =
                         answer.value.view.resolved
                             .checked(selection)
-                    val stats = answer.value.panels.filter { it.panel.content is PanelContent.Stat }
-                    Content.Choices(stats.map { it.toChoice() })
+                    val fitting = answer.value.panels.filter { kind.shows(it.panel.content) }
+                    Content.Choices(fitting.map { it.toChoice() })
                 }
             }
         }
@@ -114,14 +117,16 @@ internal class PanelSetup
             }
         }
 
-        fun choice(): WidgetChoice.Stat {
+        fun choice(): WidgetChoice.OfPanel {
             val view = checkNotNull(list).view
-            return WidgetChoice.Stat(
-                profile = view.profile.id,
-                dashboard = view.resolved.dashboard.uid,
-                panel = checkNotNull(chosen).panel.key,
-                selection = selection,
-            )
+            val profile = view.profile.id
+            val dashboard = view.resolved.dashboard.uid
+            val panel = checkNotNull(chosen).panel.key
+            return if (kind == SetupRequest.Kind.CHART) {
+                WidgetChoice.Chart(profile = profile, dashboard = dashboard, panel = panel, selection = selection)
+            } else {
+                WidgetChoice.Stat(profile = profile, dashboard = dashboard, panel = panel, selection = selection)
+            }
         }
 
         private fun variables(): Content.Variables {
@@ -143,6 +148,13 @@ internal class PanelSetup
                     ),
             )
         }
+    }
+
+internal fun SetupRequest.Kind.shows(content: PanelContent): Boolean =
+    when (this) {
+        SetupRequest.Kind.ALERTS -> false
+        SetupRequest.Kind.STAT -> content is PanelContent.Stat
+        SetupRequest.Kind.CHART -> content is PanelContent.TimeSeries
     }
 
 internal fun ListedPanel.toChoice() =

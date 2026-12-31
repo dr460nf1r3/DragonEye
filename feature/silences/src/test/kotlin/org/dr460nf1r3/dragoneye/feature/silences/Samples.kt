@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
+import org.dr460nf1r3.dragoneye.core.alerts.template.SilenceTemplate
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
 import java.time.Duration
@@ -18,6 +19,14 @@ internal val HOUR: Duration = Duration.ofHours(1)
 internal val SIGNED_IN = SessionState.SignedIn(UserIdentity(login = "dragon", displayName = "Dragon", email = null))
 internal val DISK = LabelMatcher(name = "alertname", value = "DiskFull")
 internal val NODES = LabelMatcher(name = "instance", value = "node.*", operation = LabelMatcher.Operation.MATCHES)
+
+internal val REBOOT =
+    SilenceTemplate(
+        name = "Reboot web-1",
+        matchers = listOf(LabelMatcher(name = "instance", value = "web-1")),
+        minutes = 30,
+        comment = "New kernel",
+    )
 
 internal fun alert(
     name: String,

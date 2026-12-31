@@ -1,95 +1,109 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.action
 
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
+import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.RemoteControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
-import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
-import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceTarget
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
 import org.dr460nf1r3.dragoneye.core.alerts.matches
-import org.dr460nf1r3.dragoneye.core.alerts.problemsAt
 import org.dr460nf1r3.dragoneye.core.alerts.restore
-import org.dr460nf1r3.dragoneye.core.auth.Sessions
-import org.dr460nf1r3.dragoneye.core.auth.userName
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.finishWrite
-import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
-import org.dr460nf1r3.dragoneye.feature.alerts.feed.SilenceChanges
-import java.time.Clock
+import org.dr460nf1r3.dragoneye.core.model.then
+import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState.Running
+import org.dr460nf1r3.dragoneye.feature.alerts.feed.ShownAlerts
 import javax.inject.Inject
 
 /** Runs the actions of one screen and keeps what the screen shows about them. */
 internal class AlertControl
     @Inject
     constructor(
-        private val sessions: Sessions,
+        private val source: AlertSource,
         private val remote: RemoteControl,
         private val silences: SilenceControl,
-        private val drafts: SilenceDrafts,
-        private val changes: SilenceChanges,
-        private val clock: Clock,
+        private val drafts: UserDrafts,
+        private val states: ActionStates,
+        private val selection: SelectionControl,
     ) {
-        private val states = MutableStateFlow(ActionState())
+        val state: StateFlow<ActionState> = states.state
 
-        val state: StateFlow<ActionState> = states.asStateFlow()
-
-        /** An action is for the alerts of the [feed] that the user saw. */
+        /** An action is for what the user saw of the [shown] alerts. */
         suspend fun handle(
             event: ActionEvent,
-            feed: AlertFeed,
+            shown: ShownAlerts,
         ) {
-            if (!feed.hasOwner()) return
+            if (!shown.permits(event)) return
             when (event) {
-                is ActionEvent.Start -> feed.loaded?.let { run(Attempt(it.profile, it.alerts, event.action)) }
-                is ActionEvent.ChooseSilence -> feed.loaded?.let { choose(alerts = event.alerts, firing = it.alerts) }
-                is ActionEvent.Confirm -> run(event.attempt, isConfirmed = true)
-                is ActionEvent.Retry -> run(event.attempt)
-                is ActionEvent.TakeBack -> takeBack(event.notice)
-                is ActionEvent.Shown -> states.update { if (it.notice == event.notice) it.copy(notice = null) else it }
-                ActionEvent.Cancel -> states.update { it.copy(question = null, choice = null) }
+                is ActionEvent.Start -> {
+                    shown.alertsOf(event.profile)?.let {
+                        run(Attempt(it.profile, it.alerts, event.action))
+                    }
+                }
+
+                is ActionEvent.ChooseSilence -> {
+                    shown.alertsOf(event.profile)?.let { choose(event, firing = it.alerts) }
+                }
+
+                is ActionEvent.Confirm -> {
+                    run(event.attempt, isConfirmed = true)
+                }
+
+                is ActionEvent.Retry -> {
+                    run(event.attempt)
+                }
+
+                is ActionEvent.TakeBack -> {
+                    takeBack(event.notice)
+                }
+
+                is ActionEvent.Shown -> {
+                    states.hide(event.notice)
+                }
+
+                ActionEvent.Cancel -> {
+                    states.cancel()
+                }
+
+                is ActionEvent.OfSelection -> {
+                    selection.handle(event, shown)
+                }
             }
         }
 
         private fun choose(
-            alerts: List<Alert>,
+            event: ActionEvent.ChooseSilence,
             firing: List<Alert>,
         ) {
-            val now = clock.instant()
-            val draft = drafts.silence(alerts = alerts, end = now, creator = "", comment = "")
+            val alerts = event.alerts
+            val draft = drafts.preview(SilenceTarget(alerts, firing))
             if (draft == null) {
-                show(ActionNotice.Refused(ActionNotice.Reason.NO_COMMON_LABEL))
+                states.show(ActionNotice.Refused(ActionNotice.Reason.NO_COMMON_LABEL))
             } else {
+                val (missing, present) = draft.matchers.partition { it.value.isEmpty() }
                 val choice =
-                    SilenceChoice(
+                    SilenceChoice.Shared(
+                        profile = event.profile,
                         alerts = alerts,
-                        labels = draft.matchers.associate { it.name to it.value },
+                        labels = present.associate { it.name to it.value },
+                        leftOut = missing.map { it.name },
                         matched = firing.count(draft::matches),
-                        openedAt = now,
+                        openedAt = drafts.now,
                     )
-                states.update { it.copy(choice = choice) }
+                states.choose(choice)
             }
         }
 
         private suspend fun run(
             attempt: Attempt,
             isConfirmed: Boolean = false,
-        ) {
-            val action = attempt.action
-            if (!states.value.isRunning(action)) {
-                states.update { it.copy(running = it.running + action, question = null, choice = null, notice = null) }
-                finishWrite {
-                    when (val end = perform(attempt, isConfirmed)) {
-                        is End.Ask -> states.update { it.copy(question = end.question) }
-                        is End.Tell -> show(end.notice)
-                    }
-                }
-                states.update { it.copy(running = it.running - action) }
+        ) = states.run(listOf(Running(attempt.profile.id, attempt.action))) {
+            when (val end = perform(attempt, isConfirmed)) {
+                is End.Ask -> states.ask(end.question)
+                is End.Tell -> states.show(end.notice)
             }
         }
 
@@ -108,39 +122,34 @@ internal class AlertControl
                 }
 
                 is AlertAction.Extend -> {
-                    submit(attempt, drafts.extend(action.silence, action.period.duration), isConfirmed)
+                    submit(attempt, drafts.draftOf(action), isConfirmed)
                 }
 
-                is AlertAction.Acknowledge -> {
-                    asUser(attempt) { user ->
-                        val draft = drafts.acknowledge(action.alerts, user, attempt.profile.silenceRules)
-                        submit(attempt, draft, isConfirmed)
-                    }
-                }
-
-                is AlertAction.SilenceAlerts -> {
-                    asUser(attempt) { user ->
-                        val end = action.end.from(clock.instant())
-                        val draft =
-                            drafts.silence(
-                                alerts = action.alerts,
-                                end = end,
-                                creator = user,
-                                comment = action.comment,
-                            )
-                        submit(attempt, draft, isConfirmed)
-                    }
+                is AlertAction.NewSilence -> {
+                    create(attempt, action, isConfirmed)
                 }
             }
 
-        private suspend fun asUser(
+        // The shown alerts can be old, and a silence that was not compared with the current ones can match others.
+        private suspend fun create(
             attempt: Attempt,
-            next: suspend (String) -> End,
-        ): End =
-            when (val user = sessions.userName(attempt.profile.id)) {
-                is Outcome.Success -> next(user.value)
-                is Outcome.Failure -> End.Tell(ActionNotice.Failed(attempt, user.error))
+            action: AlertAction.NewSilence,
+            isConfirmed: Boolean,
+        ): End {
+            val profile = attempt.profile
+            val end =
+                drafts.userOf(profile).then { user ->
+                    source.alerts(profile).then { firing ->
+                        val target = SilenceTarget(action.alerts, firing)
+                        val draft = drafts.draftOf(action = action, target = target, profile = profile, user = user)
+                        Outcome.Success(submit(attempt.copy(firing = firing), draft, isConfirmed))
+                    }
+                }
+            return when (end) {
+                is Outcome.Success -> end.value
+                is Outcome.Failure -> End.Tell(ActionNotice.Failed(attempt, end.error))
             }
+        }
 
         private suspend fun submit(
             attempt: Attempt,
@@ -149,7 +158,7 @@ internal class AlertControl
         ): End =
             if (draft == null) {
                 End.Tell(ActionNotice.Refused(ActionNotice.Reason.NO_COMMON_LABEL))
-            } else if (SilenceProblem.ENDS_TOO_EARLY in draft.problemsAt(clock.instant())) {
+            } else if (drafts.isLate(draft)) {
                 End.Tell(ActionNotice.Refused(ActionNotice.Reason.ENDS_TOO_EARLY))
             } else {
                 when (val answer = remote.submit(attempt.profile, draft, isConfirmed)) {
@@ -164,7 +173,7 @@ internal class AlertControl
         ): End =
             when (this) {
                 is Submission.NeedsConfirmation -> {
-                    End.Ask(ActionState.Question(attempt, this))
+                    End.Ask(ActionState.Question(ActionEvent.Confirm(attempt), this))
                 }
 
                 is Submission.Saved -> {
@@ -189,7 +198,9 @@ internal class AlertControl
         private suspend fun takeBack(notice: ActionNotice) {
             when (notice) {
                 is ActionNotice.Done -> takeBack(notice.attempt.profile, notice.undo)
-                is ActionNotice.UndoFailed -> takeBack(notice.profile, notice.undo)
+                is ActionNotice.UndoFailed -> takeBack(notice.from, notice.undo)
+                is ActionNotice.DoneEach -> selection.takeBack(notice.placed.map { it.silence })
+                is ActionNotice.UndoEachFailed -> selection.takeBack(notice.left)
                 is ActionNotice.Failed, is ActionNotice.Refused, ActionNotice.Undone -> Unit
             }
         }
@@ -205,18 +216,13 @@ internal class AlertControl
                 }
             when (answer) {
                 is Outcome.Failure -> {
-                    show(ActionNotice.UndoFailed(profile, undo, answer.error))
+                    states.show(ActionNotice.UndoFailed(profile, undo, answer.error))
                 }
 
                 is Outcome.Success -> {
-                    show(ActionNotice.Undone)
+                    states.show(ActionNotice.Undone)
                 }
             }
-        }
-
-        private fun show(notice: ActionNotice) {
-            if (notice.isChangePossible) changes.add()
-            states.update { it.copy(notice = notice, count = it.count + 1) }
         }
 
         private sealed interface End {

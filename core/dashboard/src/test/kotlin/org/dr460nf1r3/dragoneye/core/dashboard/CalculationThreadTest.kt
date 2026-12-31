@@ -132,8 +132,8 @@ internal class CalculationThreadTest(
             )
         private val OF_READER =
             mapOf<String, Question>(
-                "panels(Profile, String, VariableSelection)" to { reader.panels(SAMPLE_PROFILE, "node") },
-                "read(Profile, String, String, VariableSelection)" to
+                "panels(Profile, String, VariableSelection, TimeWindow)" to { reader.panels(SAMPLE_PROFILE, "node") },
+                "read(Profile, String, String, VariableSelection, TimeWindow)" to
                     { reader.read(SAMPLE_PROFILE, "node", PanelKey("1")) },
             )
 

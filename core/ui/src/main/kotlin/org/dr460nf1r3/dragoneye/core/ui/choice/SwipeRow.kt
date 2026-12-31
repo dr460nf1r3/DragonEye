@@ -40,7 +40,7 @@ public data class SwipeAction(
 )
 
 /**
- * A row with an action for a swipe in one or both directions. TalkBack has the same actions.
+ * A row with an action for a swipe in one or both directions. TalkBack has the same actions while the row [isEnabled].
  *
  * The [content] gives its modifier to the row. After a swipe the row stays away until the caller resets the [state].
  */
@@ -77,7 +77,8 @@ public fun SwipeRow(
         onDismiss = onDismiss,
         modifier = modifier.clip(shape),
     ) {
-        content(Modifier.semantics { customActions = listOfNotNull(toEnd, toStart).map { it.forTalkBack() } })
+        val actions = listOfNotNull(toEnd, toStart).takeIf { isEnabled }.orEmpty()
+        content(Modifier.semantics { customActions = actions.map { it.forTalkBack() } })
     }
 }
 

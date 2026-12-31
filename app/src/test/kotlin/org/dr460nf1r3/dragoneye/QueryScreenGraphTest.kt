@@ -8,12 +8,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.navigation3.runtime.NavKey
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.logs.LogLine
+import org.dr460nf1r3.dragoneye.core.logs.LogStream
+import org.dr460nf1r3.dragoneye.core.logs.surrounding.LinePlace
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.health.navigation.StackHealthKey
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogSearch
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.RelatedSearch
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.SurroundingKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.QueryLogKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
@@ -24,8 +28,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.time.Instant
 
 private val RUN = hasText("Run")
+private val LINE =
+    LinePlace("loki", LogLine(time = Instant.EPOCH, text = "started", stream = LogStream(mapOf("job" to "node"))))
 private val SETTINGS = hasText("Alerts on this phone")
 
 /** The screens of the queries and of the stack health, with the real object graph. */
@@ -66,6 +73,8 @@ class QueryScreenGraphTest {
         app.signInFrom("the logs")
         app.show(LogsKey(RelatedSearch(listOf(LabelMatcher(name = "job", value = "node")), LogSearch.LAST_HOUR)))
         app.waitFor(hasText("Open the profile"), "the logs of a label do not say that the data source is missing")
+        app.show(SurroundingKey(LINE))
+        app.signInFrom("the lines around a line")
         app.show(LogsKey())
         app.waitFor(hasText("Open the profile"), "the logs do not say that the data source is missing")
         app.show(StackHealthKey)
@@ -85,6 +94,7 @@ class QueryScreenGraphTest {
                 QueryLogKey to hasText("Queries"),
                 LogsKey(LogSearch("""{job="node"}""", source = "loki")) to hasText("Logs"),
                 LogsKey(RelatedSearch(emptyList(), LogSearch.LAST_HOUR)) to hasText("Logs"),
+                SurroundingKey(LINE) to hasText("Surrounding lines"),
                 TargetsKey() to hasText("Targets"),
                 RulesKey() to hasText("Rules"),
                 StackHealthKey to hasText("Stack health"),

@@ -10,10 +10,13 @@ import org.dr460nf1r3.dragoneye.core.model.Reading
 public fun SurfaceState.choose(
     widget: Int,
     choice: WidgetChoice,
-): SurfaceState =
-    if (widgets[widget] == choice) this else copy(widgets = widgets + (widget to choice), stats = stats - widget)
+): SurfaceState = if (widgets[widget] == choice) this else remove(widget).copy(widgets = widgets + (widget to choice))
 
-public fun SurfaceState.remove(widget: Int): SurfaceState = copy(widgets = widgets - widget, stats = stats - widget)
+public fun SurfaceState.remove(widget: Int): SurfaceState =
+    copy(widgets = widgets - widget).withPanelsOf { it != widget }
+
+private fun SurfaceState.withPanelsOf(isKept: (Int) -> Boolean): SurfaceState =
+    copy(stats = stats.filterKeys(isKept), charts = charts.filterKeys(isKept))
 
 /**
  * The widgets of a deleted profile stay on the home screen, so they stay here too and can say what happened. The values
@@ -26,8 +29,7 @@ internal fun SurfaceState.forget(profile: ProfileId): SurfaceState =
                 if (choice.profile == profile) choice.withoutValues() else choice
             },
         alerts = alerts - profile,
-        stats = stats.filterKeys { widgets[it]?.profile != profile },
-    )
+    ).withPanelsOf { widgets[it]?.profile != profile }
 
 /** Whether somebody can see the alerts of the [profile]. The tile always shows the [active] one. */
 internal fun SurfaceState.needsAlertsOf(
@@ -44,7 +46,7 @@ internal fun SurfaceState.needsAlertsOf(
  */
 internal fun SurfaceState.signOut(profile: ProfileId): SurfaceState {
     val left = widgets.filterValues { it.profile != profile || it.withoutValues() == it }
-    return copy(widgets = left, stats = stats.filterKeys(left::containsKey)).withoutReadings(profile)
+    return copy(widgets = left).withPanelsOf(left::containsKey).withoutReadings(profile)
 }
 
 private fun SurfaceState.withoutReadings(profile: ProfileId): SurfaceState {
@@ -52,6 +54,7 @@ private fun SurfaceState.withoutReadings(profile: ProfileId): SurfaceState {
     return copy(
         alerts = alerts.mapValues { (owner, reading) -> if (owner == profile) end else reading },
         stats = stats.mapValues { (widget, reading) -> if (widgets[widget]?.profile == profile) end else reading },
+        charts = charts.mapValues { (widget, reading) -> if (widgets[widget]?.profile == profile) end else reading },
     )
 }
 
@@ -69,10 +72,6 @@ public fun SurfaceState.after(
 private fun WidgetChoice.withoutValues(): WidgetChoice =
     when (this) {
         is WidgetChoice.Alerts -> this
+        is WidgetChoice.Chart -> copy(selection = VariableSelection())
         is WidgetChoice.Stat -> copy(selection = VariableSelection())
     }
-
-internal fun SurfaceState.statWidgets(): Map<WidgetChoice.Stat, List<Int>> =
-    widgets.entries
-        .mapNotNull { (widget, choice) -> (choice as? WidgetChoice.Stat)?.let { it to widget } }
-        .groupBy({ it.first }, { it.second })

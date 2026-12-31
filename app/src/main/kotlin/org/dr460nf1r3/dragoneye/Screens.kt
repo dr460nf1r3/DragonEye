@@ -3,7 +3,13 @@ package org.dr460nf1r3.dragoneye
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.alertEntries
+import org.dr460nf1r3.dragoneye.feature.assistant.entry.AssistantSection
+import org.dr460nf1r3.dragoneye.feature.assistant.navigation.AssistantKey
+import org.dr460nf1r3.dragoneye.feature.assistant.navigation.assistantEntries
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.dashboardEntries
 import org.dr460nf1r3.dragoneye.feature.health.navigation.stackHealthEntries
 import org.dr460nf1r3.dragoneye.feature.history.navigation.historyEntries
@@ -16,9 +22,11 @@ import org.dr460nf1r3.dragoneye.feature.query.navigation.ruleEntries
 import org.dr460nf1r3.dragoneye.feature.query.navigation.targetEntries
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.settingsEntries
+import org.dr460nf1r3.dragoneye.feature.settings.profile.alertProfileSelector
 import org.dr460nf1r3.dragoneye.feature.settings.profile.profileSelector
 import org.dr460nf1r3.dragoneye.feature.settings.update.startNotice
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.silenceEntries
+import org.dr460nf1r3.dragoneye.link.LinkViewModel
 import org.dr460nf1r3.dragoneye.navigation.alertLinks
 import org.dr460nf1r3.dragoneye.navigation.commonLinks
 import org.dr460nf1r3.dragoneye.navigation.dashboardLinks
@@ -35,6 +43,7 @@ import org.dr460nf1r3.dragoneye.shell.ShellViewModel
 internal fun screensOf(
     login: LoginViewModel,
     shell: ShellViewModel,
+    links: LinkViewModel,
 ): Screens =
     { navigator, transition ->
         val common = navigator.commonLinks(login = shell::loginScreen)
@@ -50,8 +59,20 @@ internal fun screensOf(
             notice = { startNotice() },
             menu = { profileSelector() },
         )
-        alertEntries(navigator, transition, navigator.alertLinks(common))
-        silenceEntries(navigator, common, onOpenAlert = navigator::openAlert)
+        val openIn = { profile: ProfileId, screen: NavKey ->
+            if (shell.owner.value?.profile == profile) navigator.open(screen) else links.openAbove(profile, screen)
+        }
+        alertEntries(
+            navigator = navigator,
+            transition = transition,
+            links = navigator.alertLinks(common, onOpenIn = openIn),
+            menu = { alertProfileSelector(onOpen = { links.openAbove(it, AlertListKey()) }) },
+        )
+        silenceEntries(
+            navigator = navigator,
+            common = common,
+            onOpenAlert = navigator::openAlert,
+        )
         historyEntries(navigator, common, onOpenAlert = navigator::openAlert)
         consoleEntries(
             navigator = navigator,
@@ -74,6 +95,12 @@ internal fun screensOf(
             onOpenTargets = navigator::openTargetsThatAreDown,
             onOpenRules = navigator::openRulesThatFail,
         )
-        settingsEntries(navigator, login, onOpenNotifications = { navigator.open(NotificationSettingsKey) })
+        settingsEntries(
+            navigator = navigator,
+            login = login,
+            onOpenNotifications = { navigator.open(NotificationSettingsKey) },
+            assistant = { AssistantSection(onOpen = { navigator.open(AssistantKey) }) },
+        )
+        assistantEntries(navigator)
         notificationEntries(navigator, onEditProfile = signIn)
     }

@@ -7,20 +7,26 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table.Sort
 
 /**
- * The rows of the table in the order of the [sort].
+ * These [rows] of the table in the order of the [sort].
  * Ported from packages/grafana-ui/src/components/Table/TableNG/utils.ts of Grafana 13.4.0 (Apache-2.0).
  */
 internal fun rowOrder(
     fields: List<PanelField>,
     sort: List<Sort>,
+    rows: List<Int> = fields.rows().toList(),
 ): List<Int> {
     val comparators =
         sort.mapNotNull { (name, isDescending) ->
-            fields.find { it.name == name || it.field.name == name }?.rowComparator(isDescending)
+            fields.called(name)?.rowComparator(isDescending)
         }
-    val rows = 0..<(fields.minOfOrNull { it.field.column.size } ?: 0)
-    return comparators.reduceOrNull { first, second -> first.then(second) }?.let(rows::sortedWith) ?: rows.toList()
+    return comparators.reduceOrNull { first, second -> first.then(second) }?.let(rows::sortedWith) ?: rows
 }
+
+/** The column with this title, or else the one that had the [name] in the result. */
+internal fun List<PanelField>.called(name: String): PanelField? =
+    find { it.name == name } ?: find { it.field.name == name }
+
+internal fun List<PanelField>.rows(): IntRange = 0..<(minOfOrNull { it.field.column.size } ?: 0)
 
 private fun PanelField.rowComparator(isDescending: Boolean): Comparator<Int> {
     val column = field.column

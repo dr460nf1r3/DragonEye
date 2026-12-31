@@ -7,13 +7,12 @@ import dagger.hilt.components.SingletonComponent
 import org.dr460nf1r3.dragoneye.core.auth.StorageKey
 import org.dr460nf1r3.dragoneye.core.backup.JournalFile
 import org.dr460nf1r3.dragoneye.core.backup.ProfileListStore
-import org.dr460nf1r3.dragoneye.core.dashboard.ChoiceStore
 import org.dr460nf1r3.dragoneye.core.kept.KeptStore
 import org.dr460nf1r3.dragoneye.core.kept.OfflineStore
 import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.SharedFiles
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
-import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
 
 /** The files of the phone, each one as the contract of the module that needs it. */
@@ -25,9 +24,6 @@ internal object StoreModule {
 
     @Provides
     fun storageKey(files: DeviceFiles): StorageKey = files.storageKey
-
-    @Provides
-    fun choices(files: DeviceFiles): ChoiceStore = files.choices
 
     @Provides
     fun profileList(files: DeviceFiles): ProfileListStore = files.profileList
@@ -42,9 +38,6 @@ internal object StoreModule {
     fun owners(files: DeviceFiles): ProfileOwners = files.owners
 
     @Provides
-    fun queryLogs(files: DeviceFiles): QueryLogStore = files.queryLogs
-
-    @Provides
     fun notifications(files: DeviceFiles): NotificationStore = files.notifications
 
     @Provides
@@ -52,4 +45,7 @@ internal object StoreModule {
 
     @Provides
     fun surfaces(files: DeviceFiles): SurfaceStore = files.surfaces
+
+    @Provides
+    fun sharedFiles(files: DeviceFiles): SharedFiles = files.shares
 }

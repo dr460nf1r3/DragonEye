@@ -10,7 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
-import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.ui.silence.ManyAlertsDialog
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 
@@ -21,15 +21,15 @@ internal fun ActionFeedback(
     snackbars: SnackbarHostState,
     time: ShownTime,
     onEvent: (ActionEvent) -> Unit,
-    onSignIn: () -> Unit,
-    onEditNewSilence: (Fingerprint) -> Unit,
+    onSignIn: (ProfileId) -> Unit,
+    onEditNewSilence: (ProfileId, Fingerprint) -> Unit,
 ) {
     Notice(state = state, snackbars = snackbars, time = time, onEvent = onEvent, onSignIn = onSignIn)
     state.question?.let { question ->
         ManyAlertsDialog(
             alerts = question.submission.alerts,
             refusal = question.submission.refusal,
-            onConfirm = { onEvent(ActionEvent.Confirm(question.attempt)) },
+            onConfirm = { onEvent(question.confirm) },
             onCancel = { onEvent(ActionEvent.Cancel) },
         )
     }
@@ -37,12 +37,10 @@ internal fun ActionFeedback(
         SilenceSheet(
             choice = choice,
             zone = time.zone,
-            onSilence = { end, comment ->
-                onEvent(ActionEvent.Start(AlertAction.SilenceAlerts(choice.alerts, end, comment)))
-            },
-            onEdit = { fingerprint ->
+            onSilence = { end, comment -> onEvent(choice.start(end, comment)) },
+            onEdit = { profile, fingerprint ->
                 onEvent(ActionEvent.Cancel)
-                onEditNewSilence(fingerprint)
+                onEditNewSilence(profile, fingerprint)
             },
             onCancel = { onEvent(ActionEvent.Cancel) },
         )
@@ -55,7 +53,7 @@ private fun Notice(
     snackbars: SnackbarHostState,
     time: ShownTime,
     onEvent: (ActionEvent) -> Unit,
-    onSignIn: () -> Unit,
+    onSignIn: (ProfileId) -> Unit,
 ) {
     val notice = state.notice
     val text = notice?.text(time).orEmpty()
@@ -75,7 +73,7 @@ private fun Notice(
                 )
             currentOnEvent(ActionEvent.Shown(notice))
             if (result == SnackbarResult.ActionPerformed) {
-                notice.follow()?.let(currentOnEvent) ?: currentOnSignIn()
+                notice.signedOut?.let { currentOnSignIn(it.id) } ?: currentOnEvent(notice.follow())
             }
         }
     }
@@ -83,16 +81,18 @@ private fun Notice(
 
 private val ActionNotice.haptic: HapticFeedbackType
     get() =
-        if (this is ActionNotice.Done || this == ActionNotice.Undone) {
-            HapticFeedbackType.Confirm
-        } else {
-            HapticFeedbackType.Reject
+        when (this) {
+            is ActionNotice.Done, ActionNotice.Undone -> HapticFeedbackType.Confirm
+
+            is ActionNotice.DoneEach -> if (failed.isEmpty()) HapticFeedbackType.Confirm else HapticFeedbackType.Reject
+
+            is ActionNotice.Failed,
+            is ActionNotice.UndoFailed,
+            is ActionNotice.UndoEachFailed,
+            is ActionNotice.Refused,
+            -> HapticFeedbackType.Reject
         }
 
-// What the button does. Null if the user must sign in first.
-private fun ActionNotice.follow(): ActionEvent? =
-    when (this) {
-        is ActionNotice.Failed -> ActionEvent.Retry(attempt).takeIf { error != StackError.SignedOut }
-        is ActionNotice.UndoFailed -> ActionEvent.TakeBack(this).takeIf { error != StackError.SignedOut }
-        is ActionNotice.Done, is ActionNotice.Refused, ActionNotice.Undone -> ActionEvent.TakeBack(this)
-    }
+// What the button does if nobody must sign in first.
+private fun ActionNotice.follow(): ActionEvent =
+    if (this is ActionNotice.Failed) ActionEvent.Retry(attempt) else ActionEvent.TakeBack(this)

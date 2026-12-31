@@ -116,7 +116,8 @@ rule "the permissions of the jobs in ci.yml must be the ones in scripts/check-pi
 	\"release-tag\": {contents: \"read\", actions: \"read\"},
 	website: {contents: \"read\", pages: \"write\", \"id-token\": \"write\"},
 	sign: {contents: \"read\"},
-	release: {contents: \"write\", \"id-token\": \"write\", attestations: \"write\"}}" "$ci"
+	release: {contents: \"write\", \"id-token\": \"write\", attestations: \"write\"},
+	\"relay-image\": {contents: \"read\", packages: \"write\", \"id-token\": \"write\", attestations: \"write\"}}" "$ci"
 rule "the permissions of the jobs in docs.yml must be the ones in scripts/check-pipeline.sh" "$permissions == {
 	deploy: {pages: \"write\", \"id-token\": \"write\"}}" "$docs"
 rule "only the job deploy of docs.yml may use an environment, and it must be github-pages" \
@@ -131,6 +132,8 @@ rule "a manual start must have its own group, or a push to the branch stops its 
 	".concurrency.group == \"pipeline-\${{ github.event_name }}-\${{ github.ref }}\"" "$ci"
 rule "the tests must run for each event except a tag, whose commit is on main" \
 	"[.jobs[\"flake-check\", \"gradle\", \"stack-test\"].if] | all(. == \"github.ref_type != 'tag'\")" "$ci"
+rule "the job flake-check must build all flake checks, which include the image of the relay for each processor" \
+	'.jobs["flake-check"].steps[-1].run == "nix flake check --print-build-logs"' "$ci"
 rule "the job end-to-end must run for each event except a tag, also after the skipped job release-tag" \
 	".jobs[\"end-to-end\"].if == \"github.ref_type != 'tag' && !failure() && !cancelled()\"" "$ci"
 rule "the job release-build must run after the job release-tag for a tag, and after the job flake-check for each other event" \
@@ -191,6 +194,31 @@ rule "the check and the last step of the job release must get the checksums of t
 rule "the job release must attest each file that it publishes" \
 	'.jobs.release.steps[4].with == {"subject-path": "signed/*"}' "$ci"
 
+rule "the job relay-image must run after the job release of a tag" \
+	".jobs[\"relay-image\"] | .needs == \"release\"
+		and .if == \"github.ref_type == 'tag' && !cancelled() && needs.release.result == 'success'\"" "$ci"
+rule "the job relay-image must not have environment variables, defaults or a container for all steps" \
+	'.jobs["relay-image"] | has("env") or has("defaults") or has("container") or has("services") | not' "$ci"
+cat >image-steps.json <<'JSON'
+[
+	{"uses": "actions/checkout"},
+	{"uses": "cachix/install-nix-action"},
+	{"run": "nix build .#relay-image-index --out-link relay-image --print-build-logs"},
+	{"id": "push", "run": "nix develop .#release -c scripts/publish-relay-image.sh \"$TAG\" relay-image ghcr.io/dr460nf1r3/dragoneye-relay >>\"$GITHUB_OUTPUT\""},
+	{"uses": "actions/attest"}
+]
+JSON
+rule "the job relay-image may only have the steps in scripts/check-pipeline.sh, because of its permissions" \
+	'[.jobs["relay-image"].steps[] | del(.name, .with, .env) | if .uses then .uses |= split("@")[0] else . end] == input' \
+	"$ci" image-steps.json
+rule "the job relay-image must install Nix without a binary cache, a trusted user or the token of the job" \
+	'.jobs["relay-image"].steps[1].with == {set_as_trusted_user: false, github_access_token: "none"}' "$ci"
+rule "only the step of the job relay-image that pushes may read the token" \
+	'.jobs["relay-image"] | del(.steps[3]) | tostring | test("github\\.token"; "i") | not' "$ci"
+rule "the job relay-image must attest the image that it pushed" \
+	".jobs[\"relay-image\"].steps[4].with == {\"subject-name\": \"ghcr.io/dr460nf1r3/dragoneye-relay\",
+		\"subject-digest\": \"\${{ steps.push.outputs.digest }}\"}" "$ci"
+
 rule "the job release-build must upload the files of a release and the R8 mapping of each APK" \
 	'[.jobs["release-build"].steps[] | select(.uses // "" | startswith("actions/upload-artifact@"))
 		| .with | [.name, (.path | split("\n") | map(select(. != ""))), .["if-no-files-found"]]] == [
@@ -203,8 +231,8 @@ rule "the job release-build must upload the files of a release and the R8 mappin
 rule "the job website must publish docs.yml after the job release of a tag" \
 	".jobs.website | del(.name, .permissions) == {needs: \"release\", if: \"github.ref_type == 'tag' && !cancelled() && needs.release.result == 'success'\",
 		uses: \"./.github/workflows/docs.yml\"}" "$ci"
-rule "the job pipeline-result must need all jobs except sign, release and website" \
-	'(.jobs["pipeline-result"].needs | sort) == (.jobs | del(.sign, .release, .website, .["pipeline-result"]) | keys)' "$ci"
+rule "the job pipeline-result must need all jobs except sign, release, relay-image and website" \
+	'(.jobs["pipeline-result"].needs | sort) == (.jobs | del(.sign, .release, .["relay-image"], .website, .["pipeline-result"]) | keys)' "$ci"
 rule "the job pipeline-result must run after a failed job" '.jobs["pipeline-result"].if == "always()"' "$ci"
 rule "the job pipeline-result must give the ref and the event to its script, which knows the jobs that may be skipped" \
 	".jobs[\"pipeline-result\"].steps[-1].run

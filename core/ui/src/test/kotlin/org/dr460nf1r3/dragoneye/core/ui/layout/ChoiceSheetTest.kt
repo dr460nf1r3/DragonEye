@@ -1,13 +1,18 @@
 package org.dr460nf1r3.dragoneye.core.ui.layout
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -90,6 +95,36 @@ class ChoiceSheetTest {
 
         compose.onNodeWithText("Interval").assertExists()
         compose.onNodeWithContentDescription("Close").assertDoesNotExist()
+    }
+
+    /** A field at the end of the page would be below the window. */
+    @Test
+    fun `a half open sheet shows the end of its page, also after a pull`() {
+        compose.setContent {
+            Themed {
+                ChoiceSheet(onDismiss = { closed++ }, opensHalf = true) { onClose ->
+                    ChoicePage("Chat", onClose) {
+                        Spacer(Modifier.weight(1f))
+                        Text("Field")
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        val window = compose.onNode(isDialog()).getUnclippedBoundsInRoot()
+        assertTrue("The sheet is not half open", boundsOf("Chat").top > window.height / 3)
+        val field = boundsOf("Field")
+        assertTrue(
+            "The field $field is below $window",
+            field.bottom < window.bottom && field.top > boundsOf("Chat").bottom,
+        )
+
+        compose.onNodeWithText("Chat").performTouchInput { swipeUp(endY = -500f) }
+        compose.waitForIdle()
+
+        assertTrue("The sheet is not open", boundsOf("Chat").top < window.height / 6)
+        assertEquals(field.bottom.value, boundsOf("Field").bottom.value, 1f)
+        assertEquals(0, closed)
     }
 
     private fun assertTitleEnds(close: String) {

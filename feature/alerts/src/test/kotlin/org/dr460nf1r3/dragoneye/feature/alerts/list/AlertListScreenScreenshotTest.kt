@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.list
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -9,9 +10,11 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.ThemeColors
+import org.dr460nf1r3.dragoneye.core.ui.layout.LocalAssistant
 import org.dr460nf1r3.dragoneye.feature.alerts.ACKNOWLEDGED
 import org.dr460nf1r3.dragoneye.feature.alerts.ALERTS
 import org.dr460nf1r3.dragoneye.feature.alerts.NOW
+import org.dr460nf1r3.dragoneye.feature.alerts.PROFILE
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionNotice
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
 import org.dr460nf1r3.dragoneye.feature.alerts.keptAlerts
@@ -78,6 +81,13 @@ class AlertListScreenScreenshotTest {
     @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
     fun `DragonEye colours in the dark theme`() = screen("List_brand_dark")
+
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun withAssistant() =
+        picture("List_assistant", ThemeColors.BRAND) {
+            CompositionLocalProvider(LocalAssistant provides {}) { Content() }
+        }
 
     @Test
     fun grouped() =
@@ -173,7 +183,11 @@ class AlertListScreenScreenshotTest {
         )
 
     @Test
-    fun running() = window("List_running", ActionState(running = setOf(ACKNOWLEDGED.attempt.action)))
+    fun running() =
+        window(
+            "List_running",
+            ActionState(running = setOf(ActionState.Running(PROFILE.id, ACKNOWLEDGED.attempt.action))),
+        )
 
     @Test
     fun filters() = filters("Filters_phone")

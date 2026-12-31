@@ -380,6 +380,68 @@ Table cells:
 - A row in full screen has a height of at least 48 dp, because it is a button. A dashboard keeps the height of Grafana.
 - A screen reader says a row at once, with the name of the column before each of the first 10 values.
 
+### Order and filters of a table
+
+Both exist only in full screen, for the table and the logs table. `TableControl` of `core:chart` has the choices, and
+the screen owns it, because its bar has the button.
+
+- A tap on a title sorts in ascending order, the next one in descending order, and the third one goes back to the order
+  of the panel. Only one column has an order of the user. The order of the panel can have several. The comparison is the
+  one of the panel, by the type of the value. A title means the column that shows it, also if another column had this name
+  in the result.
+- If the panel has an order of its own, its columns show the arrow too. The first tap on such a column still sorts in
+  ascending order, because the panel can have several columns in its order.
+- The sheet of the filters has a search over all visible columns, and a row for each column with the option
+  `filterable`. The option can be in the defaults and in an override. If no column has it, the sheet only has the search.
+- A filter compares the shown text of a value, as Grafana does. A row must have one of the chosen texts of each filtered
+  column. An empty value has the entry _Empty_. The search needs each of its words in some column of the row.
+- The order of the steps is filter, sort, footers. So a footer only counts the rows that are left. It reads them in the
+  order of the result, because a calculation such as _Last_ must not change with a tap.
+- If a refresh removes a column, its filter has no effect and the order of the panel applies. The choices are still
+  there when the column comes back. A chosen value that is not in the result any more can still be turned off.
+- Another frame of the same panel starts without choices, because its columns have nothing to do with the ones before.
+- The choices are in the saved state of the screen. They stay after a refresh, a rotation and a change of the time range.
+  They end when the panel closes, and a dashboard never shows them.
+- The calculation belongs to the model of the table, so it leaves the main thread. The old rows stay until the new ones
+  are there. Another order starts at the first row.
+- If no row is left, the panel says so and has a button that removes the search and the filters, but not the order.
+- The filter button is an icon in the bar if the bar has at most one other icon. Otherwise it is an entry of the menu.
+- TalkBack says the direction with the title of a column, and the action has the name _Change the order_. A table without
+  a header cannot be sorted by the user, and neither can the column with the nested tables or the table in a sheet.
+- Different from Grafana: the filter has no operators such as _Contains_ or _>_, and there is no order by more than one
+  column with the shift key.
+
+### Image and CSV of a panel
+
+_Share_ in the menu of a panel in full screen makes a file and opens the share sheet of Android. `core:chart` draws the
+panel, so the types that it draws from a result can be shared. Texts, lists, logs, diagrams and traces
+cannot. A table and a logs table have two entries, _Share as image_ and _Share as CSV_.
+
+Image:
+
+- It has the title, the period, the time zone, the time of the data and the panel, in the theme of the app. If a filter
+  of the dashboard has no effect on the panel, the image says so, as the tile does.
+- The panel is drawn a second time outside the screen and recorded with a `GraphicsLayer`. The image is thus complete and
+  not only the visible part. A panel asks for the space that it needs through `PictureNeeds`, for example for all
+  columns of a table. A legend has all entries with their full names, also those that the user turned off on the screen.
+- An image has at least 480 × 320 dp and at most 1600 × 3000 dp, with 2.5 pixels for each dp. The area has a limit too, so
+  no side has more than 8192 pixels and the bitmap fits into the memory of a phone. If something does not fit, the last
+  line of the image says that it has only a part of the data. The CSV file has all rows.
+- The image has no selection, no cursor and no link. It has the period that is visible after a zoom.
+
+CSV:
+
+- The file follows RFC 4180: a comma between the values, CRLF after each line, and quotes around a value that needs them.
+  It is UTF-8 with a byte order mark, because Excel would otherwise read an umlaut in a wrong way.
+- It has all rows and columns of the table in the visible order, after the order and the filters of the user. Hidden
+  columns, the footers and a column with nested tables are not in it.
+- A number is the raw value with a point and without a unit, so a spreadsheet can calculate with it. A time is ISO 8601
+  with the offset of the time zone of the panel. A value mapping replaces a time or a text, but not a number.
+- A text that starts with `=`, `+`, `-`, `@`, a tab, a line break or the wide form of one of these signs gets an
+  apostrophe before it, because a spreadsheet would run it as a formula. This also applies to a title. A plain number such
+  as `-3.5` stays a number, also if the result has it as text.
+- A cell with a link has only its text, because the address is not visible on the screen.
+
 ### Space on a phone
 
 Number cards:
@@ -477,11 +539,13 @@ A list panel has no query, except for the logs table. Its rows are native list i
 row is at least 48 dp high. A dashboard shows as many rows as the panel has space for and the number of the others, and
 full screen shows all. A snapshot keeps the rows of a dashboard list and of an annotations list. The alerts screen keeps
 no alert on the phone, because an old one is misleading, and an alert list follows it. A feed is not data of the stack.
-These two panels show _Not in the saved data_.
+These two panels show _Not in the saved data_. The section with the recent dashboards shows it too, because a copy of them
+would stay after the user clears them.
 
 - The dashboard list has starred dashboards and a search with text, tags and folder, headings, folder names, and the
-  time range and variables in the link. A tap opens the dashboard in the app. "Recently viewed" is the history of the
-  browser, which the app cannot read, so that section has a notice.
+  time range and variables in the link. A tap opens the dashboard in the app. Grafana keeps "Recently
+  viewed" in the browser. The app shows the dashboards that were open in the app in its place (section 6.1 of the
+  [base specification](../spec.md#61-dashboards)). As in Grafana, starred ones are in this section too.
 - The annotations list has the annotations that Grafana stores, the newest first. A tap opens the time of the annotation.
 - The logs table has the lines of one Loki query in the table of section 6. Grafana 13.4 marks the type as `beta`, its
   schema as `experimental`, and hides it from the list of panels (`hideFromList` in `plugin.json`), so its options can
@@ -542,7 +606,7 @@ These two panels show _Not in the saved data_.
 
 - The type has no second table and no second reader for log lines. `PanelData.logsTable()` of `core:dashboard` makes one
   frame with the chosen columns and the `LogLine` of each row. `core:chart` draws it with the code of a table, so the
-  overrides, the cell types and the footers work.
+  overrides, the cell types, the footers, the order and the filters of the user work.
 - `displayedFields` has the names of columns or labels. `___LOG_LINE_BODY___` is the text of the line, whatever its column
   is called. Without the option, the columns are the time, the level and the text. A name that the result does not have is
   left out.
@@ -556,10 +620,11 @@ These two panels show _Not in the saved data_.
 - The queries, the reasons for a tile and the menu are those of a logs panel. The answer is always confidential, so
   nothing of it is kept ([offline.md](offline.md)).
 - Not supported: `___OTEL_LOG_ATTRIBUTES___`, `showControls`, `showCopyLogLink`, `allowDownload`, `fieldSelectorWidth`,
-  `logDetailsWidth`, `permalinkedLogId` and the filters. They need the pointer or the browser, or repeat what the detail
+  `logDetailsWidth`, `permalinkedLogId` and the filter by a value in the details. They need the pointer or the browser, or repeat what the detail
   has.
 - Different from Grafana: The app measures the width of the time and of the level, and Grafana has a fixed width for them.
-  A cell has the first 1,000 characters of a line. The option `sortOrder` also works if the time is not a column.
+  A cell has the first 1,000 characters of a line. A filter and the search read the same 1,000. The option `sortOrder` also works if the
+  time is not a column.
 
 ### News
 
@@ -898,7 +963,7 @@ only in the engine of Java, because Android copies the text and searches it in n
 - A widget never shows a value that the app cannot calculate, because it has no space for a notice. This applies to a
   missing transformation, also in a panel whose result the panel shows, to a refused expression, and to a variable with
   several values. The widget shows _Cannot show this panel_, and the app deletes the value from before. The setup
-  of the widget lists a panel with a missing transformation with the reason, and the user cannot choose it.
+  of the widget lists a panel of its type with a missing transformation with the reason, and the user cannot choose it.
 - The snapshot of a dashboard keeps the names of the missing transformations with the data, so the panel has its notice
   without a connection too.
 - One difference to Grafana is on purpose. With the flag `g`, Grafana continues the search for the next field at the

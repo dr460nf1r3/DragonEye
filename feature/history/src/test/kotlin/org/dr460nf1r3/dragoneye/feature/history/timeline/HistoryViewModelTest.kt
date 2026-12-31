@@ -22,6 +22,7 @@ import org.dr460nf1r3.dragoneye.feature.history.PROFILE
 import org.dr460nf1r3.dragoneye.feature.history.filter.HistoryPeriod
 import org.dr460nf1r3.dragoneye.feature.history.filter.LastPeriod
 import org.dr460nf1r3.dragoneye.feature.history.minutesAgo
+import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
 import org.dr460nf1r3.dragoneye.feature.history.occurrence
 import org.dr460nf1r3.dragoneye.feature.history.page
 import org.dr460nf1r3.dragoneye.feature.history.toFiringAlert
@@ -160,9 +161,21 @@ class HistoryViewModelTest {
         }
 
     @Test
+    fun `the key gives the first filter, and the user can change it`() =
+        runTest {
+            val viewModel = shown(HistoryKey(matchers = listOf(CRITICAL), period = HistoryPeriod.Last(LastPeriod.DAY)))
+            val day = TimeRange(start = NOW - Duration.ofDays(1), end = NOW)
+            assertEquals(day to listOf(CRITICAL), queries.last().let { it.range to it.matchers })
+
+            viewModel.remove(CRITICAL)
+            runCurrent()
+            assertEquals(day to emptyList<LabelMatcher>(), queries.last().let { it.range to it.matchers })
+        }
+
+    @Test
     fun `the history of one alert asks for its fingerprint`() =
         runTest {
-            shown(fingerprint = "abc")
+            shown(HistoryKey("abc"))
 
             assertEquals(Fingerprint("abc"), queries.single().fingerprint)
         }
@@ -314,10 +327,10 @@ class HistoryViewModelTest {
         }
 
     private fun TestScope.shown(
-        fingerprint: String? = null,
+        key: HistoryKey = HistoryKey(),
         saved: SavedStateHandle = SavedStateHandle(),
     ): HistoryViewModel {
-        val viewModel = environment.open(fingerprint, saved)
+        val viewModel = environment.open(key, saved)
         backgroundScope.launch { viewModel.state.collect {} }
         runCurrent()
         return viewModel

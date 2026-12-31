@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.MAX_ROW_HEIGHT
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineModel
@@ -33,6 +34,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.movedTo
 import org.dr460nf1r3.dragoneye.core.chart.draw.stripHeight
 import org.dr460nf1r3.dragoneye.core.chart.event.EventMarks
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
+import org.dr460nf1r3.dragoneye.core.ui.share.PictureNeeds
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 private const val LEGEND_ITEMS = 8
@@ -55,7 +57,9 @@ internal fun StateTimelinePanel(
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val line = with(LocalDensity.current) { rememberPlotText().lineHeight.toDp() }
             val strip = marks.stripHeight
-            val shown = page.rowsIn(maxHeight - line - AXIS_GAP - strip, line)
+            val rowsHeight = maxHeight - line - AXIS_GAP - strip
+            PictureNeeds { DpSize(width = 0.dp, height = line * MIN_ROW_LINES * page.model.rows.size - rowsHeight) }
+            val shown = page.rowsIn(rowsHeight, line)
             val model = remember(page, shown) { page.model.run { copy(rows = rows.take(shown)) } }
             Column {
                 TimelinePlot(

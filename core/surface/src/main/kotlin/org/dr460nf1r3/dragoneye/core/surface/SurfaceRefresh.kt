@@ -2,6 +2,8 @@ package org.dr460nf1r3.dragoneye.core.surface
 
 import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.model.isFreshAt
 import java.time.Clock
@@ -18,18 +20,18 @@ public class SurfaceRefresh
     constructor(
         private val sources: SurfaceSources,
         private val alerts: AlertSource,
-        private val stats: StatSource,
+        private val panels: PanelSource,
         private val readings: SurfaceReadings,
         private val clock: Clock,
     ) {
         /** False if it is worth another attempt. */
         public suspend fun refresh(): Boolean {
             readAlerts()
-            if (sources.lock.enabled.first()) readings.forgetStats() else readStats()
+            if (sources.lock.enabled.first()) readings.forgetPanels() else readPanels()
             val state = sources.state()
             val active = sources.active()?.id
             val counts = state.alerts.filterKeys { state.needsAlertsOf(it, active) }
-            return (counts.values + state.stats.values).none { it.problem?.isPassing == true }
+            return (counts.values + state.stats.values + state.charts.values).none { it.problem?.isPassing == true }
         }
 
         /** True if the tile has no current value, so a refresh is useful before the next one that repeats. */
@@ -47,16 +49,25 @@ public class SurfaceRefresh
             }
         }
 
-        private suspend fun readStats() {
+        private suspend fun readPanels() {
+            readPanels(PanelKind.STAT, panels::stat)
+            readPanels(PanelKind.CHART, panels::chart)
+        }
+
+        private suspend fun <C : WidgetChoice.OfPanel, T> readPanels(
+            kind: PanelKind<C, T>,
+            read: suspend (Profile, C) -> Outcome<T?>,
+        ) {
             val state = sources.state()
             val all =
                 sources.profiles.profiles
                     .first()
                     .associateBy { it.id }
-            state.statWidgets().forEach { (choice, widgets) ->
+            val old = kind.readings(state)
+            kind.widgetsIn(state).forEach { (choice, widgets) ->
                 val profile = all[choice.profile]
-                if (profile != null && widgets.any { state.stats[it].isDueAt(clock.instant()) }) {
-                    readings.onStat(profile, choice, stats.read(profile, choice))
+                if (profile != null && widgets.any { old[it].isDueAt(clock.instant()) }) {
+                    readings.onPanel(profile = profile, kind = kind, choice = choice, answer = read(profile, choice))
                 }
             }
         }

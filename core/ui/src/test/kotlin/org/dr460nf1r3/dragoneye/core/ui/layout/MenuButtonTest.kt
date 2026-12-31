@@ -1,5 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.ui.layout
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
@@ -61,6 +65,17 @@ class MenuButtonTest {
         open(Menu(listOf(Menu.Entry(label = "Work", onClick = {}, isChosen = false, detail = "Signed out"))))
 
         compose.onNode(hasText("Work") and hasText("Signed out")).assertIsDisplayed()
+    }
+
+    @Test
+    fun `an entry that does nothing is a text and no button`() {
+        open(Menu(listOf(Menu.Entry(label = "Tokens", onClick = null, detail = "3 sent"))))
+
+        compose
+            .onNode(hasText("Tokens") and hasText("3 sent"))
+            .assertIsDisplayed()
+            .assertHasNoClickAction()
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
     }
 
     @Test

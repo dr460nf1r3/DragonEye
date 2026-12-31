@@ -7,8 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
-import org.dr460nf1r3.dragoneye.feature.alerts.ALERTS
-import org.dr460nf1r3.dragoneye.feature.alerts.NOW
+import org.dr460nf1r3.dragoneye.feature.alerts.silenceChoice
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -56,14 +55,14 @@ class SilenceSheetTest {
     }
 
     private fun show() {
-        val choice = SilenceChoice(alerts = ALERTS.take(1), labels = ALERTS[0].labels, matched = 1, openedAt = NOW)
+        val choice = silenceChoice()
         compose.setContent {
             Themed {
                 SilenceForm(
                     choice = choice,
                     zone = ZoneOffset.UTC,
                     onSilence = { end, _ -> sent += end },
-                    onEdit = {},
+                    onEdit = { _, _ -> },
                     onClose = {},
                 )
             }

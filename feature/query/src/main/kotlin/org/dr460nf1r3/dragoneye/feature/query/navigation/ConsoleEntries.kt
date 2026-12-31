@@ -27,6 +27,11 @@ fun EntryProviderScope<NavKey>.consoleEntries(
             onOpenLogs = onOpenLogs,
         )
     entry<ConsoleKey> { key ->
-        ConsoleRoute(key = key, onBack = navigator::back, links = links, isSignedOut = isSignedOut())
+        ConsoleRoute(
+            key = key,
+            onBack = navigator::back,
+            links = links,
+            isSignedOut = isSignedOut(),
+        )
     }
 }

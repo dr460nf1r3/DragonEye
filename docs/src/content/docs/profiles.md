@@ -51,6 +51,9 @@ The app then shows the dashboards of the other profile and [closes the open scre
 need a connection, so you can also leave a stack that does not answer. If you choose a profile that is signed out, tap
 _Sign in_ on the next screen.
 
+The list of the alerts has the same button. Its menu starts with _All profiles_, which shows the
+[alerts of all profiles](alerts.md#alerts-of-all-profiles) in one list.
+
 A long name is cut off in the button, but the menu shows more of it. You can also open a profile in the
 settings and tap _Use this profile_.
 
@@ -219,7 +222,11 @@ Sign-out also deletes what the app got from the server or wrote for this profile
 - the data for the use [without a connection](offline.md)
 - the values of the [widgets](home-screen.md)
 - the kept values of the [variables](variables.md#kept-values)
+- the list of the [recent dashboards](dashboards.md#dashboard-list)
 - the [query history](query-history.md), but not the saved queries
+
+The [templates for silences](silences.md#templates) stay too. The app shows them again after you sign in
+as the same user.
 
 The app also removes the [notifications](notifications.md) of the profile that Android
 still shows, and forgets which alerts it showed. It does the same if the session ends by itself, if you change the Grafana
@@ -258,12 +265,14 @@ _Delete encrypted data_ then makes a new key, after a confirmation. This deletes
 
 - the logins and the tokens of the relays
 - the [query history](query-history.md) and the saved queries
+- the [templates for silences](silences.md#templates)
 - the kept values of the [variables](variables.md#kept-values)
+- the lists of the [recent dashboards](dashboards.md#dashboard-list)
 - the data for the use [without a connection](offline.md)
 
 Your profiles, the settings of the app and the settings for the notifications stay. Sign in
 again in each profile, and enter the token of the relay again in the form of the profile. A
-[backup](backup.md) also brings back the logins and the saved queries. If the key is there
+[backup](backup.md) also brings back the logins, the saved queries and the templates. If the key is there
 again when you confirm, the app deletes nothing.
 
 ## Open screens
@@ -280,7 +289,8 @@ filters and searches are gone then, so the next user of the phone does not see t
 
 If you open a notification or a widget without a session, its screen stays open while you
 sign in. If another user than the last one signs in, the app closes it as well. The
-[app lock](#app-lock) does not close any screen.
+[app lock](#app-lock) does not close any screen. The list with the
+[alerts of all profiles](alerts.md#alerts-of-all-profiles) stays open when another profile becomes the active one.
 
 ## If the login fails
 

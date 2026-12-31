@@ -19,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.RecentDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
@@ -78,6 +79,21 @@ class PanelListsTest {
                 items.sections.map { section -> section.dashboards?.map { it.title } },
             )
             assertEquals(DashboardStart(), items.start)
+        }
+
+    @Test
+    fun `the recent dashboards are the ones that the user can still see, the newest one first`() =
+        runTest {
+            val bench = EngineBench(this)
+            bench.catalog.summaries += listOf(summary("Node", tag = "os"), summary("Disk", tag = "os"))
+            listOf("Disk", "Deleted", "Node").forEach { uid ->
+                bench.recent.add(SAMPLE_PROFILE, RecentDashboard(uid, bench.clock.instant()))
+            }
+
+            val items = bench.dashboards(DashboardListContent(hasStarred = false, hasRecent = true))
+
+            val titles = items.sections.map { section -> section.dashboards?.map { it.title } }
+            assertEquals(listOf(listOf("Node", "Disk")), titles)
         }
 
     @Test

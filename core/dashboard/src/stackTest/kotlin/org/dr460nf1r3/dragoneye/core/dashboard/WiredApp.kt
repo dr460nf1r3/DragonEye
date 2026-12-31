@@ -33,6 +33,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.variables.VariableResolution
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleAlertListing
+import org.dr460nf1r3.dragoneye.core.query.rule.RuleSource
 import org.dr460nf1r3.dragoneye.core.transform.panelTransformer
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaAccountSource
 import org.dr460nf1r3.dragoneye.data.grafana.GrafanaAnnotationSource
@@ -48,6 +49,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeRecentDashboardStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.CuttableConnection
@@ -71,7 +73,7 @@ internal class WiredApp private constructor(
     private val zone = DeviceZone(ZoneId::systemDefault)
     private val periods = DashboardPeriods(clock, zone, TimeSource.Monotonic)
     private val logger = FakeLogger()
-    private val authentication = stackAuthentication(connection, storage)
+    val authentication = stackAuthentication(connection, storage)
     private val threads = ParserThreads()
     private val calculations = CalculationThreads()
     private val sources =
@@ -81,7 +83,7 @@ internal class WiredApp private constructor(
         )
     private val filters = FilterValues(sources)
     val sessions = authentication.sessions
-    private val rules = ProxyRuleSource(authentication.http, threads)
+    val rules: RuleSource = ProxyRuleSource(authentication.http, threads)
     val catalog: DashboardCatalog = GrafanaDashboardCatalog(authentication.http, threads)
     private val scope = CoroutineScope(SupervisorJob())
     val writer = KeptWriter(kept, scope)
@@ -94,7 +96,7 @@ internal class WiredApp private constructor(
     private val work = PanelWork(calculations, logger)
     private val details = PanelDetails(requests, periods)
     private val queries = GrafanaPanelQueries(authentication.http, threads)
-    private val annotations = GrafanaAnnotationSource(authentication.http, threads, queries)
+    val annotations: AnnotationSource = GrafanaAnnotationSource(authentication.http, threads, queries)
     private val permits = QueryPermits()
     private val answers =
         PanelAnswers(
@@ -114,6 +116,7 @@ internal class WiredApp private constructor(
                     annotations = annotations,
                     feeds = FakeFeedReader(),
                     profiles = FakeProfileStore(),
+                    recent = FakeRecentDashboardStore(),
                 ),
             work = work,
         )

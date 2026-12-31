@@ -2,8 +2,8 @@
 title: Alerts
 ---
 
-The app shows the alerts that fire in the Alertmanager of the active profile, and
-silences them. To open them, tap _Alerts_ in the navigation. The profile needs a data source for Alertmanager, see
+The app shows the alerts that fire in the Alertmanager of the active profile or of
+all profiles, and silences them. To open them, tap _Alerts_ in the navigation. The profile needs a data source for Alertmanager, see
 [Profiles and login](profiles.md). If it has none, the app says _No Alertmanager_
 instead of the list.
 
@@ -21,12 +21,51 @@ and `info` have their own tile, and all other values are in _Other_.
 The top bar also has a button for the [silences](silences.md) and one for the
 [history](alert-history.md) of all alerts, which needs a relay. The menu at the
 end of the top bar opens the [stack health](stack-health.md), which has the state of
-Alertmanager, and the settings.
+Alertmanager, and the settings. If you have two or more profiles, the silences and the
+history are in this menu.
 
 The list loads again every 30 seconds while it is on the screen. To load it at
 once, pull it down. The phone vibrates shortly when the pull starts the refresh, and
 when an alert on the screen starts, ends or is silenced. If a refresh fails, the old alerts stay and a message above
 them says how old they are. See [Without a connection](offline.md).
+
+### Alerts of all profiles
+
+If you have two or more [profiles](profiles.md), the top bar has a button with the name of the active profile. Tap it and
+choose _All profiles_ to see the alerts of all profiles in one list. The app remembers this choice.
+
+![The menu of the button with All profiles, Homelab, Work and Club. Club is signed out](images/alerts/choose-profiles.png)
+
+![The alerts of three profiles in one list. Homelab and Work have two alerts each, and Club is signed out](images/alerts/all-profiles.png)
+
+The alerts are below the name of their profile. The tiles count the alerts of all profiles, and the filters apply to all
+of them. If a profile is signed out, tap its name to sign in. If the server of a profile does not answer, the message is
+below its name, and you can still use the alerts of the other profiles.
+
+_Acknowledge_ and _Silence_ use the server, the login and the [rules for silences](profiles.md#rules-for-silences) of the
+profile that has the alert. If you open an alert of another profile, this profile becomes the active one, so the
+dashboards and the logs also show its data. The back gesture leads to the same place in the list.
+
+The silences, the history and the stack health in the menu are the ones of the active profile. To see the alerts of one
+profile again, choose it in the menu of the button.
+
+### Select several alerts
+
+To silence or acknowledge several alerts at once, touch and hold one of them. Then tap each other alert that you want to
+add, or tap the heading of a group to add all of its alerts. A second tap removes the alert or the group again. _Select
+all_ in the top bar adds all alerts that the list shows.
+
+![Two selected alerts in the list, with their number in the top bar and the buttons Acknowledge and Silence at the bottom](images/alerts/selection.png)
+
+Tap _Acknowledge_ or _Silence_ at the bottom. Each selected alert gets a silence of its own with all of its labels, so the
+alerts do not need a label in common, and the other alerts that fire at this time stay active. See
+[Alerts with more labels](#alerts-with-more-labels). _Acknowledge_ leaves out the alerts that are silenced already.
+
+The message has one _Undo_ for the whole action. If the action fails for some of the alerts, the message says for how many,
+and these alerts stay selected, so you can try again. An alert that ends or that a filter hides leaves the selection.
+
+To end the selection, tap the X in the top bar or use the back gesture. With TalkBack, double-tap and hold an alert. With a
+keyboard, hold Enter.
 
 ### Grouping and filters
 
@@ -56,13 +95,14 @@ navigation keeps its own filters.
 
 To acknowledge an alert tells the other operators that you are looking at it, and
 stops its notifications for 30 minutes. The [profile](profiles.md#rules-for-silences)
-can have another time. There are three ways:
+can have another time. There are four ways:
 
 - In the list, swipe the alert to the right.
 - In the heading of a group, tap the check mark. This acknowledges all alerts
   below the heading that are not silenced yet. Alerts that a filter hides are not
   part of the choice, but see the note on shared labels below.
 - Open the alert and tap _Acknowledge_.
+- [Select several alerts](#select-several-alerts) and tap _Acknowledge_.
 
 With TalkBack, _Acknowledge_ and _Silence_ are in the actions menu of the alert.
 
@@ -102,17 +142,30 @@ of them creates the silence at once.
 
 ### Shared labels
 
-A silence for one alert matches all of its labels. A silence for a group matches
+A silence for one alert matches all of its labels, also in a selection. A silence for a group matches
 the labels that all chosen alerts have in common, so it can also match an alert that
 is not in the group, or one that fires later. The sheet for a silence shows these
 labels and the number of alerts that match.
 
 If the alerts have no label in common, the app creates nothing, because the silence
-would match every alert. Silence the alerts one by one, or group them by another
+would match every alert. [Select the alerts](#select-several-alerts), or group them by another
 label.
 
+### Alerts with more labels
+
+An alert can have all labels of another alert and one more, for example `zone`. If you silence or acknowledge
+the alert without `zone`, the silence gets the matcher `zone=""`, so the other alert stays active. Alertmanager
+treats a missing label as an empty one. The sheet for a silence shows the labels that are left out this way,
+and _Edit all fields_ shows the matcher. Delete it there if the silence should match both alerts.
+
+The app compares the alert with the alerts that fire when you tap the action. An alert that starts later with the
+same labels and more is silenced too, unless it has a label with such a matcher. A silence for a group has no such
+matcher.
+
+### Confirmation
+
 If a silence or an acknowledgement matches more than 10 alerts, the app asks before it
-creates it. The number is in the [profile](profiles.md#rules-for-silences). If the [app lock](profiles.md#app-lock) is on, you must also unlock with
+creates it. For a selection it asks one time, with the number of alerts of all profiles. The number is in the [profile](profiles.md#rules-for-silences). If the [app lock](profiles.md#app-lock) is on, you must also unlock with
 your fingerprint, your face or the screen lock of the phone. If you close the prompt or
 the unlock fails, nothing is saved, and the app asks again and says why.
 
@@ -147,6 +200,12 @@ If the profile has a relay, the page shows up to five earlier occurrences from t
 last 30 days. _Show the history_ opens all of them. Without a relay it opens a page
 that says what is missing. _End not recorded_ means that the relay got no message about the end,
 for example because the alert was silenced at that time.
+
+### Share an alert
+
+_Share_ in the menu of an open alert sends it as text, for example to a chat. The text has the name, the state, the start,
+the labels and the annotations. An annotation that is a link, for example `runbook_url`, is not in the text, because the
+page does not show its address. If the data is old, the text says from when it is.
 
 ## If an action fails
 

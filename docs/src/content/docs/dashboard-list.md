@@ -4,7 +4,7 @@ title: Dashboard lists
 
 A dashboard list panel has links to other dashboards. A tap on an entry opens the dashboard in the app.
 
-![A dashboard list panel in full screen with the starred dashboards, a hint in place of the recently viewed dashboards and the result of a search. The folder is below the title of each dashboard](images/dashboard-list/dashboard-list.png)
+![A dashboard list panel in full screen with the starred dashboards, the recently viewed ones and the result of a search. The folder is below the title of each dashboard](images/dashboard-list/dashboard-list.png)
 
 On the dashboard, the panel shows as many entries as it has space for, and the last line is the number of the others.
 Tap the title to open the panel in full screen, which shows all entries.
@@ -14,8 +14,9 @@ If no section has a dashboard, the panel says _No dashboards_.
 
 ## Limits
 
-- Grafana keeps the recently viewed dashboards in the browser and not on the server. The app shows a hint in place of
-  this section.
+- Grafana keeps the recently viewed dashboards in the browser and not on the server. The app thus shows the dashboards
+  that you opened in the app, and not the ones from your browser. To clear them, use the
+  [list of the dashboards](dashboards.md#dashboard-list).
 - A dashboard from Grafana 9 or older can have a number for the folder of the search. The search of Grafana does not know
   this number, so the app shows a hint. To correct it, open the panel in Grafana, choose the folder again and save the
   dashboard.

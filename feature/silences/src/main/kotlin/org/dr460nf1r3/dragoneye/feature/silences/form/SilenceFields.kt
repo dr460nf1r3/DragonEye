@@ -1,20 +1,15 @@
 package org.dr460nf1r3.dragoneye.feature.silences.form
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
 import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
-import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.matcher.MatcherFields
@@ -22,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.ui.matcher.Matchers
 import org.dr460nf1r3.dragoneye.core.ui.state.RefusedWriteNotice
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.silences.R
+import org.dr460nf1r3.dragoneye.feature.silences.component.TextInput
 import java.time.ZoneId
 
 @Composable
@@ -48,15 +44,7 @@ internal fun SilenceFields(
             }
             MatchedAlertsCard(state.matched, actions)
         }
-        EndFields(
-            end = form.end,
-            period = form.period,
-            start = state.start,
-            zone = zone,
-            isTooEarly = SilenceProblem.ENDS_TOO_EARLY in state.problems,
-            onChange = { actions.onChange(form.copy(end = it, period = null)) },
-            onEndAfter = actions.onEndAfter,
-        )
+        TimeFields(state, zone, actions)
         Column(verticalArrangement = Arrangement.spacedBy(partGap)) {
             TextInput(
                 text = form.comment,
@@ -87,25 +75,28 @@ internal fun SilenceFields(
 }
 
 @Composable
-private fun TextInput(
-    text: String,
-    @StringRes label: Int,
-    @StringRes hint: Int?,
-    @StringRes problem: Int?,
-    onChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
+private fun TimeFields(
+    state: SilenceFormState.Editing,
+    zone: ZoneId,
+    actions: SilenceFormActions,
 ) {
-    InputField(
-        value = text,
-        onValueChange = onChange,
-        label = stringResource(label),
-        modifier = modifier,
-        hint = hint?.let { stringResource(it) },
-        problem = problem?.let { stringResource(it) },
-        lineLimits = lineLimits,
-        keyboardOptions =
-            KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+    val form = state.form
+    if (!state.hasStarted) {
+        StartFields(
+            start = form.start,
+            end = form.end,
+            zone = zone,
+            isTooEarly = SilenceProblem.STARTS_TOO_EARLY in state.problems,
+            onChange = { actions.onChange(form.copy(start = it)) },
+        )
+    }
+    EndFields(
+        end = form.end,
+        minutes = form.minutes,
+        zone = zone,
+        isTooEarly = SilenceProblem.ENDS_TOO_EARLY in state.problems,
+        onChange = { actions.onChange(form.copy(end = it, minutes = null)) },
+        onEndAfter = actions.onEndAfter,
     )
 }
 

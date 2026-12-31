@@ -73,5 +73,8 @@ internal fun PendingEnd.endedLogin(): ProfileId? =
 internal fun Set<PendingEnd>.hideAll(profile: ProfileId): Boolean =
     any { it.profile == profile && it.end != ProfileEnd.SESSION_ENDED }
 
+/** True for data that goes at each end. */
+internal fun Set<PendingEnd>.hasEndOf(profile: ProfileId): Boolean = any { it.profile == profile }
+
 internal fun Set<PendingEnd>.endsOf(profile: ProfileId): List<ProfileEnd> =
     filter { it.profile == profile }.map { it.end }

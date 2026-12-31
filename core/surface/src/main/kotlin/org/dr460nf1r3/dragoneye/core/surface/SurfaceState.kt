@@ -29,6 +29,7 @@ public data class SurfaceState(
     val watchUpdates: Set<ProfileId> = emptySet(),
     val alerts: Map<ProfileId, Reading<AlertCounts>> = emptyMap(),
     val stats: Map<Int, Reading<StatValues>> = emptyMap(),
+    val charts: Map<Int, Reading<StoredChart>> = emptyMap(),
 ) {
     val isUsed: Boolean get() = hasTile || hasWatch || widgets.isNotEmpty()
 }

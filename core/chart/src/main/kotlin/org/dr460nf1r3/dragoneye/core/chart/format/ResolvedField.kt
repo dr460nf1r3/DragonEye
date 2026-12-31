@@ -74,6 +74,7 @@ private fun CellStyle.changedBy(override: CellStyle) =
         minWidth = override.minWidth ?: minWidth,
         isHeaderHidden = override.isHeaderHidden ?: isHeaderHidden,
         isWrapped = override.isWrapped ?: isWrapped,
+        isFilterable = override.isFilterable ?: isFilterable,
         footer = override.footer ?: footer,
     )
 

@@ -25,7 +25,9 @@ class LintFileTest {
     private companion object {
         val RULES = listOf("<issue", "<ignore", "<option")
 
-        const val COMPOSITION_LOCALS = "LocalInputBackground,LocalPanelFailure,LocalPanelLogger"
+        const val COMPOSITION_LOCALS =
+            "LocalAssistant,LocalContentReport,LocalInputBackground,LocalPanelFailure,LocalPanelLogger," +
+                "LocalPictureSpace"
 
         val EXCEPTIONS =
             mapOf(

@@ -1,20 +1,25 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
+import org.dr460nf1r3.dragoneye.core.chart.TableControl
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -91,6 +96,20 @@ class LogsTablePanelTest {
         compose.onNodeWithText("No log lines").assertIsDisplayed()
     }
 
+    @Test
+    fun `the user sorts and filters the lines, and a row still opens its own one`() {
+        val control = TableControl()
+        show(columns, isLarge = true, control = control)
+
+        compose.onNode(hasText("Line") and hasStateDescription("Not sorted")).performClick()
+        compose.runOnIdle { control.search.setTextAndPlaceCursorAtEnd("old") }
+        compose.onNode(rowOf("new line")).assertDoesNotExist()
+        compose.onNode(rowOf("old line")).performClick()
+
+        compose.onNode(hasText("host") and hasText("web-1")).assertIsDisplayed()
+        compose.onAllNodesWithText("old line").assertCountEquals(2)
+    }
+
     private fun rowOf(line: String) = hasContentDescription("job: node, Line: $line")
 
     private fun dataOf(vararg lines: Pair<String, Long>) =
@@ -99,6 +118,7 @@ class LogsTablePanelTest {
     private fun show(
         content: LogsTableContent,
         isLarge: Boolean = false,
+        control: TableControl? = null,
     ) = restoration.setContent {
         Themed {
             PanelChart(
@@ -106,7 +126,7 @@ class LogsTablePanelTest {
                 data = data,
                 modifier = Modifier.size(width = 360.dp, height = 220.dp),
                 zone = ZoneOffset.UTC,
-                touch = ANY_TOUCH.takeIf { isLarge },
+                touch = ANY_TOUCH.copy(table = control).takeIf { isLarge },
             )
         }
     }

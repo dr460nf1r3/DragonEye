@@ -29,9 +29,13 @@ internal fun LayoutSample(
     val scroll = rememberBarScroll()
     Scaffold(
         topBar = {
-            ScreenTopBar(title = "Rules", scroll = scroll, subtitle = "home", onBack = {}) {
-                OverflowMenu(Menu())
-            }
+            ScreenTopBar(
+                title = "Rules",
+                scroll = scroll,
+                subtitle = "home",
+                onBack = {},
+                actions = BarActions(entries = listOf(Menu.Entry("Settings", onClick = {}))),
+            )
         },
         modifier = modifier.barScroll(scroll),
     ) { insets ->

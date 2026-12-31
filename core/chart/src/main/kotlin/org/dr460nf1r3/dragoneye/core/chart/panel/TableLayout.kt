@@ -13,9 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.TableColumn
 import org.dr460nf1r3.dragoneye.core.chart.data.visibleColumns
+import org.dr460nf1r3.dragoneye.core.ui.share.PictureNeeds
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** The places of the columns next to each other. */
@@ -47,6 +49,7 @@ internal fun rememberTableLayout(
 ): TableLayout? {
     val density = LocalDensity.current
     val measured = rememberMeasured(columns) ?: return null
+    PictureNeeds { DpSize(width = measured.widths.map { it.total }.sum() - available, height = 0.dp) }
     return remember(measured, scroll, available, density) {
         val widths = measured.widthsIn(available)
         TableLayout(

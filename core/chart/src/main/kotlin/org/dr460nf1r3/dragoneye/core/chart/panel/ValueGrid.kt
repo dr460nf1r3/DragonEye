@@ -34,6 +34,7 @@ import org.dr460nf1r3.dragoneye.core.chart.math.itemsInView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
 import org.dr460nf1r3.dragoneye.core.ui.layout.InnerList
+import org.dr460nf1r3.dragoneye.core.ui.share.PictureNeeds
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import kotlin.math.floor
 import androidx.compose.foundation.gestures.Orientation as Direction
@@ -58,6 +59,12 @@ internal fun ValueGrid(
     val density = LocalDensity.current
     BoxWithConstraints(modifier) {
         val grid = gridOf(count = values.size, orientation = orientation, width = maxWidth, height = maxHeight)
+        PictureNeeds {
+            DpSize(
+                width = (minimum.width + SPACE) * grid.columns - SPACE - maxWidth,
+                height = (minimum.height + SPACE) * grid.rows - SPACE - maxHeight,
+            )
+        }
         val shared =
             DpSize(width = density.partOf(maxWidth, grid.columns), height = density.partOf(maxHeight, grid.rows))
         val cell =

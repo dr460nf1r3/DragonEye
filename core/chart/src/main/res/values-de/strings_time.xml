@@ -9,7 +9,6 @@
     <string name="chart_fiscal">Geschäftsjahr</string>
     <string name="chart_from">Von</string>
     <string name="chart_to">Bis</string>
-    <string name="chart_zone">Zeiten in der Zeitzone %1$s</string>
     <string name="chart_wrong_order">Das Ende muss nach dem Start liegen.</string>
     <string name="chart_apply">Anwenden</string>
     <string name="chart_ok">OK</string>

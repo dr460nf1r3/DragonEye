@@ -77,7 +77,8 @@ message, so look at the list the next time.
 
 ## Create or edit a silence
 
-Tap _New silence_ for an empty form, or tap a silence to edit it. On a wide screen,
+Tap _New silence_ for an empty form, or tap a silence to edit it. If you have
+[templates](#templates), _New silence_ offers them first. On a wide screen,
 the form opens next to the list. If the silence is expired, the form creates a new
 one with the same matchers and comment, and with you as the creator.
 
@@ -95,20 +96,41 @@ an operator and a value:
 
 A regular expression must match the whole value, so `node` does not match `node-1`,
 but `node.*` does. A label that an alert does not have counts as an empty value.
+The matcher `zone=""` thus leaves out each alert that has the label `zone`. The form for an alert
+can have such a matcher, see [Alerts with more labels](alerts.md#alerts-with-more-labels).
 At least one matcher must not accept an empty value. Alertmanager refuses the
 silence otherwise, because it would match every alert.
 
 Below the matchers, the form shows how many alerts match now and the first three of
-them. The number follows each change of the matchers. Tap an alert to open it. A
-silence can also match no alert, for example if you prepare it for planned work. The
-number contains the alerts that fired when the form was opened.
+them. If the silence starts later, other alerts can fire by then. The number follows
+each change of the matchers. Tap an alert to open it. A silence can also match no alert,
+for example if you prepare it for planned work. The number contains the alerts that fired
+when the form was opened.
 
 ![The form for a new silence with two matchers, which match 7 alerts](images/silences/form.png)
 
-### End, comment and creator
+### Start and end
 
-_1 hour_, _4 hours_ and _1 day_ count from the current time. _Other time_ asks for a
-date and a time in the time zone of the phone.
+A new silence starts when you save it. For planned work, tap _Other time_ in the
+section _Start_ and choose a date and a time in the time zone of the phone. The silence
+is then in the part _Pending_ of the list, and Alertmanager starts it at this time. The
+phone can be off at that time. _Now_ takes the choice back.
+
+![The form with a chosen start and an end one hour after it](images/silences/start.png)
+
+_1 hour_, _4 hours_ and _1 day_ count from the start of the silence. If you then change
+the start, the end moves with it. _Other time_ in the section _End_ asks for a date and a
+time, and this end does not move. The end of a silence that you edit does not move either,
+until you tap one of the durations.
+
+If the start that you chose is over when you save, for example because the form was open
+for some time, the form says so at the field and saves nothing.
+
+You can change the start of a pending silence, also to _Now_. The start of an active
+silence cannot change, so its form has no section _Start_, and the durations count from
+the current time. For another start, end the silence and create a new one.
+
+### Comment and creator
 
 The comment is mandatory in the app, so other operators know the reason. The creator
 of a new silence is your name in Grafana. You can change it, and Alertmanager does
@@ -132,7 +154,40 @@ the change. If the undo gets no answer, you cannot tap _Undo_ again, because thi
 create the silence twice. Look for it in the list instead.
 
 If you change the matchers of an active silence, Alertmanager ends it and creates
-another one. The old silence is then in the list as expired.
+another one. The old silence is then in the list as expired. The same happens if you change
+the start of a pending silence to _Now_.
+
+## Templates
+
+A template is a silence for work that repeats, for example the reboot of a host. It has a
+name, the matchers, a duration and a comment. It has no fixed end, and no creator. You are
+the creator of each silence that you make with it.
+
+To make a template, open the menu of a silence in the list or the menu of the form and tap
+_Save as template_. Enter a name and change the rest if necessary. In the form, you can do
+this before the silence is saved. A chosen end becomes the duration from the start to this
+end.
+
+![The form for a template with its name, one matcher and a duration of 30 minutes](images/silences/template.png)
+
+_Other duration_ asks for a number of minutes, hours or days. The comment can stay empty.
+The form of each silence from the template then asks for it.
+
+As soon as you have a template, _New silence_ shows a list:
+
+![The sheet with three templates and the button Empty silence](images/silences/templates.png)
+
+Tap a template to open the form with its values. Nothing is saved until you tap _Silence_,
+and the app asks in the same way as for other silences if it matches many alerts.
+_Empty silence_ opens the empty form.
+
+The menu of a template has _Edit_ and _Delete_. Neither of them changes the silences that
+you made with the template.
+
+The templates belong to the profile and to your user, and they are encrypted on the phone.
+Alertmanager and other operators do not see them. They stay when you sign out. If you
+delete the profile or change its Grafana URL, the app deletes them. A
+[backup](backup.md) contains them.
 
 ## Problems
 

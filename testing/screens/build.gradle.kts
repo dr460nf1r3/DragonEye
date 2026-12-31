@@ -7,6 +7,11 @@ android {
 }
 
 dependencies {
+    constraints {
+        // An older core-ktx contains classes that core has since 1.20, so both must have the same version.
+        implementation(libs.androidx.core.ktx)
+    }
+
     api(libs.androidx.activity)
     api(libs.androidx.compose.runtime)
     api(libs.androidx.compose.ui)

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import org.dr460nf1r3.dragoneye.core.alerts.template.SilenceTemplate
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
@@ -13,6 +14,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.FullScreenPanelKey
 import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceListKey
+import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceTemplateKey
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -69,6 +71,9 @@ class ScreenGraphTest {
         app.waitFor(hasText("No Alertmanager"), "the silences do not open")
         app.show(SilenceFormKey(fingerprint = "1"))
         app.waitFor(SIGNED_OUT, "the form of a silence does not open")
+        val template = SilenceTemplate(name = "Reboot", matchers = emptyList(), minutes = 30, comment = "")
+        app.show(SilenceTemplateKey(template))
+        app.waitFor(hasText("Save template"), "the form of a template does not open")
         app.show(HistoryKey())
         app.waitFor(hasText("No relay"), "the history does not open")
     }

@@ -1,5 +1,6 @@
 plugins {
     id("dragoneye.android.library.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 android {
@@ -8,6 +9,7 @@ android {
 
 dependencies {
     api(project(":core:dashboard"))
+    api(project(":core:logs"))
     api(project(":core:model"))
     api(project(":core:look"))
     api(project(":core:ui"))
@@ -17,7 +19,6 @@ dependencies {
     api(libs.androidx.compose.ui)
     api(libs.kotlinx.coroutines.core)
 
-    implementation(project(":core:logs"))
     implementation(project(":core:logview"))
     implementation(project(":core:transform"))
     implementation(libs.androidx.activity.compose)
@@ -28,6 +29,7 @@ dependencies {
     implementation(libs.androidx.compose.runtime.saveable)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.serialization.json)
 
     debugRuntimeOnly(libs.androidx.compose.ui.test.manifest)

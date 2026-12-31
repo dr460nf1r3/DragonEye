@@ -49,6 +49,7 @@ internal fun SettingsRouteOf(bench: SettingsBench) {
         onOpenProfile = {},
         onAddProfile = {},
         onOpenNotifications = {},
+        content = {},
         viewModel = bench.settings,
         offline = bench.offline,
         updateModel = bench.updateModel,

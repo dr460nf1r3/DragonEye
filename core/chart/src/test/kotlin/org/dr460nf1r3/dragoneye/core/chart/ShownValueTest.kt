@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.dataOf
 import org.dr460nf1r3.dragoneye.core.chart.data.panelOf
 import org.dr460nf1r3.dragoneye.core.chart.data.seriesOf
 import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_LOAD
+import org.dr460nf1r3.dragoneye.core.chart.sample.SAMPLE_RANGE
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleStat
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.ColorMode
@@ -79,5 +80,6 @@ class ShownValueTest {
 
     private fun shown(content: PanelContent) = valuesOf(reading(content))
 
-    private fun reading(content: PanelContent) = PanelReading(panelOf(content, SAMPLE_LOAD), load, ZoneOffset.UTC)
+    private fun reading(content: PanelContent) =
+        PanelReading(panel = panelOf(content, SAMPLE_LOAD), data = load, zone = ZoneOffset.UTC, range = SAMPLE_RANGE)
 }

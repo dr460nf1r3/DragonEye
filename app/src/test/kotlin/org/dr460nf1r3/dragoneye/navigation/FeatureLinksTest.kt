@@ -9,6 +9,9 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.logs.LogLine
+import org.dr460nf1r3.dragoneye.core.logs.LogStream
+import org.dr460nf1r3.dragoneye.core.logs.surrounding.LinePlace
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
@@ -22,6 +25,7 @@ import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogSearch
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.RelatedSearch
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.SurroundingKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.QueryLogKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
@@ -37,23 +41,29 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
+private val WORK = ProfileId("work")
+
 class FeatureLinksTest {
     private val alert = Fingerprint("a1")
     private var login = 0
+    private val openedIn = mutableListOf<Pair<ProfileId, NavKey>>()
+    private val openIn: (ProfileId, NavKey) -> Unit = { profile, screen -> openedIn += profile to screen }
 
     @Test
     fun `each link of the alerts opens its screen`() {
         var login = ProfileKey("home")
         val backStack = mutableListOf<NavKey>(AlertListKey())
         val navigator = BackStackNavigator(backStack)
-        val links = navigator.alertLinks(navigator.commonLinks { login })
+        val links = navigator.alertLinks(navigator.commonLinks { login }, openIn)
 
         login = ProfileKey("work")
         links.common.onSignIn()
         links.common.onOpenSettings()
         links.onOpenSilences()
         links.onOpenSilence(SilenceId("s1"))
-        links.onEditNewSilence(alert)
+        links.onEditNewSilence(WORK, alert)
+        links.onOpenAlert(WORK, alert)
+        links.onOpenProfile(WORK)
         links.onOpenHistory(alert)
         links.onOpenHistory(null)
         links.common.onOpenStackHealth()
@@ -65,12 +75,14 @@ class FeatureLinksTest {
                 SettingsKey,
                 SilenceListKey,
                 SilenceFormKey(silence = "s1"),
-                SilenceFormKey(fingerprint = "a1"),
+                ProfileKey("work"),
                 HistoryKey(fingerprint = "a1"),
                 HistoryKey(),
                 StackHealthKey,
             )
         assertEquals(expected, backStack)
+        val inProfile = listOf(WORK to SilenceFormKey(fingerprint = "a1"), WORK to AlertKey("a1", profile = "work"))
+        assertEquals("the profile of the alert must be the active one first", inProfile, openedIn)
     }
 
     @Test
@@ -104,6 +116,17 @@ class FeatureLinksTest {
 
         assertEquals(ConsoleKey(logGraph(window)), opened { logsLinks(CommonLinks()).onOpenNumbers(search) })
         assertEquals(LogsKey(search), opened { openLogs(logGraph(window)) })
+    }
+
+    @Test
+    fun `a line of the logs and of a panel opens the lines around it, and these the logs`() {
+        val stream = LogStream(mapOf("job" to "node"))
+        val place = LinePlace("loki-2", LogLine(time = Instant.EPOCH, text = "started", stream = stream))
+        val search = LogSearch("""{job="node"}""", TimeWindow(from = "0", to = "1"), source = "loki-2")
+
+        assertEquals(SurroundingKey(place), opened { logsLinks(CommonLinks()).onShowSurrounding(place) })
+        assertEquals(SurroundingKey(place), opened { dashboardLinks(CommonLinks()).onShowSurrounding(place) })
+        assertEquals(LogsKey(search), opened { logsLinks(CommonLinks()).onOpenLogs(search) })
     }
 
     @Test
@@ -143,7 +166,7 @@ class FeatureLinksTest {
         val window = TimeWindow(from = "-3600000", to = "900000")
 
         val expected = LogsKey(RelatedSearch(listOf(LabelMatcher(name = "job", value = "node")), window))
-        assertEquals(expected, opened { alertLinks(CommonLinks()).onShowLogs(alert) })
+        assertEquals(expected, opened { alertLinks(CommonLinks(), openIn).onShowLogs(alert) })
     }
 
     @Test
@@ -154,7 +177,7 @@ class FeatureLinksTest {
         val navigator = BackStackNavigator(backStack)
 
         navigator.openAlert(alert)
-        navigator.alertLinks(CommonLinks()).onShowLogs(alertOf(generatorUrl = null))
+        navigator.alertLinks(CommonLinks(), openIn).onShowLogs(alertOf(generatorUrl = null))
 
         assertEquals(group + AlertKey("a1"), backStack.dropLast(1))
         assertTrue(backStack.last() is LogsKey)

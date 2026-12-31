@@ -15,17 +15,22 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toWindow
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.SharedFile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
+import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationDesk
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventFocus
@@ -50,6 +55,7 @@ import java.time.Instant
 // The chart moves with the finger, and one query at its end is sufficient.
 private const val GESTURE_REST_MILLIS = 300L
 private const val ZOOM = "zoom"
+private const val PREFILLED = "prefilled"
 
 @HiltViewModel(assistedFactory = FullScreenPanelViewModel.Factory::class)
 internal class FullScreenPanelViewModel
@@ -64,9 +70,13 @@ internal class FullScreenPanelViewModel
     ) : ViewModel() {
         private val uid = screen.uid
         private val key = PanelKey(screen.panel)
-        private val connection = connections.connect(uid, saved, viewModelScope)
+        private val connection =
+            connections.open(uid = uid, start = screen.start, saved = saved, scope = viewModelScope)
         private val dashboard = connection.dashboard
         val files: PanelFiles = connections.filesOf(dashboard)
+
+        /** Writes a file, and gives the address for another app. */
+        val save: suspend (SharedFile) -> Outcome<String> = { connections.save(dashboard, it) }
 
         // The borders in milliseconds, which is a type that Android can save. Null shows the time of the dashboard.
         private val zoom = saved.getMutableStateFlow<LongArray?>(ZOOM, null)
@@ -112,6 +122,22 @@ internal class FullScreenPanelViewModel
                 started = KEEP_FOR_ROTATION,
                 initialValue = firstState(),
             )
+
+        init {
+            addCloseable { connections.close(uid) }
+        }
+
+        // The app does not save an open form, so one that was open before the end of the process stays closed.
+        init {
+            val prefill = screen.prefill
+            if (prefill != null && PREFILLED !in saved) {
+                viewModelScope.launch {
+                    connection.ready.first()
+                    saved[PREFILLED] = true
+                    annotations.handle(AnnotationAction.Fill(prefill))
+                }
+            }
+        }
 
         fun refresh() {
             connection.refresh()

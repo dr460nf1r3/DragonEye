@@ -30,6 +30,7 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.drawSeverityMark
 import org.dr460nf1r3.dragoneye.core.chart.draw.hasDashes
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
+import org.dr460nf1r3.dragoneye.core.ui.share.isInPicture
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
@@ -42,19 +43,23 @@ private val CORNER = 3.dp
 // Two series fit next to each other on a phone.
 private val NAME_WIDTH = 136.dp
 
-/** The names of the series next to each other. At most [limit] of them are shown, because a panel is small. */
+/**
+ * The names of the series next to each other. At most [limit] of them are shown, because a panel is small. A picture
+ * has all of them in full length.
+ */
 @Composable
 internal fun CompactLegend(
     items: StableList<LegendItem>,
     limit: Int,
     modifier: Modifier = Modifier,
 ) {
+    val most = if (isInPicture) items.size else limit
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap),
         modifier = modifier.fillMaxWidth(),
     ) {
-        items.take(limit).forEach { item ->
+        items.take(most).forEach { item ->
             Row(
                 horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap),
                 verticalAlignment = Alignment.CenterVertically,
@@ -62,11 +67,11 @@ internal fun CompactLegend(
                 LegendMark(item)
                 LegendText(
                     (listOf(item.name) + item.values.values).joinToString("  "),
-                    Modifier.widthIn(max = NAME_WIDTH),
+                    if (isInPicture) Modifier.weight(1f, fill = false) else Modifier.widthIn(max = NAME_WIDTH),
                 )
             }
         }
-        MoreItems(items.size - limit)
+        MoreItems(items.size - most)
     }
 }
 
@@ -77,6 +82,7 @@ internal fun LegendTable(
     limit: Int,
     modifier: Modifier = Modifier,
 ) {
+    val most = if (isInPicture) items.size else limit
     Column(
         verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.lineGap),
         modifier = modifier.fillMaxWidth(),
@@ -87,14 +93,14 @@ internal fun LegendTable(
                 LegendText(calculation.label(), Modifier.width(VALUE_WIDTH), TextAlign.End)
             }
         }
-        items.take(limit).forEach { item ->
+        items.take(most).forEach { item ->
             LegendRow {
                 LegendMark(item)
                 LegendText(item.name, Modifier.weight(1f))
                 item.values.values.forEach { value -> LegendText(value, Modifier.width(VALUE_WIDTH), TextAlign.End) }
             }
         }
-        MoreItems(items.size - limit)
+        MoreItems(items.size - most)
     }
 }
 
@@ -124,7 +130,7 @@ internal fun LegendText(
         color = color,
         style = MaterialTheme.typography.labelMedium,
         textAlign = align,
-        maxLines = 1,
+        maxLines = if (isInPicture) Int.MAX_VALUE else 1,
         overflow = TextOverflow.MiddleEllipsis,
         modifier = modifier,
     )

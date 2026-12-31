@@ -1,0 +1,46 @@
+package org.dr460nf1r3.dragoneye.feature.assistant.chat
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.assistant.chat.TurnEnd
+import org.dr460nf1r3.dragoneye.feature.assistant.R
+
+/**
+ * Tells a screen reader when an answer starts and ends. The pieces between are silent, because it would start again
+ * with each one. A failure speaks itself with its card.
+ */
+@Composable
+internal fun AnswerNews(
+    state: ChatScreenState,
+    modifier: Modifier = Modifier,
+) {
+    var hasRun by remember { mutableStateOf(false) }
+    SideEffect { if (state.isRunning) hasRun = true }
+    if (!hasRun) return
+    val text =
+        when {
+            state.isRunning -> R.string.assistant_chat_running
+            state.lastEnd == TurnEnd.Completed -> R.string.assistant_chat_finished
+            else -> R.string.assistant_chat_ended
+        }
+    val news = stringResource(text)
+    Box(
+        modifier.size(1.dp).semantics {
+            liveRegion = LiveRegionMode.Polite
+            contentDescription = news
+        },
+    )
+}

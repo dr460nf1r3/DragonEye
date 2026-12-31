@@ -17,6 +17,7 @@ dependencies {
     api(project(":core:auth"))
     api(project(":core:dashboard"))
     api(project(":core:kept"))
+    api(project(":core:logs"))
     api(project(":core:model"))
     api(project(":core:ui"))
     api(libs.androidx.adaptive.layout)
@@ -47,7 +48,9 @@ dependencies {
 
     testImplementation(project(":testing:fakes"))
     testImplementation(project(":testing:screens"))
+    testImplementation(libs.androidx.activity.compose)
     testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.test.junit)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)

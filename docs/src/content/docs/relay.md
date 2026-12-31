@@ -21,7 +21,8 @@ it, the app has no alert history, and it only
 The relay needs its own host name or port. The app refuses a relay URL with the
 same host and port as Grafana, also if the path is different.
 
-On NixOS you do not need the steps below, see [NixOS](#nixos).
+On NixOS you do not need the steps below, see [NixOS](#nixos). To run the relay with Docker, see
+[Container](#container). The image has its own Java runtime.
 
 ## Installation
 
@@ -473,6 +474,136 @@ secret, restart the service.
 
 A trust store for [UnifiedPush](#unifiedpush) is an entry of `jvmOptions`. The service
 cannot read files in `/home` and `/root`.
+
+## Container
+
+Each release has a container image for amd64 and arm64 at `ghcr.io/dr460nf1r3/dragoneye-relay`. The
+tag is the version of the release, and `latest` is the newest release. The image contains the relay
+and its own Java runtime, and it has no shell. The relay runs as the user and group 65532 and
+needs no capabilities.
+
+Create a directory for the relay and save the following as `compose.yaml` in it. Replace
+`<version>` with the version of the release:
+
+```yaml
+services:
+  relay:
+    image: ghcr.io/dr460nf1r3/dragoneye-relay:<version>
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    ports: ["127.0.0.1:9095:9095"]
+    environment:
+      DRAGONEYE_RELAY_ALERTMANAGER_URL: http://alertmanager:9093
+    volumes: ["history:/var/lib/dragoneye-relay"]
+    secrets: [webhook-secret]
+
+secrets:
+  webhook-secret:
+    file: ./webhook-secret
+
+volumes:
+  history:
+```
+
+Then create the webhook secret as root. The relay must be able to read the file, and it does not
+start if each user of the machine can:
+
+```sh
+umask 077
+openssl rand -hex 32 >webhook-secret
+chown 65532:65532 webhook-secret
+```
+
+Start the relay:
+
+```sh
+docker compose up --detach
+```
+
+To check that the image is from the pipeline of this project, run
+`gh attestation verify oci://ghcr.io/dr460nf1r3/dragoneye-relay:<version> --repo dr460nf1r3/dragoneye`
+with the [GitHub CLI](https://cli.github.com/).
+
+If the container restarts again and again, `docker compose logs relay` has the reason.
+
+The [variables](#configuration) are the same as without a container, and you can add them to
+`environment`. The image has other defaults for three of them:
+
+| Variable                              | Default in the image                  |
+| ------------------------------------- | ------------------------------------- |
+| `DRAGONEYE_RELAY_WEBHOOK_SECRET_FILE` | `/run/secrets/webhook-secret`         |
+| `DRAGONEYE_RELAY_DATABASE`            | `/var/lib/dragoneye-relay/history.db` |
+| `DRAGONEYE_RELAY_HOST`                | `0.0.0.0`                             |
+
+A variable whose name ends with `_FILE` takes a path in the container. Add the file to `secrets` in the
+same way as the webhook secret, and give it the same owner if it is a secret.
+
+In a container, `127.0.0.1` is the container itself. `http://alertmanager:9093` works if
+Alertmanager is a service with this name in the same Compose project, and Alertmanager then sends its
+[webhooks](#alertmanager) to `http://relay:9095/api/v1/webhook/alertmanager`. The port is only
+open for the machine itself, which is enough for a [reverse proxy](#reverse-proxy) on it.
+
+### Users of the container
+
+The command `dragoneye-relay-user` does not exist in the image. Run `java @/relay user` in the
+container instead, with the arguments that [Users](#users) describes:
+
+```sh
+umask 077
+docker compose exec -T relay java @/relay user add anna >anna.token
+```
+
+### Backup of the container
+
+This copies the directory with the database to `relay-backup`, which must not exist yet. The relay
+has to stop for the copy:
+
+```sh
+docker compose stop relay
+docker compose cp relay:/var/lib/dragoneye-relay relay-backup
+docker compose start relay
+```
+
+To restore the backup, delete the volume and copy the directory to a new one:
+
+```sh
+docker compose down --volumes
+docker compose create relay
+docker compose cp --archive relay-backup/. relay:/var/lib/dragoneye-relay
+docker compose start relay
+```
+
+:::caution
+`docker compose down --volumes` deletes all volumes of the Compose project, also those of other services
+in the same file.
+:::
+
+### Certificate authority of the push server
+
+If the certificate of the [push server](#unifiedpush) is from your own certificate authority, make a trust
+store with the `keytool` of the image. The file `ca.crt` has the certificate of the authority:
+
+```sh
+docker compose cp relay:/java/lib/security/cacerts push-trust.p12
+docker compose run --rm --no-deps --user "$(id -u):$(id -g)" --volume "$PWD:/work" --entrypoint keytool relay \
+  -importcert -noprompt -alias push -file /work/ca.crt -keystore /work/push-trust.p12 -storepass changeit
+chmod 644 push-trust.p12
+```
+
+Then save the following as `compose.override.yaml` next to `compose.yaml` and run
+`docker compose up --detach` again. Compose merges both files. The image reads the options for Java from
+`JDK_JAVA_OPTIONS` instead of `JAVA_OPTS`:
+
+```yaml
+services:
+  relay:
+    environment:
+      JDK_JAVA_OPTIONS: -Djavax.net.ssl.trustStore=/etc/push-trust.p12
+    volumes: ["./push-trust.p12:/etc/push-trust.p12:ro"]
+```
 
 ## Check the installation
 

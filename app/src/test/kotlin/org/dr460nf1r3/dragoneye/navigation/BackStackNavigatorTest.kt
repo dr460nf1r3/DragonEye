@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.navigation
 
+import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
@@ -13,7 +14,7 @@ import org.junit.Test
 private val HOME = ProfileId("home")
 
 class BackStackNavigatorTest {
-    private val backStack = mutableListOf<NavKey>(DashboardListKey)
+    private val backStack = NavBackStack<NavKey>(DashboardListKey)
     private val navigator = BackStackNavigator(backStack)
 
     @Test
@@ -52,6 +53,15 @@ class BackStackNavigatorTest {
         navigator.reset()
 
         assertEquals(listOf<NavKey>(DashboardListKey), backStack)
+    }
+
+    @Test
+    fun `a reset can keep a screen, also one that is not the last`() {
+        listOf(ConsoleKey(), SettingsKey, ProfileKey("home")).forEach(navigator::open)
+
+        navigator.reset(isKept = { it is SettingsKey })
+
+        assertEquals(listOf(DashboardListKey, SettingsKey), backStack)
     }
 
     @Test

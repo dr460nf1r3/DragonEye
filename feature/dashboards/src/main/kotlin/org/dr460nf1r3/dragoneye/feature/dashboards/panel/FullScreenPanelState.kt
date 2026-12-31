@@ -10,6 +10,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.ShownDashboard
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.ShownPanel
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import java.time.ZoneId
 
@@ -47,6 +49,8 @@ internal sealed interface FullScreenPanelState {
         val events: List<ChartEvent>? = null,
         /** True if a hold on the chart can add an annotation. */
         val isAddingAllowed: Boolean = false,
+        /** Where the panel is, for a reader outside of this screen. */
+        val dashboard: ShownDashboard? = null,
     ) : FullScreenPanelState
 }
 
@@ -57,3 +61,10 @@ internal val FullScreenPanelState.problemOfStack: StackError?
             is FullScreenPanelState.Failed -> error
             is FullScreenPanelState.Content -> problem
         }
+
+internal fun FullScreenPanelState.shown(): ShownPanel? {
+    val content = this as? FullScreenPanelState.Content
+    return content?.dashboard?.let {
+        ShownPanel(dashboard = it, key = content.panel.key, title = content.panel.title)
+    }
+}

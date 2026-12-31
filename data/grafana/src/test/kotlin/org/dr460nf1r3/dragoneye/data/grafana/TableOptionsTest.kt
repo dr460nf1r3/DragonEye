@@ -64,6 +64,7 @@ class TableOptionsTest {
         val custom =
             """
             {"align": "center", "width": 200, "minWidth": 80, "hideHeader": true, "wrapText": true,
+              "filterable": true,
               "footer": {"reducers": ["sum", "allValues", "p90"]}}
             """.trimIndent()
 
@@ -74,6 +75,7 @@ class TableOptionsTest {
                 minWidth = 80,
                 isHeaderHidden = true,
                 isWrapped = true,
+                isFilterable = true,
                 footer = sum + Calculation.Standard.ALL_VALUES + Calculation.Percentile(percent = 90),
             )
         assertEquals(expected, cell(custom))

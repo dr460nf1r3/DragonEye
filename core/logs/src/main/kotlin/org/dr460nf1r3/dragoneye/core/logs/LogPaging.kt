@@ -1,21 +1,25 @@
 package org.dr460nf1r3.dragoneye.core.logs
 
+import org.dr460nf1r3.dragoneye.core.logs.LogGap.Reason
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import java.time.Duration
 import java.time.Instant
 import java.util.Collections
 import java.util.IdentityHashMap
 
 /**
- * The lines of a query that a list shows, and the way to the older ones. Send [next] to a [LogSource], and give its
- * page to [with].
+ * The lines of a query that a list shows, and the way to the next ones, which are older or newer as the direction of
+ * the query says. Send [next] to a [LogSource], and give its page to [with].
  *
- * The end of a range is not in the range, so the next page ends one nanosecond after the oldest line. It then has the
- * other lines with this time, and also the ones that the list already shows, which [with] leaves out.
+ * The start of a range is in the range and its end is not, so the next older page ends one nanosecond after the oldest
+ * line, and the next newer one starts at the newest line. It then has the other lines with this time, and also the ones
+ * that the list already shows, which [with] leaves out.
  *
- * A live tail adds the lines after the range with [withNewer].
+ * A live tail adds the lines after the range with [withNewer] to a query that goes backward.
  */
 public class LogPaging private constructor(
     private val query: LogQuery,
+    private val capacity: LogCapacity,
     private val state: State,
 ) {
     /** The newest line is the first one. */
@@ -32,52 +36,79 @@ public class LogPaging private constructor(
     public val hasGap: Boolean
         get() = gaps.isNotEmpty()
 
-    /** The range has older lines, but the list has no place for them. */
+    /** The range has more lines, but the list has no place for them. */
     public val isFull: Boolean
-        get() = state.hasOlder && (state.isCut || lines.size >= MAX_LINES || state.characters >= MAX_CHARACTERS)
+        get() =
+            state.rest != null &&
+                (state.isCut || lines.size >= capacity.lines || state.characters >= capacity.characters)
+
+    private val isForward: Boolean
+        get() = query.direction == LogQuery.Direction.FORWARD
 
     private val repeated: List<LogLine>
-        get() = lines.takeLastWhile { it.time < state.end }
+        get() {
+            val (start, end) = state.rest ?: return emptyList()
+            return if (isForward) lines.takeWhile { it.time >= start } else lines.takeLastWhile { it.time < end }
+        }
 
     // Without room for the repeated lines, a page with a small limit has no new line.
     private val nextLimit: Int
         get() = (query.limit + repeated.size).coerceAtMost(state.permitted)
 
-    /** Asks for the next older lines. Null if there are none, or if the list is full. */
+    /** Asks for the next lines. Null if there are none, or if the list is full. */
     public val next: LogQuery?
-        get() =
-            query
-                .takeIf { state.hasOlder && !isFull }
-                ?.copy(range = query.range.copy(end = state.end), limit = nextLimit)
+        get() = state.rest?.takeUnless { isFull }?.let { query.copy(range = it, limit = nextLimit) }
 
-    public constructor(query: LogQuery) : this(query, State(end = query.range.end))
+    public constructor(query: LogQuery, capacity: LogCapacity = LogCapacity.WHOLE) :
+        this(query, capacity, State(rest = query.range))
 
     /**
      * Adds the answer to [next]. If one time has as many lines as the server gives in one page, the next page would
-     * have the same lines again. The list then continues with the lines before this time, and [gaps] has the place.
+     * have the same lines again. The list then continues with the lines behind this time, and [gaps] has the place.
      */
     public fun with(page: LogPage): LogPaging {
-        val new = page.lines.without(repeated)
+        val new = page.newLines()
         val sizes = new.sizes().runningFold(state.characters, Long::plus).drop(1)
-        val fitting = sizes.count { it <= MAX_CHARACTERS }.coerceAtLeast(if (lines.isEmpty()) 1 else 0)
-        val kept = new.take(fitting).take(MAX_LINES - lines.size)
+        val fitting = sizes.count { it <= capacity.characters }.coerceAtLeast(if (lines.isEmpty()) 1 else 0)
+        val kept = new.take(fitting).take(capacity.lines - lines.size)
         val isCut = kept.size < new.size
-        val all = lines + kept
-        val oldest = all.lastOrNull()?.time ?: query.range.start
+        val all = if (isForward) kept.asReversed() + lines else lines + kept
         val isStuck = new.isEmpty() && !page.isLast
-        val end = if (isStuck) oldest else oldest.plusNanos(1)
-        val isAtStart = page.isLast || end <= query.range.start
+        val border = borderOf(all, isStuck)
         val following =
             State(
                 lines = all,
                 characters = sizes.getOrElse(kept.size - 1) { state.characters },
-                end = end,
+                rest = border?.takeIf { isCut || !page.isLast }?.let(::rangeBehind),
                 isCut = isCut,
-                hasOlder = isCut || !isAtStart,
-                marks = if (isStuck) state.marks + Mark(oldest, LogGap.Reason.SameTime) else state.marks,
+                marks = state.marks + listOfNotNull(border?.takeIf { isStuck }?.let { Mark(it, Reason.SameTime) }),
                 permitted = if (page.limit < nextLimit) page.limit else state.permitted,
             )
-        return LogPaging(query, following)
+        return LogPaging(query, capacity, following)
+    }
+
+    // The first one is next to the lines that are already there.
+    private fun LogPage.newLines(): List<LogLine> =
+        lines.without(repeated).let { if (isForward) it.asReversed() else it }
+
+    // Where the next range meets the lines of the list. It has the time of the last line again, except in a stuck list.
+    private fun borderOf(
+        all: List<LogLine>,
+        isStuck: Boolean,
+    ): Instant? =
+        if (isForward) {
+            all.firstOrNull()?.run { if (isStuck) time.plusNanos(1) else time }
+        } else {
+            all.lastOrNull()?.run { if (isStuck) time else time.plusNanos(1) }
+        }
+
+    private fun rangeBehind(border: Instant): TimeRange? {
+        val (start, end) = query.range
+        return if (isForward) {
+            border.takeIf { it < end }?.let { TimeRange(it, end) }
+        } else {
+            border.takeIf { it > start }?.let { TimeRange(start, it) }
+        }
     }
 
     /** The ones of the [newer] lines that this list does not have. Lines can be equal, so they are counted. */
@@ -100,7 +131,7 @@ public class LogPaging private constructor(
      */
     public fun withNewer(newer: LogPaging): LogPaging {
         val oldest = newer.lines.lastOrNull()?.time
-        val skipped = oldest?.takeIf { newer.isFull }?.let { Mark(it, LogGap.Reason.Skipped) }
+        val skipped = oldest?.takeIf { newer.isFull }?.let { Mark(it, Reason.Skipped) }
         return merged(newer.lines, state.marks + newer.state.marks + listOfNotNull(skipped))
     }
 
@@ -110,17 +141,21 @@ public class LogPaging private constructor(
     ): LogPaging {
         val all = (missing(newer) + lines).sortedByDescending { it.time }
         val sizes = all.sizes().runningFold(0L, Long::plus).drop(1)
-        val kept = all.take(sizes.count { it <= MAX_CHARACTERS }.coerceIn(minimumValue = 1, maximumValue = MAX_LINES))
+        val kept =
+            all
+                .take(
+                    sizes.count { it <= capacity.characters }.coerceIn(minimumValue = 1, maximumValue = capacity.lines),
+                )
         val isCut = kept.size < all.size
         val oldest = kept.lastOrNull()?.time
         return LogPaging(
             query,
+            capacity,
             state.copy(
                 lines = kept,
                 characters = sizes.getOrElse(kept.size - 1) { 0 },
-                end = if (isCut && oldest != null) oldest.plusNanos(1) else state.end,
+                rest = if (isCut) borderOf(kept, isStuck = false)?.let(::rangeBehind) else state.rest,
                 isCut = state.isCut || isCut,
-                hasOlder = state.hasOlder || isCut,
                 marks = if (isCut) marks.filter { oldest != null && it.time >= oldest } else marks,
             ),
         )
@@ -128,41 +163,33 @@ public class LogPaging private constructor(
 
     private data class Mark(
         val time: Instant,
-        val reason: LogGap.Reason,
+        val reason: Reason,
     )
 
     private data class State(
         val lines: List<LogLine> = emptyList(),
         val characters: Long = 0,
-        /** The end of the next range. */
-        val end: Instant,
+        /** The range of the next page. Null if it has no more lines. */
+        val rest: TimeRange?,
         /** The last page has lines for which the list has no place. */
         val isCut: Boolean = false,
-        val hasOlder: Boolean = true,
         val marks: List<Mark> = emptyList(),
         /** The largest limit that the server permits, as far as an answer told it. */
         val permitted: Int = Int.MAX_VALUE,
     )
 
     public companion object {
-        /** More lines need too much memory. */
-        public const val MAX_LINES: Int = 10_000
-
-        /** Loki can give lines with 256 KB, and 10,000 of them do not fit in the memory of a phone. */
-        public const val MAX_CHARACTERS: Int = 16_000_000
-
         // A log that is too fast loses lines again and again, and a notice for each time would fill the list.
         private val ONE_NOTICE = Duration.ofSeconds(10)
 
         /** An empty list for the lines of a live tail. It has nothing older before it is full. */
-        public fun forTail(query: LogQuery): LogPaging =
-            LogPaging(query, State(end = query.range.end, hasOlder = false))
+        public fun forTail(query: LogQuery): LogPaging = LogPaging(query, LogCapacity.WHOLE, State(rest = null))
 
         private fun List<Mark>.with(dropped: DroppedLines): List<Mark> {
             val open =
-                find { it.reason is LogGap.Reason.Dropped && dropped.since in it.time..<it.time + ONE_NOTICE }
-            val before = (open?.reason as? LogGap.Reason.Dropped)?.count ?: 0
-            val mark = Mark(open?.time ?: dropped.since, LogGap.Reason.Dropped(before + dropped.count))
+                find { it.reason is Reason.Dropped && dropped.since in it.time..<it.time + ONE_NOTICE }
+            val before = (open?.reason as? Reason.Dropped)?.count ?: 0
+            val mark = Mark(open?.time ?: dropped.since, Reason.Dropped(before + dropped.count))
             return minus(setOfNotNull(open)) + mark
         }
     }

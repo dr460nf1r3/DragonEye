@@ -55,11 +55,11 @@
     <string name="silences_matches_everything">Füge einen Matcher hinzu, der einen Wert verlangt. Die Stummschaltung würde sonst alle Alerts treffen.</string>
 
     <plurals name="silences_matched">
-        <item quantity="one">Trifft %1$d Alert</item>
-        <item quantity="other">Trifft %1$d Alerts</item>
+        <item quantity="one">Trifft gerade %1$d Alert</item>
+        <item quantity="other">Trifft gerade %1$d Alerts</item>
     </plurals>
-    <string name="silences_matches_none">Trifft keinen Alert</string>
-    <string name="silences_matches_none_hint">Gerade feuert nichts mit diesen Labels.</string>
+    <string name="silences_matches_none">Trifft gerade keinen Alert</string>
+    <string name="silences_matches_none_hint">Es feuert nichts mit diesen Labels.</string>
     <string name="silences_matched_loading">Alerts werden gezählt</string>
     <string name="silences_matched_incomplete">Vervollständige die Matcher, um die Alerts zu sehen</string>
     <plurals name="silences_more">
@@ -67,9 +67,14 @@
         <item quantity="other">und %1$d weitere</item>
     </plurals>
 
-    <string name="silences_end">Ende</string>
+    <string name="silences_start">Start</string>
+    <string name="silences_start_now">Jetzt</string>
+    <string name="silences_starts_now">Beginnt jetzt</string>
     <string name="silences_starts">Beginnt %1$s</string>
-    <string name="silences_other_end">Andere Zeit</string>
+    <string name="silences_start_time">Startzeit</string>
+    <string name="silences_starts_too_early">Der Start muss in der Zukunft liegen</string>
+    <string name="silences_other_time">Andere Zeit</string>
+    <string name="silences_end">Ende</string>
     <string name="silences_end_time">Endzeit</string>
     <string name="silences_too_early">Das Ende muss in der Zukunft und nach dem Start liegen</string>
     <string name="silences_comment">Kommentar</string>
@@ -82,4 +87,27 @@
 
     <string name="silences_saved">Stummschaltung gespeichert</string>
     <string name="silences_done">Fertig</string>
+
+    <string name="silences_save_template">Als Vorlage speichern</string>
+    <string name="silences_templates">Vorlagen</string>
+    <string name="silences_empty">Leere Stummschaltung</string>
+    <string name="silences_template_change">Bearbeiten</string>
+    <string name="silences_template_delete_question">Diese Vorlage löschen?</string>
+    <string name="silences_template_delete_hint">Die App löscht „%1$s“. Die Stummschaltungen, die du damit angelegt hast, bleiben, wie sie sind. Das kannst du nicht rückgängig machen.</string>
+    <string name="silences_template_not_deleted">Vorlage nicht gelöscht</string>
+    <string name="silences_template_new">Neue Vorlage</string>
+    <string name="silences_template_edit">Vorlage bearbeiten</string>
+    <string name="silences_template_name">Name</string>
+    <string name="silences_template_name_hint">Die Arbeit, die sich wiederholt, zum Beispiel „Neustart web-1“</string>
+    <string name="silences_template_no_name">Gib einen Namen für die Vorlage ein</string>
+    <string name="silences_template_name_in_use">Eine andere Vorlage hat diesen Namen</string>
+    <string name="silences_template_comment_hint">Der Grund. Bleibt er leer, fragt jede neue Stummschaltung danach.</string>
+    <string name="silences_template_save">Vorlage speichern</string>
+    <string name="silences_duration">Dauer</string>
+    <string name="silences_other_duration">Andere Dauer</string>
+    <string name="silences_number">Zahl</string>
+    <string name="silences_wrong_number">Gib eine Zahl von 1 bis %1$d ein</string>
+    <string name="silences_minutes">Minuten</string>
+    <string name="silences_hours">Stunden</string>
+    <string name="silences_days">Tage</string>
 </resources>

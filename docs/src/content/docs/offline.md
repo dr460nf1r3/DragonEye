@@ -23,7 +23,8 @@ history, targets, rules or the stack health. Log lines and traces are never kept
 contain passwords and personal data. The app only keeps the results of Prometheus data sources
 and of metric queries of Loki. If a panel has a query for another data source, it shows
 _Only metrics are saved_ without a connection. See [Logs panel](dashboards.md#logs-panel).
-An alert list and a news panel show _Not in the saved data_.
+An alert list and a news panel show _Not in the saved data_. A dashboard list panel shows it in place
+of the recently viewed dashboards.
 
 The annotations and the alert states of a dashboard are part of its saved data, without the
 authors of the annotations. They are from the last time that you opened the dashboard, or from the
@@ -50,6 +51,9 @@ reachable_, and the exact time.
   older than the newest one, it shows its own age.
 
 ![A dashboard with its saved data and the age of the data above the panels](images/offline/dashboard.png)
+
+You can also share saved data, for example a chart as an image. The image has the time at which the app read the data.
+See [Share a panel](dashboards.md#share-a-panel).
 
 In the dashboard list, a dashboard that is not on the phone has the text _Not saved_. Tap
 it to open it anyway, for example if the connection is back.

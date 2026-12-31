@@ -27,7 +27,7 @@ import java.time.ZoneOffset
 @Config(qualifiers = PHONE)
 class QueryPartsScreenshotTest {
     @Test
-    fun save() = picture("Query_save") { SaveDialog(isKnown = { false }, onSave = {}, onDismiss = {}) }
+    fun save() = picture("Query_save") { SaveDialog(firstName = "", isKnown = { false }, onSave = {}, onDismiss = {}) }
 
     @Test
     fun parts() = picture("Query_parts") { Parts() }

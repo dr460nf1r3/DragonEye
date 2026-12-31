@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.ui.button
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.ButtonDefaults
@@ -19,6 +20,7 @@ public fun MainButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isEnabled: Boolean = true,
+    @DrawableRes icon: Int? = null,
 ) {
     LookButton(
         look = ButtonLook(ButtonDefaults.buttonColors()),
@@ -27,6 +29,6 @@ public fun MainButton(
         contentPadding = ButtonDefaults.contentPaddingFor(MainButtonHeight),
         modifier = modifier.mainButtonSize(),
     ) {
-        ButtonContent(text, style = MaterialTheme.typography.titleMediumEmphasized)
+        ButtonContent(text, iconMark(icon), style = MaterialTheme.typography.titleMediumEmphasized)
     }
 }

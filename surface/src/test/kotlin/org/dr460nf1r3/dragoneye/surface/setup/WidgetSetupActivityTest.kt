@@ -14,14 +14,17 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Appearance
 import org.dr460nf1r3.dragoneye.core.model.ThemeColors
 import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
+import org.dr460nf1r3.dragoneye.surface.HOME_CHART
 import org.dr460nf1r3.dragoneye.surface.HOME_CPU
 import org.dr460nf1r3.dragoneye.surface.OFFICE
 import org.dr460nf1r3.dragoneye.surface.SurfaceApplication
 import org.dr460nf1r3.dragoneye.surface.application
+import org.dr460nf1r3.dragoneye.surface.chartOf
 import org.dr460nf1r3.dragoneye.surface.panelOf
 import org.dr460nf1r3.dragoneye.surface.readingOf
 import org.dr460nf1r3.dragoneye.surface.stored
 import org.dr460nf1r3.dragoneye.surface.widget.AlertWidgetReceiver
+import org.dr460nf1r3.dragoneye.surface.widget.ChartWidgetReceiver
 import org.dr460nf1r3.dragoneye.surface.widget.StatWidgetReceiver
 import org.dr460nf1r3.dragoneye.surface.widget.WIDGET
 import org.dr460nf1r3.dragoneye.surface.widget.addWidget
@@ -79,6 +82,19 @@ class WidgetSetupActivityTest {
 
         val selection = VariableSelection(mapOf("host" to VariableValue.Chosen(listOf(option("web-2")))))
         assertEquals(HOME_CPU.copy(selection = selection), stored.widgets[WIDGET])
+    }
+
+    @Test
+    fun `a chart widget gets a chart`() {
+        application.graph.catalog.summaries += summaryOf("nodes")
+        application.graph.panels.dashboards["nodes"] = listOf(chartOf("web-1" to 42.0))
+        addWidget(ChartWidgetReceiver::class)
+        val activity = open()
+
+        listOf("Home", "nodes", "CPU load").forEach { compose.onNodeWithText(it).performClick() }
+        compose.waitFor("The app did not close the setup") { activity.isFinishing }
+
+        assertEquals(HOME_CHART, stored.widgets[WIDGET])
     }
 
     @Test

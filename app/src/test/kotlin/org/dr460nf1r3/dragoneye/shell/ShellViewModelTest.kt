@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.WelcomeKey
 import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblems
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertListSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppearanceSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileData
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
@@ -39,6 +40,8 @@ class ShellViewModelTest {
     @get:Rule
     val mainThread = MainDispatcher(UnconfinedTestDispatcher())
     private val sessions = FakeSessions()
+    private val alertList = FakeAlertListSettings()
+    private val assistant = ChosenAssistant()
 
     @Test
     fun `the first run opens the onboarding`() =
@@ -118,6 +121,22 @@ class ShellViewModelTest {
         assertEquals(ownerOf(SAMPLE_PROFILE), model(FakeProfileStore(SAMPLE_PROFILE)).owner.value)
     }
 
+    @Test
+    fun `the alert list belongs to all profiles only if it shows more than one`() =
+        runTest {
+            val profiles = FakeProfileStore(SAMPLE_PROFILE)
+            alertList.setAllProfiles(true)
+            val model = model(profiles)
+            val one = listOf(ownerOf(SAMPLE_PROFILE))
+            assertEquals(AllOwners(one, isShared = false), model.allOwners.value)
+
+            profiles.save(OTHER)
+            assertEquals(AllOwners(one + ownerOf(OTHER), isShared = true), model.allOwners.value)
+
+            alertList.setAllProfiles(false)
+            assertEquals(AllOwners(one + ownerOf(OTHER), isShared = false), model.allOwners.value)
+        }
+
     /** The screen of the sign-out can be closed by then. */
     @Test
     fun `says that data is left until a later attempt deletes it`() =
@@ -134,6 +153,24 @@ class ShellViewModelTest {
             assertEquals(false, model.dataLeft.value)
         }
 
+    @Test
+    fun `the assistant is on while the active profile has a connection that exists`() =
+        runTest {
+            val profiles = FakeProfileStore(SAMPLE_PROFILE, OTHER)
+            val model = model(profiles)
+            assertEquals(false, model.assistantOn.value)
+
+            assistant.chosen.value = SAMPLE_PROFILE.id
+            assertEquals(true, model.assistantOn.value)
+
+            profiles.activate(OTHER.id)
+            assertEquals(false, model.assistantOn.value)
+
+            profiles.activate(SAMPLE_PROFILE.id)
+            assistant.connectionLeft.value = false
+            assertEquals(false, model.assistantOn.value)
+        }
+
     private fun ownerOf(
         profile: Profile,
         user: String? = null,
@@ -144,9 +181,10 @@ class ShellViewModelTest {
         data: AllProfileData = profileDataOf { emptySet() },
     ) = ShellViewModel(
         profiles = profiles,
+        owners = ShellOwners(profiles, sessions, alertList),
         appearance = FakeAppearanceSettings(),
-        sessions = sessions,
         data = data,
+        assistant = assistant,
         silences = SilenceProblems(FakeProfileOwners(sessions)),
     )
 }

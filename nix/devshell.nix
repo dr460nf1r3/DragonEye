@@ -36,6 +36,7 @@ pkgs.mkShell {
     pkgs.nodejs
     pkgs.actionlint
     pkgs.curl
+    pkgs.crane
     pkgs.fdroidserver
     pkgs.gh
     pkgs.jq

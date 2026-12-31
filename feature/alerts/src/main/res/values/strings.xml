@@ -11,6 +11,18 @@
     <string name="alerts_no_match_hint">The filters hide all alerts.</string>
     <string name="alerts_clear_filters">Clear filters</string>
 
+    <plurals name="alerts_profiles">
+        <item quantity="one">%1$d profile</item>
+        <item quantity="other">%1$d profiles</item>
+    </plurals>
+    <plurals name="alerts_count">
+        <item quantity="one">%1$d alert</item>
+        <item quantity="other">%1$d alerts</item>
+    </plurals>
+    <string name="alerts_none">No alerts</string>
+    <string name="alerts_loading">Loading</string>
+    <string name="alerts_signed_out">Signed out</string>
+    <string name="alerts_open_profile">Open the profile</string>
 
     <string name="alerts_active">Active</string>
     <string name="alerts_silenced">Silenced</string>
@@ -52,6 +64,10 @@
         <item quantity="one">%1$d alert silenced until %2$s</item>
         <item quantity="other">%1$d alerts silenced until %2$s</item>
     </plurals>
+    <plurals name="alerts_failed">
+        <item quantity="one">The action failed for %1$d alert, which stays selected</item>
+        <item quantity="other">The action failed for %1$d alerts, which stay selected</item>
+    </plurals>
     <string name="alerts_extended">Silence extended until %1$s</string>
     <string name="alerts_ended">Silence ended</string>
     <string name="alerts_undo">Undo</string>
@@ -66,12 +82,13 @@
     <string name="alerts_no_common_label">These alerts have no label in common, so one silence cannot match only them. Silence them one by one.</string>
     <string name="alerts_ends_too_early">Nothing changed. The end of the silence is not in the future.</string>
 
-
     <plurals name="alerts_sheet_title">
         <item quantity="one">Silence %1$d alert</item>
         <item quantity="other">Silence %1$d alerts</item>
     </plurals>
     <string name="alerts_sheet_hint">The silence matches each alert with these labels:</string>
+    <string name="alerts_left_out_hint">It leaves out each alert that also has one of these labels:</string>
+    <string name="alerts_each_hint">Each selected alert gets a silence of its own with all its labels. An alert that starts later with the same labels and more can be silenced too.</string>
     <string name="alerts_until_time">Until %1$s</string>
     <string name="alerts_silence_until">Silence until %1$s</string>
     <string name="alerts_choose_time">Until a time</string>
@@ -94,6 +111,8 @@
     <string name="alerts_silences">Silences</string>
     <string name="alerts_extend">Extend by 1 hour</string>
     <string name="alerts_end">End now</string>
+    <string name="alerts_share">Share</string>
+    <string name="alerts_state">State: %1$s</string>
     <string name="alerts_labels">Labels</string>
     <string name="alerts_annotations">Annotations</string>
     <string name="alerts_generator">Open in Prometheus</string>

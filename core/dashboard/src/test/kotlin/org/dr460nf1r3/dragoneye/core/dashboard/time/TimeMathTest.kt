@@ -74,6 +74,20 @@ class TimeMathTest {
         assertEquals(expected, expected.mapValues { (text, _) -> tokyo.start(text)?.toString() })
     }
 
+    /** The text can come from a link or from a model. */
+    @Test
+    fun `refuses a time that no request can have`() {
+        listOf(
+            "+999999999-12-31T00:00:00Z",
+            "-999999999-01-01T00:00:00Z",
+            "+999999999-12-31T00:00:00Z||+1y",
+            "now" + "+99999y".repeat(12_000),
+        ).forEach { text ->
+            assertNull(text.take(50), saturday.start(text))
+        }
+        assertEquals(Instant.parse("2026-12-26T12:34:56.789Z"), saturday.start("now" + "+1d-1d".repeat(5_000)))
+    }
+
     @Test
     fun `refuses a text that is not a time`() {
         listOf(

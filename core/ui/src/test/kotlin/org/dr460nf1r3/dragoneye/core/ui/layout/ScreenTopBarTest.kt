@@ -1,16 +1,12 @@
 package org.dr460nf1r3.dragoneye.core.ui.layout
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -47,7 +43,7 @@ class ScreenTopBarTest {
 
     @Test
     fun `the title is on the line of the actions`() {
-        show { Bar("Alerts") { Action() } }
+        show { Bar("Alerts") }
 
         val title = boundsOf("Alerts")
         val action = compose.onNodeWithContentDescription("action").getUnclippedBoundsInRoot()
@@ -56,7 +52,7 @@ class ScreenTopBarTest {
 
     @Test
     fun `the title starts where the content does, and the actions end there`() {
-        show { Bar("Alerts") { Action() } }
+        show { Bar("Alerts") }
 
         assertEquals(16f, boundsOf("Alerts").left.value, 1f)
         val screen = compose.onNodeWithTag(BAR).getUnclippedBoundsInRoot()
@@ -65,11 +61,11 @@ class ScreenTopBarTest {
     }
 
     @Test
-    fun `a long title ends before the actions`() = assertTitleEnds()
+    fun `a long title ends before the actions`() = assertTitleEnds(next = "action 0")
 
     @Test
     @Config(qualifiers = GERMAN + PHONE, fontScale = 2f)
-    fun `a long title ends before the actions in the largest font`() = assertTitleEnds()
+    fun `a long title ends before the menu with all actions in the largest font`() = assertTitleEnds(next = "Mehr")
 
     @Test
     fun `the bar is as high with the age of the data as without it`() = assertOneHeight()
@@ -78,18 +74,18 @@ class ScreenTopBarTest {
     @Config(fontScale = 2f)
     fun `the bar has one height in the largest font`() = assertOneHeight()
 
-    private fun assertTitleEnds() {
-        show { Bar(LONG, onBack = {}) { repeat(4) { Action("action $it") } } }
+    private fun assertTitleEnds(next: String) {
+        show { Bar(LONG, onBack = {}, actions = BarActions(List(4) { action("action $it") })) }
 
         val title = boundsOf(LONG)
-        val action = compose.onNodeWithContentDescription("action 0").getUnclippedBoundsInRoot()
+        val action = compose.onNodeWithContentDescription(next).getUnclippedBoundsInRoot()
         assertTrue("The title $title covers $action", title.right <= action.left)
         assertTrue("The title $title has no space", title.right > title.left)
     }
 
     private fun assertOneHeight() {
         var time by mutableStateOf<DataTime?>(null)
-        show { Bar("Alerts", time = time) { Action() } }
+        show { Bar("Alerts", time = time) }
         val before = compose.onNodeWithTag(BAR).getUnclippedBoundsInRoot().height
 
         time = AGE
@@ -116,7 +112,7 @@ private fun Bar(
     title: String,
     time: DataTime? = null,
     onBack: (() -> Unit)? = null,
-    content: @Composable RowScope.() -> Unit,
+    actions: BarActions = BarActions(listOf(action("action"))),
 ) {
     ScreenTopBar(
         title = title,
@@ -124,11 +120,8 @@ private fun Bar(
         scroll = rememberBarScroll(),
         time = time,
         onBack = onBack,
-        content = content,
+        actions = actions,
     )
 }
 
-@Composable
-private fun Action(description: String = "action") {
-    IconButton(onClick = {}) { Icon(painterResource(R.drawable.ui_more), description) }
-}
+private fun action(label: String) = BarAction.Button(label, R.drawable.ui_more, onClick = {})

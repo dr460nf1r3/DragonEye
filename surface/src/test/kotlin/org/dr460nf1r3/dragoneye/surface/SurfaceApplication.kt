@@ -17,7 +17,7 @@ import org.dr460nf1r3.dragoneye.surface.setup.PanelSetup
 import org.dr460nf1r3.dragoneye.surface.setup.SetupEntryPoint
 import org.dr460nf1r3.dragoneye.surface.setup.WidgetSetupViewModel
 import org.dr460nf1r3.dragoneye.surface.text.SurfaceText
-import org.dr460nf1r3.dragoneye.surface.widget.PanelStatSource
+import org.dr460nf1r3.dragoneye.surface.widget.WidgetPanelSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppearanceSettings
@@ -72,7 +72,7 @@ internal class SurfaceApplication :
             SurfaceRefresh(
                 sources = sources,
                 alerts = alerts,
-                stats = PanelStatSource(panels),
+                panels = WidgetPanelSource(panels),
                 readings = readings,
                 clock = clock,
             )

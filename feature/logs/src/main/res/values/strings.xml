@@ -38,7 +38,7 @@
     <string name="logs_nothing">No lines</string>
     <string name="logs_nothing_hint">The query is valid, but no line matches it. Check the labels and the filters, or choose a longer period.</string>
     <string name="logs_gap">Lines can be missing here</string>
-    <string name="logs_gap_hint">The time above has more lines than Loki gives in one answer.</string>
+    <string name="logs_gap_hint">One time has more lines than Loki gives in one answer.</string>
     <string name="logs_live">Live</string>
     <string name="logs_live_connecting">Connecting</string>
     <!-- The status has only the space next to the period button, so each visible text is short. -->
@@ -87,4 +87,26 @@
     <string name="logs_limit_hint">The next run uses the new number.</string>
     <string name="logs_choose">Choose a line</string>
     <string name="logs_choose_hint">Its full text and its labels open here.</string>
+    <string name="logs_surrounding">Surrounding lines</string>
+    <!-- %1$s is a program and %2$s the host where it runs, for example “nginx on web-1”. -->
+    <string name="logs_surrounding_stream">%1$s on %2$s</string>
+    <string name="logs_surrounding_search">Open in the log screen</string>
+    <!-- A screen reader speaks it after the highlighted line. -->
+    <string name="logs_surrounding_open_line">The line that you opened</string>
+    <string name="logs_surrounding_load_newer">Load newer lines</string>
+    <string name="logs_surrounding_load_older">Load older lines</string>
+    <string name="logs_surrounding_newer_failed">Newer lines did not load</string>
+    <string name="logs_surrounding_no_newer">No newer lines yet</string>
+    <plurals name="logs_surrounding_no_newer_in">
+        <item quantity="one">No newer lines in the %1$,d day after this line</item>
+        <item quantity="other">No newer lines in the %1$,d days after this line</item>
+    </plurals>
+    <plurals name="logs_surrounding_no_older_in">
+        <item quantity="one">No older lines in the %1$,d day before this line</item>
+        <item quantity="other">No older lines in the %1$,d days before this line</item>
+    </plurals>
+    <string name="logs_surrounding_full_hint">The app keeps no more lines here. Open the log screen to read on.</string>
+    <string name="logs_surrounding_nothing_hint">Loki does not have this line any more, and no other line of its stream near it.</string>
+    <string name="logs_surrounding_no_stream">No stream for this line</string>
+    <string name="logs_surrounding_no_stream_hint">Loki cannot search with any label of this line. A query can change or remove the labels of a stream, for example with label_format.</string>
 </resources>

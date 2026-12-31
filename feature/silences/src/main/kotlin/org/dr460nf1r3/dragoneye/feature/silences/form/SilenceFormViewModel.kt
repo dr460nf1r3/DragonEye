@@ -13,18 +13,16 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
-import org.dr460nf1r3.dragoneye.core.alerts.problemsAt
+import org.dr460nf1r3.dragoneye.core.alerts.template.SilenceTemplate
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.current
-import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceActions
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceChange
+import org.dr460nf1r3.dragoneye.feature.silences.component.minutes
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
-import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblem
 import java.time.Clock
 
 @HiltViewModel(assistedFactory = SilenceFormViewModel.Factory::class)
@@ -34,7 +32,7 @@ internal class SilenceFormViewModel
         @Assisted private val key: SilenceFormKey,
         private val own: OwnProfile,
         private val loader: SilenceFormLoader,
-        private val actions: SilenceActions,
+        private val writes: SilenceFormWrites,
         private val clock: Clock,
         savedState: SavedStateHandle,
     ) : ViewModel() {
@@ -42,6 +40,9 @@ internal class SilenceFormViewModel
         private val attempts = MutableStateFlow(0)
 
         val state: StateFlow<SilenceFormState> = editor.state
+
+        /** What is in the form now. Null if it is not open. */
+        val template: SilenceTemplate? get() = editor.template(clock.instant())
 
         init {
             viewModelScope.launch {
@@ -64,10 +65,10 @@ internal class SilenceFormViewModel
 
         fun change(form: SilenceForm) = editor.change(form, clock.instant())
 
-        /** The silence then ends this long after now. */
+        /** The silence then ends this long after its start. */
         fun endAfter(period: SilencePeriod) {
             val editing = state.value as? SilenceFormState.Editing ?: return
-            change(editing.form.copy(end = clock.instant() + period.duration, period = period))
+            change(editing.form.copy(minutes = period.minutes))
         }
 
         fun save() = save(isConfirmed = false)
@@ -91,7 +92,7 @@ internal class SilenceFormViewModel
                 }
 
                 is Outcome.Success -> {
-                    answer.value?.let(editor::open) ?: editor.show(SilenceFormState.Gone)
+                    answer.value?.let { editor.open(it, clock.instant()) } ?: editor.show(SilenceFormState.Gone)
                 }
             }
         }
@@ -100,18 +101,19 @@ internal class SilenceFormViewModel
             val editing = state.value as? SilenceFormState.Editing
             val start = editor.start
             if (editing == null || start == null || editing.isSaving) return
-            val draft = editing.form.toDraft(start.draft)
-            val problems = draft.problemsAt(clock.instant())
+            val now = clock.instant()
+            val form = editing.form.countedFrom(now)
+            val problems = start.problemsOf(form, now)
             val isValid = problems.isEmpty()
-            editor.edit { it.copy(problems = problems, question = null, isSaving = isValid, error = null) }
-            if (isValid) viewModelScope.launch { submit(draft, start, isConfirmed) }
+            editor.edit { it.copy(form = form, problems = problems, question = null, isSaving = isValid, error = null) }
+            if (isValid) viewModelScope.launch { submit(form, start, isConfirmed) }
         }
 
         // The profile of the form can have another user by now.
         private suspend fun undo(saved: SilenceFormState.Saved) {
             if (own.current() == null) return
             editor.show(
-                when (val answer = actions.undo(saved.change)) {
+                when (val answer = writes.undo(saved.change)) {
                     is Outcome.Failure -> saved.copy(error = answer.error)
                     is Outcome.Success -> SilenceFormState.Undone
                 },
@@ -119,17 +121,17 @@ internal class SilenceFormViewModel
         }
 
         private suspend fun submit(
-            draft: SilenceDraft,
+            form: SilenceForm,
             start: SilenceFormStart,
             isConfirmed: Boolean,
         ) {
             if (own.current() == null) return
             val answer =
-                actions.submit(
+                writes.save(
+                    origin = key.prefill?.origin,
                     profile = start.profile,
-                    draft = draft,
+                    draft = form.toDraft(start),
                     isConfirmed = isConfirmed,
-                    write = SilenceProblem.Write.SAVE,
                 )
             when (answer) {
                 is Outcome.Failure -> {
@@ -144,7 +146,7 @@ internal class SilenceFormViewModel
 
                         is Submission.Saved -> {
                             val change = SilenceChange(start.profile, saved = submission.id, before = start.before)
-                            editor.finish(draft.end, change)
+                            editor.finish(form, change)
                         }
                     }
                 }

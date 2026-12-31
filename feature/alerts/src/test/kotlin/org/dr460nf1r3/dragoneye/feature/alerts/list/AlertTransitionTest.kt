@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
 import org.dr460nf1r3.dragoneye.feature.alerts.listState
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertLinks
 import org.dr460nf1r3.dragoneye.testing.screens.TransitionStage
 import org.junit.Before
 import org.junit.Rule
@@ -28,7 +29,15 @@ class AlertTransitionTest {
             AlertListScreen(
                 state = listState(),
                 running = ActionState(),
-                actions = AlertListActions(onOpen = { stage.open(AlertKey(it.value)) }),
+                actions =
+                    AlertListActions(
+                        links =
+                            AlertLinks(
+                                onOpenAlert = { profile, alert ->
+                                    stage.open(AlertKey(fingerprint = alert.value, profile = profile.value))
+                                },
+                            ),
+                    ),
                 sharedElements = elements,
             )
         }

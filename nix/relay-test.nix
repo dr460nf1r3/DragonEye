@@ -3,19 +3,10 @@
 let
   inherit (pkgs) lib;
 
-  # The block of the page that starts with this text, so the test fails when the page has an error.
-  documented =
-    start:
-    let
-      blocks = lib.filter lib.isString (
-        builtins.split "\n```[a-z]*\n" (builtins.readFile ../docs/src/content/docs/relay.md)
-      );
-      matches = lib.filter (lib.hasPrefix start) blocks;
-    in
-    assert lib.assertMsg (
-      lib.length matches == 1
-    ) "docs/src/content/docs/relay.md must have one block with ${start}";
-    lib.head matches;
+  documented = import ./documented.nix {
+    inherit lib;
+    page = ../docs/src/content/docs/relay.md;
+  };
 
   # What the start script of the relay needs, which another distribution has in its usual path.
   javaPath = lib.makeBinPath [

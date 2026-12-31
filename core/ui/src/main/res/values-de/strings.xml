@@ -2,6 +2,12 @@
 <resources>
     <string name="ui_back">Zurück</string>
     <string name="ui_close">Schließen</string>
+    <string name="ui_select">Auswählen</string>
+    <string name="ui_select_all">Alle auswählen</string>
+    <plurals name="ui_selected">
+        <item quantity="one">%1$d ausgewählt</item>
+        <item quantity="other">%1$d ausgewählt</item>
+    </plurals>
     <string name="ui_more">Mehr</string>
     <string name="ui_loading">Wird geladen</string>
     <string name="ui_clear_search">Suche löschen</string>
@@ -16,6 +22,7 @@
     <string name="ui_network_blocked">Netzwerk für die App blockiert</string>
     <string name="ui_network_blocked_hint">Android blockiert das Netzwerk für diese App, zum Beispiel um Daten oder Akku zu sparen.</string>
     <string name="ui_updated">%1$s aktualisiert</string>
+    <string name="ui_just_now">Gerade eben</string>
     <string name="ui_updated_now">Gerade aktualisiert</string>
     <string name="ui_saved_now">Gerade gespeichert</string>
     <string name="ui_saved_age">%1$s gespeichert, %2$s</string>
@@ -23,11 +30,14 @@
     <string name="ui_nothing_changed">%1$s. Es wurde nichts geändert. %2$s</string>
     <string name="ui_answer_lost">Keine Antwort</string>
     <string name="ui_answer_lost_hint">Die Änderung ist vielleicht gespeichert, vielleicht auch nicht. Prüfe den aktuellen Stand, bevor du sie wiederholst.</string>
+    <string name="ui_already_requested">Änderung bereits gesendet</string>
+    <string name="ui_already_requested_hint">Diese Änderung ist unterwegs oder wurde schon gesendet. Die App hat sie deshalb nicht noch einmal gesendet. Prüfe den aktuellen Stand, bevor du sie wiederholst.</string>
     <string name="ui_local_network">Lokales Netzwerk blockiert</string>
     <string name="ui_local_network_hint">Der Server steht in deinem lokalen Netzwerk. Android verbindet die App nur mit deiner Erlaubnis mit ihm.</string>
     <string name="ui_local_network_allow">Zugriff erlauben</string>
     <string name="ui_local_network_refused">Der Zugriff wurde abgelehnt. Wenn Android nicht noch einmal fragt, erlaube das lokale Netzwerk in den Einstellungen der App und versuche es erneut.</string>
     <string name="ui_stack_health">Zustand des Stacks</string>
+    <string name="ui_assistant">Assistent</string>
     <string name="ui_settings">Einstellungen</string>
     <string name="ui_open_settings">Einstellungen öffnen</string>
     <string name="ui_app_settings">App-Einstellungen öffnen</string>
@@ -88,6 +98,9 @@
     <string name="ui_delete">Löschen</string>
     <string name="ui_less_than_minute">&lt; 1 Min.</string>
     <string name="ui_no_profile">Kein Profil</string>
+    <string name="ui_zone">Zeiten in der Zeitzone %1$s</string>
+    <string name="ui_data_from">Daten vom %1$s</string>
+    <string name="ui_picture_cut">In diesem Bild ist nur für einen Teil der Daten Platz.</string>
     <string name="ui_open_page">Diese Seite öffnen?</string>
     <string name="ui_page_refused">Dieser Link lässt sich nicht öffnen</string>
     <string name="ui_page_refused_hint">Die App öffnet nur Webseiten, und das ist keine gültige Adresse einer Webseite.</string>
@@ -132,4 +145,33 @@
     <string name="ui_empty_rules_old">Stand %1$s: keine Regeln</string>
     <string name="ui_empty_rules_hint">Prometheus hat keine Regeldateien, oder sie enthalten keine Regeln.</string>
     <string name="ui_empty_old_hint">Ob das noch stimmt, weiß die App nicht.</string>
+
+    <string name="ui_show">Text anzeigen</string>
+    <string name="ui_hide">Text verbergen</string>
+    <string name="ui_advanced">Erweitert</string>
+    <string name="ui_opened">Offen</string>
+    <string name="ui_closed">Geschlossen</string>
+    <string name="ui_user_certificates">Benutzerzertifikaten vertrauen</string>
+    <string name="ui_user_certificates_hint">Für einen Server mit deiner eigenen Zertifizierungsstelle</string>
+    <string name="ui_user_certificates_warning">Weniger Schutz</string>
+    <string name="ui_continue">Weiter</string>
+    <string name="ui_local_server_hint">%1$s steht in deinem lokalen Netzwerk. Android verbindet die App nur mit deiner Erlaubnis damit und fragt dich im nächsten Schritt.</string>
+    <string name="ui_local_server">Server in deinem lokalen Netzwerk</string>
+    <string name="ui_not_now">Nicht jetzt</string>
+    <plurals name="ui_text_lines_missing">
+        <item quantity="one">%1$d weitere Textzeile wird nicht angezeigt</item>
+        <item quantity="other">%1$d weitere Textzeilen werden nicht angezeigt</item>
+    </plurals>
+    <plurals name="ui_text_items_missing">
+        <item quantity="one">%1$d weiterer Listeneintrag wird nicht angezeigt</item>
+        <item quantity="other">%1$d weitere Listeneinträge werden nicht angezeigt</item>
+    </plurals>
+    <plurals name="ui_text_rows_missing">
+        <item quantity="one">%1$d weitere Tabellenzeile wird nicht angezeigt</item>
+        <item quantity="other">%1$d weitere Tabellenzeilen werden nicht angezeigt</item>
+    </plurals>
+    <plurals name="ui_text_columns_missing">
+        <item quantity="one">%1$d weitere Tabellenspalte wird nicht angezeigt</item>
+        <item quantity="other">%1$d weitere Tabellenspalten werden nicht angezeigt</item>
+    </plurals>
 </resources>

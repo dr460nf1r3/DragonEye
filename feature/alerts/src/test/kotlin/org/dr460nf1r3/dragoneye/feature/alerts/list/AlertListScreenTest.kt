@@ -311,22 +311,22 @@ class AlertListScreenTest {
     }
 
     private fun show(key: AlertListKey = AlertListKey()) {
-        val viewModel = bench.list(matchers = key.matchers)
+        val viewModel = bench.list(filter = key.filter)
         compose.show(haptics) {
             AlertListRoute(
                 key = key,
-                onOpen = { opened += it },
                 onBack = { backs++ },
                 links =
                     AlertLinks(
                         common =
                             CommonLinks(
                                 onOpenSettings = { menu += "settings" },
-                                onSignIn = { signIns++ },
                                 onOpenStackHealth = { menu += "health" },
                             ),
+                        onOpenAlert = { _, alert -> opened += alert },
+                        onOpenProfile = { signIns++ },
                         onOpenSilences = { silenceLists++ },
-                        onEditNewSilence = { edited += it },
+                        onEditNewSilence = { _, alert -> edited += alert },
                         onOpenHistory = { histories += it },
                     ),
                 viewModel = viewModel,

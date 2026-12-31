@@ -11,16 +11,22 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
+import org.dr460nf1r3.dragoneye.core.dashboard.model.toWindow
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
+import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardViewModel
 import org.dr460nf1r3.dragoneye.feature.dashboards.open
+import org.dr460nf1r3.dragoneye.feature.dashboards.panel
+import org.dr460nf1r3.dragoneye.feature.dashboards.panel.shown
 import org.dr460nf1r3.dragoneye.feature.dashboards.resolved
+import org.dr460nf1r3.dragoneye.feature.dashboards.row
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.feature.dashboards.show
 import org.dr460nf1r3.dragoneye.feature.dashboards.summary
@@ -29,6 +35,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
+import java.time.Duration
 
 private val YESTERDAY = TimeWindow(from = "now-1d/d", to = "now-1d/d")
 private val ONE_JOB = DashboardStart(YESTERDAY, VariableSelection(mapOf("job" to valueOf("node"))))
@@ -97,6 +104,24 @@ class DashboardLinkTest {
 
             assertEquals(window, first.content().window)
             assertEquals(window, screens.viewer.windows.last())
+        }
+
+    @Test
+    fun `a link to a panel gives its time to the panel, and the dashboard behind it gets the later choice`() =
+        runTest {
+            screens.serve(dashboard(row(panel("cpu"))))
+            val panel = screens.panel("cpu", start = ONE_JOB)
+            show(panel.state)
+            settle()
+            val shown = panel.state.value.shown()
+            assertEquals(YESTERDAY, shown?.run { dashboard.window })
+            assertEquals(listOf(ONE_JOB.selection), selections)
+
+            val hour = TimeRange(start = NOW - Duration.ofHours(1), end = NOW)
+            panel.zoomTo(hour)
+            panel.applyRange()
+
+            assertEquals(hour.toWindow(), screens.open().content().window)
         }
 
     @Test

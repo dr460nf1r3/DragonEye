@@ -56,7 +56,7 @@ private fun MeasuredColumns.withoutEnds(missing: Dp): List<ColumnWidth> {
     return if (share > 1f) widths else widths.zip(ends) { width, end -> width.copy(total = width.total - end * share) }
 }
 
-private fun List<Dp>.sum(): Dp = fold(0.dp) { sum, length -> sum + length }
+internal fun List<Dp>.sum(): Dp = fold(0.dp) { sum, length -> sum + length }
 
 private fun TableColumn.shortest(): Dp =
     if (kind == TableColumn.Kind.TEXTS && isFlexible && look.isOnlyText()) {
@@ -79,9 +79,15 @@ internal fun rememberMeasured(columns: StableList<TableColumn>): MeasuredColumns
         val widths =
             columns.zip(footers).mapIndexed { index, (column, footer) ->
                 if (index < MEASURED_COLUMNS) {
-                    val title = (footer + column.name).maxOf(header::widthOf)
+                    val name = header.widthOf(column.name)
+                    val title = footer.maxOfOrNull(header::widthOf) ?: 0f
                     val value = body.widthOf(column.longestText())
-                    with(density) { column.widthFor(title = title.toDp(), value = value.toDp()) }
+                    with(density) {
+                        column.widthFor(
+                            title = maxOf(a = name.toDp() + column.arrowSpace, b = title.toDp()),
+                            value = value.toDp(),
+                        )
+                    }
                 } else {
                     UNMEASURED
                 }
@@ -89,6 +95,8 @@ internal fun rememberMeasured(columns: StableList<TableColumn>): MeasuredColumns
         MeasuredColumns(columns, widths)
     }
 }
+
+private val TableColumn.arrowSpace: Dp get() = if (sorting == null) 0.dp else ARROW_SPACE
 
 private val TableColumn.isFlexible: Boolean get() = width == null && !hasTables
 

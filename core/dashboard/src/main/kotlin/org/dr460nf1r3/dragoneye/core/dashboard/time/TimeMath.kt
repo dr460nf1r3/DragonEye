@@ -25,7 +25,9 @@ private val SPACE = Regex("""[ \t\r\n]""")
 
 // The limit of the digits keeps the result in the range of `Instant`.
 private val STEP = Regex("([+-])([0-9]{0,5})f?([smhdwMQy])|/(?:0{0,4}1)?(f[Qy]|[smhdwMQy])")
-private val STEPS = Regex("(?:${STEP.pattern})+")
+
+// The times that have at most 15 digits. A later one has no milliseconds, or no length to an early one.
+private val READABLE = Instant.ofEpochMilli(-999_999_999_999_999)..Instant.ofEpochMilli(999_999_999_999_999)
 
 /**
  * Reads the times that Grafana writes, for example `now-1d/d`. A text that is not a time gives null. A fiscal unit such
@@ -52,12 +54,21 @@ internal class TimeMath(
         isEnd: Boolean,
     ): Instant? {
         val text = steps.replace(SPACE, "")
-        return if (STEPS.matches(text)) {
-            STEP.findAll(text).fold(instant.atZone(zone)) { time, step -> time.after(step, isEnd) }.toInstant()
-        } else {
+        val found = STEP.findAll(text).toList()
+        val isReadable = found.isNotEmpty() && found.sumOf { it.value.length } == text.length
+        return if (isReadable) moved(instant, found, isEnd) else null
+    }
+
+    private fun moved(
+        instant: Instant,
+        steps: List<MatchResult>,
+        isEnd: Boolean,
+    ): Instant? =
+        try {
+            steps.fold(instant.atZone(zone)) { time, step -> time.after(step, isEnd) }.toInstant()
+        } catch (_: DateTimeException) {
             null
         }
-    }
 
     private fun read(
         text: String,
@@ -72,7 +83,8 @@ internal class TimeMath(
                 text
                     .substringAfter(ANCHOR_END, missingDelimiterValue = "")
             }
-        return if (steps.isEmpty()) anchor else anchor?.let { move(it, steps, isEnd) }
+        val time = if (steps.isEmpty()) anchor else anchor?.let { move(it, steps, isEnd) }
+        return time?.takeIf { it in READABLE }
     }
 
     private fun readAbsolute(text: String): Instant? =

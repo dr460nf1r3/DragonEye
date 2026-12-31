@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.detail
 
+import android.content.Intent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.test.assertIsDisplayed
@@ -28,14 +29,19 @@ import org.dr460nf1r3.dragoneye.feature.alerts.silence
 import org.dr460nf1r3.dragoneye.feature.alerts.silencedBy
 import org.dr460nf1r3.dragoneye.feature.alerts.undo
 import org.dr460nf1r3.dragoneye.testing.screens.settle
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Duration
+import java.util.TimeZone
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w400dp-h1600dp")
@@ -55,6 +61,17 @@ class AlertDetailScreenTest {
     private val rules = mutableListOf<Fingerprint>()
     private val logs = mutableListOf<Fingerprint>()
     private val histories = mutableListOf<Fingerprint?>()
+    private val zoneOfTheMachine = TimeZone.getDefault()
+
+    @Before
+    fun travel() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"))
+    }
+
+    @After
+    fun comeBack() {
+        TimeZone.setDefault(zoneOfTheMachine)
+    }
 
     @Test
     fun `the button acknowledges and shows the result`() {
@@ -204,6 +221,38 @@ class AlertDetailScreenTest {
         compose.onNodeWithText("Show the rule").performScrollTo().performClick()
 
         assertEquals(listOf(alert.fingerprint), rules)
+    }
+
+    @Test
+    fun `the text for another app has what the page shows and no address behind a button`() {
+        bench.source.alerts[0] =
+            alert.copy(annotations = alert.annotations + ("runbook" to "https://wiki.example.org/secret"))
+        show()
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Share").performClick()
+
+        val chooser = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        val sent = chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+        assertEquals("InstanceDown", sent?.getStringExtra(Intent.EXTRA_SUBJECT))
+        assertEquals(
+            """
+            InstanceDown
+            State: Active
+            Started Mar 10, 2026, 8:48 PM
+            Data from Mar 10, 2026, 9:00 PM
+            Times are in Asia/Tokyo
+
+            Labels
+            alertname: InstanceDown
+            instance: web-1
+            job: node
+            severity: critical
+
+            Annotations
+            summary: web-1 does not answer
+            """.trimIndent(),
+            sent?.getStringExtra(Intent.EXTRA_TEXT)?.replace(oldChar = '\u202F', newChar = ' '),
+        )
     }
 
     private fun show(viewModel: AlertDetailViewModel = bench.detail(alert)) {

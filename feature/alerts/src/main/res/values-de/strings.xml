@@ -11,6 +11,18 @@
     <string name="alerts_no_match_hint">Die Filter blenden alle Alerts aus.</string>
     <string name="alerts_clear_filters">Filter löschen</string>
 
+    <plurals name="alerts_profiles">
+        <item quantity="one">%1$d Profil</item>
+        <item quantity="other">%1$d Profile</item>
+    </plurals>
+    <plurals name="alerts_count">
+        <item quantity="one">%1$d Alert</item>
+        <item quantity="other">%1$d Alerts</item>
+    </plurals>
+    <string name="alerts_none">Keine Alerts</string>
+    <string name="alerts_loading">Lädt</string>
+    <string name="alerts_signed_out">Abgemeldet</string>
+    <string name="alerts_open_profile">Profil öffnen</string>
 
     <string name="alerts_active">Aktiv</string>
     <string name="alerts_silenced">Stumm</string>
@@ -33,7 +45,7 @@
     <string name="alerts_without">Ohne %1$s</string>
 
     <string name="alerts_acknowledge">Quittieren</string>
-    <string name="alerts_silence">Stummschalten</string>
+    <string name="alerts_silence">Stumm\u00ADschalten</string>
     <plurals name="alerts_acknowledge_group">
         <item quantity="one">%1$d Alert von %2$s quittieren</item>
         <item quantity="other">%1$d Alerts von %2$s quittieren</item>
@@ -51,6 +63,10 @@
     <plurals name="alerts_silenced_done">
         <item quantity="one">%1$d Alert stummgeschaltet bis %2$s</item>
         <item quantity="other">%1$d Alerts stummgeschaltet bis %2$s</item>
+    </plurals>
+    <plurals name="alerts_failed">
+        <item quantity="one">Bei %1$d Alert fehlgeschlagen, er bleibt ausgewählt</item>
+        <item quantity="other">Bei %1$d Alerts fehlgeschlagen, sie bleiben ausgewählt</item>
     </plurals>
     <string name="alerts_extended">Stummschaltung verlängert bis %1$s</string>
     <string name="alerts_ended">Stummschaltung beendet</string>
@@ -71,6 +87,8 @@
         <item quantity="other">%1$d Alerts stummschalten</item>
     </plurals>
     <string name="alerts_sheet_hint">Die Stummschaltung trifft jeden Alert mit diesen Labels:</string>
+    <string name="alerts_left_out_hint">Sie lässt jeden Alert aus, der auch eines dieser Labels hat:</string>
+    <string name="alerts_each_hint">Jeder ausgewählte Alert bekommt eine eigene Stummschaltung mit allen seinen Labels. Ein Alert, der später mit denselben und weiteren Labels beginnt, kann auch stumm werden.</string>
     <string name="alerts_until_time">Bis %1$s</string>
     <string name="alerts_silence_until">Stummschalten bis %1$s</string>
     <string name="alerts_choose_time">Bis zu einer Uhrzeit</string>
@@ -93,6 +111,8 @@
     <string name="alerts_silences">Stummschaltungen</string>
     <string name="alerts_extend">Um 1 Stunde verlängern</string>
     <string name="alerts_end">Jetzt beenden</string>
+    <string name="alerts_share">Teilen</string>
+    <string name="alerts_state">Zustand: %1$s</string>
     <string name="alerts_labels">Labels</string>
     <string name="alerts_annotations">Annotationen</string>
     <string name="alerts_generator">In Prometheus öffnen</string>

@@ -14,12 +14,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -35,6 +37,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Alignment
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table.CellHeight
 import org.dr460nf1r3.dragoneye.core.ui.layout.InnerList
+import org.dr460nf1r3.dragoneye.core.ui.share.PictureNeedsAll
+import org.dr460nf1r3.dragoneye.core.ui.share.isInPicture
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** All columns have the same height in a row, and the table scrolls and fades if they do not fit. */
@@ -45,14 +49,23 @@ internal fun CellTable(
     window: LongRange?,
     onOpen: ((TableRow) -> Unit)?,
     modifier: Modifier = Modifier,
+    onSort: ((String) -> Unit)? = null,
 ) {
+    val isScreen = !isInPicture
     BoxWithConstraints(modifier) {
         val scroll = rememberScrollState()
         val layout = rememberTableLayout(columns, scroll, maxWidth)
         if (layout == null) {
             CalculatingPanel()
         } else {
-            CellRows(layout = layout, scroll = scroll, content = content, window = window, onOpen = onOpen)
+            CellRows(
+                layout = layout,
+                scroll = scroll,
+                content = content,
+                window = window,
+                onOpen = onOpen.takeIf { isScreen },
+                onSort = onSort.takeIf { isScreen },
+            )
         }
     }
 }
@@ -64,15 +77,18 @@ private fun CellRows(
     content: PanelContent.Table,
     window: LongRange?,
     onOpen: ((TableRow) -> Unit)?,
+    onSort: ((String) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
+    val rows = rememberRowsState(layout)
+    PictureNeedsAll(rows)
     val rowHeight = content.cellHeight.minimum().coerceAtLeast(if (onOpen == null) 0.dp else TOUCH_SIZE)
     Column(modifier.endFade(scroll, Orientation.Horizontal).horizontalScroll(scroll)) {
         if (content.hasHeader) {
-            ColumnRow(layout) { column, width -> HeaderCell(column, Modifier.width(width.total)) }
+            ColumnRow(layout) { column, width -> HeaderCell(column, onSort, Modifier.width(width.total)) }
             HorizontalDivider(Modifier.width(layout.total))
         }
-        InnerList(Modifier.weight(1f, fill = false)) {
+        InnerList(Modifier.weight(1f, fill = false), rows) {
             items(layout.columns.maxOf { it.cells.size }) { index ->
                 val row = remember(layout.columns, index) { TableRow(layout.columns, index) }
                 ColumnRow(
@@ -125,20 +141,11 @@ private fun rowText(row: TableRow): String {
     return (values + end).joinToString()
 }
 
+// Another order starts at its first row. A refresh and a rotation keep the place.
 @Composable
-private fun HeaderCell(
-    column: TableColumn,
-    modifier: Modifier = Modifier,
-) {
-    Text(
-        text = column.name,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.labelLargeEmphasized,
-        textAlign = column.alignment.toTextAlign(),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier.padding(CELL_PADDING),
-    )
+private fun rememberRowsState(layout: TableLayout): LazyListState {
+    val sorting = layout.columns.map { it.sorting }
+    return rememberSaveable(sorting, saver = LazyListState.Saver) { LazyListState() }
 }
 
 @Composable
@@ -162,7 +169,7 @@ private fun Footer(
     }
 }
 
-private fun Alignment.toTextAlign() =
+internal fun Alignment.toTextAlign() =
     when (this) {
         Alignment.AUTO, Alignment.LEFT -> TextAlign.Start
         Alignment.CENTER -> TextAlign.Center

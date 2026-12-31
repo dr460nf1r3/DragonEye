@@ -2,7 +2,6 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -46,6 +45,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.listing.alerts
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.annotationOf
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.answer
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.starred
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.FullScreenPanelKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.row
@@ -349,9 +349,12 @@ class FullScreenPanelScreenTest {
     }
 
     @Test
-    fun `a panel that leads to no logs has no menu`() {
+    fun `a panel that leads to no logs only has a way to share it`() {
         show()
-        compose.onNodeWithContentDescription("More").assertDoesNotExist()
+        compose.onNodeWithContentDescription("More").performClick()
+
+        compose.onNodeWithText("Show logs").assertDoesNotExist()
+        compose.onNodeWithText("Share").assertIsDisplayed()
     }
 
     private fun chart() = compose.onNodeWithContentDescription("node-1", substring = true)
@@ -369,15 +372,13 @@ class FullScreenPanelScreenTest {
     }
 
     private fun show() {
-        val browser = AddressOpener { browsed += "$it" }
         val viewModel = screens.panel(key.value, saved)
         compose.setContent {
-            Themed {
+            Themed(haptics = haptics) {
                 AtTime(NOW) {
-                    CompositionLocalProvider(LocalHapticFeedback provides haptics, LocalUriHandler provides browser) {
+                    CompositionLocalProvider(LocalUriHandler provides AddressOpener { browsed += "$it" }) {
                         FullScreenPanelRoute(
-                            uid = UID,
-                            panel = key.value,
+                            key = FullScreenPanelKey(uid = UID, panel = key.value),
                             onBack = { backs++ },
                             onSignIn = {},
                             onOpenQuery = { opened += it },
@@ -385,6 +386,7 @@ class FullScreenPanelScreenTest {
                             onOpenPanel = { panels += it },
                             onUseList = { used += it },
                             onOpenLogs = { logs += it },
+                            onShowSurrounding = {},
                             viewModel = viewModel,
                         )
                     }

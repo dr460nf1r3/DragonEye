@@ -16,11 +16,14 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.RANGE
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
+import org.dr460nf1r3.dragoneye.feature.dashboards.UID
 import org.dr460nf1r3.dragoneye.feature.dashboards.assertShows
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.feature.dashboards.data
 import org.dr460nf1r3.dragoneye.feature.dashboards.lastDashboard
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.ShownDashboard
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.ShownPanel
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
@@ -217,6 +220,21 @@ class FullScreenPanelViewModelTest {
             assertEquals(data(), result.answer?.data)
             assertTrue(viewer.views.isEmpty())
             assertFalse(viewModel.content().isRangeApplicable)
+        }
+
+    @Test
+    fun `the app gets the period of the zoom`() =
+        runTest {
+            val viewModel = open()
+            val dashboard =
+                ShownDashboard(uid = UID, title = source.title, window = LAST_3_HOURS, values = emptyMap())
+            assertEquals(ShownPanel(dashboard, CPU, title = "cpu"), viewModel.state.value.shown())
+
+            viewModel.zoomTo(LAST_HOUR)
+            settle()
+
+            val zoomed = dashboard.copy(window = LAST_HOUR_WINDOW)
+            assertEquals(ShownPanel(zoomed, CPU, title = "cpu"), viewModel.state.value.shown())
         }
 
     @Test

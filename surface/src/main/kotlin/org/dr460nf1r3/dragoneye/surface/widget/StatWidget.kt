@@ -19,6 +19,8 @@ import org.dr460nf1r3.dragoneye.surface.R
 import org.dr460nf1r3.dragoneye.surface.surfaces
 import org.dr460nf1r3.dragoneye.surface.text.SurfaceText
 
+private const val MOST_READ = 8
+
 /** The values of one stat panel. The area stays neutral, because a panel often has values with different thresholds. */
 @Stable
 internal class StatWidget : SurfaceWidget<StatValues>() {
@@ -49,15 +51,10 @@ internal class StatWidget : SurfaceWidget<StatValues>() {
         target: Intent,
     ) {
         val content = scene.content
-        val stat =
-            when (content) {
-                is SurfaceContent.Current -> content.value
-                is SurfaceContent.Stale -> content.value
-                is SurfaceContent.Missing -> null
-            }
+        val stat = content.valueOrNull()
         val tone = toneOf(Severity.NEUTRAL.takeIf { content is SurfaceContent.Current })
         val title = stat?.title ?: LocalContext.current.getString(R.string.surface_stat)
-        WidgetFrame(tone, description = text.describe(title, stat, content), target = target) {
+        WidgetFrame(tone, description = text.describe(title, stat?.values.orEmpty(), content), target = target) {
             if (content is SurfaceContent.Missing) {
                 WidgetMessage(content.reason, text, tone)
             } else if (stat != null) {
@@ -67,13 +64,23 @@ internal class StatWidget : SurfaceWidget<StatValues>() {
     }
 }
 
-/** TalkBack reads all values, also the ones without space. */
+internal fun <T> SurfaceContent<T>.valueOrNull(): T? =
+    when (this) {
+        is SurfaceContent.Current -> value
+        is SurfaceContent.Stale -> value
+        is SurfaceContent.Missing -> null
+    }
+
+/** TalkBack also reads values without space, but a chart can have more of them than somebody can listen to. */
 internal fun SurfaceText.describe(
     title: String,
-    stat: StatValues?,
-    content: SurfaceContent<StatValues>,
+    all: List<StatValue>,
+    content: SurfaceContent<*>,
 ): String {
-    val values = stat?.values.orEmpty().map { listOfNotNull(it.name, it.text).joinToString(" ") }
+    val hidden = all.size - MOST_READ
+    val values =
+        all.take(MOST_READ).map { listOfNotNull(it.name, it.text).joinToString(" ") } +
+            listOfNotNull(hidden.takeIf { it > 0 }?.let(::more))
     val end = if (content is SurfaceContent.Missing) reason(content.reason) else age(content)
     return (listOf(title) + values + listOfNotNull(end)).joinToString()
 }
@@ -113,10 +120,10 @@ internal fun Stat(
                     value = line.value.shown(),
                     step = line.step,
                     tone = tone,
-                    severity =
+                    mark =
                         line.value.meaning
                             ?.takeUnless { isOld }
-                            ?.let { Severity.valueOf(it.name) },
+                            ?.let { severityMark(Severity.valueOf(it.name), tone) },
                     hasClock = hasClock && index == 0,
                     aside = line.name.takeUnless { line.isNameAbove },
                     more = line.more,

@@ -3,11 +3,13 @@ package org.dr460nf1r3.dragoneye.feature.silences.form
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
+import org.dr460nf1r3.dragoneye.core.alerts.matches
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
@@ -17,7 +19,6 @@ import org.dr460nf1r3.dragoneye.feature.silences.HOUR
 import org.dr460nf1r3.dragoneye.feature.silences.NODES
 import org.dr460nf1r3.dragoneye.feature.silences.NOW
 import org.dr460nf1r3.dragoneye.feature.silences.PROFILE
-import org.dr460nf1r3.dragoneye.feature.silences.ReplacingControl
 import org.dr460nf1r3.dragoneye.feature.silences.SIGNED_IN
 import org.dr460nf1r3.dragoneye.feature.silences.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.silences.alert
@@ -39,7 +40,7 @@ class SilenceFormViewModelTest {
     val main = MainDispatcher(UnconfinedTestDispatcher())
 
     private val silences = FakeSilenceControl()
-    private val screens = ScreenEnvironment(silences = silences, server = ReplacingControl(silences))
+    private val screens = ScreenEnvironment(silences = silences)
     private val first = silence("first")
 
     @Test
@@ -69,6 +70,21 @@ class SilenceFormViewModelTest {
     }
 
     @Test
+    fun `a matcher for a missing label stays through a change and its undo`() {
+        val matchers = listOf(DISK, LabelMatcher(name = "zone", value = ""))
+        silences.silences += first.copy(matchers = matchers)
+        val viewModel = edit("first")
+        assertEquals(matchers, viewModel.editing().form.matchers)
+
+        viewModel.type { copy(matchers = matchers + NODES) }
+        viewModel.save()
+        assertEquals(matchers + NODES, active().matchers)
+        viewModel.undo()
+
+        assertEquals(matchers, active().matchers)
+    }
+
+    @Test
     fun `an expired silence is copied for the user who opens it`() {
         silences.silences += EXPIRED
         val viewModel = edit("old")
@@ -90,6 +106,23 @@ class SilenceFormViewModelTest {
 
         assertEquals(listOf(DISK, LabelMatcher(name = "instance", value = "node-1")), viewModel.editing().form.matchers)
         assertEquals(listOf("DiskFull/node-1"), viewModel.matched())
+    }
+
+    @Test
+    fun `the form for an alert leaves out one with more labels until the user deletes this matcher`() {
+        val alert = alert("DiskFull")
+        val wider = alert.copy(fingerprint = Fingerprint("wider"), labels = alert.labels + ("zone" to "a"))
+        screens.source.alerts += listOf(alert, wider)
+
+        val viewModel = screens.form(SilenceFormKey(fingerprint = "DiskFull/node-1"))
+        val first = viewModel.editing().form
+        assertEquals(LabelMatcher(name = "zone", value = ""), first.matchers.last())
+        assertEquals(listOf("DiskFull/node-1"), viewModel.matched())
+
+        viewModel.type { copy(matchers = matchers.dropLast(1), comment = "New disk") }
+        assertEquals(listOf("DiskFull/node-1", "wider"), viewModel.matched())
+        viewModel.save()
+        assertTrue(silences.saved.single().matches(wider))
     }
 
     @Test
@@ -226,7 +259,7 @@ class SilenceFormViewModelTest {
         val form = edit("first", saved).editing().form
 
         assertEquals("Longer than expected" to listOf(NODES), form.comment to form.matchers)
-        assertEquals(SilencePeriod.ONE_DAY, form.period)
+        assertEquals(24 * 60, form.minutes)
     }
 
     @Test

@@ -59,8 +59,9 @@ internal class HistoryViewModel
         private val clock: Clock,
     ) : ViewModel() {
         private val alert = key.fingerprint?.let(::Fingerprint)
+        private val first = HistoryFilter(key.period, key.matchers)
         private val filter =
-            saved.getStateFlow(key = FILTER, initialValue = Json.encodeToString(HistoryFilter())).map {
+            saved.getStateFlow(key = FILTER, initialValue = Json.encodeToString(first)).map {
                 Json.decodeFromString<HistoryFilter>(it)
             }
         private val refreshes = MutableStateFlow(0)
@@ -105,7 +106,7 @@ internal class HistoryViewModel
         }
 
         private fun changeFilter(change: (HistoryFilter) -> HistoryFilter) {
-            val before = saved.get<String>(FILTER)?.let { Json.decodeFromString<HistoryFilter>(it) } ?: HistoryFilter()
+            val before = saved.get<String>(FILTER)?.let { Json.decodeFromString<HistoryFilter>(it) } ?: first
             saved[FILTER] = Json.encodeToString(change(before))
         }
 

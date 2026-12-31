@@ -27,10 +27,12 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.settings.login.Credentials
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginState
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
+import org.dr460nf1r3.dragoneye.link.LinkViewModel
 import org.dr460nf1r3.dragoneye.push.work.NotificationWork
 import org.dr460nf1r3.dragoneye.shell.AppShell
 import org.dr460nf1r3.dragoneye.shell.ShellState
 import org.dr460nf1r3.dragoneye.shell.ShellViewModel
+import org.dr460nf1r3.dragoneye.shell.ShownContent
 import org.dr460nf1r3.dragoneye.testing.screens.imageColors
 import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
@@ -43,6 +45,13 @@ internal val SIGNED_OUT = hasText("The session has ended. Sign in again to see y
 internal class RealScreens(
     private val compose: AndroidComposeTestRule<*, MainActivity>,
 ) {
+    val profiles by lazy {
+        EntryPointAccessors.fromApplication<NotificationWork>(compose.activity.application).profiles()
+    }
+
+    /** What the screens of [show] tell the app. */
+    val shown = ShownContent()
+
     /** Leaves the question of the update check with a no. */
     fun openForm() {
         waitFor(hasText("Get started"), "the first run does not welcome the user")
@@ -62,9 +71,8 @@ internal class RealScreens(
     }
 
     /** Adds them without the form, and leaves the onboarding. The first one becomes the active one. */
-    fun save(vararg profiles: Profile) {
-        val store = EntryPointAccessors.fromApplication<NotificationWork>(compose.activity.application).profiles()
-        runBlocking { profiles.forEach { store.save(it) } }
+    fun save(vararg added: Profile) {
+        runBlocking { added.forEach { profiles.save(it) } }
         waitFor(hasText("Get started"), "the first run does not welcome the user")
         goBack()
     }
@@ -101,10 +109,7 @@ internal class RealScreens(
     fun goBack() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
 
     /** The only profile, which the user added. */
-    fun profile(): ProfileId {
-        val work = EntryPointAccessors.fromApplication<NotificationWork>(compose.activity.application)
-        return runBlocking { work.profiles().profiles.first() }.single().id
-    }
+    fun profile(): ProfileId = runBlocking { profiles.profiles.first() }.single().id
 
     /** Opens the link while the app runs. */
     fun touch(link: Intent) =
@@ -113,6 +118,7 @@ internal class RealScreens(
     fun show(vararg screens: NavKey) {
         val login: LoginViewModel by compose.activity.viewModels()
         val shell: ShellViewModel by compose.activity.viewModels()
+        val links: LinkViewModel by compose.activity.viewModels()
         compose.runOnUiThread {
             compose.activity.setContent {
                 DragonEyeTheme(isMotionRemoved = true, colors = imageColors()) {
@@ -120,7 +126,8 @@ internal class RealScreens(
                         AppShell(
                             state = ShellState.Ready(screens.toList()),
                             isMotionRemoved = true,
-                            screens = screensOf(login, shell),
+                            shown = shown,
+                            screens = screensOf(login, shell, links),
                         ) { content -> content() }
                     }
                 }

@@ -3,8 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.alerts.action
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
-import org.dr460nf1r3.dragoneye.feature.alerts.ALERTS
-import org.dr460nf1r3.dragoneye.feature.alerts.NOW
+import org.dr460nf1r3.dragoneye.feature.alerts.silenceChoice
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_IN_PIXELS
 import org.dr460nf1r3.dragoneye.testing.screens.WithKeyboard
 import org.dr460nf1r3.dragoneye.testing.screens.assertAboveKeyboard
@@ -25,10 +24,16 @@ class SilenceSheetKeyboardTest {
 
     @Test
     fun `the whole main button is above the keyboard after a scroll`() {
-        val choice = SilenceChoice(alerts = ALERTS.take(1), labels = ALERTS[0].labels, matched = 1, openedAt = NOW)
+        val choice = silenceChoice()
         compose.setContent {
             WithKeyboard {
-                SilenceForm(choice = choice, zone = ZoneOffset.UTC, onSilence = { _, _ -> }, onEdit = {}, onClose = {})
+                SilenceForm(
+                    choice = choice,
+                    zone = ZoneOffset.UTC,
+                    onSilence = { _, _ -> },
+                    onEdit = { _, _ -> },
+                    onClose = {},
+                )
             }
         }
 

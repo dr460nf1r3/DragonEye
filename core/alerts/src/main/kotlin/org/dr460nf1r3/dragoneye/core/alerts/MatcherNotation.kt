@@ -6,7 +6,6 @@ private const val NEW_LINE = """\n"""
 // Alertmanager only ignores the white space of ASCII.
 private const val SPACE = """[ \t\n\f\r]*"""
 private val NOTATION = Regex("""$SPACE([^=!~" \t\n\f\r]+)$SPACE(=~|!~|!=|=)$SPACE(.*?)$SPACE""")
-private val QUOTED = Regex(""""((?:[^"\\]|\\.)*)"""")
 private val ESCAPED = Regex("""\\(.)""")
 
 /** Reads the notation of Alertmanager, in which the quotes are optional. Null if it is not a valid matcher. */
@@ -19,8 +18,14 @@ public fun String.toLabelMatcher(): LabelMatcher? {
 
 private fun String.withoutQuotes(): String? =
     if (startsWith(QUOTE) || endsWith(QUOTE)) {
-        val inside = QUOTED.matchEntire(this)?.run { groupValues.last() }
-        inside?.replace(ESCAPED) { escape -> if (escape.value == NEW_LINE) "\n" else escape.value.drop(1) }
+        inQuotes()?.replace(ESCAPED) { escape -> if (escape.value == NEW_LINE) "\n" else escape.value.drop(1) }
     } else {
         this
     }
+
+// A regular expression for the whole text would use the call stack for each character.
+private fun String.inQuotes(): String? {
+    val inside = removeSurrounding(QUOTE.toString())
+    val isQuoted = inside.length == length - 2
+    return inside.takeIf { isQuoted && it.replace(ESCAPED, "").none { sign -> sign == QUOTE || sign == '\\' } }
+}

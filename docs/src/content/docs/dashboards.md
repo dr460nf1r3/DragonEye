@@ -13,16 +13,24 @@ changes two things in Grafana: the star of a dashboard and your own
 ## Dashboard list
 
 The list contains every dashboard that your Grafana account can see. The starred
-dashboards are at the top. Below them are the dashboards without a folder, and
-then all folders by name. A starred dashboard is also in its folder.
+dashboards are at the top. Below them are the dashboards that you opened last, the
+dashboards without a folder, and then all folders by name. A starred dashboard is also in its folder.
 
-![The dashboard list with three starred dashboards at the top and the folders below them](images/dashboards/list.png)
+![The dashboard list with three starred dashboards at the top, four recent ones and the folders below them](images/dashboards/list.png)
 
 - To find a dashboard, enter one or more words in the search field. A dashboard
   matches if each word is in its title, its folder or one of its tags.
 - To star a dashboard or to remove the star, tap the star. If Grafana refuses the
   change, the star goes back and the app shows the error.
 - To load the list again, pull it down.
+
+_Recent_ has up to four dashboards without a star, the newest one first, with the time when
+you had them open. It does not matter if you opened the dashboard in the list or with a link, a
+[widget or a shortcut](home-screen.md). A dashboard that was deleted in Grafana, or that your
+account cannot see any more, is not in this section. To empty it, tap _Clear_.
+
+Each profile has its own recent dashboards. They are encrypted on the phone, and Grafana does
+not get them. A sign-out deletes them.
 
 On a wide screen, the dashboard opens next to the list.
 
@@ -133,6 +141,30 @@ If an address is not a web page, for example one that starts with `javascript:` 
 
 ![The value 50% of the host web-1 with the pages and dashboards that its links open](images/dashboards/links.png)
 
+### Links from other apps
+
+If somebody sends you a link to a dashboard in a chat or a mail, share it with DragonEye. Long
+press the link or select the text, tap _Share_ and choose DragonEye. The text can have other words
+around the link. If it has several links, the first one to a dashboard counts.
+
+The dashboard opens with the time range, the time zone and the values of the variables from the
+link. A link to one panel, which Grafana makes when you view a panel alone, opens this panel in
+full screen. The back button then leads to its dashboard. For a copy of a repeated panel, the
+dashboard opens instead.
+
+DragonEye compares the address with the Grafana URL of your profiles and switches to the profile
+that has this server. If several profiles have it, you can choose one. If the app lock is on, the
+dashboard opens after you unlock the app.
+
+![A sheet with the title Choose a profile and the profiles Office and Office as a guest](images/dashboards/shared-link.png)
+
+If no profile has the server, DragonEye does not contact it. You can add a profile for this Grafana
+and share the link again. The port has to be the same too, and a link with `http://` never matches,
+because a profile always uses `https://`.
+
+Short links, which contain `/goto/`, are not supported. Open such a link in the browser and share
+the address that the browser then shows.
+
 ### Addresses from the server
 
 Each user who can edit a dashboard, an alert rule or an annotation can write an address
@@ -234,6 +266,28 @@ Prometheus of the profile.
 If the profile has a Loki data source, the menu has _Show logs_. It opens the
 [log screen](logs.md#from-an-alert-or-a-panel) with the labels of the first query and
 the visible time.
+
+### Share a panel
+
+To send a chart to somebody, open it in full screen and tap _Share_ in the menu. The app makes an image and opens the
+share sheet of Android, where you choose the app that gets it. For a table, the menu has _Share as image_ and
+_Share as CSV_ instead. See [Export a table](table.md#export-a-table).
+
+![The image of a chart, with its title, its period, the time of the data and all entries of the legend](images/dashboards/shared.png)
+
+The image has the period that is visible, so zoom in first to share only a part. It is always complete, also if the
+legend does not fit on the screen. A very large table is cut, and the last line of the image says so.
+
+The image has the time at which the app read the data. This also applies to saved data, see
+[Without a connection](offline.md).
+
+The menu does not have _Share_ for texts, lists, log lines, traces and diagrams.
+
+The other app can only read the file that you share. The app deletes the file after about one hour. If an upload is not
+done by then, share the panel again.
+
+If you leave the app before the share sheet opens, nothing is shared. The app would otherwise share while the app lock
+is closed.
 
 ## Annotations and alerts
 
@@ -413,7 +467,7 @@ interface of Grafana uses.
 | Gauge       | Calculation, orientation, text mode, threshold markers and labels, arc or circle, width of the bar, rounded ends, segments, end marker, gradient, sparkline, neutral value                                                                                                                                                                                                                               | The glow of the bar and of the centre, the minimum size and the text sizes are ignored.                                                                                                                                                                                                                                   |
 | Bar gauge   | Basic, gradient and LCD mode, orientation, text mode, value mode, place of the name, unfilled area                                                                                                                                                                                                                                                                                                       | The size limits of the bars, the text sizes and the legend are ignored.                                                                                                                                                                                                                                                   |
 | Table       | Header, sort order, choice of the result, cell height, column width and minimum width, alignment, wrapped text, hidden columns and headers, footer, lines in cells, tables in rows, data links. [All cell types](table.md#options-and-cell-types) are on their own page.                                                                                                                                 | No filter, no pages, and a tap on a column does not sort.                                                                                                                                                                                                                                                                 |
-| Logs        | Time, level, wrapped lines, order of the lines, details of a line in full screen, several queries, variables in the query                                                                                                                                                                                                                                                                                | No deduplication. The time always has milliseconds. The size and the colours of the text, the displayed fields, the common labels, the log context, the download and the controls are ignored.                                                                                                                            |
+| Logs        | Time, level, wrapped lines, order of the lines, details of a line in full screen, several queries, variables in the query                                                                                                                                                                                                                                                                                | No deduplication. The time always has milliseconds. The size and the colours of the text, the displayed fields, the common labels, the download and the controls are ignored.                                                                                                                                             |
 | Text        | Markdown, HTML, code                                                                                                                                                                                                                                                                                                                                                                                     | Markdown tables and images stay source text. Scripts, styles and iframes are removed. Only `http` and `https` links open.                                                                                                                                                                                                 |
 
 These panel types have a page of their own: [alert list](alert-list.md),
@@ -448,6 +502,9 @@ newest line is at the bottom.
 Tap the panel to open it in full screen. There, tap a line to see its full text, its
 labels, the structured metadata and the fields of a line that is JSON or logfmt. A
 button copies the line, and the menu of a label or a field copies its value.
+
+_Show surrounding lines_ opens the lines before and after this line, from the data source
+of the panel. See [Surrounding lines](logs.md#surrounding-lines).
 
 ![A logs panel in full screen, with one row for each line](images/dashboards/full-screen-logs.png)
 

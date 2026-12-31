@@ -1,9 +1,10 @@
 # The shell of the job that has the signing key. The job trusts no binary cache except cache.nixos.org, so this has
-# only what signs and publishes the APKs. fdroidserver builds the F-Droid repository.
+# only what signs and publishes the APKs and the image of the relay. fdroidserver builds the F-Droid repository.
 { pkgs, android }:
 pkgs.mkShellNoCC {
   packages = [
     (import ./java.nix { inherit pkgs; }).jdk
+    pkgs.crane
     pkgs.curl
     pkgs.fdroidserver
     pkgs.gh

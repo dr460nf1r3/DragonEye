@@ -18,6 +18,14 @@ class TokenAccessTest {
         }
     }
 
+    /** A compatible model server gets the key of the user in this header. The key is no login of the stack. */
+    @Test
+    fun `only core auth and the client of a model write the header of a login`() {
+        productionFiles.assertNone("Send the request with AuthenticatedHttp") {
+            !it.ownsTokens() && it.gradlePath != ":data:assistant" && HEADER.containsMatchIn(it.text)
+        }
+    }
+
     /** A function that takes a token and gives the result of the login is the way in, not a way out. */
     @Test
     fun `core auth has no public token or password`() {
@@ -48,10 +56,7 @@ class TokenAccessTest {
         val SECRET = Regex("(token|password|credential|secret)$", RegexOption.IGNORE_CASE)
 
         /** The type `BearerToken` of a profile only says which token Grafana gets. */
-        val TOKEN =
-            Regex(
-                """\b(access|refresh|id|bearer)_?[tT]oken|(Access|Refresh|Id|[a-z]Bearer)Token""" +
-                    """|"([aA]uthorization|Bearer)\b""",
-            )
+        val TOKEN = Regex("""\b(access|refresh|id|bearer)_?[tT]oken|(Access|Refresh|Id|[a-z]Bearer)Token""")
+        val HEADER = Regex(""""([aA]uthorization|Bearer)\b""")
     }
 }

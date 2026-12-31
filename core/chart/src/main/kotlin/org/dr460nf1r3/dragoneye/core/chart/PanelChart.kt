@@ -125,7 +125,7 @@ private fun PanelBody(
                 data = data,
                 range = range,
                 zone = zone,
-                hasDetails = touch != null,
+                touch = touch,
                 modifier = modifier,
             )
         }
@@ -179,7 +179,7 @@ private fun OtherBody(
     data: PanelData,
     range: TimeRange?,
     zone: ZoneId,
-    hasDetails: Boolean,
+    touch: PanelTouch?,
     modifier: Modifier = Modifier,
 ) {
     if (content is PanelContent.Text) {
@@ -190,7 +190,7 @@ private fun OtherBody(
             content = content,
             range = range,
             zone = zone,
-            hasDetails = hasDetails,
+            touch = touch,
             modifier = modifier,
         )
     } else if (content is PanelContent.Unsupported) {

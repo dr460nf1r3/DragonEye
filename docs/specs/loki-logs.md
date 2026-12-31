@@ -11,6 +11,7 @@ Follow-up 1. The app shows the log lines of a Loki data source of Grafana.
 - The level comes from the labels only. The app does not guess a level from the text of a line.
 - There is one query log for PromQL and LogQL. Each entry has its language (section 4.4).
 - An offline snapshot of a dashboard never contains log lines.
+- The lines around a line are a screen of `feature:logs` (section 6.2). It asks for one stream and leaves out the filters of the query.
 
 ## 2. Reference sources
 
@@ -40,7 +41,8 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
   `Proxy-Authorization`, `Cookie`, `Host`, `Content-Type`, `Content-Length`, `Transfer-Encoding`, `Connection` and
   `Accept-Encoding`, because the login or OkHttp sets them.
 - Loki answers a LogQL error with status 400 and plain text. The app shows this text.
-- A request has a limit of 500 lines and the direction `backward`. The limit is a setting from 100 to 2000.
+- A request has a limit of 500 lines and the direction `backward`. Only the newer lines around a line use `forward`
+  (section 6.2). The limit is a setting from 100 to 2000.
   The server can allow fewer lines. Its error text names the maximum, and the app then uses that maximum.
 - The list keeps at most 10,000 lines and 16 million characters in memory. At this limit it shows a notice and loads no older page.
 - `end` of a request is exclusive. The next older page thus starts at the oldest timestamp plus one nanosecond and
@@ -51,13 +53,13 @@ of nixpkgs. Section 9.5 of the base specification applies to each ported file.
 
 ## 4. Modules
 
-| Module         | Type    | Content                                                                                                                                                                                                                                            |
-| -------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core:lezer`   | JVM     | The parser runtime. PromQL and LogQL use it.                                                                                                                                                                                                       |
-| `core:logs`    | JVM     | `LogSource` contract, `LogLine`, `LogStream`, `LogLevel`, the paging, the LogQL parser tables, the selector builder, the level rule, the fields of a line, the run of a query, the live tail, the selector for the labels of an alert (section 6). |
-| `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp` and `AuthenticatedStream`, the wire types of Loki.                                                                                                                                                            |
-| `feature:logs` | Android | The log screen, the selector editor.                                                                                                                                                                                                               |
-| `core:logview` | Android | The row and the detail of a line. The log screen and the logs panel use both.                                                                                                                                                                      |
+| Module         | Type    | Content                                                                                                                                                                                                                                                                                   |
+| -------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core:lezer`   | JVM     | The parser runtime. PromQL and LogQL use it.                                                                                                                                                                                                                                              |
+| `core:logs`    | JVM     | `LogSource` contract, `LogLine`, `LogStream`, `LogLevel`, the paging, the LogQL parser tables, the selector builder, the level rule, the fields of a line, the run of a query, the live tail, the lines around a line (section 6.2), the selector for the labels of an alert (section 6). |
+| `data:loki`    | JVM     | `LogSource` with `AuthenticatedHttp` and `AuthenticatedStream`, the wire types of Loki.                                                                                                                                                                                                   |
+| `feature:logs` | Android | The log screen, the selector editor, the lines around a line.                                                                                                                                                                                                                             |
+| `core:logview` | Android | The row and the detail of a line. The log screen and the logs panel use both.                                                                                                                                                                                                             |
 
 `core:dashboard` has the panel type `logs` (section 6.1), and `core:chart` draws it. `testing:fakes` has `FakeLogSource` and `LogSourceContract`.
 
@@ -72,6 +74,8 @@ Section 4.10 has the decisions of the log screen.
   has a function of its own ([Live tail](log-live-tail.md)).
 - `labelNames` and `labelValues` are `suspend` functions, because a list of labels has no tail.
 - Each function gets the UID of the data source, because a logs panel can use another one than the profile.
+- `LogQuery.direction` decides which lines a page has when the range has more than the limit: the newest ones with
+  `BACKWARD`, or the oldest ones with `FORWARD`. The newest line is the first one of a page in both cases.
 - `LogPage.limit` is the limit that the server permitted. The page is the last one when it has fewer lines than this
   limit. A page with exactly as many lines can also be the last one, and the next page is then empty.
 - The time of a line is an `Instant`, which has nanoseconds. The next older page ends at `line.time.plusNanos(1)`.
@@ -158,8 +162,10 @@ Section 4.10 has the decisions of the log screen.
 `LogPaging` of `core:logs` has the lines of the list and gives the query for the next page. It is not in `data:loki`,
 because the log screen uses it and a feature module does not depend on a data module.
 
-- `next` is the query for the older lines, and `with(page)` adds its answer. Both have no side effect. `next` is null when
-  the range has no older line or when the list is full.
+- `next` is the query for the next lines in the direction of the first query, and `with(page)` adds its answer. Both have no
+  side effect. `next` is null when the range has no other line or when the list is full.
+- With `BACKWARD`, the next range ends one nanosecond after the oldest line, because `end` is exclusive. With `FORWARD`, it
+  starts at the time of the newest line, because `start` is inclusive. Both ask again for all lines with this time.
 - The limit of the next page is the limit of the query plus the number of lines that this page repeats. With a fixed
   limit, a page could have only lines that the list already shows.
 - Two lines are the same when the time, the text and all labels are equal. Equal lines are counted, because a
@@ -168,10 +174,11 @@ because the log screen uses it and a feature module does not depend on a data mo
 - `LogPage.limit` tells the paging that the server permits fewer lines than the query asked for. The later pages ask for
   this maximum, so Loki refuses only one request.
 - A page that is full and has no new line means that its timestamp has as many lines as the server permits, or more. The
-  list continues before this timestamp, and `gaps` has the number of lines above this place, so the notice is there. A request with the direction `forward` could give as many
+  list continues behind this timestamp, and `gaps` has the number of lines above this place, so the notice is there. A request with the other direction could give as many
   lines again, but it only moves the problem to a higher number, so the app does not send one. If the
   timestamp has exactly as many lines as the server permits, no line is missing, but the app cannot know this.
-- `isFull` is true when the list has 10,000 lines or 16 million characters and the range has older ones. The size counts
+- `isFull` is true when the list has 10,000 lines or 16 million characters and the range has other ones. `LogCapacity` has
+  these two numbers. A list with two ends gives half of them to each. The size counts
   the text and the labels of each line, and the labels of each stream once for each page, because each page has its own
   objects for them. It is a limit of its own, because Loki accepts lines of 256 KB,
   and 10,000 of them need gigabytes. The list then ends before the line that does not fit, but it always has one line.
@@ -257,6 +264,8 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
 - `LogLineDetail` shows the full line, its labels in their three groups and its fields. `LogLineSheet` shows it in a sheet.
   The log screen and the logs panel use the same component. Without the parameter `onFilter`, as in a panel, a label has
   only the action to copy.
+- The button _Show surrounding lines_ is next to the one that copies the line (section 6.2). It is a parameter too, so a
+  caller without a screen behind it leaves the button out.
 
 ### 4.9 The data source of a profile
 
@@ -451,11 +460,70 @@ The panel ignores the other options:
   are in the detail.
 - `detailsMode`: the detail is always a sheet.
 - `enableInfiniteScrolling`: the panel shows the lines of its queries. The log screen loads older lines.
-- `showControls`, `allowDownload` and `showLogContextToggle`: the app does not have these functions.
+- `showControls` and `allowDownload`: the app does not have these functions.
+- `showLogContextToggle`: the detail of each line has the button _Show surrounding lines_, also if the option is off.
+
+### 6.2 The lines around a line
+
+The screen shows the lines of one stream before and after a line, also those that the query hides. `SurroundingRuns` of
+`core:logs` loads them, and `feature:logs` has the screen.
+
+The way to the screen:
+
+- The button is in the detail of a line, in the log screen and in a panel in full screen. The panel can have the type `logs`
+  or `logstable`.
+- `feature:dashboards` does not know the screen. Its link gives a `LinePlace` to `app`, which opens `SurroundingKey` of
+  `feature:logs`, as for "Show logs". This needs no new module, and only one feature has the screen.
+- A panel gives the data source of the query that the line comes from. If a panel has several queries, `PanelData.sourceOf`
+  finds it by the `refId` of the frame.
+- The screen is above the one that opened it. The back gesture leads to the same place in the list, because the state of the
+  list is in the entry below.
+- The button in the top bar opens the log screen with the selector and with the period from the oldest to the newest line
+  that the screen shows.
+
+What is stored:
+
+- `LinePlace` has the UID of the data source, the labels of the stream, the time and two checksums: one of the text and one of
+  the structured metadata. It has no text and no metadata, because Android keeps the key of a screen outside of the app.
+- After the end of the process, the screen loads the lines again. The checksums find the open line between others with the
+  same time.
+- If Loki gives the line with another text, for example because the query has a `line_format`, the screen marks a line
+  of this time. It prefers one with the same metadata.
+
+The selector:
+
+- It has the labels of the stream and not the structured metadata or the labels of a parser. With `categorize-labels`, Loki
+  gives the three groups separately. An older Loki ignores the header and puts all of them into the labels of the stream.
+- The app thus asks Loki for its label names from one hour before the line to one hour after it, and leaves out each label
+  that is not in the answer. This is the rule of `selectorFor`, which "Show logs" of an alert uses too.
+- If the query makes a label with the name of a label of Loki, an older Loki gives its new value, and the screen has no line
+  of the stream. If no label is left, the screen says so.
+- A stream that has all labels of the selector and one more matches too. LogQL can exclude it only with the names of its
+  other labels, which the app does not know. Grafana does the same.
+
+The lines:
+
+- There are two lists with one seam, one nanosecond after the open line. The older list has the range from 7 days
+  before the line to the seam, with the direction `backward`. The newer one starts at the seam, with the direction
+  `forward`. `start` is inclusive and `end` is exclusive, so each line is in exactly one of them. The open line and all
+  lines with its time are in the older list.
+- The newer list ends 7 days after the line, or 5 minutes after the clock of the phone if this is earlier. The clock of
+  the phone can be behind the one of the server. 7 days keep the request below `max_query_length` of Loki.
+- Each request has 100 lines, and `LogPaging` continues both lists (section 4.6). If more lines than one page have the
+  time of the open line, the older list loads pages until the open line is there.
+- Each list has half of the limit for the memory.
+- An error of the older list at the start is the error of the screen, because the open line is missing. An error of the
+  newer list is only at its end. An end with an error has a button that tries again.
+- Each end has a button to load more, or a text: no newer lines until now, no lines in the 7 days, or the list is full.
+- The open line is in the middle at the start. Lines that come at the top do not move the visible ones, because the list
+  keeps the key of its first visible line.
+- The title has the program and the host of the stream, from the first label that exists of `service_name`, `app`, `job`,
+  `container`, `unit` and others, and of `host`, `instance`, `node`, `pod` and others.
+- A tap on a line opens its detail, without the filters and without the button for the surrounding lines.
 
 ## 7. Not included
 
-- Log context (the lines before and after one line), deduplication, download.
+- Deduplication, download.
 
 The [live tail](log-live-tail.md) and the [LogQL charts](logql-charts.md) have their own files.
 
@@ -477,14 +545,15 @@ The [live tail](log-live-tail.md) and the [LogQL charts](logql-charts.md) have t
 
 - A log line is data of the user. The app does not write a line, a query or a label value to the Android log.
 - Log lines are not stored on the device. The query log stores the query text only.
+- The saved state of the lines around a line has the labels, the time and checksums of the line (section 6.2). It has no text.
 - The snapshot of a dashboard leaves out each logs panel. It also leaves out a panel of each other type if one of its
   queries can return a part of a line, because a table, a stat or a state timeline can show a line too. One such query is
   enough, because a server-side expression gives the answer of another query under its own name. Offline, such a panel
   shows _Only metrics are saved_. The fill of the kept data and the refresh in the background do not query it.
 - A surface has the same rule, because its file is not encrypted. `PanelReader` of `core:dashboard` gives no values for a
   panel whose answer can have a part of a line, and the surface then has nothing to store. The app deletes a value from
-  before, for example if the query of the panel changed. The stat widget is the only surface that stores a value of a
-  panel. The alerts widget and the tile store counts, and the shortcuts store titles.
+  before, for example if the query of the panel changed. The stat widget and the chart widget are the only surfaces that
+  store values of a panel. The alerts widget and the tile store counts, and the shortcuts store titles.
 - The widget says that it can only show metrics. In its setup, such a panel is in the list with the reason, and the user
   cannot choose it.
 - `Panel.isConfidential` in `core:dashboard` is the only function for this rule, which also covers the spans of a trace.

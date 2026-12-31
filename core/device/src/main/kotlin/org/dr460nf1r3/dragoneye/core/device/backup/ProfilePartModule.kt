@@ -6,6 +6,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import kotlinx.coroutines.flow.first
+import org.dr460nf1r3.dragoneye.core.assistant.connection.AssistantChoice
 import org.dr460nf1r3.dragoneye.core.backup.ProfilePart
 import org.dr460nf1r3.dragoneye.core.dashboard.ChoiceStore
 import org.dr460nf1r3.dragoneye.core.device.DeviceFiles
@@ -30,6 +31,21 @@ internal object ProfilePartModule {
                 files.queryLogs.users(profile, files.endsOf(profile)).then { Outcome.Success(it?.let(::SavedQueries)) }
             },
             save = { profile, queries -> files.queryLogs.addUsers(profile, queries.users) },
+        )
+
+    @Provides
+    @IntoSet
+    fun templates(files: DeviceFiles): ProfilePart<*> =
+        SavedOfProfile(
+            name = "silence-templates",
+            format = SavedTemplates.serializer(),
+            saved = { profile ->
+                files.templates
+                    .users(profile, files.endsOf(profile))
+                    .then { Outcome.Success(it?.let(::SavedTemplates)) }
+            },
+            save = { profile, templates -> files.templates.addUsers(profile, templates.users) },
+            accepts = { it.isValid },
         )
 
     @Provides
@@ -70,6 +86,17 @@ internal object ProfilePartModule {
                     .then { Outcome.Success(it?.choices()) }
             },
             save = { profile, choices -> files.offline.saved.add(profile, choices.toState()) },
+        )
+
+    /** A choice with a connection that the phone does not have is an assistant that is off. */
+    @Provides
+    @IntoSet
+    fun assistant(files: DeviceFiles): ProfilePart<*> =
+        SavedOfProfile(
+            name = "assistant",
+            format = AssistantChoice.serializer(),
+            saved = files.assistant::savedChoice,
+            save = files.assistant::addChoice,
         )
 
     private suspend fun DeviceFiles.endsOf(profile: ProfileId): List<ProfileEnd> =

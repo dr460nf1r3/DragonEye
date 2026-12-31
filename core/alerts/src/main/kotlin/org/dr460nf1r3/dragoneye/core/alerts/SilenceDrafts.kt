@@ -9,36 +9,39 @@ import java.time.Instant
 public class SilenceDrafts(
     private val clock: Clock,
 ) {
-    /** Silences the [alerts] for the short time of the [rules], so an alert that nobody corrected comes back. */
+    /** Silences the [target] for the short time of the [rules], so an alert that nobody corrected comes back. */
     public fun acknowledge(
-        alerts: List<Alert>,
+        target: SilenceTarget,
         creator: String,
         rules: SilenceRules,
         note: String = "",
     ): SilenceDraft? =
         silence(
-            alerts = alerts,
+            target = target,
             end = clock.instant() + rules.acknowledgement,
             creator = creator,
             comment = "$ACKNOWLEDGEMENT_MARK ${note.trim().ifEmpty { "Acknowledged with DragonEye" }}",
         )
 
     /**
-     * Uses the labels that all [alerts] share, so it can also match other alerts. Null if there is no such label,
-     * because the silence would then match everything.
+     * One alert has a matcher for each of its labels, and the silence leaves out the firing alerts that have these
+     * labels and more. Several alerts have the labels that all of them share, so the silence can also match other
+     * alerts. Null if there is no such label, because the silence would then match everything.
      */
     public fun silence(
-        alerts: List<Alert>,
+        target: SilenceTarget,
         end: Instant,
         creator: String,
         comment: String,
     ): SilenceDraft? {
-        val shared = alerts.map { it.labels.entries }.reduceOrNull { one, other -> one.intersect(other) }.orEmpty()
+        val labels = target.alerts.map { it.labels.entries }
+        val shared = labels.reduceOrNull { one, other -> one.intersect(other) }.orEmpty()
         val matchers = shared.map { (name, value) -> LabelMatcher(name = name, value = value) }
         return if (matchers.isEmpty()) {
             null
         } else {
-            SilenceDraft(matchers = matchers, end = end, creator = creator, comment = comment)
+            val draft = SilenceDraft(matchers = matchers, end = end, creator = creator, comment = comment)
+            target.alerts.singleOrNull()?.let { draft.onlyFor(it, target) } ?: draft
         }
     }
 
