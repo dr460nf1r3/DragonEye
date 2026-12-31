@@ -36,6 +36,7 @@ class LintFileTest {
                         """<issue id="AndroidGradlePluginVersion" severity="ignore" />""",
                         """<issue id="GradleDependency" severity="ignore" />""",
                         """<issue id="NewerVersionAvailable" severity="ignore" />""",
+                        """<issue id="MissingTranslation" severity="ignore" />""",
                         """<issue id="ComposeCompositionLocalUsage">""",
                         """<option name="allowed-composition-locals" value="$COMPOSITION_LOCALS" />""",
                     ),

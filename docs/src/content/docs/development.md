@@ -161,6 +161,26 @@ has other colours, an architecture test fails and names the image.
 The preview of a page on GitHub may not show the images, because they are symbolic
 links. See [Documentation](#documentation) for a preview that has them.
 
+### Texts
+
+English is in the folder `values` of each module and German in `values-de`. Change both
+in the same commit, otherwise `gradle :architecture-tests:test` fails. Do not add the
+other languages, because they come from [Weblate](translation.md).
+
+If you remove a text, remove it from all folders `values-*`. Do the same with the
+translations of a text that gets other placeholders. The test names each of them.
+
+Put a new text into `src/main/res/values/strings.xml` or into a file `strings_<part>.xml`
+next to it, because Weblate does not find another file. If a text needs an explanation,
+write a comment above it, which the translators see. A text that must not be translated
+needs `translatable="false"`.
+
+To offer a new language in the app, add it to `localeFilters` in
+`build-logic/src/main/kotlin/dragoneye.application.base.gradle.kts` and to `LanguagesTest`.
+A language with a region has the form `pt-rBR`. Look at the screens with the longest texts
+in this language, also on the watch, and add it to the page
+[Appearance and language](appearance.md#language).
+
 ### Documentation
 
 This documentation is a [Starlight](https://starlight.astro.build/) project in `docs/`.

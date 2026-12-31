@@ -12,6 +12,8 @@ source "$scripts/release-lib.sh"
 	fail "usage: with-stack scripts/e2e.sh <directory with the files of apk-checksums.sh> <directory for the evidence>"
 unsigned=$1 evidence=$2
 ui_timeout=${DRAGONEYE_E2E_TIMEOUT:-60}
+# shellcheck source=scripts/adb-lib.sh
+source "$scripts/adb-lib.sh"
 # shellcheck source=scripts/e2e-ui-lib.sh
 source "$scripts/e2e-ui-lib.sh"
 # shellcheck source=scripts/redact-lib.sh
@@ -75,8 +77,7 @@ start_emulator() {
 trust_test_stack() {
 	local directory=/data/misc/user/0/cacerts-added name
 	name=$(openssl x509 -subject_hash_old -noout -in "$ca").0
-	adb root >/dev/null
-	adb wait-for-device
+	become_root
 	adb shell mkdir -p "$directory"
 	adb push "$ca" "$directory/$name" >/dev/null
 	adb shell "chown -R system:system $directory && chmod 755 $directory && chmod 644 $directory/$name"

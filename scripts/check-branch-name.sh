@@ -8,8 +8,8 @@ types="feat|fix|docs|style|refactor|perf|test|build|ci|chore"
 case "$ref" in refs/tags/*) exit 0 ;; esac
 branch=${ref#refs/heads/}
 
-# Renovate and the revert button of GitHub choose the name themselves.
-if [[ $branch =~ ^(main|renovate/.+|revert-[0-9]+-.+|($types)/[a-z0-9][a-z0-9._-]*)$ ]]; then
+# Renovate, Weblate and the revert button of GitHub choose the name themselves.
+if [[ $branch =~ ^(main|renovate/.+|weblate-.+|revert-[0-9]+-.+|($types)/[a-z0-9][a-z0-9._-]*)$ ]]; then
 	exit 0
 fi
 

@@ -5,6 +5,9 @@
     <issue id="AndroidGradlePluginVersion" severity="ignore" />
     <issue id="GradleDependency" severity="ignore" />
     <issue id="NewerVersionAvailable" severity="ignore" />
+    <!-- A new English text has no translation from Weblate yet, and Android shows the English one. TranslationTest
+         refuses a gap in German. -->
+    <issue id="MissingTranslation" severity="ignore" />
     <!-- The same list as in detekt.yml. A page of a sheet tells its fields the colour behind them. A calculation of a
          panel is deep below the border that shows its failure, and only the app has a log. A
          chart deep in a picture for another app has to tell its size, because nobody can scroll there. Each top bar has

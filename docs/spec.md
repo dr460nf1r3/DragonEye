@@ -732,7 +732,7 @@ DragonEye uses the newest features of Android and Jetpack that fit the app. `com
 | Quick Settings tile        | Firing alert count, opens the alert list                                                                                                      |
 | App shortcuts              | Starred dashboards, alerts, new silence                                                                                                       |
 | Adaptive and desktop       | List-detail panes, foldables, desktop windows, keyboard shortcuts, pointer hover                                                              |
-| Per-app language           | English and German. The selection is in the system settings, and the settings of the app open it.                                             |
+| Per-app language           | English and German, more through Weblate. The selection is in the system settings, and the settings of the app open it.                       |
 | Baseline profile           | Fast start and smooth scroll in release builds. The APKs have the profiles of the libraries and a recorded profile of the app (section 7.6).  |
 
 Predictive back and shared element transitions use the Navigation 3 and Compose APIs. No transition can replace the system back preview with a custom animation that ignores the gesture progress.
@@ -757,8 +757,11 @@ The behaviour change pages of [Android 16](https://developer.android.com/about/v
 
 #### Languages
 
-- The strings of a module are in `values` (English) and `values-de`. Gradle generates the list of languages for Android from these folders (`generateLocaleConfig`), so there is no second list. `localeFilters` removes the other languages of the libraries, because a screen would otherwise mix two languages.
-- An architecture test compares each string and each quantity of a plural in all modules, with their arguments. `MissingTranslation` of Android Lint is an error too, but it says nothing about a module that has no translation at all.
+- The strings of a module are in `values` (English) and one folder for each other language, such as `values-de`. `localeFilters` in `dragoneye.application.base.gradle.kts` is the list of the languages that the app offers. It removes the other languages of the libraries, because a screen would otherwise mix two languages. It also keeps a translation out of the app that has only started.
+- English and German are complete. A change of a text changes both in the same commit, and an architecture test compares each string and each quantity of a plural in all modules, with their arguments.
+- The other languages come from [Hosted Weblate](https://hosted.weblate.org/), and they can have gaps, for which Android shows the English text. A new English text thus does not have to wait for all translators, and `MissingTranslation` of Android Lint is off. The architecture test refuses an argument that the original does not have, because the app would stop there, a text without an original, and an empty text. A plural can have more quantities than in English, and one of them can leave out the number.
+- Weblate has one component for each file with strings, and it finds them by their name `src/main/res/values/strings.xml` or `strings_<part>.xml`. The architecture test refuses a text in another file, because no translator would see it.
+- The app of Weblate on GitHub sends a pull request from the branch `weblate-dragoneye-dragoneye`, whose name nobody can change, so `scripts/check-branch-name.sh` permits it. The pull request has one commit `chore(l10n): update translations`. The commit has no names, and the changelog leaves it out. The commit that adds a language to `localeFilters` is a `feat`.
 - A name that no language translates, such as `UnifiedPush`, has `translatable="false"`.
 - Dates, times, durations and counts follow the language of the app. The value of a panel with a unit follows Grafana (section 9.5), which writes it in English.
 
@@ -1152,7 +1155,7 @@ git-hooks.nix makes these hooks, and prek runs them:
 - `treefmt`: nixfmt, deadnix, statix, ktlint, prettier, shellcheck, shfmt, actionlint.
 - `file-size`: source files stay at or under 400 lines.
 - `jscpd`: duplicated code. The hook scans the complete tree as staged and fails on each clone, because a new file can repeat an old one. `scripts/on-staged-files.sh` gives it the files of the git index, so an untracked file or an unstaged edit does not change the result.
-- `branch-name`: a branch is a type of a conventional commit and a short description, for example `feat/chart-zoom`. This hook runs before a push. The branches of Renovate and of the revert button of GitHub keep their names.
+- `branch-name`: a branch is a type of a conventional commit and a short description, for example `feat/chart-zoom`. This hook runs before a push. The branches of Renovate, of Weblate and of the revert button of GitHub keep their names.
 
 The shell hook of the development shell installs the hooks. direnv loads the shell through `.envrc`, so a contributor with direnv has the hooks after the first `cd` into the repository. A commit made without the hooks is not accepted in review.
 
@@ -1407,6 +1410,7 @@ Limits:
 - Only `jsonIn` of `core:model` reads JSON of any form, because it has the limits for a text of a server. `relay` and `testing:stack` are exempt.
 - The log screen and the row of a log line show a text of the server through `visibleName` or `visibleQuery` of `core:model`, which limit it and show hidden signs.
 - The relay compares its secrets in constant time (section 4.6).
+- Each text is in German, each translation fits its original, and Weblate finds each file with a text (section 5.3).
 - `lint.xml` and `wear/phone/lint.xml` have only the exceptions that the test names.
 
 ### 8.5 Risks
