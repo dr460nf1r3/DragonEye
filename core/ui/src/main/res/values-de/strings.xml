@@ -144,4 +144,20 @@
     <string name="ui_empty_rules_old">Stand %1$s: keine Regeln</string>
     <string name="ui_empty_rules_hint">Prometheus hat keine Regeldateien, oder sie enthalten keine Regeln.</string>
     <string name="ui_empty_old_hint">Ob das noch stimmt, weiß die App nicht.</string>
+    <plurals name="ui_text_lines_missing">
+        <item quantity="one">%1$d weitere Textzeile wird nicht angezeigt</item>
+        <item quantity="other">%1$d weitere Textzeilen werden nicht angezeigt</item>
+    </plurals>
+    <plurals name="ui_text_items_missing">
+        <item quantity="one">%1$d weiterer Listeneintrag wird nicht angezeigt</item>
+        <item quantity="other">%1$d weitere Listeneinträge werden nicht angezeigt</item>
+    </plurals>
+    <plurals name="ui_text_rows_missing">
+        <item quantity="one">%1$d weitere Tabellenzeile wird nicht angezeigt</item>
+        <item quantity="other">%1$d weitere Tabellenzeilen werden nicht angezeigt</item>
+    </plurals>
+    <plurals name="ui_text_columns_missing">
+        <item quantity="one">%1$d weitere Tabellenspalte wird nicht angezeigt</item>
+        <item quantity="other">%1$d weitere Tabellenspalten werden nicht angezeigt</item>
+    </plurals>
 </resources>
