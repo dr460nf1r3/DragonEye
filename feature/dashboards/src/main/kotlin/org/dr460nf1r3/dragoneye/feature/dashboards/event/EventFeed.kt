@@ -107,7 +107,7 @@ internal class EventFeed(
                     width = width,
                     panel = focus?.panel,
                 ),
-            saved = snapshot?.let { DashboardEvents(byPanel = it.events) },
+            saved = snapshot?.let { DashboardEvents(byPanel = it.events, notices = it.eventNotices) },
             changes = changes,
             opening = opening,
         )

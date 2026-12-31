@@ -13,8 +13,13 @@ public sealed interface WatchAnswer {
     @Serializable
     @SerialName("refreshed")
     public data class Refreshed(
-        /** The time of the new data. Null if it can be from before the end of the action of [WatchRequest.Refresh]. */
-        @Serializable(InstantSerializer::class) val readAt: Instant? = null,
+        /**
+         * Data from this time on has the end of the action of [WatchRequest.Refresh]. Without an action it is the time
+         * of the new data. Null if the phone does not know it.
+         */
+        @SerialName("readAt")
+        @Serializable(InstantSerializer::class)
+        val validFrom: Instant? = null,
     ) : WatchAnswer
 
     @Serializable

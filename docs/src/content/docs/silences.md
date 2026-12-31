@@ -58,6 +58,23 @@ If the server is not reachable, the action fails with a message. The app does no
 repeat it later. If the connection ends after the app sent the change, the message is
 _No answer_, and the list is read again and shows if the change is saved.
 
+### If you leave the screen
+
+You do not have to wait for the answer of the server. If you close the list or the form
+after you tap a button, the change continues, and the list is read again after it. A
+change that succeeds gives no message then. If it fails or gets no answer, a message
+appears above the screen that is open:
+
+![The message "No answer about the silence" with the button Close above another screen](images/silences/late.png)
+
+The message stays until you tap _Close_. If the silence matches more alerts than the
+[profile](profiles.md#rules-for-silences) permits, the app cannot ask you any more. It saves nothing, and the
+message says that the silence needs your confirmation. If another profile is active by
+then, the message has the name of the profile. After a sign-out it is not visible.
+
+The change ends with the app. If Android stops the app before the answer, there is no
+message, so look at the list the next time.
+
 ## Create or edit a silence
 
 Tap _New silence_ for an empty form, or tap a silence to edit it. On a wide screen,

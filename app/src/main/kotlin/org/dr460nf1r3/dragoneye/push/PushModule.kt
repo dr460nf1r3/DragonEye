@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.push
 
 import dagger.Binds
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -162,12 +163,14 @@ internal interface PushModule {
                 authentication.sessions.userName(profile).then { Outcome.Success(Unit) }
             }
 
+        /** The [sync] needs these sessions, so it comes later. */
         @Provides
         fun sessions(
             authentication: Authentication,
             profiles: ProfileStore,
             data: AllProfileData,
             exit: RelayExit,
+            sync: Lazy<PushSync>,
         ): Sessions =
             SessionsWithPush(
                 sessions =
@@ -176,6 +179,7 @@ internal interface PushModule {
                     },
                 profiles = profiles,
                 exit = exit,
+                renew = { sync.get().onChanged() },
             )
 
         @Provides

@@ -229,11 +229,19 @@ The package `line` of `core:logs` has the rules, and `core:logview` has the row.
   the rows and the messages of an error.
 - `visibleName` is for a label and a value, because the user chooses or compares them, so two different ones must look
   different. An ANSI code and each white space are numbers too, except U+0020 between two words. A backslash is doubled,
-  an empty text is `""`, the text `""` is `\"\"`, and a cut has the length of the whole text, for example `… [200000]`.
-  Each dash except the one of ASCII is a number too, and also a sign that the normalization NFC changes, for example an
-  accent after its letter, because Loki compares the bytes. Not visible are other letters and signs with the same
-  picture, for example of two scripts, a joiner or a variation selector where an emoji or a script needs it, and a
-  difference behind the cut of two texts with the same length.
+  an empty text is `""`, the text `""` is `\"\"`, and a cut has the length and a checksum of the whole text, for example
+  `… [200000 7f83b165]`. The checksum is the start of a SHA-256, so two values with the same start and the same length
+  look different too. Each dash except the one of ASCII is a number, and also a sign that the normalization NFC changes,
+  for example an accent after its letter, because Loki compares the bytes.
+- A letter of Cyrillic or Greek that looks like a Latin one is a number in a word that has letters of two of these
+  alphabets, for example `\u0441pu` for a `cpu` with a Cyrillic first letter. A word ends at a space, a dash, a dot or an
+  underscore. `Imitations.kt` has the table, a small part of UTS 39. A name in one alphabet stays readable, also next to
+  a Latin word (`node_диск`), and so does a unit such as `kΩ`.
+- Two differences stay hidden by decision, because a number would make usual names unreadable. The first one is a whole
+  word or a sign with the picture of another one: the Russian word `сахар` has only letters with a Latin twin, and the app
+  cannot know which word the user expects. This also applies to the letters of other alphabets and to twins in the same
+  alphabet, such as `I` and `l` in some fonts. The second one is a joiner or a variation selector where an emoji or a
+  script needs it. The actions to copy give the exact text.
 - `visibleLabel` is for `LabelChips` of `core:ui`, which shows the labels of alerts, silences, rules and targets. It is as
   `visibleName`, but a backslash stays single, because systemd writes one into the names of its units. The text `\u202E`
   thus looks the same as the sign.
@@ -421,6 +429,8 @@ The way to the log screen:
 - The list starts at the newest line. This is the top, or the bottom when the oldest line is first. After a refresh it shows
   the new lines, unless the user scrolled away.
 - The detail follows the rule of the log screen (section 4.8).
+- A panel of type `logstable` has the same queries and the same detail, and its lines are in a table
+  ([Panel types](panel-types.md#logs-table)).
 
 These options of `public/app/plugins/panel/logs` change the panel:
 

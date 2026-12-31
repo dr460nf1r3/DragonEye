@@ -1,9 +1,9 @@
 package org.dr460nf1r3.dragoneye.wear.phone
 
 import kotlinx.coroutines.flow.first
-import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.surface.SurfaceState
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
+import org.dr460nf1r3.dragoneye.core.wear.Debts
 import org.dr460nf1r3.dragoneye.core.wear.WatchDebts
 import javax.inject.Inject
 import javax.inject.Provider
@@ -17,14 +17,19 @@ internal class StoredWatchDebts
     constructor(
         private val surfaces: Provider<SurfaceStore>,
     ) : WatchDebts {
-        override suspend fun read(): Map<ProfileId, ReadProblem?> =
+        private val SurfaceState.debts get() = Debts(removals = watchDebts, updates = watchUpdates)
+
+        override suspend fun read(): Debts =
             surfaces
                 .get()
                 .state
                 .first()
-                .watchDebts
+                .debts
 
-        override suspend fun update(change: (Map<ProfileId, ReadProblem?>) -> Map<ProfileId, ReadProblem?>) {
-            surfaces.get().update { it.copy(watchDebts = change(it.watchDebts)) }
+        override suspend fun update(change: (Debts) -> Debts) {
+            surfaces.get().update { state ->
+                val debts = change(state.debts)
+                state.copy(watchDebts = debts.removals, watchUpdates = debts.updates)
+            }
         }
     }

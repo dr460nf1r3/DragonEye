@@ -65,6 +65,9 @@
     <string name="diagram_gone">entfernt</string>
     <string name="diagram_by_package">Nach Paket</string>
     <string name="diagram_by_value">Nach Wert</string>
+    <string name="diagram_next_calls">Nächste Aufrufe</string>
+    <string name="diagram_first_calls">Erste Aufrufe</string>
+    <string name="diagram_some_calls">%1$s. Aufrufe %2$d bis %3$d von %4$d</string>
     <string name="diagram_focus">Fokussieren</string>
     <string name="diagram_reset">Zurücksetzen</string>
     <string name="diagram_search_functions">Funktionen suchen</string>

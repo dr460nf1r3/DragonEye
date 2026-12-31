@@ -17,12 +17,15 @@ class FakePendingEnds :
     EndedLogins {
     private val state = MutableStateFlow(emptySet<PendingEnd>())
     private val logins = MutableStateFlow(emptySet<ProfileId>())
+    private val signOuts = MutableStateFlow(emptySet<ProfileId>())
     override val profiles: Flow<Set<ProfileId>> = logins
+    override val signedOut: Flow<Set<ProfileId>> = signOuts
     override val ends: Flow<Set<PendingEnd>> = state
 
     override suspend fun add(end: PendingEnd) {
         state.update { it + end }
         if (end.end in setOf(ProfileEnd.DELETED, ProfileEnd.SIGNED_OUT)) logins.update { it + end.profile }
+        if (end.end == ProfileEnd.SIGNED_OUT) signOuts.update { it + end.profile }
     }
 
     override suspend fun remove(end: PendingEnd) {
@@ -31,6 +34,7 @@ class FakePendingEnds :
 
     override suspend fun onDeleted(profiles: Set<ProfileId>) {
         logins.update { it - profiles }
+        signOuts.update { it - profiles }
     }
 }
 

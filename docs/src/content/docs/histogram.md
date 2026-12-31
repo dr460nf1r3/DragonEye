@@ -32,9 +32,11 @@ of the buckets, colours, and the legend with calculations. The calculations use 
 of the series. If the query returns buckets, or if _Combine series_ is on, they use the
 counts.
 
+Data links work in full screen. Tap a bar, and then tap its count below the chart.
+
 The following is ignored or different:
 
-- Gradients, the options of the tooltip, links and annotations are ignored.
+- Gradients, the options of the tooltip and annotations are ignored.
 - The label, the placement, the scale and the soft limits of the vertical axis are ignored.
 - Grafana draws no thresholds in a histogram, so the app does not draw them either.
 - An offset can move the first bucket below the lowest value. The app shows this bucket

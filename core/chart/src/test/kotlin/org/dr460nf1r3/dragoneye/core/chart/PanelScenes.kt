@@ -30,6 +30,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Drawing
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Stacking
 import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.ThresholdStyle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.DisplayMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Orientation
@@ -37,6 +38,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Stat.ColorMode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table.Sort
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Text.Format
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported
+import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogFrame
 import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogs
 import java.time.Duration
 
@@ -157,6 +159,15 @@ internal val SCENES: Map<String, PanelScene> =
                 sampleLogs(SAMPLE_RANGE.end),
             ),
         "logs_bare" to PanelScene(samplePanel(PanelContent.Logs(hasLevel = false)), sampleLogs(SAMPLE_RANGE.end)),
+        "logs_table" to PanelScene(samplePanel(LogsTableContent()), sampleLogFrame(SAMPLE_RANGE.end)),
+        "logs_table_wrapped" to
+            PanelScene(
+                samplePanel(
+                    LogsTableContent(columns = listOf("instance", "Line", "detected_level"), isNewestFirst = false),
+                    FieldOptions(cell = CellStyle(isWrapped = true)),
+                ),
+                sampleLogFrame(SAMPLE_RANGE.end),
+            ),
         "logs_without_loki" to
             PanelScene(samplePanel(PanelContent.Unsupported("logs", Unsupported.Reason.NO_LOKI)), sampleData()),
         "notices" to

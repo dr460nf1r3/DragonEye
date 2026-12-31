@@ -14,9 +14,11 @@ internal data class EventSettings(
     val queries: List<AnnotationQuery>,
     val hasAlertStates: Boolean,
     val notices: List<EventNotice>,
+    /** False for a snapshot, because no server can answer a change. */
+    val hasSwitches: Boolean = true,
 )
 
-/** Null for a snapshot, whose events do not name their query. */
+/** Null for a snapshot without a notice, because it has nothing to choose. */
 internal fun LoadedDashboard.Ready.eventSettings(
     choices: DashboardChoices,
     events: DashboardEvents,
@@ -28,5 +30,6 @@ internal fun LoadedDashboard.Ready.eventSettings(
             notices = events.notices,
         )
     } else {
-        null
+        EventSettings(queries = emptyList(), hasAlertStates = false, notices = events.notices, hasSwitches = false)
+            .takeIf { it.notices.isNotEmpty() }
     }

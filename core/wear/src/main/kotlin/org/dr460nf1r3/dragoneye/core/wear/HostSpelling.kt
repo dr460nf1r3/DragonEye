@@ -9,6 +9,7 @@ private val ADDRESS_V6 = Regex("[0-9a-f:.]+")
 internal fun hostOf(name: String?): String {
     val plain = name.orEmpty().plain().trim('.')
     return addressOf(plain.removeSurrounding(prefix = "[", suffix = "]").substringBefore('%'))
+        ?: plain.takeIf { it.isSurelyV4() }?.let(::addressV4Of)
         ?: plain.split('.').joinToString(".") { it.toAscii() }
 }
 

@@ -9,7 +9,7 @@ import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 @Immutable
 internal class TableRow(
     val columns: StableList<TableColumn>,
-    private val index: Int,
+    val index: Int,
 ) {
     private val cells = mutableMapOf<TableColumn, TableCell>()
 

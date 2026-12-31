@@ -16,26 +16,33 @@ private val NOT_THE_LINE = setOf(NANOSECONDS, LABELS, LABEL_TYPES, "id")
  * The log lines of all frames, the newest first. A frame without a time or without a text has none.
  * Ported from public/app/features/logs/legacyLogsFrame.ts and logsFrame.ts of Grafana 13.4.0 (AGPL-3.0-only).
  */
-public fun PanelData.logLines(): List<LogLine> = frames.flatMap { it.logLines() }.sortedByDescending { it.time }
+public fun PanelData.logLines(): List<LogLine> =
+    frames.flatMap { it.linesByRow().filterNotNull() }.sortedByDescending { it.time }
 
 /** The plugin of Loki adds the column to each frame with lines. Another data source can say it in the type. */
 internal fun Frame.hasLogLines(): Boolean = type == Frame.Type.LOG_LINES || fields.any { it.name == NANOSECONDS }
 
-private fun Frame.logLines(): List<LogLine> {
-    val times = fields.firstNotNullOfOrNull { it.column as? Column.Times }?.epochMilliseconds
-    val line = fields.find { it.column is Column.Texts && it.name !in NOT_THE_LINE }
-    return if (times == null || line == null) emptyList() else logLines(times, line)
+internal fun Frame.timeField(): Field? = fields.find { it.column is Column.Times }
+
+/** The text of the lines. */
+internal fun Frame.lineField(): Field? = fields.find { it.column is Column.Texts && it.name !in NOT_THE_LINE }
+
+/** The line of each row, or null for a row without a time. */
+internal fun Frame.linesByRow(): List<LogLine?> {
+    val times = (timeField()?.column as? Column.Times)?.epochMilliseconds
+    val line = lineField()
+    return if (times == null || line == null) emptyList() else linesOf(times, line)
 }
 
-private fun Frame.logLines(
+private fun Frame.linesOf(
     times: List<Long?>,
     line: Field,
-): List<LogLine> {
+): List<LogLine?> {
     val nanoseconds = textsOf(NANOSECONDS)
     val labels = textsOf(LABELS)
     val types = textsOf(LABEL_TYPES)
     val reader = LineLabelsReader(line.labels)
-    return times.mapIndexedNotNull { row, milliseconds ->
+    return times.mapIndexed { row, milliseconds ->
         val exact = nanoseconds.getOrNull(row)?.toLongOrNull()?.let { Instant.ofEpochSecond(0, it) }
         (exact ?: milliseconds?.let(Instant::ofEpochMilli))?.let { time ->
             val groups = reader.read(labels = labels.getOrNull(row), types = types.getOrNull(row))

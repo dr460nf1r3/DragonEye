@@ -49,6 +49,7 @@ class ProfileMemoryTest {
                 "WaitingWrites" to "KeptWriter is the ProfileData that drops them.",
                 "AlertControl" to "It is a part of a view model, which OwnedScreens closes for the next user.",
                 "SilenceFormEditor" to "It is a part of a view model, which OwnedScreens closes for the next user.",
+                "SilenceProblems" to "Each problem has the owner, and another one does not see it.",
                 "AllProfileData" to "It has only the IDs of what must go.",
                 "FilePendingEnds" to "It has only the IDs of what must go.",
                 "ProfileFormViewModel" to "It has the settings of a profile, which belong to the phone and to no user.",

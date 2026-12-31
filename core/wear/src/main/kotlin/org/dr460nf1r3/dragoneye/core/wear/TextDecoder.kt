@@ -1,8 +1,11 @@
 package org.dr460nf1r3.dragoneye.core.wear
 
 import java.text.Normalizer
+import java.util.Base64
 
-private const val MAX_FORMS = 8
+// Nobody writes a text with more of them, and a decoder can make some from a text that is not encoded.
+private const val MAX_FORMS = 64
+
 private const val HEX = 16
 
 // The mark and two digits.
@@ -11,8 +14,15 @@ private const val ENCODED_BYTE = 3
 private val INVISIBLE = Regex("""\p{Cf}+""")
 private val PERCENT = Regex("(?:%[0-9A-Fa-f][0-9A-Fa-f])+")
 private val QUOTED = Regex("(?:=[0-9A-Fa-f][0-9A-Fa-f])+")
-private val ESCAPE = Regex("""\\(?:u([0-9A-Fa-f]{4})|x([0-9A-Fa-f]{2}))""")
-private val ENTITY = Regex("&(?:#([0-9]{1,7})|#[xX]([0-9A-Fa-f]{1,6})|(amp|period|sol|colon));")
+private val ESCAPE = Regex("""\\(?:[uU]([0-9A-Fa-f]{4})|[xX]([0-9A-Fa-f]{2}))""")
+private val ENTITY =
+    Regex("&(?:#([0-9]{1,7})|#[xX]([0-9A-Fa-f]{1,6})|(amp|period|sol|colon));", RegexOption.IGNORE_CASE)
+
+// Four letters have three bytes. The second form ends at each sign that can also be a part of an address.
+private const val GROUP = 4
+private val BASE64 = Regex("[A-Za-z0-9+/_-]{6,}")
+private val BASE64_LETTERS = Regex("[A-Za-z0-9]{6,}")
+
 private val NAMED = mapOf("amp" to "&", "period" to ".", "sol" to "/", "colon" to ":")
 
 /**
@@ -20,14 +30,32 @@ private val NAMED = mapOf("amp" to "&", "period" to ".", "sol" to "/", "colon" t
  * than anybody writes, so nobody knows what the text says.
  */
 internal fun spellingsOf(text: String): Sequence<String?> =
-    decoded(text) { it.withoutEscapes() } + decoded(text) { it.withoutEscapes().bytesFrom(QUOTED) }
+    sequence {
+        val forms = mutableListOf(text.readable())
+        val known = forms.toMutableSet()
+        var next = 0
+        while (next < forms.size && next < MAX_FORMS) {
+            val form = forms[next++]
+            yield(form.lowercase())
+            forms += form.decoded().map { it.readable() }.filter(known::add)
+        }
+        if (next < forms.size) yield(null)
+    }
 
-private fun decoded(
-    text: String,
-    decode: (String) -> String,
-): Sequence<String?> {
-    val forms = generateSequence(text.plain()) { form -> decode(form).plain().takeIf { it != form } }
-    return forms.take(MAX_FORMS) + forms.drop(MAX_FORMS).take(1).map { null }
+private fun String.decoded(): List<String> {
+    val plain = withoutEscapes()
+    return listOf(plain, plain.bytesFrom(QUOTED)) + fromBase64()
+}
+
+// Nobody knows where the encoded text starts, because a part of an address before it has the same letters.
+private fun String.fromBase64(): List<String> =
+    List(GROUP) { start -> BASE64.findAll(this).joinToString(" ") { it.value.drop(start).decodeBase64() } } +
+        BASE64_LETTERS.findAll(this).joinToString(" ") { it.value.decodeBase64() }
+
+private fun String.decodeBase64(): String {
+    val whole = if (length % GROUP == 1) dropLast(1) else this
+    val letters = whole.replace(oldChar = '+', newChar = '-').replace(oldChar = '/', newChar = '_')
+    return Base64.getUrlDecoder().decode(letters).decodeToString()
 }
 
 private fun String.withoutEscapes(): String =
@@ -47,7 +75,7 @@ private fun characterOf(entity: MatchResult): String {
     return when {
         decimal.isNotEmpty() -> characterOf(decimal.toInt())
         hex.isNotEmpty() -> characterOf(hex.toInt(HEX))
-        else -> NAMED.getValue(name)
+        else -> NAMED.getValue(name.lowercase())
     }
 }
 
@@ -61,9 +89,11 @@ private fun String.bytesFrom(encoded: Regex): String =
         bytes.toByteArray().decodeToString()
     }
 
-// Unicode has wide forms of letters and dots, and characters that nobody sees.
-internal fun String.plain(): String =
+/** The [readable] text in the case of a name. */
+internal fun String.plain(): String = readable().lowercase()
+
+// Unicode has wide forms of letters and dots, and characters that nobody sees. Base64 needs the case of the letters.
+internal fun String.readable(): String =
     Normalizer
         .normalize(replace(INVISIBLE, replacement = ""), Normalizer.Form.NFKC)
         .replace(oldChar = '\u3002', newChar = '.')
-        .lowercase()

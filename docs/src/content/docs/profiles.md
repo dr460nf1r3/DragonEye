@@ -209,7 +209,9 @@ profile, because another Grafana has other dashboards.
 
 _Sign out_ in the profile deletes the stored tokens or the password from the phone, and
 also the token of the relay. With OIDC, the app also asks the provider to revoke the
-refresh token, if the provider supports this. Sign-out does not change the password and
+refresh token, if the provider supports this. If the phone cannot read the login at this
+moment, the app asks as soon as it can. It asks only once, so if the provider does not
+answer, end the session there yourself. Sign-out does not change the password and
 does not revoke the token of a service account in Grafana.
 
 Sign-out also deletes what the app got from the server or wrote for this profile:
@@ -233,12 +235,7 @@ data is still on this phone_ is above each screen. Free some space if the messag
 ![The message above a screen that some data is still on the phone](images/profiles/data-left.png)
 
 If a change of a profile cannot be saved, the form shows _Not saved_ and the profile stays
-as it was. If the change also signs you out of the active profile, the form closes without
-this message, so look at the profile again after such a change.
-
-If the page of the profile says that the phone cannot read the login, restart the phone. If the
-message stays, the phone has lost the key of the encrypted files. Then open the settings of the
-app in Android, tap _Storage_ and _Clear storage_, and set up your profiles again.
+as it was. You also stay signed in, and your input stays in the form for the next try.
 
 Your settings for the notifications of the profile stay when you sign out, for example the
 receivers, the matchers and the sound of its channels. They are only deleted with the
@@ -247,6 +244,27 @@ profile. The quiet hours apply to all profiles and always stay.
 You are also signed out if you change the login method or one of its settings in
 the profile. With a password or a token this also happens when you change the
 Grafana URL, so that they are never sent to another server.
+
+## Lost key
+
+The app encrypts the logins and the data of your profiles with a key of the Android Keystore.
+If the page of the profile shows _Key not found_, Android does not find this key. Restart the
+phone first, because the key can come back. If the message is still there, nobody can read the
+data again.
+
+![The page of a profile with the message Key not found and the button Delete encrypted data](images/profiles/key-not-found.png)
+
+_Delete encrypted data_ then makes a new key, after a confirmation. This deletes for all profiles:
+
+- the logins and the tokens of the relays
+- the [query history](query-history.md) and the saved queries
+- the kept values of the [variables](variables.md#kept-values)
+- the data for the use [without a connection](offline.md)
+
+Your profiles, the settings of the app and the settings for the notifications stay. Sign in
+again in each profile, and enter the token of the relay again in the form of the profile. A
+[backup](backup.md) also brings back the logins and the saved queries. If the key is there
+again when you confirm, the app deletes nothing.
 
 ## Open screens
 
@@ -274,8 +292,10 @@ sign in. If another user than the last one signs in, the app closes it as well. 
   the profile still waits for the browser afterwards, tap _Open the browser again_.
 - _The phone cannot read the login at the moment_ means that the Android Keystore, which
   has the key of the login, does not answer. You are not signed out. The app tries again
-  every few seconds. If the message stays after a restart of the phone, the key is lost.
-  Then delete the data of the app in the Android settings and add your profiles again.
+  every few seconds. If the message stays after a restart of the phone, open the settings of
+  the app in Android, tap _Storage_ and _Clear storage_, and add your profiles again.
+- _Key not found_ means that the Android Keystore has lost the key of the login. See
+  [Lost key](#lost-key).
 - _Wrong user name or password_ and _Token not accepted_ come from Grafana. The
   text fields are empty afterwards, because the app does not keep a password that
   it cannot use.

@@ -16,7 +16,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.GraphStyle.Axis.Scale
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.core.transform.feature.HeatmapBucketNames
 
 // A column would be thinner than a pixel on almost every screen.
 private const val MAX_COLUMNS = 2_000
@@ -35,17 +34,17 @@ internal fun heatmapOf(
     region: Region,
 ): BucketResult<HeatmapModel> {
     val frames = fields.resolvedFrames().filter { it.hasRows() }
-    return when (val cells = heatmapCellsOf(frames = frames, content = content, window = window, region = region)) {
+    return when (val source = heatmapCellsOf(frames = frames, content = content, window = window, region = region)) {
         null -> {
             BucketResult(null)
         }
 
         is Outcome.Failure -> {
-            BucketResult(null, isTooLarge = cells.error is StackError.TooManyRows)
+            BucketResult(null, isTooLarge = source.error is StackError.TooManyRows)
         }
 
         is Outcome.Success -> {
-            HeatmapTable.from(cells.value.frame)?.run {
+            HeatmapTable.from(source.value.cells.frame)?.run {
                 val columns = columns(scale = content.rows.scale ?: ownScale(), single = singleColumn(window))
                 val isTooLarge = columns.size > MAX_COLUMNS
                 val isEmpty = columns.all { it.cells.isEmpty() }
@@ -55,7 +54,7 @@ internal fun heatmapOf(
                     ) {
                         null
                     } else {
-                        modelOf(columns = columns, names = cells.value.names, content = content, region = region)
+                        modelOf(columns = columns, source = source.value, content = content, region = region)
                     }
                 BucketResult(model, isTooLarge)
             } ?: BucketResult(null)
@@ -81,10 +80,11 @@ private fun Frame.hasRows() = fields.isNotEmpty() && fields.all { it.column.size
 
 private fun HeatmapTable.modelOf(
     columns: List<HeatmapColumn>,
-    names: HeatmapBucketNames?,
+    source: HeatmapSource,
     content: HeatmapContent,
     region: Region,
 ): HeatmapModel {
+    val names = source.cells.names
     val counts = columns.flatMap { column -> column.cells.map { it.count } }
     val scale = content.rows.scale ?: ownScale()
     val options = if (names == null) content.axis else HeatmapContent.Axis()
@@ -100,6 +100,7 @@ private fun HeatmapTable.modelOf(
         range = countRange(counts = counts, shown = content.shown, min = content.colors.min, max = content.colors.max),
         shown = content.shown,
         counts = this.counts.countDisplay(content.shown, region),
+        buckets = source.buckets?.let { HeatmapBucketFields(it, region) },
     )
 }
 

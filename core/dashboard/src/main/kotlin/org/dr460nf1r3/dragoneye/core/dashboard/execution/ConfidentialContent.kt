@@ -2,12 +2,11 @@ package org.dr460nf1r3.dragoneye.core.dashboard.execution
 
 import org.dr460nf1r3.dragoneye.core.dashboard.logs.hasLogLines
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
-import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.isLogs
 import org.dr460nf1r3.dragoneye.core.logs.logql.hasLineContent
 
 // The types of data sources that only return metrics. Section 3 of docs/specs/offline.md has this list too.
@@ -31,7 +30,7 @@ internal fun Panel.isConfidential(
  * query is enough.
  */
 internal fun Panel.canBeConfidential(targets: List<Target>): Boolean =
-    content is PanelContent.Logs || content is LogsTableContent || content is TracesContent ||
+    content.isLogs || content is TracesContent ||
         targets.any { !it.isMetric() }
 
 private fun Frame.hasSpans(): Boolean = type == Frame.Type.SPANS || fields.any { it.name == SPAN_ID }

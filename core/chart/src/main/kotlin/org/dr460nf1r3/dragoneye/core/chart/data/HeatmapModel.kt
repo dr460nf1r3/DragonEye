@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.text
 import org.dr460nf1r3.dragoneye.core.chart.math.contains
 import org.dr460nf1r3.dragoneye.core.chart.math.stepOf
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent.Shown
 
 /** The [columns] go from the earliest one to the latest one. */
@@ -15,6 +16,7 @@ internal class HeatmapModel(
     val range: ClosedFloatingPointRange<Double>?,
     private val shown: Shown,
     private val counts: FieldDisplay,
+    private val buckets: HeatmapBucketFields?,
 ) {
     fun isShown(cell: HeatmapCell): Boolean = cell.count in shown
 
@@ -55,6 +57,9 @@ internal class HeatmapModel(
         val (low, high) = ends.map { if (it.isNaN()) 0.0 else it }
         return if (ends.last().isNaN()) null else minOf(a = low, b = high)..maxOf(a = low, b = high)
     }
+
+    /** The value of the result behind the cell with its links. Null if there is none. */
+    fun pointOf(cell: HeatmapCell): DataPoint? = buckets?.pointOf(cell)
 
     fun textOf(count: Double): String = counts.show(CellValue.Number(count)).text
 }

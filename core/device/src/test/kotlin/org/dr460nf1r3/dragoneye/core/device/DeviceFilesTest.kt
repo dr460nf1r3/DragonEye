@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
 import org.dr460nf1r3.dragoneye.core.kept.KeptHeader
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
@@ -173,6 +174,40 @@ class DeviceFilesTest {
         disk.scheduler.advanceUntilIdle()
         return filesIn(keptFiles)
     }
+
+    /** The files are of an earlier process, whose master key Android lost. */
+    @Test
+    fun `a new key deletes the encrypted data in the running process and nothing else`() =
+        runTest {
+            val old = listOf("keys", "sealed/choices", "kept/profile/entry")
+            old.map { File(application.noBackupFilesDir, it) }.forEach { file ->
+                file.parentFile?.mkdirs()
+                file.writeBytes(byteArrayOf(0, 0, 0, 1) + "encrypted".encodeToByteArray())
+            }
+
+            suspend fun save() {
+                files.kept.write(SAMPLE_PROFILE, keptText("alerts"))
+                files.choices.write(SAMPLE_PROFILE, "node", VariableSelection())
+            }
+
+            suspend fun isSaved() =
+                listOf(files.choices.read(SAMPLE_PROFILE, "node"), files.kept.read(SAMPLE_PROFILE, KEPT_TEXT, "a"))
+                    .map { it != null }
+            files.profiles.save(SAMPLE_PROFILE)
+            files.appLock.setEnabled(true)
+            save()
+            assertEquals("the key counts as lost", true, files.storageKey.missing.first())
+            assertEquals(setOf("profile/entry"), filesIn(keptFiles))
+
+            assertEquals(Outcome.Success(Unit), files.storageKey.replaceMissing())
+
+            assertEquals(listOf(false, false), isSaved())
+            assertEquals(emptySet<String>(), filesIn(keptFiles))
+            save()
+            assertEquals(listOf(true, true), isSaved())
+            assertEquals(listOf(SAMPLE_PROFILE), files.profiles.profiles.first())
+            assertEquals(true, files.appLock.enabled.first())
+        }
 
     private suspend fun sizes(profile: ProfileId): List<Int> =
         listOf(

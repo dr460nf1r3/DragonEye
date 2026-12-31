@@ -35,6 +35,18 @@
     <string name="silences_not_undone">Nicht rückgängig gemacht. %1$s. %2$s</string>
     <string name="silences_not_saved">Nicht gespeichert</string>
 
+    <string name="silences_late_not_saved">Stummschaltung nicht gespeichert</string>
+    <string name="silences_late_not_extended">Stummschaltung nicht verlängert</string>
+    <string name="silences_late_not_ended">Stummschaltung nicht beendet</string>
+    <string name="silences_late_not_undone">Änderung der Stummschaltung nicht rückgängig gemacht</string>
+    <string name="silences_late_no_answer">Keine Antwort zur Stummschaltung</string>
+    <string name="silences_late_profile">Profil %1$s: %2$s</string>
+    <plurals name="silences_late_unconfirmed">
+        <item quantity="one">Sie trifft %1$d Alert und braucht deine Bestätigung. Es wurde nichts geändert.</item>
+        <item quantity="other">Sie trifft %1$d Alerts und braucht deine Bestätigung. Es wurde nichts geändert.</item>
+    </plurals>
+    <string name="silences_late_close">Schließen</string>
+
     <string name="silences_silence">Stummschalten</string>
 
     <string name="silences_gone">Nicht mehr verfügbar</string>

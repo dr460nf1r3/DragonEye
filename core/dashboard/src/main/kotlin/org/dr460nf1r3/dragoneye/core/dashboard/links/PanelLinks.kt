@@ -35,16 +35,13 @@ internal fun DashboardView.linksOf(
 }
 
 /**
- * The links of a value, after the dashboard gave its values to them. A link without a title has its address, and one
- * without both has nothing to show.
+ * The links of a value, with the values of the dashboard and of the point. A link without a title has its address, and
+ * one without both has nothing to show.
  */
 public fun DataPoint.resolvedLinks(): List<ResolvedLink> {
     val values = Interpolation(variables = emptyList(), globals = Globals(emptyMap(), zone)).withPoint(names)
     return links.map { it.inOneLine().resolvedWith(values, it.addresses()) }.filter { it.title.isNotBlank() }
 }
-
-// The author can write an address over several lines.
-private fun DataLink.inOneLine(): DataLink = copy(url = url.lines().joinToString(""))
 
 private fun DataLink.addresses() = LinkAddresses(grafanaUrl = base?.grafanaUrl.orEmpty(), uid = base?.uid.orEmpty())
 
@@ -52,8 +49,9 @@ private fun DataLink.resolvedWith(
     values: Interpolation,
     addresses: LinkAddresses,
 ): ResolvedLink {
-    val address = values.address(url)
-    return ResolvedLink(title = values.label(title).ifBlank { address }, target = addresses.targetOf(address))
+    val address = filled(url, known = this.values.url, value = values::address)
+    val name = filled(title, known = this.values.title, value = values::label)
+    return ResolvedLink(title = name.ifBlank { address }, target = addresses.targetOf(address))
 }
 
 private fun FieldRules.withLinksOf(

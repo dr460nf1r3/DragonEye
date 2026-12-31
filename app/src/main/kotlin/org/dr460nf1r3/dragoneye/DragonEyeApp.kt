@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.lock.AppLockViewModel
 import org.dr460nf1r3.dragoneye.lock.UnlockPromptHost
 import org.dr460nf1r3.dragoneye.shell.AppShell
 import org.dr460nf1r3.dragoneye.shell.DataLeftNotice
+import org.dr460nf1r3.dragoneye.shell.LateSilenceNotice
 import org.dr460nf1r3.dragoneye.shell.ShellState
 import org.dr460nf1r3.dragoneye.shell.ShellViewModel
 
@@ -31,6 +32,7 @@ internal fun DragonEyeApp(
     val state by shell.state.collectAsStateWithLifecycle()
     val owner by shell.owner.collectAsStateWithLifecycle()
     val isDataLeft by shell.dataLeft.collectAsStateWithLifecycle()
+    val silenceProblem by shell.silenceProblem.collectAsStateWithLifecycle()
     val lock by appLock.state.collectAsStateWithLifecycle()
     when (val current = state) {
         ShellState.Loading -> {
@@ -49,7 +51,14 @@ internal fun DragonEyeApp(
                 AppLockGate(state = lock, onUnlock = appLock::unlock) {
                     UnlockPromptHost(unlock)
                     AddressHost(links::openDashboard) {
-                        DataLeftNotice(isLeft = isDataLeft, content = screens)
+                        DataLeftNotice(isDataLeft) {
+                            LateSilenceNotice(
+                                problem = silenceProblem,
+                                active = owner?.profile,
+                                onClose = shell::close,
+                                content = screens,
+                            )
+                        }
                     }
                 }
             }

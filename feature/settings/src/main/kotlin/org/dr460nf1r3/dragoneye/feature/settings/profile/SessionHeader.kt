@@ -56,7 +56,7 @@ internal fun SessionHeader(
             modifier = Modifier.semantics { heading() },
         )
         Text(
-            text = if (running == null) state.session.description() else running.step.description(),
+            text = if (running == null) state.description() else running.step.description(),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -83,6 +83,11 @@ private fun CredentialForm(
         LoginMethod.ServiceAccount -> TokenForm(isEnabled, onSubmit)
     }
 }
+
+@Composable
+@ReadOnlyComposable
+private fun ProfileState.Content.description(): String =
+    if (isKeyMissing) stringResource(R.string.settings_key_missing) else session.description()
 
 @Composable
 @ReadOnlyComposable

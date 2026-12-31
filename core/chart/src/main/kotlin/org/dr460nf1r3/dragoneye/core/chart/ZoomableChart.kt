@@ -86,7 +86,7 @@ public val PanelContent.hasEvents: Boolean
  * values at one time, and a finger that stays before it moves takes the cursor with it. A chart with the focus has the
  * same on the keyboard. A touch on a value below the chart that has links gives it to [onPoint]. The caller keeps the
  * [viewport] and should load new [data] when it changes. With the [eventActions] a tap on a mark shows its [events],
- * and a hold can add an annotation.
+ * and a hold can add an annotation. The [events] are null if the chart cannot have any, as in [PanelChart].
  */
 @Composable
 public fun ZoomableChart(
@@ -97,7 +97,7 @@ public fun ZoomableChart(
     modifier: Modifier = Modifier,
     zone: ZoneId = deviceZone(),
     onPoint: ((DataPoint) -> Unit)? = null,
-    events: StableList<ChartEvent> = StableList(emptyList()),
+    events: StableList<ChartEvent>? = null,
     eventActions: EventActions? = null,
 ) {
     val refused = remember(SameObject(data)) { RefusedExpressions(data.refusedRegexes) }
@@ -109,7 +109,7 @@ public fun ZoomableChart(
         val region = rememberRegion(zone)
         val axis = rememberTimeViewAxis(viewport, onViewportChange, region)
         PanelBoundary(panel, SameObject(data), axis.window, modifier = Modifier.weight(1f)) {
-            val shown = if (panel.content.hasEvents) events else StableList(emptyList())
+            val shown = events.takeIf { panel.content.hasEvents }
             LargeBody(panel = panel, data = data, refused = refused, window = axis.window, zone = zone) { input ->
                 ChartView(
                     axis = axis,
@@ -286,7 +286,12 @@ internal fun rememberChartControl(
         ChartControl(
             axis = { currentView.axis },
             cursor = cursor,
-            events = EventControl(events = { currentView.events }, actions = { currentView.actions }, cursor = cursor),
+            events =
+                EventControl(
+                    events = { currentView.events.orEmpty() },
+                    actions = { currentView.actions },
+                    cursor = cursor,
+                ),
             placeOf = { currentPlaceOf(it) },
         )
     }

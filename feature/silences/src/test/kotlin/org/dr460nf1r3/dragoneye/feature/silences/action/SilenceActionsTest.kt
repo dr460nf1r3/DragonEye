@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.feature.silences.PROFILE
 import org.dr460nf1r3.dragoneye.feature.silences.ReplacingControl
 import org.dr460nf1r3.dragoneye.feature.silences.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.silences.alert
+import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblem
 import org.dr460nf1r3.dragoneye.feature.silences.silence
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
 import org.junit.Assert.assertEquals
@@ -153,7 +154,13 @@ class SilenceActionsTest {
         }
 
     private suspend fun submit(draft: SilenceDraft): SilenceId {
-        val answer = actions.submit(PROFILE, draft, isConfirmed = false) as Outcome.Success
+        val answer =
+            actions.submit(
+                profile = PROFILE,
+                draft = draft,
+                isConfirmed = false,
+                write = SilenceProblem.Write.SAVE,
+            ) as Outcome.Success
         return (answer.value as Submission.Saved).id
     }
 

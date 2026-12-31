@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.NO_OPTIONS
 import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
@@ -123,7 +124,8 @@ class PanelExpressionTest {
                     logTarget(" ").copy(refId = "B"),
                     logTarget("{app=\"web.1\"}").copy(refId = "C"),
                 )
-            val panel = panel("1").copy(content = PanelContent.Logs(), targets = targets)
+            val panels =
+                listOf(PanelContent.Logs(), LogsTableContent()).map { panel("1").copy(content = it, targets = targets) }
 
             val expected =
                 listOf(
@@ -140,7 +142,9 @@ class PanelExpressionTest {
                         window = LAST_HOUR,
                     ),
                 )
-            assertEquals(expected, logs(EngineBench(this), panel, listOf(jobs, source)))
+            panels.forEach { panel ->
+                assertEquals(expected, logs(EngineBench(this), panel, listOf(jobs, source)))
+            }
         }
 
     @Test

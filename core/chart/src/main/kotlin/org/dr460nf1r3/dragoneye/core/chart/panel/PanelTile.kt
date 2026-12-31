@@ -13,7 +13,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import org.dr460nf1r3.dragoneye.core.chart.R
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Tile
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -21,7 +20,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 /** Says that the app has no drawing for a type of panel, and why. The [content] is below, for example a button. */
 @Composable
 public fun PanelTile(
-    tile: Tile,
+    tile: Unsupported,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit = {},
 ) {
@@ -54,9 +53,9 @@ public fun PanelTile(
 }
 
 @get:StringRes
-private val Tile.explanation: Int
+private val Unsupported.explanation: Int
     get() =
-        when ((this as? Unsupported)?.reason) {
+        when (reason) {
             Reason.EXTERNAL_PLUGIN -> R.string.chart_unsupported_plugin
             Reason.BROWSER_ONLY -> R.string.chart_unsupported_browser
             Reason.NO_LIBRARY_PANEL -> R.string.chart_unsupported_library

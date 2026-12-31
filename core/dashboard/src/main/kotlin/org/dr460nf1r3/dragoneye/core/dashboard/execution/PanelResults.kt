@@ -5,8 +5,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.dr460nf1r3.dragoneye.core.dashboard.kept.after
 import org.dr460nf1r3.dragoneye.core.dashboard.kept.panelsFor
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
@@ -49,7 +50,7 @@ internal class PanelResults
         private val kept = MutableStateFlow<Pair<Profile, DashboardSnapshot>?>(null)
 
         // The events can be ready before the panels, so they do not belong to the session.
-        private val events = MutableStateFlow<Pair<DashboardView, Map<PanelKey, List<ChartEvent>>>?>(null)
+        private val events = MutableStateFlow<Pair<DashboardView, DashboardEvents>?>(null)
 
         /** Keeps the results of the panels that ask the same in the [view] as before. */
         fun open(view: DashboardView): Session =
@@ -114,21 +115,22 @@ internal class PanelResults
             }
         }
 
-        /** The [answer] for one panel does not replace the events of the others. True if this changed something. */
+        /** True if the [answer] changed something. The one for [onlyPanel] does not replace what the others have. */
         suspend fun keepEvents(
             view: DashboardView,
-            answer: Map<PanelKey, List<ChartEvent>>,
+            answer: DashboardEvents,
+            onlyPanel: PanelKey? = null,
         ): Boolean =
             turn.withLock {
                 val before = eventsOf(view)
-                val all = (before.orEmpty() + answer).filterValues { it.isNotEmpty() }
+                val all = answer.after(before, isPart = onlyPanel != null)
                 val isNew = all != before && (owners == null || owners.ownerOf(view.profile) != null)
                 if (isNew) events.value = view to all
                 isNew
             }
 
         /** Null if nothing gave the events of the [view] yet. */
-        fun eventsOf(view: DashboardView): Map<PanelKey, List<ChartEvent>>? =
+        fun eventsOf(view: DashboardView): DashboardEvents? =
             events.value?.takeIf { it.first.identity() == view.identity() }?.second
 
         /** Null if the [view] is no longer open. */

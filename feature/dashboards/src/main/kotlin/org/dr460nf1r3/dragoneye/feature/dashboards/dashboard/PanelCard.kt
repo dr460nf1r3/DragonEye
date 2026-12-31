@@ -58,7 +58,7 @@ internal fun PanelCard(
     isOlder: Boolean,
     zone: ZoneId,
     files: PanelFiles,
-    events: StableList<ChartEvent>,
+    events: StableList<ChartEvent>?,
     onOpen: () -> Unit,
     onUseList: (ListingAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -175,7 +175,7 @@ private fun PanelPicture(
     result: PanelResult,
     zone: ZoneId,
     files: PanelFiles,
-    events: StableList<ChartEvent>,
+    events: StableList<ChartEvent>?,
     card: NumberCardState?,
 ) {
     val data = result.answer?.data ?: NO_DATA

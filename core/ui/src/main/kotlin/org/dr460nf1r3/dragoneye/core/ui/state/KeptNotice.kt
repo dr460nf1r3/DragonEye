@@ -51,34 +51,41 @@ public fun RefusedWriteNotice(
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isUnknown = error == StackError.AnswerLost
-    val message = error.message()
+    val message = error.refusedMessage(title)
     ErrorCard(
         error = error,
         onRetry = onRetry,
         onSignIn = onSignIn,
         modifier = modifier,
-        title = if (isUnknown) message.title else title,
-        explanation = if (isUnknown) message.explanation else refusal(message),
+        title = message.title,
+        explanation = message.explanation,
     )
 }
 
-@Composable
-@ReadOnlyComposable
-private fun refusal(message: StackErrorMessage): String =
-    stringResource(R.string.ui_nothing_changed, message.title, message.explanation)
-
 /**
- * The words of [RefusedWriteNotice] in one sentence for a snackbar. The [title] names the change, for example "Not
- * acknowledged".
+ * What a card or a snackbar says about a refused change. The [title] names the change, for example "Not acknowledged".
+ * Without an answer nobody knows if the change was refused, so the title is then the one of the error.
  */
 @Composable
 @ReadOnlyComposable
-public fun StackError.refusedText(title: String): String {
+public fun StackError.refusedMessage(title: String): StackErrorMessage {
     val message = message()
-    val isUnknown = this == StackError.AnswerLost
-    val (first, second) = if (isUnknown) message.title to message.explanation else title to refusal(message)
-    return stringResource(R.string.ui_two_sentences, first, second)
+    return if (this == StackError.AnswerLost) {
+        message
+    } else {
+        StackErrorMessage(
+            title = title,
+            explanation = stringResource(R.string.ui_nothing_changed, message.title, message.explanation),
+        )
+    }
+}
+
+/** The [refusedMessage] in one line for a snackbar. */
+@Composable
+@ReadOnlyComposable
+public fun StackError.refusedText(title: String): String {
+    val message = refusedMessage(title)
+    return stringResource(R.string.ui_two_sentences, message.title, message.explanation)
 }
 
 /** False if another attempt cannot help the user, or if it could make the change a second time. */

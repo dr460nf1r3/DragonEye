@@ -3,9 +3,7 @@ package org.dr460nf1r3.dragoneye.core.model
 import java.text.Normalizer
 import java.util.Locale
 
-private const val SHOWN_CHARACTERS = 1_000
 private const val READ_CHARACTERS = 5 * SHOWN_CHARACTERS
-private const val ELLIPSIS = "…"
 private const val EMPTY = "\"\""
 private const val LITERAL_EMPTY = """\"\""""
 
@@ -34,12 +32,14 @@ public fun visibleStart(text: String): String =
 /**
  * The start of a name or a value, which the user compares with another one or chooses, so two different ones look
  * different. In contrast to [visibleStart], a code for a terminal and each white space are numbers too, except the
- * U+0020 between two words. The same applies to each dash except the one of ASCII, and to the signs that a
- * normalization (NFC) changes, for example an accent after its letter. A backslash is doubled, an empty text is a pair
- * of quotation marks, and a cut has the length of the whole text.
+ * U+0020 between two words. The same applies to each dash except the one of ASCII, to the signs that a normalization
+ * (NFC) changes, for example an accent after its letter, and to a letter that imitates one of another alphabet in the
+ * same word. A backslash is doubled, an empty text is a pair of quotation marks, and a cut has the length and a
+ * checksum of the whole text.
  *
- * Some differences stay hidden: other letters and signs with the same picture, for example of two scripts, a joiner or
- * a variation selector where an emoji or a script needs it, and what is behind the cut if the length is equal.
+ * Two differences stay hidden, because a number would make usual names unreadable: a whole word or a sign with the
+ * picture of another one, for example a word that has only Cyrillic letters with a Latin twin, and a joiner or a
+ * variation selector where an emoji or a script needs it.
  */
 public fun visibleName(text: String): String {
     val start = limited(text, READ_CHARACTERS)
@@ -81,25 +81,15 @@ private fun String.withSpacesAsNumbers(except: String = ""): String =
 
 private fun String.withTwinsAsNumbers(): String {
     val single =
-        replace(DASH) { it.value.asNumber() }.replace(NOT_ASCII) {
-            if (it.value.isNormal()) it.value else it.value.asNumber()
-        }
+        withoutImitations { it.asNumber() }
+            .replace(DASH) { it.value.asNumber() }
+            .replace(NOT_ASCII) { if (it.value.isNormal()) it.value else it.value.asNumber() }
     return if (single.isNormal()) single else single.replace(MARK) { it.value.asNumber() }
 }
 
 private fun String.isNormal(): Boolean = Normalizer.isNormalized(this, Normalizer.Form.NFC)
 
 private fun String.asNumber(): String = numberOf(codePointAt(0))
-
-private fun cut(
-    picture: String,
-    text: String,
-): String =
-    if (picture.length <= SHOWN_CHARACTERS) {
-        picture
-    } else {
-        limited(picture, SHOWN_CHARACTERS + ELLIPSIS.length) + " [${text.length}]"
-    }
 
 private fun numberOf(sign: Int): String =
     (if (Character.isBmpCodePoint(sign)) "\\u%04X" else "\\U%08X").format(Locale.ROOT, sign)

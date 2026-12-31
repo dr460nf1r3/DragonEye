@@ -42,7 +42,7 @@ private val MARK_SIZE = 16.dp
 internal val NO_DATA = PanelData(frames = emptyList(), errors = emptyMap())
 
 /** A text or a tile needs no answer of the server. */
-internal val Panel.isStatic: Boolean get() = content is PanelContent.Text || content is PanelContent.Tile
+internal val Panel.isStatic: Boolean get() = content is PanelContent.Text || content is PanelContent.Unsupported
 
 /** Whether `core:diagram` draws the panel, and not `core:chart`. */
 internal val Panel.isDiagram: Boolean get() = content is PanelContent.Diagram && !isStatic

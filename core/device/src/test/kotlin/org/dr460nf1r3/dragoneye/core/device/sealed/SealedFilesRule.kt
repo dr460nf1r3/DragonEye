@@ -1,6 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.device.sealed
 
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
@@ -11,12 +13,18 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 /** The encrypted files of a phone, whose app the test can end and start again. */
-internal class SealedFilesRule : TemporaryFolder() {
+internal class SealedFilesRule(
+    val disk: CoroutineDispatcher = Dispatchers.IO,
+) : TemporaryFolder() {
     val masterKey = MemoryMasterKey()
     val logger = FakeLogger()
     val plainFile get() = File(root, "settings/moved.json")
     private var process = Job()
     private var storage: EncryptedStorage? = null
+    private var keySet: KeySetFile? = null
+
+    /** The key that the open files use. */
+    val openKey get() = keySet ?: key().also { keySet = it }
 
     fun key() = KeySetFile(File(root, "keys"), masterKey, logger)
 
@@ -24,6 +32,7 @@ internal class SealedFilesRule : TemporaryFolder() {
         process.cancelAndJoin()
         process = Job()
         storage = null
+        keySet = null
     }
 
     suspend fun save(
@@ -46,7 +55,7 @@ internal class SealedFilesRule : TemporaryFolder() {
     private fun openStorage() =
         EncryptedStorage(
             directory = File(root, "sealed"),
-            key = key(),
+            key = openKey,
             scope = CoroutineScope(process),
             logger = logger,
             plainFiles = mapOf("moved" to plainFile),

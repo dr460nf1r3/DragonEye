@@ -1,9 +1,11 @@
 package org.dr460nf1r3.dragoneye.core.diagram.flamegraph
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
@@ -203,6 +205,47 @@ class FlameGraphTest {
 
         compose.onNodeWithText("idle").assertIsDisplayed()
     }
+
+    @Test
+    fun `all calls of a row are reachable without a touch, five at a time`() {
+        val costs = (12 downTo 1).toList()
+        val names = costs.map { "f$it" }
+        val many =
+            profileFrame(
+                levels = listOf(0) + costs.map { 1 },
+                values = listOf(costs.sum()) + costs,
+                own = listOf(0) + costs,
+                names = listOf("all") + names,
+            )
+        show(many, isGraphOnly = true)
+
+        val pages = List(3) { actionsOfRow("f").dropLast(1).also { turnPage("f") } }
+
+        assertEquals(names.chunked(5), pages.map { page -> page.map { it.substringBefore(" ") } })
+        assertEquals("After the last calls", pages.first(), actionsOfRow("f").dropLast(1))
+
+        turnPage("f")
+        val row = compose.onNodeWithContentDescription("f7 (7), f6 (6), f5 (5), f4 (4), f3 (3)", substring = true)
+        val last = row.fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        compose.runOnIdle { last.first { it.label.startsWith("f3") }.action() }
+        waitFor("Focus")
+        compose.onNodeWithText("f3").assertIsDisplayed()
+    }
+
+    private fun actionsOfRow(name: String): List<String> = rowActions(name).map { it.label }
+
+    private fun turnPage(name: String) {
+        val turn = rowActions(name).last()
+        compose.runOnIdle { turn.action() }
+        compose.waitForIdle()
+    }
+
+    private fun rowActions(name: String): List<CustomAccessibilityAction> =
+        compose
+            .onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions))
+            .fetchSemanticsNodes()
+            .map { it.config[SemanticsActions.CustomActions] }
+            .single { actions -> actions.first().label.startsWith(name) }
 
     private fun input(
         frame: Frame,

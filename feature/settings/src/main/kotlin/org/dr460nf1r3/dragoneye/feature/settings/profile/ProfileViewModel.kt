@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -24,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
+import org.dr460nf1r3.dragoneye.core.auth.StorageKey
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataSource
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -45,6 +47,7 @@ class ProfileViewModel
         private val profiles: ProfileStore,
         private val sessions: Sessions,
         private val catalog: DashboardCatalog,
+        private val storageKey: StorageKey,
     ) : ViewModel() {
         private val id = ProfileId(id)
         private val profile = profiles.profiles.map { list -> list.find { it.id == this.id } }
@@ -55,10 +58,10 @@ class ProfileViewModel
             combine(
                 flow = profile,
                 flow2 = profiles.active,
-                flow3 = sessions.state(this.id),
+                flow3 = access(),
                 flow4 = sources(),
                 flow5 = work,
-            ) { profile, active, session, sources, work ->
+            ) { profile, active, access, sources, work ->
                 when {
                     profile == null -> {
                         ProfileState.Deleted
@@ -72,7 +75,8 @@ class ProfileViewModel
                         ProfileState.Content(
                             profile = profile,
                             isActive = active?.id == profile.id,
-                            session = session,
+                            session = access.session,
+                            isKeyMissing = access.isKeyMissing,
                             sources = sources,
                             problem = work.problem,
                         )
@@ -93,6 +97,15 @@ class ProfileViewModel
                 sessions.signOut(id)
                 profiles.delete(id)
                 null
+            }
+        }
+
+        /** Reads the login again at once, because the user waits for it. */
+        fun replaceKey() {
+            whileBusy {
+                val problem = (storageKey.replaceMissing() as? Outcome.Failure)?.error
+                attempt.update { it + 1 }
+                problem
             }
         }
 
@@ -117,6 +130,11 @@ class ProfileViewModel
             val problem = (profiles.update(id, edit) as? Outcome.Failure)?.error
             work.update { it.copy(problem = problem) }
         }
+
+        private fun access(): Flow<Access> =
+            combine(attempt.flatMapLatest { sessions.state(id) }, storageKey.missing) { session, isMissing ->
+                Access(session, isKeyMissing = isMissing && session is SessionState.Unreadable)
+            }
 
         // Loads again when the session or the server changes, but not when the user chooses a data source.
         private fun sources(): Flow<SourcesState> {
@@ -153,6 +171,11 @@ class ProfileViewModel
                     answer.value.toChoice().also { sources -> change { it.withMetrics(sources).withLogs(sources) } }
                 }
             }
+
+        private data class Access(
+            val session: SessionState,
+            val isKeyMissing: Boolean,
+        )
 
         private data class Work(
             val isBusy: Boolean = false,

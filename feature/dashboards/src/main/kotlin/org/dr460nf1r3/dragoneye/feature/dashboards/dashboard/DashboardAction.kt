@@ -43,8 +43,10 @@ internal sealed interface DashboardAction {
         val tab: String,
     ) : View
 
+    /** The [panel] of this dashboard opens after the [link]. */
     data class OpenLink(
         val link: ResolvedLink,
+        val panel: PanelKey? = null,
     ) : DashboardAction
 
     /** For the annotations and the alert states. */
@@ -76,7 +78,7 @@ internal sealed interface DashboardAction {
 
 internal fun ListingAction.toDashboardAction(): DashboardAction =
     when (this) {
-        is ListingAction.OpenLink -> DashboardAction.OpenLink(link)
+        is ListingAction.OpenLink -> DashboardAction.OpenLink(link, panel)
         is ListingAction.PermitFeed -> DashboardAction.PermitFeed(host)
         is ListingAction.Leave -> DashboardAction.UseList(this)
     }

@@ -30,6 +30,12 @@ private val LAYOUTS =
         Side.MIDDLE to HeatmapCellLayout.UNKNOWN,
     )
 
+/** The [buckets] are null if a cell has no value of the result, because the app or the data source counted it. */
+internal data class HeatmapSource(
+    val cells: HeatmapRowCells,
+    val buckets: Frame? = null,
+)
+
 /**
  * One row for each cell, from the series, from the buckets or from the cells that the data source gives. Null without
  * data.
@@ -40,7 +46,7 @@ internal fun heatmapCellsOf(
     content: HeatmapContent,
     window: LongRange?,
     region: Region,
-): Outcome<HeatmapRowCells>? {
+): Outcome<HeatmapSource>? {
     val calculation = content.calculation
     val cells = frames.firstOrNull { it.type == Frame.Type.HEATMAP_CELLS }
     val rows = frames.lastOrNull { it.type == Frame.Type.HEATMAP_ROWS }
@@ -51,15 +57,18 @@ internal fun heatmapCellsOf(
 
         calculation != null -> {
             calculateHeatmapFromData(frames, calculation.toBuckets(), window)
-                .then { Outcome.Success(HeatmapRowCells(it, names = null)) }
+                .then { Outcome.Success(HeatmapSource(HeatmapRowCells(it, names = null))) }
         }
 
         cells != null -> {
-            Outcome.Success(HeatmapRowCells(cells, names = null))
+            Outcome.Success(HeatmapSource(HeatmapRowCells(cells, names = null)))
         }
 
         else -> {
-            (rows ?: bucketRowsOf(frames))?.let { rowsToCellsHeatmap(it, content.toRowOptions(region)) }
+            (rows ?: bucketRowsOf(frames))?.let { buckets ->
+                rowsToCellsHeatmap(buckets, content.toRowOptions(region))
+                    .then { Outcome.Success(HeatmapSource(it, buckets)) }
+            }
         }
     }
 }

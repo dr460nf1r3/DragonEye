@@ -94,6 +94,7 @@ internal class WiredApp private constructor(
     private val work = PanelWork(calculations, logger)
     private val details = PanelDetails(requests, periods)
     private val queries = GrafanaPanelQueries(authentication.http, threads)
+    private val annotations = GrafanaAnnotationSource(authentication.http, threads, queries)
     private val permits = QueryPermits()
     private val answers =
         PanelAnswers(
@@ -110,6 +111,7 @@ internal class WiredApp private constructor(
                 PanelLists(
                     catalog = catalog,
                     alerts = RuleAlertListing(rules),
+                    annotations = annotations,
                     feeds = FakeFeedReader(),
                     profiles = FakeProfileStore(),
                 ),
@@ -145,7 +147,7 @@ internal class WiredApp private constructor(
                     reader =
                         EventReader(
                             queries = EventQueries(requests, details),
-                            annotations = GrafanaAnnotationSource(authentication.http, threads, queries),
+                            annotations = annotations,
                             alerts =
                                 ProxyAlertStates(
                                     http = authentication.http,

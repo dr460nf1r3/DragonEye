@@ -10,9 +10,12 @@ internal fun EventRequest.charts(): List<Panel> =
     resolved.rows
         .asSequence()
         .flatMap { it.panels }
-        .filter { it.content is PanelContent.TimeSeries || it.content is PanelContent.StateTimeline }
+        .filter { it.hasTimeAxis }
         .filter { panel == null || it.key == panel }
         .toList()
+
+internal val Panel.hasTimeAxis: Boolean
+    get() = content is PanelContent.TimeSeries || content is PanelContent.StateTimeline
 
 internal fun EventRequest.view(): DashboardView =
     DashboardView(profile = profile, resolved = resolved, window = window, refresh = refresh, widths = emptyMap())

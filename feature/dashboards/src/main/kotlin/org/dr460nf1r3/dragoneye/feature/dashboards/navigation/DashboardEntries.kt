@@ -72,6 +72,7 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
             onOpenQuery = links.onOpenQuery,
             onOpenLogs = links.onOpenLogs,
             onOpenDashboard = { target -> navigator.open(DashboardKey(target.uid, target.start)) },
+            onOpenPanel = { panel -> navigator.open(FullScreenPanelKey(uid = key.uid, panel = panel.value)) },
             onUseList = links::follow,
             modifier =
                 Modifier

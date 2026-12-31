@@ -91,7 +91,7 @@ internal fun FullScreenPanel(
 
 private fun ListingAction.toPanelAction(): FullScreenPanelAction =
     when (this) {
-        is ListingAction.OpenLink -> FullScreenPanelAction.OpenLink(link)
+        is ListingAction.OpenLink -> FullScreenPanelAction.OpenLink(link, panel)
         is ListingAction.PermitFeed -> FullScreenPanelAction.PermitFeed(host)
         is ListingAction.Leave -> FullScreenPanelAction.UseList(this)
     }
@@ -134,7 +134,7 @@ private fun PanelDrawing(
     files: PanelFiles,
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
-    val tile = state.panel.content as? PanelContent.Tile
+    val tile = state.panel.content as? PanelContent.Unsupported
     if (tile == null) {
         LargeChart(state = state, result = result, files = files, onAction = onAction)
     } else {
@@ -159,7 +159,7 @@ private fun LargeChart(
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
     val onPoint = { point: DataPoint -> onAction(FullScreenPanelAction.ShowPoint(point)) }
-    val events = StableList(state.events)
+    val events = state.events?.let(::StableList)
     val data = result.answer?.data ?: NO_DATA
     if (state.panel.isDiagram) {
         LargePanelDiagram(DiagramInput(panel = state.panel, data = data, zone = state.zone, files = files))

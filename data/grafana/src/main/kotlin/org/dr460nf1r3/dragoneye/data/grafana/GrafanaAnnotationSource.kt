@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.dashboard.AnnotationSource
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery.Source
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
@@ -14,12 +15,16 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.model.then
 import javax.inject.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 
 private const val REFERENCE = "Anno"
+private const val LIMIT = "limit"
+private const val DASHBOARD = "dashboardUID"
+private const val TAG = "tags"
 private val STEP = Regex("""Step:[ \t\n]*([a-zA-Z0-9_]+)""")
 private val DEFAULT_STEP = 1.minutes
 
@@ -34,19 +39,18 @@ public class GrafanaAnnotationSource
         override suspend fun read(
             profile: Profile,
             request: AnnotationRequest,
-        ): Outcome<List<ChartEvent.Annotation>> =
-            when (val source = request.query.source) {
+        ): Outcome<List<ChartEvent.Annotation>> {
+            val period = request.panel.range.toQuery()
+            val color = request.query.color
+            return when (val source = request.query.source) {
                 is Source.ThisDashboard -> {
-                    stored(
-                        profile,
-                        request,
-                        listOf("limit" to "${source.limit}", "dashboardUID" to request.dashboardUid),
-                    )
+                    val filter = listOf(LIMIT to "${source.limit}", DASHBOARD to request.dashboardUid)
+                    stored(profile, period + filter, color)
                 }
 
                 is Source.Tagged -> {
-                    val filter = listOf("limit" to "${source.limit}", "matchAny" to "${source.isAnyEnough}")
-                    stored(profile, request, filter + source.tags.map { "tags" to it })
+                    val filter = listOf(LIMIT to "${source.limit}", "matchAny" to "${source.isAnyEnough}")
+                    stored(profile, period + filter + source.tags.map { TAG to it }, color)
                 }
 
                 is Source.Prometheus -> {
@@ -57,6 +61,18 @@ public class GrafanaAnnotationSource
                     Outcome.Success(emptyList())
                 }
             }
+        }
+
+        override suspend fun list(
+            profile: Profile,
+            request: AnnotationListRequest,
+        ): Outcome<List<ChartEvent.Annotation>> {
+            val filter =
+                listOf("type" to "annotation", LIMIT to "${request.limit}") +
+                    listOfNotNull(request.dashboardUid?.let { DASHBOARD to it }) +
+                    request.range?.toQuery().orEmpty() + request.tags.map { TAG to it }
+            return stored(profile, filter, DEFAULT_COLOR)
+        }
 
         private suspend fun calculated(
             profile: Profile,
@@ -84,20 +100,20 @@ public class GrafanaAnnotationSource
 
         private suspend fun stored(
             profile: Profile,
-            request: AnnotationRequest,
             filter: List<Pair<String, String>>,
-        ): Outcome<List<ChartEvent.Annotation>> {
-            val period =
-                request.panel.range.run { listOf("from" to "${start.toEpochMilli()}", "to" to "${end.toEpochMilli()}") }
-            return http.read(profile, ApiRequest(Method.GET, ANNOTATIONS_PATH, period + filter)).then { text ->
+            color: String,
+        ): Outcome<List<ChartEvent.Annotation>> =
+            http.read(profile, ApiRequest(Method.GET, ANNOTATIONS_PATH, filter)).then { text ->
                 parserThreads.parse {
                     decode<List<WireAnnotation>>(text, subject = "The annotations").then { annotations ->
-                        Outcome.Success(annotations.map { it.toAnnotation(request.query) })
+                        Outcome.Success(annotations.map { it.toAnnotation(color) })
                     }
                 }
             }
-        }
     }
+
+private fun TimeRange.toQuery(): List<Pair<String, String>> =
+    listOf("from" to "${start.toEpochMilli()}", "to" to "${end.toEpochMilli()}")
 
 private fun AnnotationRequest.toPanelRequest(source: Source.Prometheus): PanelRequest {
     val target =

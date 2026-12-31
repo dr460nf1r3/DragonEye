@@ -4,7 +4,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.source
 import org.dr460nf1r3.dragoneye.core.dashboard.links.linksOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
-import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLinks
@@ -12,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.dashboard.model.isLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.time.DashboardPeriods
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
@@ -72,7 +72,7 @@ internal class PanelDetails
             val panel = view.resolved.panel(key)
             return when {
                 panel == null -> emptyList()
-                panel.content is PanelContent.Logs -> linesOf(view, panel, period)
+                panel.content.isLogs -> linesOf(view, panel, period)
                 view.profile.lokiUid == null -> emptyList()
                 else -> relatedOf(view, panel, period)
             }

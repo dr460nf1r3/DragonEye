@@ -5,6 +5,7 @@ import java.io.OutputStream
 import java.security.Key
 import java.security.KeyStore
 import java.security.KeyStoreSpi
+import java.security.Security
 import java.security.cert.Certificate
 import java.util.Collections
 import java.util.Date
@@ -13,9 +14,15 @@ import javax.crypto.spec.SecretKeySpec
 
 private const val KEY_BYTES = 32
 
-/** Has the same key for each alias. Java creates it by its name. */
+internal const val PROVIDER = "BC"
+
+/** A property of the provider, because Java loads this class with another class loader than the test. */
+internal const val KEY_CONTENT = "TestKeyContent"
+
+/** Has the same key for each alias. Java creates it by its name. Without [KEY_CONTENT] there is no keystore. */
 class OneKeyStore : KeyStoreSpi() {
-    private val key = SecretKeySpec(ByteArray(KEY_BYTES), "AES")
+    private val content = checkNotNull(Security.getProvider(PROVIDER).getProperty(KEY_CONTENT)).toByte()
+    private val key = SecretKeySpec(ByteArray(KEY_BYTES) { content }, "AES")
 
     override fun engineGetKey(
         alias: String,

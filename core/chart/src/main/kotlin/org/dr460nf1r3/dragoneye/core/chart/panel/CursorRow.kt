@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.chart.data.TimelineRow
 import org.dr460nf1r3.dragoneye.core.chart.data.TimelineState
 import org.dr460nf1r3.dragoneye.core.chart.data.cursorSeries
 import org.dr460nf1r3.dragoneye.core.chart.data.isHiddenInTooltip
+import org.dr460nf1r3.dragoneye.core.chart.data.pointAt
 import org.dr460nf1r3.dragoneye.core.chart.data.pointWith
 import org.dr460nf1r3.dragoneye.core.chart.data.rowAt
 import org.dr460nf1r3.dragoneye.core.chart.data.shownAt
@@ -82,8 +83,13 @@ internal fun HistogramModel.cursorRows(): StableList<CursorRow> =
         bars.cursorSeries().map { series ->
             val mark = LegendItem(series.field.name, series.color)
             CursorRow(series.field.name) { cursor ->
-                val count = cursor?.let(buckets::indexAt)?.let { series.samples[it].value }
-                CursorValue(text = count?.let(series::textOf) ?: NO_VALUE, mark = mark)
+                val index = cursor?.let(buckets::indexAt)
+                val count = index?.let { series.samples[it].value }
+                if (count == null) {
+                    CursorValue(NO_VALUE, mark)
+                } else {
+                    CursorValue(series.textOf(count), mark, pointAt(series.field, index))
+                }
             }
         },
     )
@@ -93,13 +99,17 @@ internal fun HeatmapModel.cursorRows(
     names: Pair<String, String>,
     place: () -> Float?,
 ): StableList<CursorRow> {
-    val texts: List<Pair<String, (HeatmapCell) -> String>> =
-        listOf(names.first to scale::textOf, names.second to { cell -> textOf(cell.count) })
+    val values: List<Pair<String, (HeatmapCell) -> CursorValue>> =
+        listOf(
+            names.first to { cell -> CursorValue(scale.textOf(cell)) },
+            names.second to { cell -> CursorValue(text = textOf(cell.count), point = pointOf(cell)) },
+        )
     return StableList(
-        texts.map { (name, text) ->
+        values.map { (name, valueOf) ->
             CursorRow(name) { cursor ->
-                val cell = cellAt(cursor ?: columns.last().time.last, place = cursor?.let { place() })
-                CursorValue(text = cell?.let(text) ?: NO_VALUE, mark = null)
+                cellAt(cursor ?: columns.last().time.last, place = cursor?.let { place() })
+                    ?.let(valueOf)
+                    ?: CursorValue(NO_VALUE)
             }
         },
     )

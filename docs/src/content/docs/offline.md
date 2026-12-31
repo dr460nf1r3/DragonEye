@@ -26,7 +26,9 @@ _Only metrics are saved_ without a connection. See [Logs panel](dashboards.md#lo
 An alert list and a news panel show _Not in the saved data_.
 
 The annotations and the alert states of a dashboard are part of its saved data, without the
-authors of the annotations. They are from the last time that you opened the dashboard.
+authors of the annotations. They are from the last time that you opened the dashboard, or from the
+last [refresh in the background](#refresh-in-the-background). If a filter was missing in an annotation query or the
+answer was not complete, the menu of the dashboard has _Annotations_ with the reason.
 
 ## What the screens show
 

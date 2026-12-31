@@ -1,10 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.wear
 
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertObserver
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -40,11 +38,8 @@ public class WatchPublisher
         private val wanted = ConcurrentHashMap.newKeySet<ProfileId>()
         private val written = ConcurrentHashMap<ProfileId, Instant>()
 
-        // The profiles with an answer that did not get to the watch.
-        private val unwritten = MutableStateFlow(emptySet<ProfileId>())
-
         /** Emits at once, and each time that [correct] has something to do. */
-        internal val changes: Flow<Unit> = combine(sources.facts, items.owed, unwritten) { _, _, _ -> }
+        internal val changes: Flow<Unit> = combine(sources.facts, items.owed) { _, _ -> }
 
         override suspend fun onAlerts(
             profile: Profile,
@@ -52,18 +47,15 @@ public class WatchPublisher
         ) {
             val isSignedOut = answer == Outcome.Failure(StackError.SignedOut)
             val hasWatch = items.hasWatch()
-            if (hasWatch == null) owe(profile.id)
+            if (hasWatch == null) items.oweUpdate(profile.id)
             if (hasWatch == true) {
                 val isPublished = items.change { it.publish(profile, answer) }
-                if (isPublished == null) owe(profile.id)
+                if (isPublished == null) items.oweUpdate(profile.id)
                 if (isSignedOut && isPublished != true) items.owe(profile.id, ReadProblem.SIGNED_OUT)
             } else if (isSignedOut) {
                 items.empty(profile.id, ReadProblem.SIGNED_OUT)
             }
         }
-
-        // Only after a failure, because each new debt starts [correct] again.
-        private fun owe(profile: ProfileId) = unwritten.update { it + profile }
 
         /** Writes the next answer for the [profile] also if it is a repetition, because the user asked for it. */
         internal fun expect(profile: ProfileId) {
@@ -81,10 +73,12 @@ public class WatchPublisher
             val facts = sources.facts.first()
             val result =
                 items.change { outlet ->
-                    val items = outlet.items()
-                    if (items == null) outlet.clear(facts) else outlet.correct(items, facts)
+                    val written = outlet.items()
+                    if (written == null) outlet.clear(facts) else outlet.correct(written, facts)
                 }
-            val lost = unwritten.value
+            val known = facts.profiles.mapTo(mutableSetOf()) { it.id }
+            items.payUpdates(items.owed.value.updates - known)
+            val lost = items.owed.value.updates
             val unread = facts.profiles.filter { it.id in lost || it.id !in result?.complete.orEmpty() }
             val hasWatch = items.hasWatch()
             return Correction(
@@ -136,11 +130,11 @@ public class WatchPublisher
             val id = reader.id
             val profile = facts.profiles.find { it.id == id && it.grafanaUrl == reader.grafanaUrl } ?: return true
             val valid = sources.logins.check(id).then { answer }
-            val items = items()
-            val old = items?.get(id)
-            val hasUnknownContent = items == null && valid is Outcome.Failure && !valid.error.isRefusal
+            val written = items()
+            val old = written?.get(id)
+            val hasUnknownContent = written == null && valid is Outcome.Failure && !valid.error.isRefusal
             val reading = old?.reading.next(valid, clock.instant()) { it.forWatch(profile.hosts) }
-            if (hasUnknownContent) owe(id)
+            if (hasUnknownContent) items.oweUpdate(id)
             return hasUnknownContent || store(facts.describe(profile, reading), old)
         }
 
@@ -152,12 +146,12 @@ public class WatchPublisher
             val id = new.profile
             val isKnown = id !in wanted && old != null && new.isRepetitionOf(old)
             if (!isKnown && !write(new)) {
-                owe(id)
+                items.oweUpdate(id)
                 return new.content != null || delete(id)
             }
             (if (isKnown) old else new).reading.last?.let { written[id] = it.readAt }
             wanted -= id
-            unwritten.update { it - id }
+            items.payUpdates(setOf(id))
             return true
         }
 

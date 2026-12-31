@@ -16,6 +16,7 @@ import org.junit.rules.TestRule
 import org.junit.runner.Description
 import org.junit.runners.model.Statement
 import java.net.HttpURLConnection
+import java.util.concurrent.ConcurrentHashMap
 
 private val ANSWERS =
     mapOf(
@@ -33,11 +34,25 @@ private val ANSWERS =
 class LocalGrafana : TestRule {
     private val certificate = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
     private val server = MockWebServer()
+    private val answers = ConcurrentHashMap(ANSWERS.mapValues { (_, body) -> { MockResponse(body = body) } })
+    private val dispatcher =
+        object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse =
+                answers[request.url.encodedPath]?.invoke() ?: MockResponse(code = HttpURLConnection.HTTP_NOT_FOUND)
+        }
 
     override fun apply(
         base: Statement,
         description: Description,
     ): Statement = RuleChain.outerRule(Running()).around(FakeKeystore(certificate.certificate)).apply(base, description)
+
+    /** The [answer] runs on a thread of the server, so it can wait. */
+    fun answer(
+        path: String,
+        answer: () -> MockResponse,
+    ) {
+        answers[path] = answer
+    }
 
     fun stop() {
         server.close()
@@ -61,18 +76,12 @@ class LocalGrafana : TestRule {
                     .build()
                     .sslSocketFactory(),
             )
-            server.dispatcher = Answers
+            server.dispatcher = dispatcher
             server.start()
         }
 
         override fun after() {
             stop()
         }
-    }
-
-    private object Answers : Dispatcher() {
-        override fun dispatch(request: RecordedRequest): MockResponse =
-            ANSWERS[request.url.encodedPath]?.let { MockResponse(body = it) }
-                ?: MockResponse(code = HttpURLConnection.HTTP_NOT_FOUND)
     }
 }

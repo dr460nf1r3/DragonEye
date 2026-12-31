@@ -116,6 +116,20 @@ class AllProfileDataTest {
         assertEquals(FAILED, start().signOut(FAILED))
     }
 
+    /** The profile still has its old address, so its data is not old. */
+    @Test
+    fun `a new address that the phone cannot save deletes nothing`() {
+        broken.clear()
+        val move = PendingEnd(HOME, ProfileEnd.MOVED)
+
+        assertEquals(FAILED, runBlocking { start().end(HOME, ProfileEnd.MOVED) { FAILED } })
+        assertEquals(listOf("note") to emptySet<Any>(), steps to left())
+
+        runBlocking { pending.add(move) }
+        runBlocking { start().end(HOME, ProfileEnd.MOVED) { FAILED } }
+        assertEquals("an earlier move still has to delete its data", setOf(move), left())
+    }
+
     @Test
     fun `a user who leaves the screen does not stop the deletion`() {
         broken.clear()

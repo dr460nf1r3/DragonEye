@@ -79,6 +79,11 @@ class FakeSessions : Sessions {
     override suspend fun signOut(profile: ProfileId): Outcome<Unit> =
         signOutError.orElse {}.also { setState(profile, SessionState.SignedOut) }
 
+    override suspend fun <T> signOutWith(
+        profile: ProfileId,
+        change: suspend () -> Outcome<T>,
+    ): Outcome<T> = change().also { if (it is Outcome.Success) signOut(profile) }
+
     private fun resultFor(
         profile: Profile,
         method: LoginMethod,

@@ -9,7 +9,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.MOST_EVENTS
 private const val PROMETHEUS_TYPE = "prometheus"
 private const val TARGET = "target"
 private const val DEFAULT_LIMIT = 100
-private const val DEFAULT_COLOR = "rgba(0, 211, 255, 1)"
+internal const val DEFAULT_COLOR = "rgba(0, 211, 255, 1)"
 
 /**
  * Reads the annotation queries of a dashboard. An old dashboard has the options of a query outside of its target.

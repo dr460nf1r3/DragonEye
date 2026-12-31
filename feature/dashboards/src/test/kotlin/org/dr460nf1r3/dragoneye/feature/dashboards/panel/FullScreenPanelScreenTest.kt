@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import androidx.lifecycle.SavedStateHandle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
@@ -39,8 +40,10 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.UNSUPPORTED
 import org.dr460nf1r3.dragoneye.feature.dashboards.assertRefreshIsFelt
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.NOTE_WINDOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.QUIET
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.alerts
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.annotationOf
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.answer
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.starred
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
@@ -80,6 +83,7 @@ class FullScreenPanelScreenTest {
     private val haptics = FeltHaptics()
     private val used = mutableListOf<ListingAction>()
     private val dashboards = mutableListOf<String>()
+    private val panels = mutableListOf<PanelKey>()
     private var backs = 0
     private val browsed = mutableListOf<String>()
 
@@ -288,6 +292,24 @@ class FullScreenPanelScreenTest {
     }
 
     @Test
+    fun `an annotation of this dashboard opens its panel at its time`() {
+        screens.serve(dashboard(row(panel(key = "cpu", content = AnnotationListContent()))))
+        screens.viewer.panelStates.value =
+            mapOf(key to answer(annotationOf(text = "Release", uid = UID, panel = PanelKey("disk"))))
+        show()
+
+        compose.onNodeWithText("Release").performClick()
+        compose.settle()
+
+        val window =
+            screens.viewer.views
+                .last()
+                .window
+        assertEquals(NOTE_WINDOW, window)
+        assertEquals(listOf(PanelKey("disk")) to 0, panels to backs)
+    }
+
+    @Test
     fun `an error of the whole server is there only once`() {
         screens.viewer.panelStates.value = mapOf(key to PanelState.Failed(StackError.Unreachable))
         show()
@@ -360,6 +382,7 @@ class FullScreenPanelScreenTest {
                             onSignIn = {},
                             onOpenQuery = { opened += it },
                             onOpenDashboard = { dashboards += it.uid },
+                            onOpenPanel = { panels += it },
                             onUseList = { used += it },
                             onOpenLogs = { logs += it },
                             viewModel = viewModel,

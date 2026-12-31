@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceUnlock
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLocalNetworkAccess
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayAccountSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRelayTokens
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeStorageKey
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -78,6 +79,7 @@ class ProfileEndTest {
             profiles = bench.profiles,
             sessions = bench.sessions,
             catalog = FakeDashboardCatalog(),
+            storageKey = FakeStorageKey(),
         )
 
     private fun formOf(bench: PushBench) =

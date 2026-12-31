@@ -24,7 +24,7 @@ class MarkCalculationTest {
     fun `the marks come from another thread, and the old ones stay until then`() {
         val otherThread = HeldThread(compose)
         var events by mutableStateOf<List<ChartEvent>>(listOf(annotation(start = 20)))
-        var marks = EventMarks()
+        var marks: EventMarks? = null
         compose.setContent {
             marks = rememberMarks(StableList(events), SAMPLE_RANGE.toWindow(), otherThread.threads)
         }
@@ -32,13 +32,13 @@ class MarkCalculationTest {
         assertEquals(EventMarks(), marks)
 
         otherThread.finish()
-        assertEquals(1, marks.annotations.size)
+        assertEquals(1, marks?.run { annotations.size })
 
         events = events + annotation(start = 30)
         compose.waitForIdle()
-        assertEquals(1, marks.annotations.size)
+        assertEquals(1, marks?.run { annotations.size })
 
         otherThread.finish()
-        assertEquals(2, marks.annotations.size)
+        assertEquals(2, marks?.run { annotations.size })
     }
 }

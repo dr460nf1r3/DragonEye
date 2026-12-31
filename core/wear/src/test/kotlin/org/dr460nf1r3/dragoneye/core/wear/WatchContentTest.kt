@@ -40,7 +40,7 @@ class WatchContentTest {
     fun `a suppressed alert is not in the list, but the watch knows that it exists`() {
         val alerts =
             AlertState.entries.map { state ->
-                named(state.name, severity = "critical", state = state).copy(fingerprint = Fingerprint(state.name))
+                named(state.name, severity = "critical", state = state).copy(fingerprint = idOf(state.ordinal))
             }
 
         val content = alerts.forWatch(OwnHosts())
@@ -48,7 +48,7 @@ class WatchContentTest {
 
         assertEquals(setOf("ACTIVE", "UNPROCESSED", "SILENCED"), details?.run { this.alerts.map { it.name }.toSet() })
         assertEquals(3, details?.total)
-        assertEquals(listOf(Fingerprint("INHIBITED"), Fingerprint("MUTED")), details?.suppressed)
+        assertEquals(listOf(AlertState.INHIBITED, AlertState.MUTED).map { idOf(it.ordinal) }, details?.suppressed)
         assertEquals(2, content.suppressed)
     }
 
@@ -65,8 +65,8 @@ class WatchContentTest {
             assertEquals(WatchState.Suppressed, stateFor(listOf(alert(state = state))))
         }
         assertEquals(WatchState.Over, stateFor(emptyList()))
-        val storm = List(5_000) { alert(Fingerprint("%016x".format(it + 1)), state = AlertState.INHIBITED) }
-        assertTrue(stateFor(storm + alert(state = AlertState.INHIBITED)) !is WatchState.Over)
+        val storm = List(5_000) { alert(idOf(it + 1_000), state = AlertState.INHIBITED) }
+        assertEquals(WatchState.Suppressed, stateFor(storm + alert(state = AlertState.INHIBITED)))
     }
 
     @Test
@@ -87,15 +87,19 @@ class WatchContentTest {
             val places = listOf("instance", "host", "service", "job", "namespace", "pod")
             val labels = (places + "alertname").associateWith { long }
             val shown = List(100) { alert(labels = labels, summary = long) }
-            val storm = List(5_000) { alert(Fingerprint("%016x".format(it)), state = AlertState.INHIBITED) }
+            val storm = List(5_000) { alert(idOf(it), state = AlertState.INHIBITED) }
             val content = (shown + storm).forWatch(OwnHosts())
 
             val item = SAMPLE_WATCH_ALERTS.copy(reading = Reading(Dated(content, NOW)))
 
             val size = item.toBytes().size
             assertTrue("$text needs $size bytes", size < DATA_LAYER_LIMIT)
+            val known = content.details?.run { suppressed.size } ?: 0
+            assertTrue("$text leaves space for $known suppressed alerts", known >= 500)
         }
     }
+
+    private fun idOf(number: Int) = Fingerprint("%016x".format(number))
 
     @Test
     fun `an address goes with all of its scheme`() {

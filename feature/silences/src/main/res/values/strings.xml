@@ -35,6 +35,19 @@
     <string name="silences_not_undone">Not undone. %1$s. %2$s</string>
     <string name="silences_not_saved">Not saved</string>
 
+    <string name="silences_late_not_saved">Silence not saved</string>
+    <string name="silences_late_not_extended">Silence not extended</string>
+    <string name="silences_late_not_ended">Silence not ended</string>
+    <string name="silences_late_not_undone">Change of the silence not undone</string>
+    <string name="silences_late_no_answer">No answer about the silence</string>
+    <string name="silences_late_undo_reason" translatable="false">%1$s. %2$s</string>
+    <string name="silences_late_profile">Profile %1$s: %2$s</string>
+    <plurals name="silences_late_unconfirmed">
+        <item quantity="one">It matches %1$d alert and needs your confirmation. Nothing was changed.</item>
+        <item quantity="other">It matches %1$d alerts and needs your confirmation. Nothing was changed.</item>
+    </plurals>
+    <string name="silences_late_close">Close</string>
+
     <string name="silences_silence">Silence</string>
 
     <string name="silences_gone">No longer available</string>

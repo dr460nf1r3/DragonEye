@@ -9,7 +9,9 @@ import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -49,6 +51,40 @@ class SessionsWithPushTest {
             bench.relay.answer?.complete(Unit)
             runCurrent()
             assertEquals("the push service stays registered", emptySet<ProfileId>(), bench.transport.registered.keys)
+        }
+
+    /** The new profile can start a registration, which would leave a device at the relay after the end of its token. */
+    @Test
+    fun `a change with a sign-out registers nothing before the old login is gone`() =
+        runTest {
+            val bench = registered(this)
+            val device = bench.device()
+            bench.sync.start()
+            runCurrent()
+
+            bench.sessions.signOutWith(HOME.id) {
+                assertEquals("the relay needs its token", listOf(device), bench.relay.removed)
+                bench.profiles.save(HOME.copy(name = "House")).also { runCurrent() }
+                assertNull(bench.device())
+                Outcome.Success(Unit)
+            }
+
+            assertEquals(SessionState.SignedOut, bench.state())
+        }
+
+    @Test
+    fun `a change that fails keeps the login and registers the phone again`() =
+        runTest {
+            val bench = registered(this)
+            val failure = Outcome.Failure(StackError.StorageFailed)
+            bench.sync.start()
+            runCurrent()
+
+            val result = bench.sessions.signOutWith<Unit>(HOME.id) { failure }
+            runCurrent()
+
+            assertEquals(failure to DRAGON, result to bench.state())
+            assertNotNull(bench.device())
         }
 
     private suspend fun registered(scope: TestScope): PushBench {

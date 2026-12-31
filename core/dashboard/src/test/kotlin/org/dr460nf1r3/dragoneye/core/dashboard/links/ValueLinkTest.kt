@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.dashboard.links
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.LAST_HOUR
+import org.dr460nf1r3.dragoneye.core.dashboard.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.MOST_SIGNS
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataLink
@@ -36,9 +37,39 @@ class ValueLinkTest {
                 url = "/d/disk?var-site=\${site}&var-disk=\${__value.raw}&\${__url_time_range}",
             )
 
-        val expected =
-            "Disks of a b" to "/d/disk?var-site=a%20b&var-disk=\${__value.raw}&from=now-1h&to=now&timezone=browser"
-        assertEquals(listOf(expected, expected), resolved(link).map { it.title to it.url })
+        val shown = resolved(link).map { pointWith(it, row).resolvedLinks().single() }
+
+        assertEquals(listOf("Disks of a b", "Disks of a b"), shown.map { it.title })
+        val start = (shown.first().target as Target.OneDashboard).start
+        assertEquals(LAST_HOUR, start.window)
+        assertEquals(mapOf("site" to chosen("a b"), "disk" to chosen("a é/1")), start.selection.values)
+        assertEquals(shown.first(), shown.last())
+    }
+
+    /** The value of the row can be a secret that the author does not show, or lead to another page. */
+    @Test
+    fun `a value of the dashboard cannot refer to the row`() {
+        val texts = listOf("\${__value}", "\${__value", "$" + "__value", "[[__value]]")
+
+        texts.forEach { text ->
+            val link = DataLink(title = "On \${site}}", url = "https://x.example/?a=\${site:raw}}&b=\${__value}")
+            val shown = pointWith(resolved(link, site = text).first()) { _, _ -> "secret" }.resolvedLinks().single()
+
+            assertEquals("On $text}", shown.title)
+            val address = "https://x.example/?a=$text}&b=secret"
+            val encoded = address.replace("{", newValue = "%7B").replace("}", newValue = "%7D")
+            assertEquals(Target.Browser(encoded), shown.target)
+        }
+    }
+
+    /** An older version of the app put the values into the texts of a kept dashboard. */
+    @Test
+    fun `a kept link without values of its own gets the ones of the row`() {
+        val link = DataLink(title = "Disks of a b", url = "https://x.example/a%20b/\${__value.raw}")
+
+        val shown = pointWith(link, row).resolvedLinks().single()
+
+        assertEquals(ResolvedLink("Disks of a b", Target.Browser("https://x.example/a%20b/a%20%C3%A9/1")), shown)
     }
 
     @Test
@@ -143,7 +174,10 @@ class ValueLinkTest {
             assertTrue(
                 panel.fields.defaults.links
                     .orEmpty()
-                    .sumOf { it.title.length } <= MOST_SIGNS,
+                    .sumOf { link ->
+                        link.values.title.values
+                            .sumOf { it.length }
+                    } in 1..MOST_SIGNS,
             )
         }
     }
@@ -159,16 +193,19 @@ class ValueLinkTest {
     ) = DataPoint(text = "", seriesName = "", links = listOf(link), zone = ZoneOffset.UTC, names = names)
 
     // The link is in the defaults and in an override, because both get the values.
-    private fun resolved(link: DataLink): List<DataLink> {
+    private fun resolved(
+        link: DataLink,
+        site: String = "a b",
+    ): List<DataLink> {
         val options = FieldOptions(links = listOf(link))
         val fields = FieldRules(options, listOf(FieldRules.Override(FieldRules.Matcher.ByName("disk"), options)))
-        val site = customVariable("site", optionsOf("a b"), saved = VariableValue.Chosen(optionsOf("a b")))
+        val variable = customVariable("site", optionsOf(site), saved = VariableValue.Chosen(optionsOf(site)))
         val result = mutableListOf<DataLink>()
         runTest {
             val outcome =
                 EngineBench(this).viewer.resolve(
                     profile = SAMPLE_PROFILE.copy(grafanaUrl = "https://stack.example/grafana"),
-                    dashboard = dashboard(rowOf(panel("1").copy(fields = fields)), variables = listOf(site)),
+                    dashboard = dashboard(rowOf(panel("1").copy(fields = fields)), variables = listOf(variable)),
                     selection = VariableSelection(),
                     window = LAST_HOUR,
                 )

@@ -133,9 +133,9 @@ class ProfileFormRelayTest {
             assertEquals(RelayState.NoToken, viewModel.editing.relay)
         }
 
-    /** The sign-out comes before the write, so the token is gone although nothing is saved. */
+    /** The sign-out deletes it, but it comes after the write. */
     @Test
-    fun `a save that fails after the sign-out asks for the token again`() =
+    fun `a save that fails keeps the token although the change needs a sign-out`() =
         runTest {
             connect()
             sessions = ClosingSessions(sessions) { tokens.delete(HOME.id) }
@@ -146,7 +146,7 @@ class ProfileFormRelayTest {
 
             viewModel.edit { connected.toForm() }
 
-            assertEquals(RelayState.NoToken, viewModel.editing.relay)
+            assertEquals(RelayState.Kept(SAMPLE_ACCOUNT), viewModel.editing.relay)
         }
 
     @Test

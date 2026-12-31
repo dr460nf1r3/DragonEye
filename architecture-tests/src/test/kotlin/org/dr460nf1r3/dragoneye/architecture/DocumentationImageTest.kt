@@ -53,7 +53,7 @@ class DocumentationImageTest {
 
     private fun assertNoImage(
         exceptions: List<Regex> = emptyList(),
-        isWrong: (List<Int>) -> Boolean,
+        isWrong: (IntArray) -> Boolean,
     ) {
         val wrong = images.filterValues(isWrong).keys.filterNot { name -> exceptions.any { it.matches(name) } }
         val correction =
@@ -62,7 +62,8 @@ class DocumentationImageTest {
         assertEquals(correction, emptyList<String>(), wrong)
     }
 
-    private fun File.pixels(): List<Int> = ImageIO.read(this).run { rows().flatMap { y -> pixelsOf(y) } }
+    // The test keeps the pixels of all images, and a list of them needs five times the memory.
+    private fun File.pixels(): IntArray = ImageIO.read(this).run { rows().flatMap { y -> pixelsOf(y) }.toIntArray() }
 
     private fun BufferedImage.rows() = 0 until height step STEP
 

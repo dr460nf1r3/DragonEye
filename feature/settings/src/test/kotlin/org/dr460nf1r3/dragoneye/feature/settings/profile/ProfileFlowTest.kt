@@ -34,6 +34,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeOfflineStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeStorageKey
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
@@ -50,6 +51,7 @@ class ProfileFlowTest {
 
     private val profiles = FakeProfileStore(HOME, WORK)
     private val sessions = FakeSessions()
+    private val storageKey = FakeStorageKey { sessions.setState(HOME.id, SessionState.SignedOut) }
     private val catalog =
         FakeDashboardCatalog().apply { sources += listOf(MAIN_PROMETHEUS, OLD_PROMETHEUS, LOGS, OLD_LOGS) }
     private var login by mutableStateOf<LoginState>(LoginState.Idle)
@@ -61,7 +63,13 @@ class ProfileFlowTest {
     @Before
     fun openProfile() {
         val viewModel =
-            ProfileViewModel(id = HOME.id.value, profiles = profiles, sessions = sessions, catalog = catalog)
+            ProfileViewModel(
+                id = HOME.id.value,
+                profiles = profiles,
+                sessions = sessions,
+                catalog = catalog,
+                storageKey = storageKey,
+            )
         val background = BackgroundRefreshViewModel(HOME.id.value, FakeOfflineStore())
         compose.setContent {
             Themed(haptics = haptics) {
@@ -205,6 +213,40 @@ class ProfileFlowTest {
 
             assertEquals(SessionState.SignedOut, sessions.state(HOME.id).first())
         }
+
+    /** A busy Keystore gives an unreadable login too, and the login comes back then. */
+    @Test
+    fun `only a lost key gives the way to delete the encrypted data`() {
+        sessions.setState(HOME.id, SessionState.Unreadable)
+        compose.onNodeWithText("Delete encrypted data").assertDoesNotExist()
+
+        storageKey.missing.value = true
+        compose.onNodeWithText("Delete encrypted data").performScrollTo().assertIsDisplayed()
+
+        sessions.setState(HOME.id, DRAGON)
+        compose.onNodeWithText("Delete encrypted data").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the encrypted data is only deleted after a confirmation, and the user can sign in again`() {
+        sessions.setState(HOME.id, SessionState.Unreadable)
+        storageKey.missing.value = true
+        compose.onNodeWithText("Delete encrypted data").performScrollTo().performClick()
+        compose.onNodeWithText("Keep").performClick()
+        compose.onNodeWithText("Keep").assertDoesNotExist()
+        assertEquals(true, storageKey.missing.value)
+
+        storageKey.error = StackError.StorageFailed
+        compose.onNodeWithText("Delete encrypted data").performScrollTo().performClick()
+        compose.onNodeWithText("Delete").performClick()
+        compose.onNodeWithText("Not saved").performScrollTo().assertIsDisplayed()
+
+        storageKey.error = null
+        compose.onNodeWithText("Delete encrypted data").performScrollTo().performClick()
+        compose.onNodeWithText("Delete").performClick()
+        compose.onNodeWithText("Signed out").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Delete encrypted data").assertDoesNotExist()
+    }
 
     @Test
     fun `a profile is only deleted after a confirmation`() =

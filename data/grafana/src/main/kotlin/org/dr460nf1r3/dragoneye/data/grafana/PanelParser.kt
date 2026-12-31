@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.QueryOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.RepeatLayout
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Target
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
+import org.dr460nf1r3.dragoneye.core.dashboard.model.isLogs
 
 internal class PanelParser(
     private val names: DataSourceNames,
@@ -28,7 +29,8 @@ internal class PanelParser(
         key: PanelKey,
     ): Panel {
         val targets = targets.parse(panel)
-        val content = PanelContentParser.parse(panel).withSourceUid(names).shownWith(targets)
+        val content =
+            PanelContentParser.parse(panel).withSourceUid(names).shownWith(panel.text("type").orEmpty(), targets)
         return Panel(
             key = key,
             title = panel.text("title").orEmpty(),
@@ -65,11 +67,14 @@ internal class PanelParser(
     }
 
     // The profile decides if the app shows log lines at all.
-    private fun PanelContent.shownWith(targets: List<Target>): PanelContent =
+    private fun PanelContent.shownWith(
+        type: String,
+        targets: List<Target>,
+    ): PanelContent =
         when {
-            this !is PanelContent.Logs -> this
-            targets.any { it.loki == null && it.shared == null } -> PanelContent.Unsupported(LOGS, Reason.LOG_SOURCE)
-            !hasLoki -> PanelContent.Unsupported(LOGS, Reason.NO_LOKI)
+            !isLogs -> this
+            targets.any { it.loki == null && it.shared == null } -> PanelContent.Unsupported(type, Reason.LOG_SOURCE)
+            !hasLoki -> PanelContent.Unsupported(type, Reason.NO_LOKI)
             else -> this
         }
 
@@ -79,7 +84,9 @@ internal class PanelParser(
 
     private fun fieldsOf(panel: JsonObject): FieldRules {
         val rules = FieldRulesParser.parse(panel.group("fieldConfig"))
-        return rules.copy(defaults = rules.defaults.withPercentLimits(panel)).withOldFooter(panel)
+        return rules
+            .copy(defaults = rules.defaults.withPercentLimits(panel).withWrappedLines(panel))
+            .withOldFooter(panel)
     }
 }
 

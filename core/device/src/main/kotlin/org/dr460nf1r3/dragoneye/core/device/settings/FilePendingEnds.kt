@@ -33,9 +33,17 @@ internal class FilePendingEnds(
 
     override val ends: Flow<Set<PendingEnd>> = current.map { it.ends }.distinctUntilChanged()
     override val profiles: Flow<Set<ProfileId>> = current.map { it.logins }.distinctUntilChanged()
+    override val signedOut: Flow<Set<ProfileId>> = current.map { it.signedOut }.distinctUntilChanged()
 
     override suspend fun add(end: PendingEnd) {
-        change { it.copy(ends = it.ends + end, logins = it.logins + listOfNotNull(end.endedLogin())) }
+        val signedOut = setOf(end.profile).filter { end.end == ProfileEnd.SIGNED_OUT }
+        change { stored ->
+            stored.copy(
+                ends = stored.ends + end,
+                logins = stored.logins + listOfNotNull(end.endedLogin()),
+                signedOut = stored.signedOut + signedOut,
+            )
+        }
     }
 
     override suspend fun remove(end: PendingEnd) {
@@ -43,7 +51,7 @@ internal class FilePendingEnds(
     }
 
     override suspend fun onDeleted(profiles: Set<ProfileId>) {
-        change { it.copy(logins = it.logins - profiles) }
+        change { it.copy(logins = it.logins - profiles, signedOut = it.signedOut - profiles) }
     }
 
     private suspend fun change(edit: (StoredPendingEnds) -> StoredPendingEnds) {

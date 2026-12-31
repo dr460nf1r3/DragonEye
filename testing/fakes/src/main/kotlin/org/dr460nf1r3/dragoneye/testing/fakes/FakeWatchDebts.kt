@@ -1,20 +1,19 @@
 package org.dr460nf1r3.dragoneye.testing.fakes
 
-import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import org.dr460nf1r3.dragoneye.core.model.ReadProblem
+import org.dr460nf1r3.dragoneye.core.wear.Debts
 import org.dr460nf1r3.dragoneye.core.wear.WatchDebts
 
 class FakeWatchDebts :
     FakeFile(),
     WatchDebts {
-    private var content = emptyMap<ProfileId, ReadProblem?>()
+    private var content = Debts()
 
-    override suspend fun read(): Map<ProfileId, ReadProblem?> {
+    override suspend fun read(): Debts {
         open()
         return content
     }
 
-    override suspend fun update(change: (Map<ProfileId, ReadProblem?>) -> Map<ProfileId, ReadProblem?>) {
+    override suspend fun update(change: (Debts) -> Debts) {
         open()
         content = change(content)
     }

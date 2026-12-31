@@ -51,7 +51,8 @@ the dashboard list, each with its age.
   panel.
 - If a variable of a dashboard has values from log lines, the kept dashboard is deleted and no new one is written. The
   values are in the titles too, so it is not sufficient to leave out panels.
-- An alert list and a news panel have no kept rows. A dashboard list keeps its rows ([Panel types](panel-types.md)).
+- An alert list and a news panel have no kept rows. A dashboard list and an annotations list keep their rows
+  ([Panel types](panel-types.md)). A kept annotation of a list has no author.
 - The annotations and the alert states of a dashboard are kept as a part of it. Section 10 of
   [the annotations](annotations.md#10-snapshots) has the fields.
 - The values of the widgets stay in the file of the widgets, because the home screen shows them without the app.
@@ -109,8 +110,12 @@ the dashboard list, each with its age.
   because it can be another one tomorrow.
 - A run uses the code of the fill with results of its own. An open screen thus never shows a value that a refresh
   changed.
-- A run does not read the annotations and the alert states, so the kept ones stay from the last time that the
-  dashboard was open.
+- A run also reads the annotations and the alert states if the dashboard has a chart that shows them. It uses the switches
+  of the dashboard and the width of a phone. If one of these queries fails, the kept events stay, and the run has no error
+  because of it.
+- A panel can have an error of the app itself, for example because the app does not have a transformation or cannot write
+  the values of a variable into a query. A repetition gives the same error. A dashboard that only has such panels is thus
+  complete: the run counts it, and the phone keeps its titles and texts. A wrong query of the dashboard is an error.
 - A run starts with the dashboard whose data is the oldest. If its time is too short for all of them, each one still
   gets its turn. A dashboard that is not complete at the end keeps its old data.
 - WorkManager runs it as one unique periodic work per profile, on the one `WorkManager` of the application. Android can
@@ -461,7 +466,8 @@ Kept data has host names, label values, comments and names of users. It gets the
   not get it back without a choice.
 - If the master key cannot decrypt the key set, the files are deleted and the user signs in again. If the Keystore says
   that it does not know the master key, the app gives an error and makes no new key set, because the same answer is
-  possible during a fault and a new key set makes all encrypted files useless. The price is a manual step if the key is
-  really gone (section 4.7 of the base specification).
+  possible during a fault and a new key set makes all encrypted files useless. If the key is really gone, the user
+  deletes the encrypted data on the page of the profile. The next access then deletes each kept entry, because the new
+  key cannot decrypt it (section 4.7 of the base specification).
 - The log has the kind, the size and the type of an error. It never has a title, a label, a value or an address.
 - The app cannot overwrite deleted flash memory. The key set stays, because the other profiles need it.

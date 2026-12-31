@@ -11,7 +11,12 @@ private const val LOOKBACK = 300L
 // The evaluations are not at a full step of the app.
 private const val OFFSET = 3L
 private val SELECTION =
-    Regex("""(max_over_time\()?(ALERTS|ALERTS_FOR_STATE)\{alertname=~"([^"]*)"\}(?:\[([0-9]+)s\]\))?""")
+    Regex(
+        """(ALERTS|ALERTS_FOR_STATE)\{alertname=~"([^"]*)"(,alertstate="firing")?\}""" +
+            """(?:\[([0-9]+)s\](?: @ end\(\))?\))?( \+ 1)?""",
+    )
+private const val SORTED = "sort_desc("
+private const val FILTER = " and ignoring(alertstate) "
 
 /**
  * A Prometheus that evaluates its rules and answers the queries of the app from these samples, so a test only says
@@ -57,37 +62,45 @@ internal class AlertServer(
         val fields = requireNotNull(request.body as? RequestContent.Form).fields.toMap()
         queries += fields
         val expression = fields.getValue("query")
+        val limit = fields.getValue("limit").toInt()
         return if (request.path.endsWith("query_range")) {
             val (start, end, step) = listOf("start", "end", "step").map { fields.getValue(it).toLong() }
             val times = (start..end step step).toList()
-            result(series(expression, times), "matrix") { samples -> """"values": [${samples.joinToString()}]""" }
+            val (asked, filter) = expression.split(FILTER) + ""
+            val kept = series(filter, listOf(end)).keys.map { it - "alertstate" }
+            val found = series(asked, times).filterKeys { filter.isEmpty() || it - "alertstate" in kept }
+            result(found, "matrix", limit) { samples -> """"values": [${samples.joinToString()}]""" }
         } else {
             val time = fields["time"]?.toLong() ?: now()
-            result(series(expression, listOf(time)), "vector") { samples -> """"value": ${samples.single()}""" }
+            val found = series(expression, listOf(time)).entries.map { it.toPair() }
+            val sorted =
+                if (expression.startsWith(SORTED)) found.sortedByDescending { it.second.single().value } else found
+            result(sorted.toMap(), "vector", limit) { samples -> """"value": ${samples.single()}""" }
         }
     }
 
-    // The first part of an "or" wins.
+    // The first part of an "or" wins. The pending alerts come first, so only the query itself can save a firing one.
     private fun series(
         expression: String,
         times: List<Long>,
-    ): Map<String, List<String>> {
+    ): Map<Map<String, String>, List<Value>> {
         val parts =
             SELECTION.findAll(expression).flatMap { match ->
-                val (_, metric, names, window) = match.destructured
-                val states = if (metric == "ALERTS") listOf("pending", "firing") else listOf(null)
-                rules.filter { it.name in names.split("|") }.flatMap { rule ->
-                    states.map { state ->
-                        val label = state?.let { """, "alertstate": "$it"""" }.orEmpty()
-                        """{"alertname": "${rule.name}"$label}""" to rule.values(state, times, window)
+                val (metric, names, firing, window, more) = match.destructured
+                val all = if (firing.isEmpty()) listOf("pending", "firing") else listOf("firing")
+                val states = if (metric == "ALERTS") all else listOf(null)
+                val asked = names.split("|").toSet()
+                states.flatMap { state ->
+                    rules.filter { it.name in asked }.map { rule ->
+                        val labels = listOfNotNull("alertname" to rule.name, state?.let { "alertstate" to it }).toMap()
+                        val added = if (more.isEmpty()) 0 else 1
+                        labels to rule.values(state, times, window).map { it.copy(value = it.value + added) }
                     }
                 }
             }
-        return parts
-            .filter { it.second.isNotEmpty() }
-            .toList()
-            .reversed()
-            .toMap()
+        val found = linkedMapOf<Map<String, String>, List<Value>>()
+        parts.filter { it.second.isNotEmpty() }.forEach { (labels, values) -> found.putIfAbsent(labels, values) }
+        return found
     }
 
     // An alert without a state has the time of its start as its value.
@@ -95,10 +108,10 @@ internal class AlertServer(
         state: String?,
         times: List<Long>,
         window: String,
-    ): List<String> {
+    ): List<Value> {
         val samples = samples(now()).filter { state == null || it.isFiring == (state == "firing") }
         return times.mapNotNull { time ->
-            sampleAt(time, samples, window)?.let { """[$time, "${if (state == null) it.began else 1}"]""" }
+            sampleAt(time, samples, window)?.let { Value(time, if (state == null) it.began else 1) }
         }
     }
 
@@ -115,12 +128,24 @@ internal class AlertServer(
     }
 
     private fun result(
-        series: Map<String, List<String>>,
+        series: Map<Map<String, String>, List<Value>>,
         type: String,
-        samples: (List<String>) -> String,
+        limit: Int,
+        samples: (List<Value>) -> String,
     ): String {
-        val all = series.entries.joinToString { (metric, values) -> """{"metric": $metric, ${samples(values)}}""" }
+        val all =
+            series.entries.take(limit).joinToString { (labels, values) ->
+                val metric = labels.entries.joinToString { (name, value) -> """"$name": "$value"""" }
+                """{"metric": {$metric}, ${samples(values)}}"""
+            }
         return """{"status": "success", "data": {"resultType": "$type", "result": [$all]}}"""
+    }
+
+    private data class Value(
+        val time: Long,
+        val value: Long,
+    ) {
+        override fun toString() = """[$time, "$value"]"""
     }
 
     private fun ServedRule.samples(until: Long): List<Sample> =

@@ -53,6 +53,7 @@ class SignOutTest {
                     profiles = bench.profiles,
                     data = profileDataOf(pending) { stores.toSet() },
                     exit = RelayExit(bench.registrar, backgroundScope),
+                    sync = { bench.sync },
                 )
 
             assertEquals(Outcome.Success(Unit), sessions.signOut(HOME.id))

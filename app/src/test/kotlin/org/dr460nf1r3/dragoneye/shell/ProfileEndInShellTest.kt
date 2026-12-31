@@ -26,11 +26,14 @@ import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.feature.settings.profile.ProfileState
 import org.dr460nf1r3.dragoneye.feature.settings.profile.ProfileViewModel
+import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblems
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppearanceSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileData
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeStorageKey
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.profileDataOf
 import org.dr460nf1r3.dragoneye.testing.fakes.startSession
@@ -76,6 +79,7 @@ class ProfileEndInShellTest {
                 appearance = FakeAppearanceSettings(),
                 sessions = sessions,
                 data = data,
+                silences = SilenceProblems(FakeProfileOwners(sessions)),
             )
         compose.setContent {
             val owner by shell.owner.collectAsStateWithLifecycle()
@@ -147,7 +151,13 @@ class ProfileEndInShellTest {
     }
 
     private fun modelOf(id: String) =
-        ProfileViewModel(id = id, profiles = profiles, sessions = sessions, catalog = FakeDashboardCatalog())
+        ProfileViewModel(
+            id = id,
+            profiles = profiles,
+            sessions = sessions,
+            catalog = FakeDashboardCatalog(),
+            storageKey = FakeStorageKey(),
+        )
 }
 
 @Composable

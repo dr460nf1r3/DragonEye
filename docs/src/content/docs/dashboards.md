@@ -123,6 +123,11 @@ same effect, for example `?from=now-1h&to=now&var-job=node`. See
 Panels and values can have links too. The links of a panel have the same button, above the
 chart when the panel is in full screen. A value with links has a mark. Tap it to see them.
 
+In a chart, open the panel in full screen. The values below the chart have the mark. If they
+are only a dash, tap a place in the chart first. This works for time series, state timelines, status histories,
+trends, candlesticks, bar charts, XY charts, histograms, pie charts and heatmaps. A
+heatmap only has links if its query [returns buckets](heatmap.md#options).
+
 If an address is not a web page, for example one that starts with `javascript:` or
 `intent:`, its link in the list is grey and says so.
 
@@ -244,6 +249,9 @@ alerts were pending or firing. The marks are between the chart and its time labe
 
 ![A CPU chart with an annotation, an annotation with a start and an end, and an alert that is firing](images/dashboards/annotations.png)
 
+The marks appear shortly after the chart. A chart that can have marks always keeps the space
+for them, so it does not move.
+
 If several alerts are active at the same time, they share one bar. A firing alert goes
 before a pending one, and then the highest severity counts.
 
@@ -270,6 +278,9 @@ The app runs the queries of Grafana itself and of the Prometheus server in the
 profile. A query of another data source has a switch without a function. If a query
 fails, its answer is not complete or a filter is missing, the sheet says so and the menu entry has a mark.
 The panels still show their data.
+
+The app reads at most 500 alerts with one query. If there are more, it takes the ones that fire now first, and the sheet
+says _Alert states not complete_.
 
 A Prometheus query makes an annotation of each value above 0. An expression such as
 `up == 0` returns the value 0 and thus shows nothing, also in Grafana. Use
@@ -405,10 +416,12 @@ interface of Grafana uses.
 | Logs        | Time, level, wrapped lines, order of the lines, details of a line in full screen, several queries, variables in the query                                                                                                                                                                                                                                                                                | No deduplication. The time always has milliseconds. The size and the colours of the text, the displayed fields, the common labels, the log context, the download and the controls are ignored.                                                                                                                            |
 | Text        | Markdown, HTML, code                                                                                                                                                                                                                                                                                                                                                                                     | Markdown tables and images stay source text. Scripts, styles and iframes are removed. Only `http` and `https` links open.                                                                                                                                                                                                 |
 
-These panel types have a page of their own: [alert list](alert-list.md), [bar chart](bar-chart.md),
+These panel types have a page of their own: [alert list](alert-list.md),
+[annotations list](annotations-list.md), [bar chart](bar-chart.md),
 [candlestick](candlestick.md), [canvas, geomap and node graph](diagrams.md),
 [dashboard list](dashboard-list.md), [flame graph and traces](flame-graphs-and-traces.md),
-[heatmap](heatmap.md), [histogram](histogram.md), [news](news.md), [pie chart](pie-chart.md),
+[heatmap](heatmap.md), [histogram](histogram.md), [logs table](logs-table.md), [news](news.md),
+[pie chart](pie-chart.md),
 [state timeline and status history](status-history.md), [table](table.md), and
 [trend and XY chart](value-charts.md).
 

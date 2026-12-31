@@ -17,6 +17,9 @@ internal class RelayExit(
     private val registrar: PushRegistrar,
     private val scope: CoroutineScope,
 ) {
+    /** The phone does not register again during the [work]. */
+    suspend fun <T> pauseDuring(work: suspend () -> T): T = registrar.pauseDuring(work)
+
     suspend fun leave(profile: Profile) {
         val end = scope.launch { registrar.leave(profile) }
         withTimeoutOrNull(LIMIT) { end.join() }

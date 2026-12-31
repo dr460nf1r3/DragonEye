@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot.Omission
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
@@ -37,13 +38,16 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.LAST_3_HOURS
 import org.dr460nf1r3.dragoneye.feature.dashboards.LEGEND
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
+import org.dr460nf1r3.dragoneye.feature.dashboards.UID
 import org.dr460nf1r3.dragoneye.feature.dashboards.UNSUPPORTED
 import org.dr460nf1r3.dragoneye.feature.dashboards.assertRefreshIsFelt
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.data
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.FIRING
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.NOTE_WINDOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.alerts
+import org.dr460nf1r3.dragoneye.feature.dashboards.listing.annotationOf
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.answer
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.starred
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
@@ -268,6 +272,19 @@ class DashboardScreenTest {
         compose.settle()
 
         assertEquals(listOf(ResolvedLink.Target.OneDashboard("disks", DashboardStart(LAST_3_HOURS))), dashboards)
+    }
+
+    @Test
+    fun `an annotation opens its panel after the dashboard has its time`() {
+        viewer.panelStates.value =
+            mapOf(PanelKey("list") to answer(annotationOf(text = "Release", uid = UID, panel = PanelKey("cpu"))))
+        show(row(panel(key = "list", content = AnnotationListContent())))
+        compose.onNodeWithText("Release").performClick()
+        compose.settle()
+
+        assertEquals(NOTE_WINDOW, viewer.views.last().window)
+        assertEquals(listOf(PanelKey("cpu")), opened)
+        assertEquals(emptyList<ResolvedLink.Target>(), dashboards)
     }
 
     private fun show(vararg rows: Row = arrayOf(row(panel(key = "cpu", title = "CPU")))) {

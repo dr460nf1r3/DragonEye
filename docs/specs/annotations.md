@@ -70,15 +70,18 @@ own code, because Grafana only links its own alerts to a panel.
 - A point is a dashed vertical line and a triangle at the time axis.
 - A range has a line at each end, a light area between them and a bar at the time axis. A short range has a bar of at
   least 5 dp, so it stays visible.
-- The lines and areas are behind the data. The markers are in a strip between the plot and the time labels. The strip
-  exists only while the chart has a marker, so other charts keep their layout.
+- The lines and areas are behind the data. The markers are in a strip between the plot and the time labels.
+- The strip is there from the first picture of a chart that can have events, because the events arrive after the data and
+  the plot must not move then. It is always 20 dp high, also if a movement of the chart changes which markers it has.
+- `chartsWithEvents` in `core:dashboard` decides which charts can have events. An annotation query that is on selects the
+  chart, or the alert states are on and the chart has a query of Prometheus. The other charts have no strip.
 - The colour comes from the query. The app only takes its hue, and a grey is neutral. An annotation thus never looks
   like a severity.
 - A state timeline fills the plot with blocks, so it has the lines above them, with an edge, and no areas.
-- An alert state has its own row in the strip, so it cannot be mistaken for an annotation:
+- An alert state has its own place in the lower part of the strip, so it cannot be mistaken for an annotation:
   - Firing is a filled bar with the severity mark, and a light area behind the data.
   - Pending is a bar with an outline only and has no area.
-  - Two alerts at the same time are one bar, because a row for each alert needs too much height. Firing goes before
+  - Two alerts at the same time are one bar, because a place for each alert needs too much height. Firing goes before
     pending, and then the highest severity counts.
 - The app prepares the marks one time for each refresh, on the threads for calculations. Until then the chart has the
   marks of the refresh before. A movement of the chart only selects from them, because it runs for each frame.
@@ -177,8 +180,16 @@ An alert that fires now is never missing and never shown as ended. These rules f
   fixed value and is not compared. If several rules fit, the series belongs to the one with the most fixed labels, and
   then to the one with the longest step. It is thus never shown two times.
 - One request returns at most 500 series, and a chart has at most 1,000 states: the ones that fire now, then the other
-  active ones and then the newest. Above one of these limits the app shows a notice that alerts can be missing. This is
-  the only case in which an alert that fires now can be missing, and the notice says so.
+  active ones and then the newest. Above one of these limits the app shows a notice that alerts are missing.
+- Prometheus chooses the series of a cut answer, so the app decides which ones it can lose:
+  - The instant query sorts with `sort_desc`, and a firing alert has a higher value than a pending one. The limit thus
+    removes the pending ones first. This needs no further request.
+  - If the range query is cut, the app asks two more range queries, for the states and the starts of the alerts that fire
+    at the end. They use `and ignoring(alertstate)` with a selector at `@ end()`, which Prometheus has since version
+    2.33. A stack with fewer alerts never gets these queries. If they fail, the firing alerts are still there from the
+    instant query, and the sheet says "Since before".
+- An alert that fires now can thus only be missing if more than 500 alerts fire at the same time, and the notice is there
+  then. An alert that waits, or one that fired before, can be missing above 500 series.
 - An alert that starts and ends between two evaluations has no sample and does not appear.
 - The app only knows the rules that Prometheus has when it reads them. A rule that was deleted or renamed has no states
   in the chart.
@@ -248,13 +259,14 @@ The permission is read from the classic answer, because the newer dashboard API 
 - A switch starts with the value of the dashboard. "Alert states" starts on.
 - A change is valid while the dashboard is open and is not saved, as for the time range. A query is known by its name.
 - The notices of sections 3 and 5 are in this sheet. The menu entry has the mark of the worst one.
-- The offline view of a dashboard does not have this menu entry, because its events are fixed.
+- The offline view of a dashboard has this menu entry only if its events have a notice. The sheet then has the notices and
+  no switch, because the events are fixed.
 
 ## 9. Modules
 
 - `core:dashboard`: The annotation query, `ChartEvent` for an annotation or an alert state, the contracts
   `AnnotationSource`, `AnnotationEditor` and `AlertStateSource`, the panel filter, the snapshot field.
-- `data:grafana`: The parser, the permissions, the annotation API, the Prometheus annotation query.
+- `data:grafana`: The parser, the permissions, the annotation API, also for the annotations list, the Prometheus annotation query.
 - `core:query`: The selectors of an expression and the rule of section 5.
 - `data:prometheus`: `AlertStateSource`, which reads the rules and `ALERTS`.
 - `core:chart`: The strip, the lines and areas, the marker target, the hold gesture.
@@ -281,6 +293,12 @@ The snackbar for a change and its "Undo" is `NoticeEffect` of `core:ui`, which t
   it was active at the end.
 - It contains nothing else. The author, the ID, the dashboard and the panel of an annotation are missing, because the
   offline view cannot change it. The labels and the rule of an alert are missing, because they show the monitoring.
+- The snapshot also contains the notices about the events: a query that the app does not run, an answer with as many
+  annotations as the limit, a missing filter, and missing alerts. The answer for one panel in full screen only adds
+  notices, because it does not speak for the other panels.
+- The notice of a denied query is not kept. The offline view then has no events of this query and does not say why.
+- If the events do not fit into the size limit, their notices are left out too.
+- The refresh in the background reads the events too ([Offline state](offline.md#refresh-in-the-background)).
 - If a query of a round fails, the snapshot keeps its events and its age. A panel result that is saved before the events
   arrive also keeps them.
 - If Grafana denies a query, its kept events are deleted, because the user must not see them any more.
@@ -291,7 +309,8 @@ The snackbar for a change and its "Undo" is `NoticeEffect` of `core:ui`, which t
 - Annotation queries of data sources other than Grafana and the Prometheus of the profile, and "time regions".
 - A change of the annotation queries of a dashboard. It would change the dashboard, which is out of scope.
 - The options "multi-lane" and "clustering" of the annotations of a panel, and marks with a value range.
-- Annotations on other panel types, in the query console and in a widget.
+- Annotations on other panel types, in the query console and in a widget. The annotations list is a panel type of its own
+  ([Panel types](panel-types.md#annotations-list)).
 
 ## 12. Tests and test stack
 

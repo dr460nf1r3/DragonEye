@@ -1,9 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.kept
 
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.asksAsIn
-import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedVariable
@@ -28,7 +29,7 @@ internal fun DashboardSnapshot.over(
     val known = earlier?.panelsFor(view).orEmpty()
     val carried = known.filterKeys { it !in omitted && problems[it]?.isEndOfEarlierValue != true }
     val all = carried + panels
-    val isEmpty = all.isEmpty() && known.isEmpty() && asked.isNotEmpty()
+    val isEmpty = all.isEmpty() && known.isEmpty() && asked.any { problems[it]?.isLimitOfApp != true }
     val hasLoss =
         earlier?.panels.orEmpty().keys.any { key ->
             key in asked && key !in all && key !in omitted && problems[key]?.isOfOneRequest != true
@@ -43,12 +44,36 @@ internal fun DashboardSnapshot.panelsFor(view: DashboardView): Map<PanelKey, Sna
 }
 
 /** The events of the [view]. A variable can be in the query of any annotation, so all values must be the same. */
-internal fun DashboardSnapshot.eventsFor(view: DashboardView): Map<PanelKey, List<ChartEvent>> {
+internal fun DashboardSnapshot.eventsFor(view: DashboardView): DashboardEvents? {
     val isSame =
         window == view.window && resolved.dashboard.uid == view.resolved.dashboard.uid &&
             resolved.values() == view.resolved.values()
-    return if (isSame) events else emptyMap()
+    return if (isSame) DashboardEvents(events, eventNotices) else null
 }
+
+/** What the phone keeps of an answer. One that [isPart] of the dashboard adds to the events [before] it. */
+internal fun DashboardEvents.after(
+    before: DashboardEvents?,
+    isPart: Boolean,
+): DashboardEvents {
+    val events = before?.byPanel.orEmpty() + byPanel
+    val earlier =
+        before
+            ?.notices
+            .orEmpty()
+            .takeIf { isPart }
+            .orEmpty()
+    return DashboardEvents(
+        byPanel = events.filterValues { it.isNotEmpty() },
+        notices = (earlier + notices.filterIsInstance<EventNotice.Kept>()).distinct(),
+    )
+}
+
+/**
+ * True if the stack works and the app itself cannot give the panel a result, for example because it cannot write the
+ * query. The next attempt has the same error, so nothing is worth a wait.
+ */
+internal val StackError.isLimitOfApp: Boolean get() = this is StackError.NoResult && this !is StackError.QueryFailed
 
 private fun Map<PanelKey, SnapshotPanel>.newest() = values.maxOfOrNull { it.readAt }
 

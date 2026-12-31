@@ -13,8 +13,8 @@ internal data class ChartView(
     val axis: ViewAxis,
     val description: String,
     val region: Region,
-    /** Only a time series and a state timeline have them. */
-    val events: StableList<ChartEvent> = StableList(emptyList()),
+    /** Null for a chart that cannot have any. */
+    val events: StableList<ChartEvent>? = null,
     val actions: EventActions? = null,
     val onPoint: ((DataPoint) -> Unit)? = null,
 )

@@ -101,7 +101,9 @@ internal fun DashboardRoute(
         onAction = { action ->
             viewModel.handle(action)
             if (action is DashboardAction.OpenPanel) onOpenPanel(action.key)
-            if (action is DashboardAction.OpenLink) action.link.target.leave(key.uid, onOpenDashboard, opener)
+            if (action is DashboardAction.OpenLink) {
+                action.link.target.leave(key.uid, onOpenDashboard, opener) { action.panel?.let(onOpenPanel) }
+            }
             if (action is DashboardAction.UseList) onUseList(action.action)
             if (action == DashboardAction.SignIn) onSignIn()
         },

@@ -22,8 +22,8 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.drawPlaceLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawThresholds
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawValueLabels
 import org.dr460nf1r3.dragoneye.core.chart.draw.eventScene
-import org.dr460nf1r3.dragoneye.core.chart.draw.eventStripHeight
 import org.dr460nf1r3.dragoneye.core.chart.draw.plotLayout
+import org.dr460nf1r3.dragoneye.core.chart.draw.stripHeight
 import org.dr460nf1r3.dragoneye.core.chart.event.EventMarks
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
@@ -42,19 +42,19 @@ internal fun TimeSeriesPlot(
     window: LongRange = model.window,
     cursor: () -> Long? = { null },
     marks: PlotMarks = PlotMarks.NONE,
-    events: EventMarks = EventMarks(),
+    events: EventMarks? = null,
     input: @Composable (PlotFrame) -> Modifier = { Modifier },
 ) {
     val density = LocalDensity.current
     val eventColors = rememberChartColors()
     SeriesPlot(
-        inputs = StableList(listOf(model, labels, marks, events, eventColors)),
+        inputs = StableList(listOfNotNull(model, labels, marks, events, eventColors)),
         layoutOf = { size, text ->
-            val strip = density.eventStripHeight(events.rows)
+            val strip = with(density) { events.stripHeight.toPx() }
             val layout = plotLayout(model = model, size = size, labels = labels, text = text, strip = strip)
             layout.copy(
                 marks = marks.drawingIn(layout, text),
-                events = density.eventScene(events, layout.frame, eventColors),
+                events = events?.let { density.eventScene(it, layout.frame, eventColors) },
             )
         },
         modifier = modifier,

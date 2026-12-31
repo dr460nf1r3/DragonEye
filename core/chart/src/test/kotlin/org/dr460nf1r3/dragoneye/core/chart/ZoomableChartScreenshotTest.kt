@@ -105,7 +105,7 @@ class ZoomableChartScreenshotTest {
         name: String,
         scene: String = "time_series_gaps",
         hasFocus: Boolean = false,
-        events: List<ChartEvent> = emptyList(),
+        events: List<ChartEvent>? = null,
         touch: TouchInjectionScope.() -> Unit = { click() },
     ) {
         val content = (SCENES + TIMELINE_SCENES + HISTOGRAM_SCENES + HEATMAP_SCENES).getValue(scene)
@@ -113,7 +113,7 @@ class ZoomableChartScreenshotTest {
             ShownChart(
                 compose = compose,
                 scene = content.copy(panel = content.panel.copy(title = "Chart")),
-                canAdd = events.isNotEmpty(),
+                canAdd = events != null,
                 events = events,
             ).node
         chart.performTouchInput(touch)

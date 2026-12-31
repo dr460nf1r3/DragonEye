@@ -15,8 +15,10 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.WelcomeKey
+import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblems
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppearanceSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileData
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
@@ -145,5 +147,6 @@ class ShellViewModelTest {
         appearance = FakeAppearanceSettings(),
         sessions = sessions,
         data = data,
+        silences = SilenceProblems(FakeProfileOwners(sessions)),
     )
 }

@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.core.dashboard.model
 
+import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.model.StackError
 
 /**
@@ -7,27 +8,35 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
  * gives to the query.
  */
 public sealed interface EventNotice {
+    /** Says something about the events that are there, so the offline view of them needs it too. */
+    @Serializable
+    public sealed interface Kept : EventNotice
+
+    @Serializable
     public data class Unsupported(
         val query: String,
-    ) : EventNotice
+    ) : Kept
 
     /** There can be older annotations, because the answer has as many as the query permits. */
+    @Serializable
     public data class Limited(
         val query: String,
         val limit: Int,
-    ) : EventNotice
+    ) : Kept
 
     /** The charts have more annotations than the user chose, because the app cannot put a filter into the query. */
+    @Serializable
     public data class Unfiltered(
         val query: String,
-    ) : EventNotice
+    ) : Kept
 
     public data class Failed(
         val query: String,
         val error: StackError,
     ) : EventNotice
 
-    public data object AlertsIncomplete : EventNotice
+    @Serializable
+    public data object AlertsIncomplete : Kept
 
     public data class AlertsFailed(
         val error: StackError,

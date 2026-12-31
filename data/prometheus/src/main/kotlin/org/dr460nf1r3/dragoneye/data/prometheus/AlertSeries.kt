@@ -4,21 +4,29 @@ import java.time.Duration
 import java.time.Instant
 
 internal const val STATE_LABEL = "alertstate"
+internal const val FIRING = "firing"
 private val LONGEST_GAP = Duration.ofMinutes(5)
 
-/** What the two range queries give for the rules with the same [steps]. */
+/**
+ * What the range queries give for the rules with the same [steps]. If the answer for [all] is cut, [firing] has the
+ * alerts that fire at the end.
+ */
 internal class AlertSeries(
     val steps: AlertSteps,
-    states: WireMatrix,
-    starts: WireMatrix,
+    all: Answer,
+    firing: Answer?,
 ) {
-    private val states = states.result.associate { it.metric to it.samples.keys }
+    private val states =
+        listOfNotNull(firing, all).flatMap { it.states.result }.associate { it.metric to it.samples.keys }
 
     // The value is the time at which an alert became active.
-    private val starts = starts.result.associate { it.metric to it.samples }
+    private val starts = listOfNotNull(firing, all).flatMap { it.starts.result }.associate { it.metric to it.samples }
 
     val labels: Set<Map<String, String>> get() = states.keys
-    val isFull: Boolean = states.result.size >= MOST_SERIES
+    val isFull: Boolean = all.isCut
+
+    /** True if the server has a history of the [series] that is not in the answer. */
+    fun lacks(series: Map<String, String>): Boolean = isFull && series !in states
 
     /**
      * The periods of one series, of which the last one is active if [active] has it. The range query can be older than
@@ -31,7 +39,7 @@ internal class AlertSeries(
         val periods = periodsOf(states[series].orEmpty(), steps.step)
         val seen = active.times[series]
         val last = periods.lastOrNull()
-        val isCut = active.isFull && last?.end == steps.last
+        val isCut = active.canMiss(series) && last?.end == steps.last
         return when {
             seen != null && last?.reaches(seen) != true -> {
                 periods +
@@ -66,5 +74,13 @@ internal class AlertSeries(
     private fun AlertPeriod.reaches(seen: Instant): Boolean {
         val latest = end + steps.step.coerceAtLeast(LONGEST_GAP)
         return latest >= seen || latest >= steps.until
+    }
+
+    /** The states and the starts of the same alerts. */
+    data class Answer(
+        val states: WireMatrix,
+        val starts: WireMatrix,
+    ) {
+        val isCut: Boolean = states.result.size >= MOST_SERIES
     }
 }

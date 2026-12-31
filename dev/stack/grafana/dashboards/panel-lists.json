@@ -151,7 +151,10 @@
         "defaults": {},
         "overrides": []
       },
-      "options": {}
+      "options": {
+        "displayedFields": ["job", "level", "___LOG_LINE_BODY___"],
+        "sortOrder": "Ascending"
+      }
     },
     {
       "id": 6,

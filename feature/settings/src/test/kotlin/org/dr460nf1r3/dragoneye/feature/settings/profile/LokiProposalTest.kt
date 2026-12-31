@@ -15,6 +15,7 @@ import org.dr460nf1r3.dragoneye.feature.settings.OLD_LOGS
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeStorageKey
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -118,5 +119,6 @@ class LokiProposalTest {
         profiles = profiles,
         sessions = FakeSessions().apply { setState(HOME.id, DRAGON) },
         catalog = FakeDashboardCatalog().apply { this.sources += sources },
+        storageKey = FakeStorageKey(),
     )
 }

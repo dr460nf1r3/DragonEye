@@ -142,13 +142,29 @@ class ActionViewModelTest {
             assertEquals(mapOf(TARGET to SENT_AT.plusSeconds(3)), viewModel.unsure.value)
         }
 
+    /** The data of the first answer is too early to show the end, and nobody else asks for newer data. */
+    @Test
+    fun `the watch asks again as soon as the data has the end of the action`() =
+        runTest {
+            viewModel.act(TARGET, NotificationAction.ACKNOWLEDGE)
+            reply(WatchAnswer.Unknown)
+            reply(WatchAnswer.Refreshed(SENT_AT.plusSeconds(30)))
+            advanceTimeBy(29_000)
+            assertEquals(2, phone.requests.size)
+
+            advanceTimeBy(3_000)
+
+            assertEquals(listOf(WatchRequest.Refresh(TARGET.profile)), phone.requests.drop(2))
+            assertEquals(mapOf(TARGET to SENT_AT.plusSeconds(30)), viewModel.unsure.value)
+        }
+
     /** Null means that the action can still start on the phone. */
     @Test
     fun `new data without a promise of the phone does not end the doubt`() =
         runTest {
             viewModel.act(TARGET, NotificationAction.ACKNOWLEDGE)
             reply(PhoneReply.NoAnswer)
-            reply(WatchAnswer.Refreshed(readAt = null))
+            reply(WatchAnswer.Refreshed(validFrom = null))
 
             assertEquals(mapOf(TARGET to SENT_AT + ENDS_WITHIN), viewModel.unsure.value)
         }

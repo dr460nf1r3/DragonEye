@@ -44,7 +44,11 @@ internal class PanelAnswers
             round: QueryRound,
         ): Outcome<Answer> =
             requests.prepare(view, panel, period).then { prepared ->
-                val items = view.valuesFor(panel, period)?.let { lists.itemsOf(panel.content, view, it) }
+                val time = PanelLists.Time(period, prepared.request.range)
+                val items =
+                    view.valuesFor(panel, period)?.let { values ->
+                        lists.itemsOf(content = panel.content, view = view, values = values, time = time)
+                    }
                 val result =
                     items?.then { Outcome.Success(RawResult(NO_DATA.copy(items = it), isConfidential = false)) }
                         ?: Context(view, period, round).drawn(panel, prepared)

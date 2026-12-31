@@ -20,7 +20,7 @@ internal class TargetParser(
         val hasExpression = queries.any { isServerExpression(it[DATA_SOURCE]) }
         val source = names.uidOf(panel[DATA_SOURCE]).takeUnless { it == MIXED }
         val panelType = panel.group(DATA_SOURCE).text(TYPE).takeIf { source != null }
-        val isForLines = panel.text(TYPE) == LOGS
+        val isForLines = panel.text(TYPE).let { it == LOGS || it == LOGS_TABLE }
         val refIds = UniqueNames(unnamed = "query")
         return queries
             .asSequence()

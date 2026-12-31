@@ -176,6 +176,57 @@ class WatchPublisherTest {
             assertEquals(1, bench.details()?.run { alerts.size })
         }
 
+    /** The item is current and complete for the next process, so only the debt says that it is wrong. */
+    @Test
+    fun `an answer that nothing took goes to the watch after a new start`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.alerts.alerts(HOME)
+            bench.server.alerts += alert()
+            bench.outlet.isFull = true
+            bench.alerts.alerts(HOME)
+            bench.outlet.isFull = false
+
+            bench.restart()
+            bench.follow(backgroundScope)
+            advanceTimeBy(60_000)
+
+            assertEquals(1, bench.details()?.run { alerts.size })
+        }
+
+    @Test
+    fun `an answer that the watch got later is not read again after each new start`() =
+        runTest(UnconfinedTestDispatcher()) {
+            listOf(HOME, WORK).forEach { bench.alerts.alerts(it) }
+            bench.server.alerts += alert()
+            bench.outlet.isFull = true
+            bench.alerts.alerts(HOME)
+            bench.outlet.isFull = false
+            bench.alerts.alerts(HOME)
+
+            bench.restart()
+            var reads = 0
+            bench.whileReading = { reads++ }
+            bench.follow(backgroundScope)
+            advanceTimeBy(60_000)
+
+            assertEquals(0, reads)
+        }
+
+    @Test
+    fun `a deleted profile leaves no debt`() =
+        runTest(UnconfinedTestDispatcher()) {
+            bench.outlet.isSilent = true
+            bench.alerts.alerts(HOME)
+            bench.outlet.isSilent = false
+            assertEquals(setOf(HOME.id), bench.debts.read().updates)
+            bench.profiles.delete(HOME.id)
+
+            bench.follow(backgroundScope)
+            advanceTimeBy(60_000)
+
+            assertEquals(Debts(), bench.debts.read())
+        }
+
     @Test
     fun `an answer for which the watch was too slow goes to the watch later`() =
         runTest(UnconfinedTestDispatcher()) {

@@ -16,7 +16,7 @@ internal fun DashboardSnapshot.withoutTooLarge(limit: Int = LARGEST_ENTRY): Dash
     val omissions = omitted.toMutableMap()
     val rest = panels.toMutableMap()
     var space = limit - RESERVE - sizeOf(JSON.encodeToString(resolved))
-    val eventSize = sizeOf(JSON.encodeToString(events))
+    val eventSize = sizeOf(JSON.encodeToString(events)) + sizeOf(JSON.encodeToString(eventNotices))
     val hasEvents = eventSize <= space
     if (hasEvents) space -= eventSize
     panelsInOrder.forEach { panel ->
@@ -29,7 +29,12 @@ internal fun DashboardSnapshot.withoutTooLarge(limit: Int = LARGEST_ENTRY): Dash
             space -= size
         }
     }
-    return copy(panels = rest, omitted = omissions, events = if (hasEvents) events else emptyMap())
+    return copy(
+        panels = rest,
+        omitted = omissions,
+        events = if (hasEvents) events else emptyMap(),
+        eventNotices = if (hasEvents) eventNotices else emptyList(),
+    )
 }
 
 private fun sizeOf(text: String) = text.encodeToByteArray().size

@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
@@ -38,6 +39,7 @@ internal sealed interface FullScreenPanelAction {
 
     data class OpenLink(
         val link: ResolvedLink,
+        val panel: PanelKey? = null,
     ) : FullScreenPanelAction
 
     /** Closes the links of a value and the choice of a link to several dashboards. */

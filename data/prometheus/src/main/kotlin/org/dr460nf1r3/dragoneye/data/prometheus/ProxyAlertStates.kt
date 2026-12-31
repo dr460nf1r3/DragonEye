@@ -23,7 +23,6 @@ import org.dr460nf1r3.dragoneye.core.query.rule.ChartRule
 import org.dr460nf1r3.dragoneye.core.query.rule.ChartRules
 import org.dr460nf1r3.dragoneye.core.query.rule.Rule
 import org.dr460nf1r3.dragoneye.core.query.rule.RuleGroup
-import org.dr460nf1r3.dragoneye.core.query.rule.nameMatcher
 import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
@@ -105,27 +104,38 @@ public class ProxyAlertStates
                 .then { Outcome.Success(AlertHistory(ActiveAlerts(it), found)) }
         }
 
+        // A cut answer can be without an alert that fires. The notice says what is missing, so a server that cannot
+        // answer the second question does not hide the alerts of the first one.
         private suspend fun series(
             prometheus: PrometheusApi,
             rules: List<ChartRule>,
             steps: AlertSteps,
-        ): Outcome<AlertSeries> =
+        ): Outcome<AlertSeries> {
+            val expressions = AlertExpressions(rules)
+            return prometheus.answer(expressions.history(steps.step), steps).then { all ->
+                val firing =
+                    if (all.isCut) prometheus.answer(expressions.firingHistory(steps.step), steps) else null
+                Outcome.Success(AlertSeries(steps, all, firing = (firing as? Outcome.Success)?.value))
+            }
+        }
+
+        private suspend fun PrometheusApi.answer(
+            expressions: Pair<String, String>,
+            steps: AlertSteps,
+        ): Outcome<AlertSeries.Answer> =
             coroutineScope {
-                val matcher = rules.nameMatcher()
-                val starts = async { matrix(prometheus, "ALERTS_FOR_STATE{$matcher}", steps) }
-                matrix(prometheus, "ALERTS{$matcher}", steps).then { states ->
-                    starts.await().then { Outcome.Success(AlertSeries(steps, states, it)) }
+                val starts = async { matrix(expressions.second, steps) }
+                matrix(expressions.first, steps).then { states ->
+                    starts.await().then { Outcome.Success(AlertSeries.Answer(states, it)) }
                 }
             }
 
-        private suspend fun matrix(
-            prometheus: PrometheusApi,
-            selector: String,
+        private suspend fun PrometheusApi.matrix(
+            expression: String,
             steps: AlertSteps,
         ): Outcome<WireMatrix> {
-            val expression = "max_over_time($selector[${steps.step.seconds}s])"
             val parameters = steps.parameters + listOf("query" to expression, "limit" to MOST_SERIES.toString())
-            return prometheus.rangeQuery(parameters) { PrometheusAnswerParser.data(it, WireMatrix.serializer()) }
+            return rangeQuery(parameters) { PrometheusAnswerParser.data(it, WireMatrix.serializer()) }
         }
 
         // The rules change seldom, and the answer can be large.

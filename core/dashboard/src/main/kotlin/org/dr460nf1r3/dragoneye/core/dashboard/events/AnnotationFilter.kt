@@ -28,4 +28,4 @@ internal fun List<AnnotationAnswer>.forPanel(panelId: Long?): List<ChartEvent.An
 
 private val ChartEvent.Annotation.identity: Any get() = id ?: copy(color = "")
 
-private fun AnnotationQuery.PanelChoice.includes(panelId: Long?) = panelId in ids != isExcluding
+internal fun AnnotationQuery.PanelChoice.includes(panelId: Long?) = panelId in ids != isExcluding

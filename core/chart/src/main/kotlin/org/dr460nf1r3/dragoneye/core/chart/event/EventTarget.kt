@@ -3,8 +3,8 @@ package org.dr460nf1r3.dragoneye.core.chart.event
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.draw.EVENT_STRIP
 import org.dr460nf1r3.dragoneye.core.chart.draw.PlotFrame
-import org.dr460nf1r3.dragoneye.core.chart.draw.eventStripHeight
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import kotlin.math.abs
 
@@ -17,7 +17,7 @@ internal fun Density.eventsAt(
     frame: PlotFrame,
 ): List<ChartEvent> {
     val visible = events.within(frame.window)
-    val middle = frame.area.bottom + eventStripHeight(visible.rows) / 2
+    val middle = frame.area.bottom + EVENT_STRIP.toPx() / 2
     val reach = HALF_TARGET.toPx()
     return if (abs(place.y - middle) > reach) {
         emptyList()

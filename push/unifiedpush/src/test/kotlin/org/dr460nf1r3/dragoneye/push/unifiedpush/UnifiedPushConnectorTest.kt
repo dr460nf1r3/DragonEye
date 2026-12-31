@@ -29,6 +29,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.unifiedpush.android.connector.keys.DefaultKeyManager
 import java.util.Base64
 
 private const val ACTIONS = "org.unifiedpush.android"
@@ -91,6 +92,28 @@ class UnifiedPushConnectorTest {
 
         assertFalse(runBlocking { connector.register(instance = "home", vapidKey = VAPID_KEY) })
     }
+
+    /** The library makes a key only for a profile without one, so it would refuse each message of the profile. */
+    @Test
+    fun `each profile gets a new key when the phone lost the old one`() {
+        runBlocking {
+            val profiles = listOf("home", "work")
+            connector.save(NTFY.packageName)
+            profiles.forEach { assertTrue(connector.register(instance = it, vapidKey = VAPID_KEY)) }
+            val old = profiles.map(::publicKeyOf)
+
+            keyStore.replaceKey()
+            profiles.forEach { assertTrue(connector.register(instance = it, vapidKey = VAPID_KEY)) }
+
+            val new = profiles.map(::publicKeyOf)
+            assertFalse("$new", new.any { it == null || it in old })
+            profiles.forEach { assertTrue(connector.register(instance = it, vapidKey = VAPID_KEY)) }
+            assertEquals("a key that works stays", new, profiles.map(::publicKeyOf))
+            profiles.forEach { connector.unregister(it) }
+        }
+    }
+
+    private fun publicKeyOf(instance: String) = DefaultKeyManager(application).getPublicKeySet(instance)?.pubKey
 
     private fun install(distributor: PushDistributor) {
         val packages = shadowOf(application.packageManager)

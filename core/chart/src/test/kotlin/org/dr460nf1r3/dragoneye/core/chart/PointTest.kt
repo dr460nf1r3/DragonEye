@@ -6,6 +6,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
@@ -44,6 +45,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Browser
+import org.dr460nf1r3.dragoneye.core.dashboard.model.XyChartContent
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -65,6 +67,18 @@ private val HOSTS =
             listOf(
                 sampleField("host", Column.Texts(listOf("web", "db", "mail"))),
                 sampleField("load", Column.Numbers(listOf(20.0, 90.0, 40.0))),
+            ),
+    )
+
+private val ROOMS =
+    Frame(
+        refId = "A",
+        name = null,
+        fields =
+            listOf(
+                sampleField("people", Column.Numbers(listOf(0.0, 50.0, 100.0))),
+                sampleField("heat", Column.Numbers(listOf(20.0, 22.0, 24.0))),
+                sampleField("host", Column.Texts(listOf("hall", "office", "lab"))),
             ),
     )
 
@@ -146,6 +160,42 @@ class PointTest {
     }
 
     @Test
+    fun `a histogram gives the count of the selected bucket`() {
+        zoomable(FEW_VALUES)
+        compose.onNodeWithText("\u2013").assertHasNoClickAction()
+
+        chartOf(FEW_VALUES).performTouchInput { click(Offset(x = width * 0.2f, y = centerY)) }
+        compose.waitForIdle()
+        compose.onNodeWithText("shop").performClick()
+
+        assertPoint(text = "2", series = "shop", query = "2?row=")
+    }
+
+    @Test
+    fun `a heatmap gives the count of the selected cell`() {
+        zoomable(FEW_BUCKETS)
+        compose.onNodeWithText("Count").performClick()
+        assertPoint(text = "40", series = "2", query = "40?row=")
+
+        chartOf(FEW_BUCKETS).performTouchInput { click(Offset(x = width * 0.7f, y = height * 0.7f)) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Count").performClick()
+        assertPoint(text = "8", series = "1", query = "8?row=")
+    }
+
+    @Test
+    fun `a point of an XY chart gives the values of its row`() {
+        val rooms = PanelScene(samplePanel(XyChartContent(SAMPLE_LEGEND)), sampleData(ROOMS))
+        zoomable(rooms)
+        compose.onNodeWithText("heat").assertHasNoClickAction()
+
+        tapMiddle(rooms)
+        compose.onNodeWithText("22").performClick()
+
+        assertPoint(text = "22", series = "heat", query = "22?row=office")
+    }
+
+    @Test
     fun `the selected slice of a pie has a button for its links`() {
         zoomable(PanelScene(samplePanel(PieChartContent(reduce = ALL_VALUES)), sampleData(HOSTS)))
         compose.onNodeWithContentDescription("Show the links").assertDoesNotExist()
@@ -210,9 +260,12 @@ class PointTest {
     }
 
     private fun tapMiddle(scene: PanelScene) {
-        compose.onNodeWithContentDescription(scene.panel.title, substring = true).performTouchInput { click(center) }
+        chartOf(scene).performTouchInput { click(center) }
         compose.waitForIdle()
     }
+
+    private fun chartOf(scene: PanelScene) =
+        compose.onNodeWithContentDescription("${scene.panel.title}. ", substring = true)
 }
 
 @Composable

@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -19,13 +21,17 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.FittingRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.MoreItems
+import org.dr460nf1r3.dragoneye.core.diagram.R
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 private const val SPOKEN_CALLS = 5
@@ -98,7 +104,9 @@ private fun FlameRow(
     )
 }
 
-// A finger finds a bar by its place. Without one, the widest calls of the row are actions.
+// A finger finds a bar by its place. Without one, the calls of the row are actions, and the widest ones come first. A
+// row can have hundreds of calls, which are too many for one menu, so the last action turns to the next few. The focus
+// stays on the row then, so only a live region says the new names.
 @Composable
 private fun Modifier.chosenByAction(
     row: StableList<FlameBar>,
@@ -106,26 +114,45 @@ private fun Modifier.chosenByAction(
     onChoose: (Int) -> Unit,
 ): Modifier {
     val current by rememberUpdatedState(onChoose)
-    val calls =
-        remember(row, scene) {
-            row
-                .asSequence()
-                .sortedByDescending { it.end - it.start }
-                .mapNotNull { it.call }
-                .take(SPOKEN_CALLS)
-                .map { it to scene.texts.titleOf(scene.costOf(it)) }
-                .toList()
-        }
-    return semantics {
-        contentDescription = calls.joinToString { (_, name) -> name }
-        customActions =
-            calls.map { (call, name) ->
-                CustomAccessibilityAction(name) {
-                    current(call)
-                    true
-                }
+    val calls = remember(row) { row.sortedByDescending { it.end - it.start }.mapNotNull { it.call } }
+    var start by remember(row, scene) { mutableIntStateOf(0) }
+    var isTurned by remember(row, scene) { mutableStateOf(false) }
+    val shown =
+        remember(calls, scene, start) {
+            calls.subList(fromIndex = start, toIndex = minOf(a = start + SPOKEN_CALLS, b = calls.size)).map {
+                it to scene.texts.titleOf(scene.costOf(it))
             }
+        }
+    val names = shown.joinToString { (_, name) -> name }
+    val end = start + shown.size
+    val isLast = end == calls.size
+    val description =
+        if (calls.size > SPOKEN_CALLS) {
+            stringResource(R.string.diagram_some_calls, names, start + 1, end, calls.size)
+        } else {
+            names
+        }
+    val turn = stringResource(if (isLast) R.string.diagram_first_calls else R.string.diagram_next_calls)
+    return semantics {
+        contentDescription = description
+        if (isTurned) liveRegion = LiveRegionMode.Polite
+        customActions =
+            shown.map { (call, name) -> action(name) { current(call) } } +
+            listOfNotNull(
+                action(turn) {
+                    start = if (isLast) 0 else end
+                    isTurned = true
+                }.takeIf { calls.size > SPOKEN_CALLS },
+            )
     }
+}
+
+private fun action(
+    label: String,
+    onAction: () -> Unit,
+) = CustomAccessibilityAction(label) {
+    onAction()
+    true
 }
 
 @Composable

@@ -42,6 +42,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelQuery
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResults
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefreshChoice
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.eventsByChart
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.eventsFor
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.toQuery
 import java.time.Instant
@@ -163,7 +164,7 @@ internal class FullScreenPanelViewModel
             val state = stateOf(key = key, result = result, zoom = zoom, device = device)
             return if (state is FullScreenPanelState.Content) {
                 state.copy(
-                    events = events.eventsFor(this).byPanel[key].orEmpty(),
+                    events = eventsByChart(dashboard.choices.value, events.eventsFor(this))[key],
                     isAddingAllowed = isAddingAllowed(state.panel, dashboard.choices.value),
                 )
             } else {

@@ -17,6 +17,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardChoices
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResults
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.eventsByChart
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.intervalFor
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.isBefore
 import java.time.ZoneId
@@ -60,7 +61,7 @@ internal fun LoadedDashboard.Ready.toContent(
         hiddenPanels = hidden,
         notices = source.notices + listOfNotNull(DashboardNotice.TOO_MANY_COPIES.takeIf { resolved.hasTooManyCopies }),
         results = results,
-        events = events.byPanel,
+        events = eventsByChart(choices, events),
         eventSettings = eventSettings(choices, events),
         snapshot = snapshot,
         time = readAt?.let { DataTime(it, isOutdated = problem != null || panels.hasNoNewAnswer) },

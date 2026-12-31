@@ -31,7 +31,7 @@ internal fun AnnotationsSheet(
     ChoiceSheet(onDismiss) { onClose -> AnnotationSwitches(settings, onAction, onClose) }
 }
 
-/** A switch for each query that the dashboard offers, and one for the alert states. */
+/** A switch for each query that the dashboard offers and one for the alert states, and what the charts do not show. */
 @Composable
 internal fun AnnotationSwitches(
     settings: EventSettings,
@@ -40,30 +40,38 @@ internal fun AnnotationSwitches(
     modifier: Modifier = Modifier,
 ) {
     ChoiceForm(title = stringResource(R.string.dashboards_annotations), onClose = onClose, modifier = modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-            val count = settings.queries.size + 1
-            settings.queries.forEachIndexed { index, query ->
-                val isSupported = query.source != AnnotationQuery.Source.Unsupported
-                SwitchRow(
-                    name = serverLine(query.name),
-                    hint = query.source.hint(),
-                    isOn = query.isOn && isSupported,
-                    onChange = { onAction(EventAction.SwitchQuery(query.name, it)) },
-                    isEnabled = isSupported,
-                    shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-                )
-            }
-            SwitchRow(
-                name = stringResource(R.string.dashboards_alert_states),
-                hint = stringResource(R.string.dashboards_alert_states_hint),
-                isOn = settings.hasAlertStates,
-                onChange = { onAction(EventAction.SwitchAlertStates(it)) },
-                shapes = ListItemDefaults.segmentedShapes(index = count - 1, count = count),
-            )
-        }
+        if (settings.hasSwitches) Switches(settings, onAction)
         settings.notices.forEach { notice ->
             NoticeCard(severity = notice.severity, title = notice.title(), explanation = notice.explanation())
         }
+    }
+}
+
+@Composable
+private fun Switches(
+    settings: EventSettings,
+    onAction: (EventAction) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        val count = settings.queries.size + 1
+        settings.queries.forEachIndexed { index, query ->
+            val isSupported = query.source != AnnotationQuery.Source.Unsupported
+            SwitchRow(
+                name = serverLine(query.name),
+                hint = query.source.hint(),
+                isOn = query.isOn && isSupported,
+                onChange = { onAction(EventAction.SwitchQuery(query.name, it)) },
+                isEnabled = isSupported,
+                shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+            )
+        }
+        SwitchRow(
+            name = stringResource(R.string.dashboards_alert_states),
+            hint = stringResource(R.string.dashboards_alert_states_hint),
+            isOn = settings.hasAlertStates,
+            onChange = { onAction(EventAction.SwitchAlertStates(it)) },
+            shapes = ListItemDefaults.segmentedShapes(index = count - 1, count = count),
+        )
     }
 }
 

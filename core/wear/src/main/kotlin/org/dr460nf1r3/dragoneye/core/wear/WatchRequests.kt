@@ -5,6 +5,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import java.time.Instant
 import javax.inject.Inject
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -46,13 +47,17 @@ public class WatchRequests
 
         private suspend fun read(request: WatchRequest.Refresh): WatchAnswer {
             val wanted = profiles.profiles.first().filter { request.profile == null || it.id == request.profile }
-            val isClosed = request.after?.let { actions.close(it) } != false
+            val end = request.after?.let { actions.close(it) }
+            val isUnknown = request.after != null && end == null
             val answers = coroutineScope { wanted.map { async { refresh.refresh(it) } }.awaitAll() }
             return answers.failure()
-                ?: answers.singleOrNull()?.takeIf { isClosed }
+                ?: answers.singleOrNull()?.takeUnless { isUnknown }?.notBefore(end)
                 ?: if (answers.isEmpty()) WatchAnswer.Refused(Refusal.NO_PROFILE) else WatchAnswer.Refreshed()
         }
     }
+
+private fun WatchAnswer.notBefore(end: Instant?): WatchAnswer =
+    if (this is WatchAnswer.Refreshed) copy(validFrom = listOfNotNull(validFrom, end).maxOrNull()) else this
 
 // The item of a profile has the reason of each other failure, so this one is the first to say.
 private fun List<WatchAnswer>.failure(): WatchAnswer? =

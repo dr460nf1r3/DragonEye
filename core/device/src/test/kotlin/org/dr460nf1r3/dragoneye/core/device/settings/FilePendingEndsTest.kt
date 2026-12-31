@@ -46,10 +46,12 @@ class FilePendingEndsTest {
             inProcess { ends -> listOf(signOut, deletion, lateAnswer).forEach { ends.add(it) } }
             inProcess { ends ->
                 assertEquals(setOf(signOut.profile, deletion.profile), ends.profiles.first())
+                assertEquals(setOf(signOut.profile), ends.signedOut.first())
                 ends.onDeleted(setOf(signOut.profile))
             }
             inProcess { ends ->
                 assertEquals(setOf(deletion.profile), ends.profiles.first())
+                assertEquals(emptySet<ProfileId>(), ends.signedOut.first())
                 assertEquals(setOf(signOut, deletion, lateAnswer), ends.ends.first())
             }
         }

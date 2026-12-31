@@ -1,21 +1,27 @@
 package org.dr460nf1r3.dragoneye.feature.silences
 
 import androidx.lifecycle.SavedStateHandle
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import org.dr460nf1r3.dragoneye.core.alerts.ConfirmationGuard
 import org.dr460nf1r3.dragoneye.core.alerts.RemoteControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceActions
+import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceScope
+import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceWrites
 import org.dr460nf1r3.dragoneye.feature.silences.form.SilenceFormLoader
 import org.dr460nf1r3.dragoneye.feature.silences.form.SilenceFormViewModel
 import org.dr460nf1r3.dragoneye.feature.silences.list.SilenceFeed
 import org.dr460nf1r3.dragoneye.feature.silences.list.SilenceListViewModel
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
+import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblems
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceUnlock
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
@@ -32,6 +38,7 @@ internal class ScreenEnvironment(
     val profiles: FakeProfileStore = FakeProfileStore(PROFILE),
     val silences: FakeSilenceControl = FakeSilenceControl(),
     private val server: SilenceControl = silences,
+    dispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
 ) {
     val source = FakeAlertSource()
     val store = FakeKeptStore()
@@ -41,7 +48,15 @@ internal class ScreenEnvironment(
     val sessions = FakeSessions().apply { setState(PROFILE.id, SIGNED_IN) }
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
     private val drafts = SilenceDrafts(clock)
-    val actions = SilenceActions(RemoteControl(source, server, ConfirmationGuard(appLock, unlock)), server, clock)
+    private val owners = FakeProfileOwners(sessions, profiles)
+    val problems = SilenceProblems(owners)
+    val actions =
+        SilenceActions(
+            remote = RemoteControl(source, server, ConfirmationGuard(appLock, unlock)),
+            silences = server,
+            writes = SilenceWrites(owners, problems, SilenceScope(dispatcher)),
+            clock = clock,
+        )
 
     fun list() =
         SilenceListViewModel(

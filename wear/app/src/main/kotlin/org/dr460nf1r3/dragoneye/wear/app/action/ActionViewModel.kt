@@ -20,13 +20,18 @@ import org.dr460nf1r3.dragoneye.core.wear.UNDO_FOR
 import org.dr460nf1r3.dragoneye.core.wear.WatchAnswer
 import org.dr460nf1r3.dragoneye.core.wear.WatchRequest
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toKotlinDuration
 
 // As long as the confirmations of Wear OS.
 private val CLOSE_AFTER = 4.seconds
+
+// The clocks of the watch and the phone are not equal.
+private val SPARE_TIME = 1.seconds
 
 @HiltViewModel
 internal class ActionViewModel
@@ -130,7 +135,22 @@ internal class ActionViewModel
             viewModelScope.launch {
                 val reply = phone.send(WatchRequest.Refresh(target.profile, after = id))
                 val refreshed = (reply as? PhoneReply.Answered)?.answer as? WatchAnswer.Refreshed
-                refreshed?.readAt?.let { readAt -> doubts.update { it + (target to readAt) } }
+                refreshed?.validFrom?.let { validFrom ->
+                    doubts.update { it + (target to validFrom) }
+                    refreshAt(validFrom, target)
+                }
+            }
+        }
+
+        // The server can still do what the phone gave up, and nobody else asks for the data from after that.
+        private suspend fun refreshAt(
+            validFrom: Instant,
+            target: PhoneTarget,
+        ) {
+            val left = Duration.between(clock.instant(), validFrom)
+            if (left > Duration.ZERO) {
+                delay(left.toKotlinDuration() + SPARE_TIME)
+                phone.send(WatchRequest.Refresh(target.profile))
             }
         }
 

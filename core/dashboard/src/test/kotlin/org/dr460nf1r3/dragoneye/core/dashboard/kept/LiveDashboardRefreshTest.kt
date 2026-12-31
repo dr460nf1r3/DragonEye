@@ -6,18 +6,28 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.benchWithResults
 import org.dr460nf1r3.dragoneye.core.dashboard.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.events.OWN
+import org.dr460nf1r3.dragoneye.core.dashboard.events.annotation
+import org.dr460nf1r3.dragoneye.core.dashboard.events.chart
+import org.dr460nf1r3.dragoneye.core.dashboard.events.query
 import org.dr460nf1r3.dragoneye.core.dashboard.failOn
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertStates
+import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
 import org.dr460nf1r3.dragoneye.core.dashboard.rowOf
 import org.dr460nf1r3.dragoneye.core.dashboard.selecting
+import org.dr460nf1r3.dragoneye.core.dashboard.variables.MULTI
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.customVariable
 import org.dr460nf1r3.dragoneye.core.dashboard.variables.optionsOf
 import org.dr460nf1r3.dragoneye.core.dashboard.viewOf
@@ -25,6 +35,7 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.Duration
 import kotlin.time.Duration.Companion.minutes
@@ -140,6 +151,81 @@ class LiveDashboardRefreshTest {
             assertEquals(emptySet<String>(), bench.savedPanels())
         }
 
+    /** The user sees the texts and the titles, and nothing that the user can do gives such a panel a result. */
+    @Test
+    fun `a dashboard without a query that the app can run is complete`() =
+        runTest {
+            val bench = benchWithResults()
+            val foreign = panel("a").run { copy(targets = targets.map { it.copy(expression = "", model = HOST) }) }
+            val both = hosts.copy(choice = MULTI, saved = chosen("one", "two"))
+            bench.catalog.dashboards += dashboard(rowOf(foreign), variables = listOf(both), isStarred = true)
+
+            assertEquals(DONE, bench.refresh())
+            assertEquals(emptyList<String>(), bench.asked())
+            assertEquals(emptySet<String>(), bench.savedPanels())
+        }
+
+    @Test
+    fun `a wrong query is an error also next to a query that the app cannot run`() =
+        runTest {
+            val bench = benchWithResults()
+            bench.catalog.dashboards += dashboard(rowOf(panel("a"), panel("b")), isStarred = true)
+            val wrong = Outcome.Failure(StackError.QueryFailed("parse error"))
+            bench.failOn("a", StackError.SeveralValues("host"), others = wrong)
+
+            assertEquals(wrong, bench.refresh())
+            assertNull(bench.snapshot())
+        }
+
+    @Test
+    fun `reads the annotations and the alert states of the dashboard`() =
+        runTest {
+            val bench = benchWithResults()
+            val notes = query(OWN)
+            val annotated = dashboard(rowOf(chart("1")), isStarred = true)
+            bench.catalog.dashboards +=
+                annotated.copy(annotations = listOf(notes, notes.copy(name = "Off", isOn = false)))
+            bench.annotations.answer = { Outcome.Success(listOf(annotation("old"))) }
+            bench.alerts.states = Outcome.Success(AlertStates(emptyMap(), isIncomplete = true))
+            bench.refresh()
+
+            advanceTimeBy(6.minutes)
+            bench.annotations.answer = { Outcome.Success(listOf(annotation("new"))) }
+            assertEquals(DONE, bench.refresh())
+
+            assertEquals(listOf("new"), bench.savedNotes())
+            assertEquals(listOf(EventNotice.AlertsIncomplete), bench.snapshot()?.eventNotices)
+            assertEquals("One query is on", 2, bench.annotations.requests.size)
+            assertEquals(2, bench.alerts.requests.size)
+        }
+
+    @Test
+    fun `a failure of the annotations keeps the old ones and the new panels`() =
+        runTest {
+            val bench = benchWithResults()
+            bench.catalog.dashboards +=
+                dashboard(rowOf(chart("1")), isStarred = true).copy(annotations = listOf(query(OWN)))
+            bench.annotations.answer = { Outcome.Success(listOf(annotation("old"))) }
+            bench.refresh()
+
+            advanceTimeBy(6.minutes)
+            bench.annotations.answer = { Outcome.Failure(StackError.Unreachable) }
+            assertEquals(DONE, bench.refresh())
+
+            assertEquals(listOf("old"), bench.savedNotes())
+            assertEquals(START.plusSeconds(360), bench.snapshot()?.takenAt)
+        }
+
+    @Test
+    fun `asks for no annotation without a chart that shows it`() =
+        runTest {
+            val bench = benchWithResults()
+            bench.catalog.dashboards += node.copy(annotations = listOf(query(OWN)))
+            bench.refresh()
+
+            assertEquals(0, bench.annotations.requests.size)
+        }
+
     @Test
     fun `the dashboard on the screen keeps its results`() =
         runTest {
@@ -168,9 +254,13 @@ class LiveDashboardRefreshTest {
 
     private suspend fun EngineBench.savedPanels() = snapshot()?.run { panels.keys.mapTo(mutableSetOf()) { it.value } }
 
+    private suspend fun EngineBench.savedNotes() =
+        snapshot()?.run { events.values.flatten().map { (it as ChartEvent.Annotation).text } }
+
     private fun EngineBench.asked() = panels.requests.map { it.targets.first().expression }
 
     private companion object {
         val DONE = Outcome.Success(Unit)
+        val HOST = JsonObject(mapOf("rawSql" to JsonPrimitive("select \$host")))
     }
 }

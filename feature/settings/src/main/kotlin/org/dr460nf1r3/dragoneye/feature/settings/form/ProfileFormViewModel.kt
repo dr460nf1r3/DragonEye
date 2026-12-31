@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.dr460nf1r3.dragoneye.core.alerts.RelayAccount
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -158,19 +157,17 @@ class ProfileFormViewModel
             return withContext(NonCancellable) { store(typed = typed, editing = editing, pasted = pasted) }
         }
 
-        // The sign-out needs the old profile for its relay and its login provider. The app closes the form with this
-        // session, and the new profile must be stored nevertheless.
+        // The app closes the form with the session, so a failure must come before the sign-out.
         private suspend fun store(
             typed: Profile,
             editing: ProfileFormState.Editing,
             pasted: String?,
         ): ProfileFormState {
             val old = earlier
+            val write = suspend { profiles.write(editing.form, typed) }
             val isKept = old == null || old.keepsSession(typed)
-            val end = if (isKept) Outcome.Success(Unit) else sessions.signOut(old.id)
-            return when (val written = end.then { profiles.write(editing.form, typed) }) {
+            return when (val written = if (isKept) write() else sessions.signOutWith(old.id, write)) {
                 is Outcome.Failure -> {
-                    old?.let { remember(it, kept?.account) }
                     editing.copy(
                         problems = emptyMap(),
                         relay = editing.relay.takeIf { it is RelayProblem.NotSaved } ?: relayOf(editing.form),
@@ -212,12 +209,9 @@ class ProfileFormViewModel
             mutableState.first { it != question }
         }
 
-        private suspend fun remember(
-            profile: Profile,
-            account: RelayAccount? = null,
-        ) {
+        private suspend fun remember(profile: Profile) {
             earlier = profile
-            kept = if (relay.hasToken(profile)) RelayState.Kept(account) else null
+            kept = if (relay.hasToken(profile)) RelayState.Kept() else null
         }
 
         // The end of a session also deletes the token of the relay.

@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.PageAddress
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.namesIn
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.texts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
@@ -35,4 +36,5 @@ private fun Panel.foreignTexts(): Sequence<String> =
 
 private fun PanelContent.queryTexts(): List<String> =
     (this as? AlertListContent)?.run { listOf(name, matchers) }
-        ?: (this as? DashboardListContent)?.run { tags + query }.orEmpty()
+        ?: (this as? DashboardListContent)?.run { tags + query }
+        ?: (this as? AnnotationListContent)?.tags.orEmpty()

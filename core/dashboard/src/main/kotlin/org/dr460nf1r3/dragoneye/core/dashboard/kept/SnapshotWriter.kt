@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.execution.isKeepable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot.Omission
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedDashboard
@@ -53,7 +54,11 @@ internal class SnapshotWriter
             val asked = view.askedPanels(period, requests).mapTo(mutableSetOf()) { it.key }
             writer.save(view.profile, KEPT_DASHBOARD, dashboard.uid) { last ->
                 val events = results.eventsOf(view) ?: last?.run { value.eventsFor(view) }
-                val current = snapshot.copy(events = events.orEmpty())
+                val current =
+                    snapshot.copy(
+                        events = events?.byPanel.orEmpty(),
+                        eventNotices = events?.notices.orEmpty().filterIsInstance<EventNotice.Kept>(),
+                    )
                 val news =
                     current.over(earlier = last?.value, view = view, asked = asked, problems = session.problems)
                 news?.let { merged ->

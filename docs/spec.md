@@ -506,17 +506,36 @@ A store with data of a server or a user implements `ProfileData` of `core:model`
 Each end has the same steps, and no store can prevent the end itself:
 
 1. `PendingEnds` saves the profile ID and the `ProfileEnd` in `pending-ends.json`. From then on no store shows the data of this profile. If the storage is full, the entry is in memory until the process ends.
-2. The login, the profile or the address changes. If the storage is too full for this change, the app makes it again after step 3, because the deletion can free the space. If it fails again, the user sees the error.
+2. The login, the profile or the address changes. If the storage is too full for this change, the app makes it again after step 3, because the deletion can free the space. If it fails again, the user sees the error. A `MOVED` whose change fails ends here: the profile still has the old address, so its data stays and the entry is removed.
 3. Each store deletes its data, also after another store failed. `forget` gives an `Outcome`, and an `IOException` counts as a failure.
 4. If all stores succeeded, the entry is removed. A sign-out asks the server to revoke the token only after this step.
+
+A change of the login method, or of the Grafana URL with a password or a token, needs a sign-out. `Sessions.signOutWith` writes the changed profile first and ends the session after it. A write that fails thus leaves the session, the token of the relay and the open form as they were, and the form shows the error. The old login cannot go to the new address in between, also if the process ends there, because `StoredSession.isFor` compares the address and the login method before each request. `SessionCredentials` deletes such a login at the next request. In this case the app does not ask the server to revoke its token.
+
+`SessionsWithPush` leaves the relay before the change, because this needs the old profile and its token. The new profile would start a registration with the token that is about to go, so `PushRegistrar.pauseDuring` holds each registration until the end of the sign-out. If the write fails, the phone registers again.
 
 If a store failed or the process ended before step 4, `SessionEnds` repeats the deletion at the start of the app and each minute. `DataLeftNotice` shows this above all screens as long as data is left, because the sign-out can close the screen that caused it.
 
 The login has its own entry in `pending-ends.json`, which `core:auth` reads as `EndedLogins`. `SESSION_ENDED` and `MOVED` do not make one, because `SessionCredentials` deletes such a login. `SessionVault` gives nobody a login with an entry, so a sign-out that the phone cannot write ends the session nevertheless, also in the next process. Each write of the vault deletes these logins from the file and then their entries. A new login is thus complete at once, although a store can still be busy with the data of the old one.
 
+If the vault cannot be read at the sign-out, the app does not know the token that the server must revoke. The write that later deletes the login reads it, and `Revocation` then asks the server. This is only for the profiles in `signedOut` of the entry. A login that a restore replaced is not revoked, because the same login can be in the backup and in use again. The request comes after the deletion and nobody waits for it, so a server that does not answer does not keep the login on the phone. There is one attempt. If the server does not answer or the process ends before the request, the token stays valid until the server ends it.
+
 A vault that cannot be read is not a sign-out. `Sessions.state` gives `Unreadable`, a request gives `StackError.StorageFailed`, and the vault reads its file again every 5 seconds. `SessionEnds` ignores this state, so a busy Android Keystore deletes no data.
 
-`KeySetFile` makes a new key set only if the file does not exist, or if a present master key cannot decrypt it. If the Keystore says that it has no master key although the file exists, each access fails with an `IOException` and the files stay. If the Keystore lost the master key for good, the user has to delete the data of the app in the Android settings. The page of the profile gives these steps while its login cannot be read.
+`KeySetFile` makes a new key set only if the file does not exist, or if a present master key cannot decrypt it. If the Keystore says that it has no master key although the file exists, each access fails with an `IOException` and the files stay.
+
+Only the user can decide that a key is lost. `KeystoreMasterKey` asks with `KeyStore.getKey`, which gives null if there is no key and an exception for each other fault. `AndroidKeystore.hasKey` of Tink says no in both cases, so the app does not use it. After the answer null, `StorageKey.missing` is true and the page of the profile offers _Delete encrypted data_ with a confirmation. The text asks for a restart first, because the documentation of Android does not promise that this answer is final. During another fault, the page has no such action and names _Clear storage_ of Android as the last way.
+
+`StorageKey.replaceMissing` asks the Keystore again and does nothing if the key is back. Otherwise it makes a new master key and a new key set. It deletes no file itself: with the new key set, each store finds that it cannot decrypt its file and starts empty, in the running process too. If the process ends between the two keys, the next start finds a master key that does not fit and makes the key set. The effect on what uses the key set:
+
+| User of the key set                         | After the new key set                                                                      |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `sessions`, the logins and the relay tokens | Empty at the next read. All profiles are signed out, and each relay needs its token again. |
+| `queries`                                   | Empty, with the saved queries                                                              |
+| `choices`, the values of the variables      | Empty                                                                                      |
+| `kept`, the data for offline use            | The first access deletes each entry that it cannot decrypt                                 |
+
+Profiles, settings and `pending-ends.json` are not encrypted and stay. The connector of UnifiedPush has a key of its own in the Keystore. It makes a new one only for a profile that has none, so `UnifiedPushConnector` deletes a key that it cannot decrypt before each registration. FCM has no key in the app.
 
 The deletion comes after the change, because an answer that is on its way can be saved until then. A store has to accept the same call two times. A deletion should not need a key or a readable file, because the Android Keystore can be busy. `FileQueryLogStore` needs both, because one encrypted file has the queries of all profiles. If its deletion fails, the entry stays pending and nobody sees the queries of this profile.
 
@@ -561,7 +580,7 @@ It also fails when a `ProfileData` is not in the set or has no test with the con
 
 `OwnedScreens` closes all screens for another owner, and `OwnProfile` ends for the view models of the old one (section 5.2). A view model of a feature thus needs no rule here.
 
-Another value that is only in memory can use the owner in place of the contract: `ProfileOwners` of `core:model` says whose data the profile has now, and `KeptFeed` drops its memory for another owner. `ProfileMemoryTest` finds each class with a value of a profile in memory, whatever its type is, and needs the rule of each one. This includes the view models of `app` and `feature:settings`, which can live longer than a screen.
+Another value that is only in memory can use the owner in place of the contract: `ProfileOwners` of `core:model` says whose data the profile has now, and `KeptFeed` drops its memory for another owner. `SilenceProblems` shows a problem only to its owner. `ProfileMemoryTest` finds each class with a value of a profile in memory, whatever its type is, and needs the rule of each one. This includes the view models of `app` and `feature:settings`, which can live longer than a screen.
 
 ## 5. User interface
 
@@ -730,7 +749,7 @@ The behaviour change pages of [Android 16](https://developer.android.com/about/v
 - Template variables with all types of Grafana 13.4 except the scopes, also for rows and tabs, with ad hoc filters and kept choices ([Dashboard variables](specs/variables.md)).
 - Repeated panels, rows and tabs, with the direction that is set in Grafana.
 - Times in the time zone of the panel, the dashboard or the phone, in this order. The start of the week and of the fiscal year come from the dashboard.
-- The panel types of Grafana 13.4, except `annolist`, `logstable`, `live` and `debug` ([Panel types](specs/panel-types.md)). The log lines of Loki are a panel type too ([Loki logs](specs/loki-logs.md)).
+- The panel types of Grafana 13.4, except `live` and `debug` ([Panel types](specs/panel-types.md)). The log lines of Loki are a panel type too ([Loki logs](specs/loki-logs.md)).
 - A panel type that is not supported shows a tile with the type name and the reason.
 - Full-screen panel: pinch to zoom on the time axis, drag to move, a value cursor with the values of all series. The time below a finger stays below it (see [Panel types](specs/panel-types.md#horizontal-axis-and-tile)).
 - Offline snapshot: the app keeps the last result of each starred dashboard. The app also queries the panels that were not on the screen. When the stack is not reachable, the app shows the snapshot with its age. A snapshot only has results of data sources that return metrics. See [the specification of the offline state](specs/offline.md). After the end of the session it shows none, because the user is not known.
@@ -778,6 +797,8 @@ The rules of the actions are in `core:alerts`, so the list, the detail and the n
 - The matchers follow Alertmanager: `=`, `!=`, `=~` and `!~`, a regular expression must match the complete value, and a missing label is the same as an empty one.
 - An extension keeps the ID of the silence, because only the end changes. If the matchers change, Alertmanager ends the old silence and gives a new ID. The undo of an action expires the ID that the action returned.
 - The creator is the display name of the user in Grafana, or the login name if there is none. `Sessions.userName` gives it for all three login methods. For a service account it is the name of the account.
+- A write of `feature:silences` does not end with its screen. `SilenceWrites` runs it in a scope of the process, and the screen only waits for the result. If the screen is closed, a failure, a lost answer or a missing confirmation goes to `SilenceProblems`, and `LateSilenceNotice` of `app` shows it above all screens until the user closes it. A success gives no message, because the lists load again and show it. The write stops if another user signs in to its profile, because its next request would have the login of this user. It continues after a change to another profile, and the message then names the profile. Only the user who gave the order sees the message.
+- The result of such a write is only in memory. If the process ends before the answer, the user gets no message. A saved order would need a second look at the server at the next start, and a lost answer does not say which silence to look for.
 - Grafana refuses the write actions of a Viewer with 403. The app shows this as a missing permission and does not hide the actions, because it does not know the rules of the server.
 
 #### Alert history
@@ -1335,6 +1356,7 @@ Work from a subagent or a contributor is accepted only when all of these are tru
 - The work obeys sections 4.5 and 8, without new exceptions.
 - Each module has one responsibility, and no code is duplicated across modules.
 - The change contains only what the task needs.
+- Code that is ported from another project names its origin in its KDoc (section 9.5).
 
 ### 9.3 Documentation
 
@@ -1373,6 +1395,7 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - Grafana has two licences: Apache-2.0 for `packages/grafana-data`, `packages/grafana-ui`, `packages/grafana-runtime` and `kinds`, and AGPL-3.0-only for all other code. uPlot is MIT. A file with code that is ported from an AGPL part stays under AGPL-3.0-only, and such code is kept in files of its own. The app as a whole is thus distributed under the terms of the AGPL-3.0.
 - For each panel type, the user documentation lists the Grafana options that the app supports. An option that changes the meaning of a value is not dropped silently.
 - `NOTICE.md` also lists each drawable: an icon with its licence, or a drawing of this project. The architecture test compares both lists with the files.
+- `NoticeTest` compares the origin lines with `NOTICE.md`, so it finds a file that has only one of the two. It does not find a ported file without both, by decision. The origin line is the only mark of ported code in this repository. The name of a source file of Grafana or of a library in a comment is no such mark, because it also stands where the code only follows a documented behaviour or takes numbers for a test, for example in `GrafanaReference.kt` and `CanvasLineTest.kt`. A comparison with the source of Grafana would need that source in the build, and a port to Kotlin has almost no line in common with its TypeScript source. The review of a port thus checks that the KDoc names the origin (section 9.2).
 - The look stays Material 3 Expressive. Grafana is the reference for what a value means and where a line goes, not for style.
 
 ## 10. Security

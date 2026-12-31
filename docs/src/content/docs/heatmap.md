@@ -37,9 +37,13 @@ and symmetric logarithmic scale, tick alignment (_Auto_, _Top (LE)_, _Middle_, _
 scheme or opacity with exponent, steps, limits and _Reverse_, _Hide cells with values_,
 cell gap, unit and decimals of the counts, and the legend.
 
+Data links work in full screen if the query returns buckets. Tap a cell, and then tap its
+count below the chart. As in Grafana, the cells of a native histogram and the cells that
+the panel calculates have no links.
+
 The following is ignored or different:
 
-- Exemplars, the histogram in the tooltip, the other options of the tooltip, links and
+- Exemplars, the histogram in the tooltip, the other options of the tooltip and
   annotations are ignored.
 - The label and the width of the Y axis are ignored.
 - Grafana 13.4 does not show values in the cells, so the app does not show them either.

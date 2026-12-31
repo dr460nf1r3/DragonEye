@@ -228,7 +228,7 @@ private fun Band(
             result = state.results[panel.key],
             absence = state.snapshot?.absenceOf(panel.key),
             isOlder = state.isOlder(panel.key),
-            events = StableList(state.events[panel.key].orEmpty()),
+            events = state.events[panel.key]?.let(::StableList),
             zone = state.zoneOf(panel.key),
             files = files,
             onOpen = { onAction(DashboardAction.OpenPanel(panel.key)) },

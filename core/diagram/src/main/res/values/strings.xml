@@ -74,6 +74,9 @@
     <string name="diagram_gone">removed</string>
     <string name="diagram_by_package">By package</string>
     <string name="diagram_by_value">By value</string>
+    <string name="diagram_next_calls">Next calls</string>
+    <string name="diagram_first_calls">First calls</string>
+    <string name="diagram_some_calls">%1$s. Calls %2$d to %3$d of %4$d</string>
     <string name="diagram_focus">Focus</string>
     <string name="diagram_reset">Reset</string>
     <string name="diagram_search_functions">Search functions</string>

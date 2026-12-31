@@ -112,7 +112,7 @@ class VisibleTextTest {
             """a "word"""" to """a "word"""",
             "safe\u202Egpj.exe" to """safe\u202Egpj.exe""",
             "x".repeat(1_000) to "x".repeat(1_000),
-            "x".repeat(1_000_000) to "x".repeat(1_000) + "… [1000000]",
+            "x".repeat(1_000_000) to "x".repeat(1_000) + "… [1000000 d88f6937]",
         ).forEach { (name, expected) -> assertEquals(expected, visibleName(name)) }
     }
 
@@ -155,9 +155,45 @@ class VisibleTextTest {
                 "x".repeat(1_001),
                 "x".repeat(200_000),
                 "x".repeat(1_000) + "… [1001]",
+                "x".repeat(1_000) + "a",
+                "x".repeat(1_000) + "\uD83D",
+                "x".repeat(1_000) + "\uDC69",
+                "x".repeat(200_000 - 1) + "y",
+                "cpu",
+                "\u0441pu",
+                "c\u0440u",
             )
 
         assertEquals(names.size, names.map { Normalizer.normalize(visibleName(it), Normalizer.Form.NFC) }.toSet().size)
+    }
+
+    /** The user reads `cpu` for both, and only the server knows the difference. */
+    @Test
+    fun `a letter that imitates a Latin one is a number in a word of several scripts`() {
+        mapOf(
+            "\u0441pu" to """\u0441pu""",
+            "n\u043Ede-1" to """n\u043Ede-1""",
+            "srv1\u0430" to """srv1\u0430""",
+            "\u0391pi" to """\u0391pi""",
+            "no\u0451l" to """no\u0451l""",
+            "\u0430\u200Bb" to """\u0430\u200Bb""",
+            "\u03BF\u0440" to """\u03BF\u0440""",
+        ).forEach { (name, expected) -> assertEquals(expected, visibleName(name)) }
+        assertEquals("""{a=`\u0441pu`}""", visibleQuery("{a=`\u0441pu`}"))
+    }
+
+    @Test
+    fun `a name in Cyrillic or Greek stays as it is, also next to a Latin word`() {
+        listOf(
+            "сервер-1",
+            "сахар",
+            "node_диск_sda",
+            "Ёлка и ёж",
+            "διακομιστής",
+            "Αθήνα-web",
+            "10kΩ",
+            "Δt",
+        ).forEach { name -> assertEquals(name, visibleName(name)) }
     }
 
     /** systemd writes a dash in the name of a unit as `\x2d`, and the user compares it with the name on the server. */
@@ -183,7 +219,7 @@ class VisibleTextTest {
             "{a=`prod\u00A0eu`}" to """{a=`prod\u00A0eu`}""",
             "{a=`\u001B[0mprod`}\r" to """{a=`\u001B[0mprod`}""",
             "a\rb" to """a\u000Db""",
-            "x".repeat(5_001) to "x".repeat(1_000) + "… [5001]",
+            "x".repeat(5_001) to "x".repeat(1_000) + "… [5001 73bafa39]",
         ).forEach { (query, expected) -> assertEquals(expected, visibleQuery(query)) }
     }
 

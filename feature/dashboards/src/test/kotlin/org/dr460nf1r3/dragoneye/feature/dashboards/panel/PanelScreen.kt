@@ -18,6 +18,7 @@ internal fun panelScreen(
             onOpenQuery = {},
             onOpenLogs = {},
             onOpenDashboard = {},
+            onOpenPanel = {},
             onUseList = {},
             viewModel = viewModel,
         )

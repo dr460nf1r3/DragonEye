@@ -9,6 +9,7 @@ import java.security.KeyStoreSpi
 import java.security.Provider
 import java.security.SecureRandom
 import java.security.Security
+import java.security.UnrecoverableKeyException
 import java.security.cert.Certificate
 import java.security.spec.AlgorithmParameterSpec
 import java.util.Collections
@@ -30,6 +31,9 @@ class FakeKeystore(
     private val authority: Certificate? = null,
 ) : ExternalResource() {
     private val keys: MutableMap<String, SecretKey> = ConcurrentHashMap<String, SecretKey>()
+
+    /** As a phone whose Keystore is busy. It then also says that it has no key. */
+    var isBusy = false
 
     override fun before() {
         Security.addProvider(Keys())
@@ -76,7 +80,7 @@ class FakeKeystore(
             KeyGenerator.getInstance("AES", "SunJCE").generateKey().also { keys[alias] = it }
     }
 
-    private class Store(
+    private inner class Store(
         private val keys: MutableMap<String, SecretKey>,
         private val authority: Certificate?,
     ) : KeyStoreSpi() {
@@ -85,9 +89,9 @@ class FakeKeystore(
         override fun engineGetKey(
             alias: String,
             password: CharArray?,
-        ): Key? = keys[alias]
+        ): Key? = if (isBusy) throw UnrecoverableKeyException("busy") else keys[alias]
 
-        override fun engineContainsAlias(alias: String): Boolean = alias in aliases
+        override fun engineContainsAlias(alias: String): Boolean = !isBusy && alias in aliases
 
         override fun engineAliases(): Enumeration<String> = Collections.enumeration(aliases)
 

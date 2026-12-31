@@ -193,20 +193,33 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
   replaces such an address.
 - The hosts of Grafana, the relay and the identity provider of the profile do not leave the phone. `OwnHosts` does not look for the
   spelling of the settings. It decodes each word until nothing changes (percent, also more than one time, the escapes of JSON and
-  of a shell, HTML entities, quoted-printable), makes wide letters normal, removes invisible characters, and compares each name in
+  of a shell, HTML entities, quoted-printable, Base64 with both alphabets and with or without padding), makes wide letters normal, removes invisible characters, and compares each name in
   its ASCII form and each IPv6 address with all of its groups. A pattern for each spelling would always miss the next one.
-- The whole word goes and not only the host, because nobody can say where an encoded address ends. A word that has more than
-  eight layers of encoding goes too, because nobody knows what it says. A subdomain of the host goes as well.
-- The search does not know a host in Base64, in a hash or with spaces between its letters, or an IPv4 address as one number.
+- The whole word goes and not only the host, because nobody can say where an encoded address ends. A word of which the decoders
+  can make more than 64 forms goes too, because nobody knows what it says. A subdomain of the host goes as well.
+- Single letters with spaces between them are one word, and so are two names with a dot between them that has a space on both
+  sides. All of these letters go, also one that stands before or after the host.
+- An IPv4 address is compared as four decimal numbers. One number for the whole address and hexadecimal or octal parts are the
+  same address, as in a URL. The forms with two or three parts, for example `10.1` for `10.0.0.1`, can also be a version or a
+  measured value. They only count with a port or after `//` or `@`.
+- The search reads the first 4,000 characters of a text, and the last word of them does not go to the watch. A summary can have
+  any length, and without this limit the time of the search would grow with its square.
+- Some spellings stay unknown, and this is a decision. A hash of a host cannot be decoded, and only somebody who already
+  guesses the host can compare it. The search also has no decoder for each other encoding, for example Base32 or hexadecimal
+  text, and does not join a host that spaces cut into longer parts.
 - A host of one word, for example `grafana`, is often the name of a program too. In a name and a summary it is thus only removed
-  with its port or after `//`. A profile whose name is such a host has only a number on the watch.
+  with its port or after `//` or `@`. Without this rule, the watch could not say which program has a problem. A profile whose name is such a host has only a number on the watch.
 - A name has at most 100 characters, a summary 200 and a value of a label 60. With these limits, 50 alerts are smaller
   than 100 KB, also with Chinese text, which needs three bytes for each character.
 - Active alerts come before silenced ones, and in both parts the highest severity is first. The item has the total,
   so the watch can show "50 of 73".
-- An inhibited or muted alert is not in the list, because nobody can act on it. The item has the fingerprints of at most 300 of them
-  and their number, so the watch does not say that such an alert is over. If there are more than 300, the watch says "Not
-  all alerts" for one that it does not find. With the app lock on, the item only has the number.
+- An inhibited or muted alert is not in the list, because nobody can act on it. The item has the number of them and their
+  fingerprints, so the watch does not say that such an alert is over. With the app lock on, the item only has the number.
+- The fingerprints are one text in Base64 with 8 bytes for each of them (`PackedFingerprints`), and they get all the space that the
+  alerts leave. This is enough for at least 500 with the longest texts, and for several thousand with usual ones. For an alert
+  that has no space, the watch says "Not all alerts". The limit of the Data Layer makes this necessary.
+- The text is in the field `suppressedIds`, which needs no new version. If only one of the two apps has it, the number of
+  suppressed alerts is higher than the number of known fingerprints. The watch then says "Not all alerts" and never "Alert is over".
 - The item says in `isAppLocked` whether the app lock is the reason for missing names. After the lock is turned off, the names
   come with the next answer of the server, and until then the watch says that the phone has not sent them. The field has a
   default, and the watch has the same text for unknown and for no lock, so this field alone needs no new version.
@@ -275,13 +288,15 @@ Follow-up 2. A watch shows the alerts of the phone app and can acknowledge and s
 
 - `WatchItems` is the only way to the items. It has one lock and one time limit for all its callers, so a task of Google Play
   services that never ends cannot stop a sign-out. A limit for each caller would leave a gap when a new caller comes.
-- A write that fails is a debt. An answer of the server that did not get to the watch, also after a time limit, marks its profile
-  as unwritten. `WatchFollower` reads and writes this profile again after 1 second, and then with longer pauses up to 15 minutes.
-  Without this, the watch could say "No active alerts" until the next refresh. A phone without a watch has no such debt. This one
-  is only in memory. If the process ends in this time, the next refresh corrects the item, and until then its data is at most 30
-  minutes current.
-- If content must go and its item can be neither emptied nor deleted, the item is a debt too, and the next change settles it
-  first. This debt is also in the state file of the surfaces, with the ID of the profile and the reason and no name or address.
+- A write that fails is a debt. `Debts` has both kinds, the updates and the removals, and `WatchDebts` keeps them in the state file
+  of the surfaces, with the ID of the profile and without a name or an address. They are thus known after the end of the process.
+- An update is an answer of the server that did not get to the watch, also after a time limit. `WatchFollower` reads and
+  writes its profile again after 1 second, and then with longer pauses up to 15 minutes. It also does this at the start of each
+  process. Without this, the watch could say "No active alerts" until the next refresh, because the old item is complete. A
+  phone without a watch has no such debt. The debt starts when the write fails, which needs at most 4 seconds. If the process
+  ends in this time, or does not start again, the next refresh in the background corrects the item.
+- A removal is content that must go while its item can be neither emptied nor deleted. The next change settles it
+  first. The debt also has the reason that the watch then shows.
   After a new Grafana URL and the end of the process, nothing else knows that the item has the alerts of the old server. The item
   has no mark of its server, because each mark that the phone can compare also lets somebody test a guess of the address.
 - `DataLayerOutlet` only reads and deletes the items of the own node. A watch can have two phones, and the Data Layer shows
@@ -409,8 +424,9 @@ case does not compile without a text. The list, the screen of an alert, the dimm
   the largest font. The crown scrolls it. The main action of a screen is its edge button: refresh, acknowledge, undo or
   close. A label that is too long for the edge button becomes smaller instead of breaking inside a word.
 - The library makes the label of an edge button pale if the list leaves it less than 44 dp, and it stays so without a scroll. If at
-  least 30 dp are free, `WatchList` thus gives the button 44 dp, and the difference comes from the gap above it. `WatchListTest`
-  measures the contrast for many heights of a list.
+  least 30 dp are free, `WatchList` thus gives the button 44 dp, and the difference comes from the gap above it. With less space
+  the button is not there until the user scrolls, because it would be an area without a label. `WatchListTest` looks for the
+  button and measures the contrast of its label for many heights of a list.
 - The predictive back of the platform closes a screen (`rememberSwipeDismissableSceneStrategy`). The open screens are only
   in the memory of the process, so no file on the watch names an alert.
 - The colours come from the watch face (`dynamicColorScheme`). The palette of the severities is the one of `core:look`.
@@ -457,9 +473,16 @@ case does not compile without a text. The list, the screen of an alert, the dimm
   data from after the end of the request. The only offer is to open the alert on the phone. Newer data alone is no proof, because
   the phone reads the alerts and writes an item before it sends the silence.
 - The watch then sends one `Refresh` with the ID of the action, which changes nothing on the server. The phone waits for an action
-  that still runs, and does not start one with this ID any more. It reads the alerts and answers with the time of this data. If
-  this answer is lost too, data ends the doubt when it is 83 seconds newer than the request (`ENDS_WITHIN`): one minute for the
-  two clocks and the way, 15 seconds for a late undo and 8 seconds for the write.
+  that still runs, and does not start one with this ID any more. It reads the alerts and answers with the time from which data has
+  the end of the action.
+- For a write with a known end, this is the time of the new data. A write that the phone stopped after 8 seconds, or whose answer
+  was lost, can still get to Alertmanager. The data proxy of Grafana gives up after 30 seconds by default, so the time is then
+  30 seconds after the phone stopped to wait. If the process of the phone ended after the action, the new one only has its ID and
+  answers with 30 seconds from now. The watch sends one more `Refresh` when this time is over.
+- An administrator can set a longer time limit in Grafana (`[dataproxy] timeout`), which the phone does not know. A write that
+  needs longer can then come after the mark is gone. This is a limit of the design.
+- If the answer to the `Refresh` is lost too, data ends the doubt when it is 113 seconds newer than the request (`ENDS_WITHIN`): one
+  minute for the two clocks and the way, 15 seconds for a late undo, 8 seconds for the write and 30 seconds for Grafana.
 - A silenced alert has no action, because the phone would answer `NothingToDo`.
 - The watch always sends the state of its screen lock and does not decide itself, so the rules are in one place.
 - A failed refresh has the text "try again", because it changes nothing. A failed action never has it if the phone could

@@ -305,9 +305,12 @@ The built-in variables are:
 - An address of the server opens only after the user saw all of it. `addressOpener()` of `core:ui` is the one way to it,
   also for alerts, news, text panels and annotations. An address of a dashboard in the Grafana of the profile opens in
   the app, but one with `viewPanel` opens in the browser, because the app offers it for a panel that it cannot draw.
-- All panels use one mechanism for the links of a value, which has two phases. `DashboardViewer.links` puts the values
-  of the dashboard into the links, with the period of the view, so a zoomed panel has its own period in them. The chart
-  puts the value, its row and its series into them when the user opens them. `resolvedLinks` then checks the address.
+- All panels use one mechanism for the links of a value. `DashboardViewer.links` finds the value of each reference to the
+  dashboard, with the period of the view, so a zoomed panel has its own period in them. These values stay next to the
+  text of the author (`LinkValues`). When the user opens the links, `resolvedLinks` reads the text one time and takes
+  each reference from these values, or from the value, its row and its series. It then checks the address. Grafana also
+  replaces all names in one step when it opens a link. A value that looks like a reference, for example `${__value}`,
+  thus stays as it is.
 - `core:chart` gives a touch to the screen with `PanelTouch`: a value with links, or a link in the details of a row. The
   screen decides where it leads, so a table can open a dashboard in the app too.
 - `${__value.text}` is the shown text with its unit, as in Scenes. In `__data.fields` the text of a cell has no unit.

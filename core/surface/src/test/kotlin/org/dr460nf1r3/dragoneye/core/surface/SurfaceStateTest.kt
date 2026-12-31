@@ -85,6 +85,13 @@ class SurfaceStateTest {
 
         assertEquals(stored, Json.encodeToString(state))
         assertEquals(state, Json.decodeFromString<SurfaceState>(stored))
+        val debts = """{"watchDebts":{"home":null,"office":"SIGNED_OUT"},"watchUpdates":["home"]}"""
+        val owing =
+            SurfaceState(
+                watchDebts = mapOf(HOME.id to null, OFFICE.id to ReadProblem.SIGNED_OUT),
+                watchUpdates = setOf(HOME.id),
+            )
+        assertEquals(debts, Json.encodeToString(owing))
         assertEquals(
             listOf("SIGNED_OUT", "UNREACHABLE", "GONE", "LOG_LINES", "UNSUPPORTED", "FAILED"),
             ReadProblem.entries.map { problem -> Json.encodeToString(problem).trim('"') },

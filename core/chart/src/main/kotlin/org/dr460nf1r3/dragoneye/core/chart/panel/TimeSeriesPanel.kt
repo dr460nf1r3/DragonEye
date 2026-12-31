@@ -20,7 +20,7 @@ internal fun TimeSeriesPanel(
     legend: StableList<LegendItem>,
     content: PanelContent.TimeSeries,
     region: Region,
-    marks: EventMarks,
+    marks: EventMarks?,
     modifier: Modifier = Modifier,
 ) {
     ChartWithLegend(isEmpty = model.series.isEmpty(), modifier = modifier) {

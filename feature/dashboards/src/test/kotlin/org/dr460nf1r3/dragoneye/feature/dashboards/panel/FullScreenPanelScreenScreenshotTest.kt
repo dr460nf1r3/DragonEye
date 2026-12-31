@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldColor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Unsupported.Reason
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -38,6 +39,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
+import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogFrame
 import org.dr460nf1r3.dragoneye.testing.fakes.sampleLogs
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
@@ -256,6 +258,15 @@ class FullScreenPanelScreenScreenshotTest {
             )
         val answer = PanelResult(ready().copy(data = data))
         screen("Panel_transformations", CONTENT.copy(panel = table, result = answer))
+    }
+
+    @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
+    fun logsTable() {
+        val table = panel(key = "logs", title = "Grafana log", content = LogsTableContent())
+        val lines = PanelResult(PanelState.Ready(sampleLogFrame(RANGE.end), RANGE, NOW))
+        screen("Panel_logs_table", CONTENT.copy(panel = table, result = lines, queries = emptyList()))
     }
 
     @Test
