@@ -45,3 +45,12 @@ internal fun Frame.rowAt(time: Long?): Int? =
         .filter { (_, start) -> start != null && (time == null || start <= time) }
         .maxByOrNull { (_, start) -> start ?: Long.MIN_VALUE }
         ?.index
+
+/** The count of the [bar] in the bucket at this [index]. Null without links. */
+internal fun HistogramModel.pointAt(
+    bar: PanelField,
+    index: Int,
+): DataPoint? {
+    val row = buckets.rows[index]
+    return counts[bar.index].copy(name = bar.name).run { pointAt(row, shownAt(row)) }
+}

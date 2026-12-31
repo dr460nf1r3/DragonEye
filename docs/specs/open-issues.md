@@ -14,11 +14,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
   The app has the annotations that `annolist` needs, so this type can be added.
 - **Low** `core:diagram` `FlameRows.kt`: in a flame graph, TalkBack has actions only for the five widest calls of a row.
 
-## Dashboard variables
-
-- **Low** `core:chart`: the cells of the heatmap and the histogram offer no links, and the links of an XY point have no
-  test of the screen.
-
 ## Not verified
 
 These items have no proof, because they need a device or a service that the test stack does not have:

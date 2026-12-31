@@ -27,6 +27,8 @@ private val HEATMAPS = setOf(Frame.Type.HEATMAP_CELLS, Frame.Type.HEATMAP_ROWS)
 internal data class HistogramModel(
     val bars: TimeSeriesModel,
     val buckets: HistogramBuckets,
+    /** The counts of the [bars] in the table with the limits, for their links. */
+    val counts: List<PanelField>,
     /** Shows the limits of the buckets. */
     val limitDisplay: FieldDisplay,
     /** The fields with the values that the bars count, or null if a legend can only calculate with the counts. */
@@ -80,11 +82,14 @@ private fun modelOf(
 ): HistogramModel? {
     val display = histogram.limitDisplay(region)
     val buckets = histogram.buckets(display) ?: return null
+    val counted = histogram.counts.map { it.copy(options = it.options.forCounts()) }
     val counts =
-        histogram.counts.map { count ->
+        counted.map { count ->
             val values = (count.column as Column.Numbers).values
-            count.copy(column = Column.Numbers(buckets.rows.map(values::get)), options = count.options.forCounts())
+            count.copy(column = Column.Numbers(buckets.rows.map(values::get)))
         }
+    val limits = listOf(histogram.xMin, histogram.xMax)
+    val table = Frame(refId = "", name = null, fields = limits + counted)
     val starts = Field(name = "", labels = emptyMap(), displayName = null, column = Column.Times(buckets.starts))
     val frame = Frame(refId = "", name = null, fields = listOf(starts) + counts)
     val fields =
@@ -102,6 +107,7 @@ private fun modelOf(
     return HistogramModel(
         bars = timeSeriesModel(fields, buckets.window),
         buckets = buckets,
+        counts = table.linkFields(region).drop(limits.size),
         limitDisplay = display,
         sources = sources,
     )

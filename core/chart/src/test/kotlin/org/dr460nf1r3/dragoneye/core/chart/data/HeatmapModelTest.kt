@@ -120,7 +120,7 @@ class HeatmapModelTest {
         val model = modelOf(native(1.0, 5.0, 10.0), content = limited)
 
         assertEquals(listOf(1.0, 0.75, 0.0), listOf(0.0, 5.0, 20.0).map(model.scale::placeOf))
-        assertEquals(0.5..0.75, model.placesOf(HeatmapCell(low = 5.0, high = 10.0, count = 1.0)))
+        assertEquals(0.5..0.75, model.placesOf(HeatmapCell(low = 5.0, high = 10.0, count = 1.0, row = 1)))
         assertEquals(0.0, modelOf(native(1.0, 5.0, 10.0), content = linear).scale.placeOf(1.0), 0.0)
     }
 

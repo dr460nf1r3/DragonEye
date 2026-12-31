@@ -56,7 +56,7 @@ internal class HeatmapTable private constructor(
             if (isComplete && low < high &&
                 (high - low).isFinite()
             ) {
-                HeatmapCell(low = low, high = high, count = count)
+                HeatmapCell(low = low, high = high, count = count, row = row)
             } else {
                 null
             }

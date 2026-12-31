@@ -256,6 +256,11 @@ The tables, stats and charts show the same values as Grafana, also for a panel w
   The axes and a loading indicator are visible until the first bitmap exists. After a zoom, the last bitmap stays
   together with its columns until the next one is ready. A preview or an image test has only one picture, so
   `LocalInspectionMode` fills the bitmap at once.
+- The count of a bucket in a histogram and of a cell in a heatmap has the data links of its field in full screen. In a
+  histogram, the row of a link has the limits `xMin` and `xMax` and the counts of all series, and no time. In a heatmap,
+  it is the row of the result with the time and all buckets.
+- Only a heatmap of classic buckets has links, as in Grafana. A cell that the app calculates, or that comes from a
+  native histogram, is no value of a field in the result.
 - A variable can be the size or the number of the buckets of a heatmap, so `RepeatExpansion` resolves it.
 - The options of a heatmap from Grafana 8 or before are converted, as the web frontend does.
 

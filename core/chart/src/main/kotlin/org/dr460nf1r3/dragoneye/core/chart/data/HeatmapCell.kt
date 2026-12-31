@@ -5,4 +5,6 @@ internal data class HeatmapCell(
     val low: Double,
     val high: Double,
     val count: Double,
+    /** The place in the table of all cells. */
+    val row: Int,
 )

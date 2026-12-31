@@ -123,6 +123,11 @@ same effect, for example `?from=now-1h&to=now&var-job=node`. See
 Panels and values can have links too. The links of a panel have the same button, above the
 chart when the panel is in full screen. A value with links has a mark. Tap it to see them.
 
+In a chart, open the panel in full screen. The values below the chart have the mark. If they
+are only a dash, tap a place in the chart first. This works for time series, state timelines, status histories,
+trends, candlesticks, bar charts, XY charts, histograms, pie charts and heatmaps. A
+heatmap only has links if its query [returns buckets](heatmap.md#options).
+
 If an address is not a web page, for example one that starts with `javascript:` or
 `intent:`, its link in the list is grey and says so.
 
