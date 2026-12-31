@@ -11,18 +11,26 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.dr460nf1r3.dragoneye.core.chart.event.EventMarks
 import org.dr460nf1r3.dragoneye.core.chart.event.markColor
 import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.look.alertLook
 
 private const val AREA_ALPHA = 0.12f
-private val ROW = 14.dp
 
-/** The space between the plot and the labels of the time. A chart without a mark has none. */
-internal fun Density.eventStripHeight(rows: Int): Float = ROW.toPx() * rows
+/** The space between the plot and the labels of the time. It has the marks of the annotations and of the alerts. */
+internal val EVENT_STRIP = 20.dp
+private val ANNOTATION_MIDDLE = 5.5.dp
+private val ALERT_MIDDLE = 13.5.dp
+
+/**
+ * The same for all marks and also for none, so the plot stays where it is when they arrive. A chart that cannot have
+ * events has null and no space.
+ */
+internal val EventMarks?.stripHeight: Dp get() = if (this == null) 0.dp else EVENT_STRIP
 
 /** The areas and the lines in the plot. Above blocks that fill the [plot] there are only lines with an [edge]. */
 internal fun DrawScope.drawEvents(
@@ -61,17 +69,16 @@ private fun DrawScope.drawEventLine(
     pathEffect = dash,
 )
 
-/** The marks below the plot from the [top]. The annotations and the alerts each have their own row. */
+/** The marks below the plot from the [top]. The annotations and the alerts each have their own place. */
 internal fun DrawScope.drawEventStrip(
     scene: EventScene,
     top: Float,
     surface: Color,
 ) {
-    val middle = top + ROW.toPx() / 2
-    scene.ranges.eachItem { drawAnnotationBar(it.color, Offset(x = it.left, y = middle), it.width) }
+    val annotationMiddle = top + ANNOTATION_MIDDLE.toPx()
+    scene.ranges.eachItem { drawAnnotationBar(it.color, Offset(x = it.left, y = annotationMiddle), it.width) }
     translate(top = top) { scene.points.eachItem { drawPath(it.path, it.color) } }
-    val hasAnnotations = scene.ranges.isNotEmpty() || scene.points.isNotEmpty()
-    val alertMiddle = if (hasAnnotations) middle + ROW.toPx() else middle
+    val alertMiddle = top + ALERT_MIDDLE.toPx()
     scene.alerts.eachItem {
         drawAlert(alert = it, middle = alertMiddle, pendingLine = scene.strokes.pending, surface = surface)
     }

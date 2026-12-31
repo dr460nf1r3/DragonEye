@@ -43,8 +43,8 @@ internal sealed interface FullScreenPanelState {
         val address: String? = null,
         /** What the log screen can show. */
         val logs: List<PanelLogs> = emptyList(),
-        /** The annotations and the alert states of the panel. */
-        val events: List<ChartEvent> = emptyList(),
+        /** The annotations and the alert states of the panel. Null if it cannot have any. */
+        val events: List<ChartEvent>? = null,
         /** True if a hold on the chart can add an annotation. */
         val isAddingAllowed: Boolean = false,
     ) : FullScreenPanelState

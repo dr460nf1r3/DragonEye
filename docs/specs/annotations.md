@@ -70,15 +70,18 @@ own code, because Grafana only links its own alerts to a panel.
 - A point is a dashed vertical line and a triangle at the time axis.
 - A range has a line at each end, a light area between them and a bar at the time axis. A short range has a bar of at
   least 5 dp, so it stays visible.
-- The lines and areas are behind the data. The markers are in a strip between the plot and the time labels. The strip
-  exists only while the chart has a marker, so other charts keep their layout.
+- The lines and areas are behind the data. The markers are in a strip between the plot and the time labels.
+- The strip is there from the first picture of a chart that can have events, because the events arrive after the data and
+  the plot must not move then. It is always 20 dp high, also if a movement of the chart changes which markers it has.
+- `chartsWithEvents` in `core:dashboard` decides which charts can have events. An annotation query that is on selects the
+  chart, or the alert states are on and the chart has a query of Prometheus. The other charts have no strip.
 - The colour comes from the query. The app only takes its hue, and a grey is neutral. An annotation thus never looks
   like a severity.
 - A state timeline fills the plot with blocks, so it has the lines above them, with an edge, and no areas.
-- An alert state has its own row in the strip, so it cannot be mistaken for an annotation:
+- An alert state has its own place in the lower part of the strip, so it cannot be mistaken for an annotation:
   - Firing is a filled bar with the severity mark, and a light area behind the data.
   - Pending is a bar with an outline only and has no area.
-  - Two alerts at the same time are one bar, because a row for each alert needs too much height. Firing goes before
+  - Two alerts at the same time are one bar, because a place for each alert needs too much height. Firing goes before
     pending, and then the highest severity counts.
 - The app prepares the marks one time for each refresh, on the threads for calculations. Until then the chart has the
   marks of the refresh before. A movement of the chart only selects from them, because it runs for each frame.

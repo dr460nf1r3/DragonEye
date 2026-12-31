@@ -29,8 +29,8 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.drawNames
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawTimeAxis
 import org.dr460nf1r3.dragoneye.core.chart.draw.drawTimeline
 import org.dr460nf1r3.dragoneye.core.chart.draw.eventScene
-import org.dr460nf1r3.dragoneye.core.chart.draw.eventStripHeight
 import org.dr460nf1r3.dragoneye.core.chart.draw.movedTo
+import org.dr460nf1r3.dragoneye.core.chart.draw.stripHeight
 import org.dr460nf1r3.dragoneye.core.chart.event.EventMarks
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -49,12 +49,12 @@ internal fun StateTimelinePanel(
     style: TimelineStyle,
     region: Region,
     modifier: Modifier = Modifier,
-    marks: EventMarks = EventMarks(),
+    marks: EventMarks? = null,
 ) {
     ChartWithLegend(isEmpty = page.model.rows.isEmpty(), modifier = modifier) {
         BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
             val line = with(LocalDensity.current) { rememberPlotText().lineHeight.toDp() }
-            val strip = with(LocalDensity.current) { eventStripHeight(marks.rows).toDp() }
+            val strip = marks.stripHeight
             val shown = page.rowsIn(maxHeight - line - AXIS_GAP - strip, line)
             val model = remember(page, shown) { page.model.run { copy(rows = rows.take(shown)) } }
             Column {
@@ -82,7 +82,7 @@ internal fun LargeTimelinePlot(
     cursor: () -> Long?,
     modifier: Modifier = Modifier,
     window: LongRange = page.model.shownWindow,
-    marks: EventMarks = EventMarks(),
+    marks: EventMarks? = null,
     input: @Composable (PlotFrame) -> Modifier,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
@@ -124,7 +124,7 @@ internal fun TimelinePlot(
     region: Region,
     modifier: Modifier = Modifier,
     window: LongRange = model.shownWindow,
-    marks: EventMarks = EventMarks(),
+    marks: EventMarks? = null,
     maxRowHeight: Dp = Dp.Infinity,
     isScrolling: Boolean = true,
     cursor: () -> Long? = { null },
@@ -134,7 +134,7 @@ internal fun TimelinePlot(
         val density = LocalDensity.current
         val lineHeight = with(density) { text.lineHeight.toDp() }
         val axisHeight = lineHeight + AXIS_GAP
-        val stripHeight = with(density) { eventStripHeight(marks.rows).toDp() }
+        val stripHeight = marks.stripHeight
         val rowsHeight = with(density) { box.height.toDp() } - axisHeight - stripHeight
         val height =
             with(density) {
@@ -163,7 +163,7 @@ internal fun TimelinePlot(
                         text = text,
                         colors = colors,
                     )
-                scene to density.eventScene(marks, scene.frame, colors)
+                scene to density.eventScene(marks ?: EventMarks(), scene.frame, colors)
             },
         ) { (scene, events) ->
             val visible = minOf(a = scene.size.height, b = with(density) { rowsHeight.toPx() })

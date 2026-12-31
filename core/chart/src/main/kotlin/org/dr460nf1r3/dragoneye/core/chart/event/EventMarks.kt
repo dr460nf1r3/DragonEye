@@ -23,17 +23,19 @@ private val NO_MARKS = EventMarks()
 internal data class EventMarks(
     val annotations: List<AnnotationMark> = emptyList(),
     val alerts: List<AlertMark> = emptyList(),
-) {
-    val rows: Int = listOf(annotations, alerts).count { it.isNotEmpty() }
-}
+)
 
-// A movement of the time only selects from the marks, because it runs for each frame.
+/**
+ * The marks in the [window], or null if the chart cannot have events. A movement of the time only selects from the
+ * marks, because it runs for each frame.
+ */
 @Composable
 internal fun rememberMarks(
-    events: StableList<ChartEvent>,
+    events: StableList<ChartEvent>?,
     window: LongRange,
     threads: CalculationThreads = CALCULATION_THREADS,
-): EventMarks {
+): EventMarks? {
+    if (events == null) return null
     val marks = rememberCalculated(events, threads = threads) { eventMarks(events) } ?: NO_MARKS
     return remember(marks, window) { marks.within(window) }
 }

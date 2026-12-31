@@ -159,7 +159,7 @@ private fun LargeChart(
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
     val onPoint = { point: DataPoint -> onAction(FullScreenPanelAction.ShowPoint(point)) }
-    val events = StableList(state.events)
+    val events = state.events?.let(::StableList)
     val data = result.answer?.data ?: NO_DATA
     if (state.panel.isDiagram) {
         LargePanelDiagram(DiagramInput(panel = state.panel, data = data, zone = state.zone, files = files))

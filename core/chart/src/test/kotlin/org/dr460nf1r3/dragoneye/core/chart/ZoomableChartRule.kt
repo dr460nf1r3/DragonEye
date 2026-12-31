@@ -74,7 +74,7 @@ internal class ShownChart(
     private val compose: ComposeContentTestRule,
     scene: PanelScene,
     canAdd: Boolean = false,
-    events: List<ChartEvent> = emptyList(),
+    events: List<ChartEvent>? = null,
     isCalculating: Boolean = false,
 ) {
     val added = mutableListOf<Pair<Instant, Instant?>>()
@@ -105,7 +105,7 @@ internal class ShownChart(
                             onViewportChange = { viewport = it },
                             modifier = Modifier.padding(12.dp),
                             zone = ZoneOffset.UTC,
-                            events = StableList(events),
+                            events = events?.let(::StableList),
                             eventActions = actions,
                         )
                     }

@@ -136,7 +136,7 @@ class EventMarksTest {
     }
 
     @Test
-    fun `an event outside the visible time has no mark and thus no strip`() {
+    fun `an event outside the visible time has no mark`() {
         val marks =
             marksOf(
                 annotation(start = -20, end = -10),
@@ -146,14 +146,6 @@ class EventMarksTest {
             )
 
         assertEquals(EventMarks(), marks)
-        assertEquals(0, marks.rows)
-    }
-
-    @Test
-    fun `annotations and alerts have a row each`() {
-        assertEquals(1, marksOf(annotation(start = 5)).rows)
-        assertEquals(1, marksOf(alert(start = 5, end = 10)).rows)
-        assertEquals(2, marksOf(annotation(start = -10, end = 10), alert(start = 5, end = 10)).rows)
     }
 
     private fun marksOf(vararg events: ChartEvent) = eventMarks(events.toList()).within(SAMPLE_RANGE.toWindow())

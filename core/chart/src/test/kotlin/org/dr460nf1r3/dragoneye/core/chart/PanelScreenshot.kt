@@ -33,7 +33,7 @@ internal fun capturePanel(
             modifier = Modifier,
             range = SAMPLE_RANGE,
             zone = ZoneOffset.UTC,
-            events = StableList(scene.events),
+            events = scene.events?.let(::StableList),
         )
     }
 }

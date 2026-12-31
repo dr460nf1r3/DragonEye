@@ -48,7 +48,7 @@ internal sealed interface DashboardState {
         val notices: Set<DashboardNotice> = emptySet(),
         /** A panel without a result was not visible yet, or is not in the snapshot. */
         val results: Map<PanelKey, PanelResult>,
-        /** The annotations and the alert states. */
+        /** The annotations and the alert states. A chart that cannot have any has no entry. */
         val events: Map<PanelKey, List<ChartEvent>> = emptyMap(),
         /** Null if the dashboard has nothing to switch, because it is a snapshot. */
         val eventSettings: EventSettings? = null,

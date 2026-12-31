@@ -8,11 +8,6 @@ This is the list of the known issues of the app and its [follow-ups](README.md).
 
 The section [Not verified](#not-verified) has what no test on the JVM can show.
 
-## Annotations
-
-- **Low** `core:chart` `EventMarks.kt`: the marks appear after the chart when a dashboard opens, so the height of the plot
-  changes one time.
-
 ## Panel types
 
 - **Low** `core:chart`: the panel types `logstable` and `annolist` have a tile that says that the app does not support them.

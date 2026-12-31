@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardEvents
 import org.dr460nf1r3.dragoneye.core.dashboard.model.EventNotice
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
@@ -16,8 +17,10 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardViewModel
+import org.dr460nf1r3.dragoneye.feature.dashboards.panel
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelState
 import org.dr460nf1r3.dragoneye.feature.dashboards.resolved
+import org.dr460nf1r3.dragoneye.feature.dashboards.row
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.feature.dashboards.show
 import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
@@ -57,6 +60,23 @@ class EventFeedTest {
             assertEquals(LAST_3_HOURS, request.window)
             assertEquals(30.seconds, request.refresh)
             assertNull("All charts", request.panel)
+        }
+
+    @Test
+    fun `only the charts that can have events have a list for them before the answer`() =
+        runTest {
+            val note = PanelContent.Text(PanelContent.Text.Format.MARKDOWN, "Hello")
+            screens.serve(source.copy(rows = listOf(row(panel("cpu"), panel("note", content = note)))))
+            val viewModel = open()
+
+            assertEquals(mapOf(CPU to emptyList<ChartEvent>()), viewModel.content().events)
+
+            viewModel.events.handle(EventAction.SwitchAlertStates(isOn = false))
+            viewModel.events.handle(EventAction.SwitchQuery(BUILT_IN.name, isOn = false))
+            viewModel.events.handle(EventAction.SwitchQuery(DEPLOYMENTS.name, isOn = false))
+            settle()
+
+            assertEquals(emptyMap<PanelKey, List<ChartEvent>>(), viewModel.content().events)
         }
 
     @Test
@@ -120,7 +140,7 @@ class EventFeedTest {
             viewer.opened = Outcome.Success(OpenDashboard.Snapshot(saved))
             val viewModel = open()
 
-            assertEquals(mapOf(CPU to listOf(FOREIGN)), viewModel.content().events)
+            assertEquals(mapOf(CPU to listOf(FOREIGN), MEMORY to emptyList()), viewModel.content().events)
             assertNull(viewModel.content().eventSettings)
             assertEquals("There is no server to ask", 0, viewer.eventRequests.size)
         }

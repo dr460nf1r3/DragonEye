@@ -43,7 +43,7 @@ internal fun ChartBody(
     content: PanelContent.Chart,
     data: PanelData,
     input: PlotInput,
-    events: StableList<ChartEvent>,
+    events: StableList<ChartEvent>?,
     touch: PanelTouch?,
     modifier: Modifier = Modifier,
 ) {
@@ -109,7 +109,7 @@ internal fun ChartBody(
 private fun TimeSeriesBody(
     input: PlotInput,
     content: PanelContent.TimeSeries,
-    events: StableList<ChartEvent>,
+    events: StableList<ChartEvent>?,
     modifier: Modifier = Modifier,
 ) {
     Calculated(
@@ -135,7 +135,7 @@ private fun TimeSeriesBody(
 private fun TimelineBody(
     input: PlotInput,
     content: PanelContent.StateTimeline,
-    events: StableList<ChartEvent>,
+    events: StableList<ChartEvent>?,
     modifier: Modifier = Modifier,
 ) {
     Calculated(

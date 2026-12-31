@@ -244,6 +244,9 @@ alerts were pending or firing. The marks are between the chart and its time labe
 
 ![A CPU chart with an annotation, an annotation with a start and an end, and an alert that is firing](images/dashboards/annotations.png)
 
+The marks appear shortly after the chart. A chart that can have marks always keeps the space
+for them, so it does not move.
+
 If several alerts are active at the same time, they share one bar. A firing alert goes
 before a pending one, and then the highest severity counts.
 
