@@ -44,4 +44,14 @@ public interface Sessions {
      * login later. A server that does not answer is no failure.
      */
     public suspend fun signOut(profile: ProfileId): Outcome<Unit>
+
+    /**
+     * The [signOut] for a [change] of the profile that its login does not survive, for example another address. The
+     * result is the one of the [change]. A failure keeps the login, because nothing is different then. After a success,
+     * the login never comes back, also if the phone or the server cannot end it yet.
+     */
+    public suspend fun <T> signOutWith(
+        profile: ProfileId,
+        change: suspend () -> Outcome<T>,
+    ): Outcome<T>
 }

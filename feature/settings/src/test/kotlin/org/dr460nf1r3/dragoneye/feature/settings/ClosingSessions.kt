@@ -10,4 +10,9 @@ internal class ClosingSessions(
     private val close: suspend () -> Unit,
 ) : Sessions by sessions {
     override suspend fun signOut(profile: ProfileId): Outcome<Unit> = sessions.signOut(profile).also { close() }
+
+    override suspend fun <T> signOutWith(
+        profile: ProfileId,
+        change: suspend () -> Outcome<T>,
+    ): Outcome<T> = sessions.signOutWith(profile, change).also { if (it is Outcome.Success) close() }
 }

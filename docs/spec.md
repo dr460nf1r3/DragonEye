@@ -506,9 +506,13 @@ A store with data of a server or a user implements `ProfileData` of `core:model`
 Each end has the same steps, and no store can prevent the end itself:
 
 1. `PendingEnds` saves the profile ID and the `ProfileEnd` in `pending-ends.json`. From then on no store shows the data of this profile. If the storage is full, the entry is in memory until the process ends.
-2. The login, the profile or the address changes. If the storage is too full for this change, the app makes it again after step 3, because the deletion can free the space. If it fails again, the user sees the error.
+2. The login, the profile or the address changes. If the storage is too full for this change, the app makes it again after step 3, because the deletion can free the space. If it fails again, the user sees the error. A `MOVED` whose change fails ends here: the profile still has the old address, so its data stays and the entry is removed.
 3. Each store deletes its data, also after another store failed. `forget` gives an `Outcome`, and an `IOException` counts as a failure.
 4. If all stores succeeded, the entry is removed. A sign-out asks the server to revoke the token only after this step.
+
+A change of the login method, or of the Grafana URL with a password or a token, needs a sign-out. `Sessions.signOutWith` writes the changed profile first and ends the session after it. A write that fails thus leaves the session, the token of the relay and the open form as they were, and the form shows the error. The old login cannot go to the new address in between, also if the process ends there, because `StoredSession.isFor` compares the address and the login method before each request. `SessionCredentials` deletes such a login at the next request. In this case the app does not ask the server to revoke its token.
+
+`SessionsWithPush` leaves the relay before the change, because this needs the old profile and its token. The new profile would start a registration with the token that is about to go, so `PushRegistrar.pauseDuring` holds each registration until the end of the sign-out. If the write fails, the phone registers again.
 
 If a store failed or the process ended before step 4, `SessionEnds` repeats the deletion at the start of the app and each minute. `DataLeftNotice` shows this above all screens as long as data is left, because the sign-out can close the screen that caused it.
 

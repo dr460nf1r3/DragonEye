@@ -32,8 +32,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
 
 ## Offline state
 
-- **Medium** `feature:settings` `ProfileFormViewModel.kt`: if the phone cannot write the new address after the sign-out that it
-  needs, the form of the active profile closes without the message _Not saved_.
 - **Medium** `core:device` `KeySetFile.kt`: if Android loses the master key of the Keystore, the app works again only after
   _Clear storage_ in the settings of Android.
 - **Low** `core:dashboard` `LiveDashboardRefresh.kt`: the refresh in the background reports an error for a dashboard that only

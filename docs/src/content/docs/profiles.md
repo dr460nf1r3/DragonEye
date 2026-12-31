@@ -235,8 +235,7 @@ data is still on this phone_ is above each screen. Free some space if the messag
 ![The message above a screen that some data is still on the phone](images/profiles/data-left.png)
 
 If a change of a profile cannot be saved, the form shows _Not saved_ and the profile stays
-as it was. If the change also signs you out of the active profile, the form closes without
-this message, so look at the profile again after such a change.
+as it was. You also stay signed in, and your input stays in the form for the next try.
 
 If the page of the profile says that the phone cannot read the login, restart the phone. If the
 message stays, the phone has lost the key of the encrypted files. Then open the settings of the

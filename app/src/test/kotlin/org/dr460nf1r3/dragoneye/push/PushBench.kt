@@ -49,10 +49,13 @@ internal class PushBench(
             transports = setOf(transport),
         )
     private val exit = RelayExit(registrar, scope)
-    val sessions: Sessions = SessionsWithPush(sessions = login, profiles = profiles, exit = exit)
+    val sessions: Sessions =
+        SessionsWithPush(sessions = login, profiles = profiles, exit = exit, renew = ::renew)
     val sync = PushSync(registrar = registrar, profiles = profiles, sessions = sessions, scope = scope)
     val savedTokens = FakeRelayTokens()
     val tokens: RelayTokens = RelayTokensWithPush(tokens = savedTokens, exit = exit, sync = sync)
+
+    private fun renew() = sync.onChanged()
 
     suspend fun device(): DeviceId? = store.state(HOME.id).first().device
 }

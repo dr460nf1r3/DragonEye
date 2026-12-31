@@ -1,5 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.notify
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.dr460nf1r3.dragoneye.core.alerts.RelayAccount
@@ -22,16 +25,37 @@ public class PushRegistrar(
 ) {
     private val users = PushUsers(profiles, store)
     private val turn = Mutex()
+    private val pauses = MutableStateFlow(0)
 
     /**
      * The app calls it at its start, once a day and after a change of a profile or of its [PushChoice]. It is safe to
      * call it without a change.
      */
-    public suspend fun sync(): Unit = turn.withLock { users.all().forEach { sync(it) } }
+    public suspend fun sync() {
+        do {
+            pauses.first { it == 0 }
+        } while (!syncUnlessPaused())
+    }
+
+    private suspend fun syncUnlessPaused(): Boolean =
+        turn.withLock { (pauses.value == 0).also { isFree -> if (isFree) users.all().forEach { sync(it) } } }
 
     /** Call it before the sign-out and before a delete of the [profile], because it needs the token of the relay. */
     public suspend fun leave(profile: Profile) {
         turn.withLock { end(users.read(profile)) }
+    }
+
+    /**
+     * No [sync] registers the phone while the [work] runs, for example because it deletes the token of the relay. A
+     * [sync] of this time follows after it.
+     */
+    public suspend fun <T> pauseDuring(work: suspend () -> T): T {
+        pauses.update { it + 1 }
+        return try {
+            work()
+        } finally {
+            pauses.update { it - 1 }
+        }
     }
 
     private suspend fun sync(user: PushUser) {

@@ -32,8 +32,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-private val OTHER_CLIENT = OidcForm(issuer = "https://auth.other.example", clientId = "other")
-
 @RunWith(RobolectricTestRunner::class)
 class ProfileFormViewModelTest {
     @get:Rule
@@ -354,14 +352,9 @@ class ProfileFormViewModelTest {
             assertEquals(11, storedRules().confirmationLimit)
         }
 
-    /** With the old login, the password of the user would go to the new Grafana. */
     @Test
-    fun `a phone that cannot end the session or save the profile says it and changes nothing`() =
+    fun `a phone that cannot save the profile says it and changes nothing`() =
         runTest {
-            sessions.signOutError = StackError.StorageFailed
-            assertEquals(StackError.StorageFailed, edit { it.copy(oidc = OTHER_CLIENT) }.editing().storageProblem)
-
-            sessions.signOutError = null
             profiles.error = StackError.StorageFailed
             val viewModel = edit { it.copy(name = "House") }
             assertEquals(StackError.StorageFailed, viewModel.editing().storageProblem)

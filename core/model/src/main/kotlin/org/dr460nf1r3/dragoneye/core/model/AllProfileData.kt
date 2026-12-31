@@ -33,6 +33,9 @@ public class AllProfileData(
      * The deletion comes after the [change], because an answer on its way can still be saved until then. A [change]
      * that fails gets a second attempt, because the deletion can free the storage that it needs. [repeat] asks a store
      * that failed again.
+     *
+     * After a [change] to another address that fails, the profile still has the old one. The data stays, because it
+     * belongs to this address.
      */
     public suspend fun <T> end(
         profile: ProfileId,
@@ -42,10 +45,16 @@ public class AllProfileData(
         withContext(NonCancellable) {
             turn.withLock {
                 val record = PendingEnd(profile, end)
+                val isOld = record in pending().ends.first()
                 pending().add(record)
                 val changed = change()
-                delete(record, stores())
-                if (changed is Outcome.Failure) change() else changed
+                if (changed is Outcome.Failure && end == ProfileEnd.MOVED) {
+                    if (!isOld) pending().remove(record)
+                    changed
+                } else {
+                    delete(record, stores())
+                    if (changed is Outcome.Failure) change() else changed
+                }
             }
         }
 

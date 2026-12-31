@@ -1,8 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.auth.session
 
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import org.dr460nf1r3.dragoneye.core.auth.LoginRequest
 import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.auth.SessionEnding
@@ -46,6 +48,15 @@ internal class VaultSessions(
         ServiceAccountToken.parse(token)?.let { directLogin.signIn(profile, it) } ?: LoginResult.WrongCredentials
 
     override suspend fun signOut(profile: ProfileId): Outcome<Unit> = end(profile, known = sessionOf(profile))
+
+    override suspend fun <T> signOutWith(
+        profile: ProfileId,
+        change: suspend () -> Outcome<T>,
+    ): Outcome<T> =
+        withContext(NonCancellable) {
+            val known = sessionOf(profile)
+            change().also { if (it is Outcome.Success) end(profile, known) }
+        }
 
     private suspend fun sessionOf(profile: ProfileId): StoredSession? =
         (vault.read() as? Outcome.Success)?.run { value.sessions[profile] }
