@@ -24,6 +24,7 @@ import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.feature.silences.component.minutes
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
 import java.time.Clock
+import java.time.Duration
 import javax.inject.Inject
 
 private val FIRST_PERIOD = SilencePeriod.ONE_HOUR
@@ -46,18 +47,36 @@ internal class SilenceFormLoader
         suspend fun start(
             profile: Profile,
             key: SilenceFormKey,
-        ): Outcome<SilenceFormStart?> =
-            sessions.userName(profile.id).then { creator ->
-                val silence = key.silence
-                val fingerprint = key.fingerprint
-                val template = key.template
-                when {
-                    silence != null -> edit(profile, SilenceId(silence), creator)
-                    fingerprint != null -> silenceAlert(profile, Fingerprint(fingerprint), creator)
-                    template != null -> Outcome.Success(template.toStart(profile, creator))
-                    else -> Outcome.Success(newSilence(profile, empty(creator)))
+        ): Outcome<SilenceFormStart?> {
+            val start =
+                sessions.userName(profile.id).then { creator ->
+                    val silence = key.silence
+                    val fingerprint = key.fingerprint
+                    val template = key.template
+                    when {
+                        silence != null -> edit(profile, SilenceId(silence), creator)
+                        fingerprint != null -> silenceAlert(profile, Fingerprint(fingerprint), creator)
+                        template != null -> Outcome.Success(template.toStart(profile, creator))
+                        else -> Outcome.Success(newSilence(profile, empty(creator)))
+                    }
                 }
-            }
+            return start.then { Outcome.Success(it?.filledWith(key.prefill?.values ?: SilenceFormKey.Values())) }
+        }
+
+        // The form counts a duration from the start, so the values for a silence that starts later get a fixed end.
+        private fun SilenceFormStart.filledWith(values: SilenceFormKey.Values): SilenceFormStart {
+            val end = values.minutes?.let { clock.instant() + Duration.ofMinutes(it) } ?: values.end
+            val isImmediate = hasStarted || draft.start == null
+            return copy(
+                draft =
+                    draft.copy(
+                        matchers = values.matchers ?: draft.matchers,
+                        end = end ?: draft.end,
+                        comment = values.comment ?: draft.comment,
+                    ),
+                minutes = if (end == null) minutes else values.minutes.takeIf { isImmediate }?.toInt(),
+            )
+        }
 
         private suspend fun edit(
             profile: Profile,

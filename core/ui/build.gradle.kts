@@ -1,5 +1,6 @@
 plugins {
     id("dragoneye.android.library.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 android {
@@ -29,6 +30,7 @@ dependencies {
     api(libs.androidx.compose.ui)
     api(libs.androidx.navigation3.runtime)
     api(libs.kotlinx.coroutines.core)
+    api(libs.kotlinx.serialization.core)
 
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.adaptive.navigation3)

@@ -46,7 +46,7 @@ internal fun OnboardingPage(
 ) {
     val spacing = MaterialTheme.spacing
     Scaffold(
-        topBar = { ScreenTopBar(title = null, onBack = onBack, aside = { StepMark(step) }) },
+        topBar = { ScreenTopBar(title = null, onBack = onBack, content = { StepMark(step) }) },
         modifier = modifier,
     ) { insets ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(insets)) {

@@ -7,10 +7,10 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
+import org.dr460nf1r3.dragoneye.core.alerts.AlertFilter
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.ConfirmationGuard
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryPage
-import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.RemoteControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceChanges
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
@@ -71,9 +71,9 @@ internal class AlertBench(
     fun list(
         saved: SavedStateHandle = SavedStateHandle(),
         silences: SilenceControl = this.silences,
-        matchers: List<LabelMatcher> = emptyList(),
+        filter: AlertFilter = AlertFilter(),
     ) = AlertListViewModel(
-        matchers = matchers,
+        filter = filter,
         saved = saved,
         feed = ListFeed(feed(), profiles.ownAll(sessions, settings)) { alerts() },
         control = control(silences),

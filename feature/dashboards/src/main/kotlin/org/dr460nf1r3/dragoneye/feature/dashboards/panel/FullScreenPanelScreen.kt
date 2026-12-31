@@ -16,7 +16,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.chart.TableControl
 import org.dr460nf1r3.dragoneye.core.chart.rememberTableControl
-import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
@@ -28,7 +27,9 @@ import org.dr460nf1r3.dragoneye.core.model.SharedFile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
+import org.dr460nf1r3.dragoneye.core.ui.layout.BarActions
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.navigation.ReportContent
 import org.dr460nf1r3.dragoneye.core.ui.share.rememberSharing
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
@@ -47,8 +48,7 @@ private val LOW_WINDOW = 480.dp
 
 @Composable
 internal fun FullScreenPanelRoute(
-    uid: String,
-    panel: String,
+    key: FullScreenPanelKey,
     onBack: () -> Unit,
     onSignIn: () -> Unit,
     onOpenQuery: (PanelExpression) -> Unit,
@@ -58,13 +58,11 @@ internal fun FullScreenPanelRoute(
     onOpenLogs: (PanelLogs) -> Unit,
     onShowSurrounding: (LinePlace) -> Unit,
     modifier: Modifier = Modifier,
-    start: DashboardStart = DashboardStart(),
     viewModel: FullScreenPanelViewModel =
-        hiltViewModel<FullScreenPanelViewModel, FullScreenPanelViewModel.Factory> {
-            it.create(FullScreenPanelKey(uid, panel, start))
-        },
+        hiltViewModel<FullScreenPanelViewModel, FullScreenPanelViewModel.Factory> { it.create(key) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ReportContent(remember(state) { state.shown() })
     val desk by viewModel.annotations.state.collectAsStateWithLifecycle()
     val point by viewModel.touched.value.collectAsStateWithLifecycle()
     val linked by viewModel.linked.collectAsStateWithLifecycle()
@@ -106,7 +104,7 @@ internal fun FullScreenPanelRoute(
 
             is FullScreenPanelAction.OpenLink -> {
                 viewModel.follow(action.link)
-                action.link.target.leave(uid = uid, onOpenDashboard = onOpenDashboard, opener = opener) {
+                action.link.target.leave(uid = key.uid, onOpenDashboard = onOpenDashboard, opener = opener) {
                     action.panel?.let(onOpenPanel) ?: onBack()
                 }
             }
@@ -195,17 +193,17 @@ internal fun FullScreenPanelScreen(
                     title = content?.run { panel.title },
                     time = content?.time,
                     onBack = { onAction(FullScreenPanelAction.Back) },
-                    aside = { if (isLow && content != null) ZoomActions(content, onAction) },
-                ) {
-                    content?.let { shown ->
-                        PanelBarActions(
-                            state = shown,
-                            onFilter = table::openFilters,
-                            onShare = sharing::ask,
-                            onAction = onAction,
-                        )
-                    }
-                }
+                    actions =
+                        content?.let { shown ->
+                            panelActions(
+                                state = shown,
+                                onFilter = table::openFilters,
+                                onShare = sharing::ask,
+                                onAction = onAction,
+                            )
+                        } ?: BarActions(),
+                    content = { if (isLow && content != null) ZoomActions(content, onAction) },
+                )
             },
         ) { insets ->
             PanelOrState(

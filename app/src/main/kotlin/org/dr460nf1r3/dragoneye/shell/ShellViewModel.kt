@@ -4,22 +4,24 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation3.runtime.NavKey
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.take
-import org.dr460nf1r3.dragoneye.core.auth.Sessions
+import org.dr460nf1r3.dragoneye.core.assistant.connection.AssistantSettings
 import org.dr460nf1r3.dragoneye.core.auth.owner.ScreenOwner
-import org.dr460nf1r3.dragoneye.core.auth.owner.allOwned
-import org.dr460nf1r3.dragoneye.core.auth.owner.owned
-import org.dr460nf1r3.dragoneye.core.model.AlertListSettings
 import org.dr460nf1r3.dragoneye.core.model.AllProfileData
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.ThemeColors
-import org.dr460nf1r3.dragoneye.core.model.togetherIn
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
@@ -28,15 +30,16 @@ import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblem
 import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblems
 import javax.inject.Inject
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class ShellViewModel
     @Inject
     constructor(
         profiles: ProfileStore,
+        owners: ShellOwners,
         appearance: AppearanceSettings,
-        sessions: Sessions,
-        alertList: AlertListSettings,
         data: AllProfileData,
+        assistant: AssistantSettings,
         private val silences: SilenceProblems,
     ) : ViewModel() {
         /** Only the first value counts, because the user then moves on alone. */
@@ -47,17 +50,10 @@ class ShellViewModel
                 .stateIn(viewModelScope, SharingStarted.Eagerly, ShellState.Loading)
 
         /** Null until the files are read. */
-        val owner: StateFlow<ScreenOwner?> =
-            profiles
-                .owned(sessions)
-                .map { it.owner }
-                .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        val owner: StateFlow<ScreenOwner?> = owners.active.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         /** Null until the files are read. */
-        val allOwners: StateFlow<AllOwners?> =
-            combine(profiles.allOwned(sessions), alertList.togetherIn(profiles.profiles)) { all, together ->
-                AllOwners(all.map { it.owner }, isShared = together != null)
-            }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        val allOwners: StateFlow<AllOwners?> = owners.all.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
         /** True while the phone has data of an ended user that it cannot delete. */
         val dataLeft: StateFlow<Boolean> = data.dataLeft.stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -71,6 +67,14 @@ class ShellViewModel
             appearance.appearance
                 .map { it.colors }
                 .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+        /** The user connected a model for the active profile. */
+        val assistantOn: StateFlow<Boolean> =
+            profiles.active
+                .map { it?.id }
+                .distinctUntilChanged()
+                .flatMapLatest { id -> if (id == null) flowOf(false) else assistant.isOn(id) }
+                .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
         private val active = profiles.active.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
@@ -86,3 +90,6 @@ class ShellViewModel
             val FIRST_RUN = listOf(DashboardListKey, WelcomeKey)
         }
     }
+
+private fun AssistantSettings.isOn(profile: ProfileId): Flow<Boolean> =
+    combine(choice(profile), connections) { choice, known -> known.any { it.id == choice.connection } }

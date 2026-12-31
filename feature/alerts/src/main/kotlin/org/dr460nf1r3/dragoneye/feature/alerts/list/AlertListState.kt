@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.list
 
 import androidx.compose.runtime.Immutable
+import org.dr460nf1r3.dragoneye.core.alerts.ACTIVE_STATES
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.accepts
@@ -11,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.ListFeed
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.ShownAlerts
 
 @Immutable
 internal sealed interface AlertListState {
@@ -106,3 +108,13 @@ private fun List<Alert>.distinctSorted(values: (Alert) -> Iterable<String>): Lis
         .distinct()
         .sorted()
         .toList()
+
+/**
+ * Null while the list has nothing to show, and for the alerts of all profiles. What the app does with the content
+ * belongs to the active profile, which must not learn about the alerts of the others.
+ */
+internal fun AlertListState.shown(): ShownAlerts? =
+    (this as? AlertListState.Content)?.takeUnless { it.isTogether }?.run {
+        val alerts = parts.flatMap(AlertPart::groups).flatMap { it.alerts }
+        ShownAlerts(active = alerts.count { it.state in ACTIVE_STATES }, filter = choice.filter)
+    }

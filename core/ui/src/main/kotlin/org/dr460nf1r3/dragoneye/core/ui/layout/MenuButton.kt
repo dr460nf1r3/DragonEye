@@ -9,7 +9,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.ui.R
 
-/** The last action of a top bar. It has the screens that the bar has no space for. */
+/** The menu with the actions that a card or a [ScreenTopBar] has no space for. */
 @Composable
 public fun OverflowMenu(
     menu: Menu,

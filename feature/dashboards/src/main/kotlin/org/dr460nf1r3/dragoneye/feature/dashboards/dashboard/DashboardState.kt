@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.core.variableview.VariableSource
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventSettings
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.ShownDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefusedStar
 import java.time.ZoneId
@@ -79,3 +80,8 @@ internal fun DashboardState.Content.variableSource() =
     )
 
 internal fun DashboardState.Content.zoneOf(panel: PanelKey): ZoneId = panelZones[panel] ?: zone
+
+internal fun DashboardState.shown(uid: String): ShownDashboard? =
+    (this as? DashboardState.Content)?.run {
+        ShownDashboard(uid = uid, title = title, window = window, values = variables.shownValues())
+    }

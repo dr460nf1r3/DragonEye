@@ -9,7 +9,6 @@ import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
-import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.share.ShareContent
 import org.dr460nf1r3.dragoneye.core.ui.share.rememberSharing
 import org.dr460nf1r3.dragoneye.core.ui.status.shownAlertName
@@ -24,13 +23,13 @@ import java.time.Instant
 import java.time.ZoneId
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
-/** The actions that have no place on the page of an alert. */
+/** The actions that have no place on the page of the [alert]. */
 @Composable
-internal fun AlertMenu(
+internal fun shareEntries(
+    alert: Alert,
     state: AlertDetailState.Content,
     zone: ZoneId,
-) {
-    val alert = state.alert ?: return
+): List<Menu.Entry> {
     val sharing = rememberSharing<Alert>()
     val text = alert.sharedText(silence = state.silences.longest(), readAt = state.loaded.time.readAt, zone = zone)
     val content = ShareContent.Words(title = shownAlertName(alert.name), text = text)
@@ -38,9 +37,7 @@ internal fun AlertMenu(
         sharing.ask(alert)
         sharing.open(content)
     }
-    OverflowMenu(
-        Menu(listOf(Menu.Entry(stringResource(R.string.alerts_share), share, icon = Icons.drawable.ui_share))),
-    )
+    return listOf(Menu.Entry(stringResource(R.string.alerts_share), share, icon = Icons.drawable.ui_share))
 }
 
 /**

@@ -1,21 +1,17 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.list
 
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.ui.layout.BarAction
+import org.dr460nf1r3.dragoneye.core.ui.layout.BarActions
 import org.dr460nf1r3.dragoneye.core.ui.layout.BarMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.BarScroll
-import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
-import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.SelectionTopBar
 import org.dr460nf1r3.dragoneye.core.ui.navigation.menuEntries
@@ -31,6 +27,7 @@ internal fun AlertListBar(
     scroll: BarScroll,
     menu: BarMenu?,
 ) {
+    var isFilterOpen by rememberSaveable { mutableStateOf(false) }
     if (content != null && content.selection.isNotEmpty()) {
         val rows = content.rowKeys
         SelectionTopBar(
@@ -40,6 +37,7 @@ internal fun AlertListBar(
             scroll = scroll,
         )
     } else {
+        val filter = filterAction(onOpen = { isFilterOpen = true })
         ScreenTopBar(
             title = stringResource(R.string.alerts_title),
             scroll = scroll,
@@ -47,57 +45,35 @@ internal fun AlertListBar(
             subtitle = content?.takeIf { it.isTogether }?.run { profileCount(parts.size) },
             time = content?.takeUnless { it.isTogether }?.time,
             menu = menu,
-        ) {
-            if (content != null) FilterButton(content, actions.onChoose)
-            LinkButtons(actions.links, areInMenu = menu != null)
+            actions =
+                BarActions(
+                    icons = listOf(filter.takeIf { content != null }) + links(actions.links),
+                    common = actions.links.common.menuEntries(),
+                ),
+        )
+        if (content != null && isFilterOpen) {
+            FilterSheet(content, actions.onChoose, onDismiss = { isFilterOpen = false })
         }
     }
 }
 
 @Composable
-private fun FilterButton(
-    state: AlertListState.Content,
-    onChoose: (ListChoice) -> Unit,
-) {
-    var isOpen by rememberSaveable { mutableStateOf(false) }
-    BarButton(icon = Icons.drawable.ui_filter, description = R.string.alerts_filter, onClick = { isOpen = true })
-    if (isOpen) FilterSheet(state, onChoose, onDismiss = { isOpen = false })
-}
+@ReadOnlyComposable
+private fun filterAction(onOpen: () -> Unit) =
+    BarAction.Button(stringResource(R.string.alerts_filter), Icons.drawable.ui_filter, onOpen)
 
-// The button with the name of the profile needs the space of the icons.
+// The user needs the history least.
 @Composable
-private fun RowScope.LinkButtons(
-    links: AlertLinks,
-    areInMenu: Boolean,
-) {
+@ReadOnlyComposable
+private fun links(links: AlertLinks): List<BarAction> {
     val silences = stringResource(R.string.alerts_silences)
     val history = stringResource(R.string.alerts_history)
-    val onOpenHistory = { links.onOpenHistory(null) }
-    val entries =
-        listOf(
-            Menu.Entry(silences, onClick = links.onOpenSilences, icon = R.drawable.alerts_silence),
-            Menu.Entry(history, onClick = onOpenHistory, icon = Icons.drawable.ui_history),
-        )
-    if (!areInMenu) {
-        BarButton(
-            icon = R.drawable.alerts_silence,
-            description = R.string.alerts_silences,
-            onClick = links.onOpenSilences,
-        )
-        BarButton(icon = Icons.drawable.ui_history, description = R.string.alerts_history, onClick = onOpenHistory)
-    }
-    OverflowMenu(Menu(entries.takeIf { areInMenu }.orEmpty(), links.common.menuEntries()))
+    return listOf(
+        BarAction.Button(silences, R.drawable.alerts_silence, links.onOpenSilences),
+        BarAction.Button(history, Icons.drawable.ui_history, onClick = { links.onOpenHistory(null) }),
+    )
 }
 
 @Composable
 @ReadOnlyComposable
 private fun profileCount(count: Int): String = pluralStringResource(R.plurals.alerts_profiles, count, count)
-
-@Composable
-private fun BarButton(
-    icon: Int,
-    description: Int,
-    onClick: () -> Unit,
-) {
-    IconButton(onClick) { Icon(painterResource(icon), stringResource(description)) }
-}

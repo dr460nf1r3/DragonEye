@@ -32,7 +32,12 @@ private val ANSWERS =
 
 /** A Grafana on this computer with a user and a list of dashboards. The user of the phone installed its authority. */
 class LocalGrafana : TestRule {
-    private val certificate = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
+    private val certificate =
+        HeldCertificate
+            .Builder()
+            .addSubjectAlternativeName("localhost")
+            .addSubjectAlternativeName("127.0.0.1")
+            .build()
     private val server = MockWebServer()
     private val answers = ConcurrentHashMap(ANSWERS.mapValues { (_, body) -> { MockResponse(body = body) } })
 
@@ -45,6 +50,9 @@ class LocalGrafana : TestRule {
                 return answers[path]?.invoke() ?: MockResponse(code = HttpURLConnection.HTTP_NOT_FOUND)
             }
         }
+
+    /** The same server with another host, because the app refuses a relay that has the address of Grafana. */
+    val otherUrl: String get() = "https://127.0.0.1:${server.port}"
 
     override fun apply(
         base: Statement,

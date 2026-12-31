@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.alerts.AlertFilter
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.NAME_LABEL
@@ -22,6 +23,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.SIGNED_IN
 import org.dr460nf1r3.dragoneye.feature.alerts.alert
 import org.dr460nf1r3.dragoneye.feature.alerts.groups
 import org.dr460nf1r3.dragoneye.feature.alerts.matcher
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.ShownAlerts
 import org.dr460nf1r3.dragoneye.feature.alerts.settle
 import org.dr460nf1r3.dragoneye.feature.alerts.show
 import org.dr460nf1r3.dragoneye.feature.alerts.silence
@@ -87,6 +89,19 @@ class AlertListViewModelTest {
                     content.summary,
                 )
             }
+        }
+
+    @Test
+    fun `the app gets the filter and the number of the active alerts that pass it`() =
+        runTest {
+            val viewModel = open()
+            assertEquals(ShownAlerts(active = 3, filter = AlertFilter()), viewModel.state.value.shown())
+
+            val choice = ListChoice().withMatcher(matcher(name = "instance", pattern = "web.*"))
+            viewModel.choose(choice)
+            settle()
+
+            assertEquals(ShownAlerts(active = 1, filter = choice.filter), viewModel.state.value.shown())
         }
 
     @Test
@@ -271,6 +286,15 @@ class AlertListViewModelTest {
                     .single()
                     .silences,
             )
+        }
+
+    @Test
+    fun `starts with the filter of the key`() =
+        runTest {
+            val filter = AlertFilter(severities = setOf(AlertSeverity.WARNING))
+            val list = bench.list(filter = filter).also { show(it.state) }
+
+            assertEquals(ShownAlerts(active = 1, filter = filter), list.state.value.shown())
         }
 
     @Test

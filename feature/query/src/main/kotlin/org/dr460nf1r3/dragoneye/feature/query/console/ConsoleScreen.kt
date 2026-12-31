@@ -1,24 +1,30 @@
 package org.dr460nf1r3.dragoneye.feature.query.console
 
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
-import org.dr460nf1r3.dragoneye.core.queryview.KeptButtons
 import org.dr460nf1r3.dragoneye.core.queryview.QueryScaffold
+import org.dr460nf1r3.dragoneye.core.queryview.SaveQuestion
+import org.dr460nf1r3.dragoneye.core.queryview.keptActions
+import org.dr460nf1r3.dragoneye.core.ui.layout.BarActions
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
-import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.navigation.menuEntries
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.MissingSetup
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.query.R
+import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleLinks
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -30,11 +36,13 @@ internal fun ConsoleScreen(
     zone: ZoneId,
     actions: ConsoleActions,
     modifier: Modifier = Modifier,
+    firstName: String? = null,
 ) {
+    var isNaming by rememberSaveable { mutableStateOf(firstName != null) }
     QueryScaffold(
         title = stringResource(R.string.console_title),
         onBack = actions.onBack,
-        actions = { BarActions(state, actions) },
+        actions = barActions(state, actions.links, onSave = { isNaming = true }),
         notice = (state as? ConsoleState.Open)?.run { kept.notice },
         onForgetNotice = actions.onForgetNotice,
         modifier = modifier,
@@ -65,24 +73,31 @@ internal fun ConsoleScreen(
             }
         }
     }
+    if (isNaming && state is ConsoleState.Open) {
+        SaveQuestion(
+            kept = state.kept,
+            onSave = actions.onSave,
+            onClose = { isNaming = false },
+            firstName = firstName.orEmpty(),
+        )
+    }
 }
 
 @Composable
-private fun RowScope.BarActions(
+@ReadOnlyComposable
+private fun barActions(
     state: ConsoleState,
-    actions: ConsoleActions,
-) {
-    val links = actions.links
-    if (state is ConsoleState.Open) {
-        KeptButtons(
-            kept = state.kept,
-            canSave = state.query.expression.isNotBlank(),
-            onSave = actions.onSave,
-            onOpenLog = links.onOpenLog,
-        )
-    }
-    OverflowMenu(
-        Menu(
+    links: ConsoleLinks,
+    onSave: () -> Unit,
+): BarActions =
+    BarActions(
+        icons =
+            if (state is ConsoleState.Open) {
+                keptActions(canSave = state.query.expression.isNotBlank(), onSave = onSave, onOpenLog = links.onOpenLog)
+            } else {
+                emptyList()
+            },
+        entries =
             listOf(
                 Menu.Entry(
                     label = stringResource(R.string.targets_title),
@@ -95,10 +110,8 @@ private fun RowScope.BarActions(
                     icon = R.drawable.query_rules,
                 ),
             ),
-            links.common.menuEntries(),
-        ),
+        common = links.common.menuEntries(),
     )
-}
 
 @PreviewLightDark
 @Composable

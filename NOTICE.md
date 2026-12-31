@@ -737,6 +737,7 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `core/ui/src/main/res/drawable/ui_show.xml`
 - `core/variableview/src/main/res/drawable/variableview_variables.xml`
 - `feature/alerts/src/main/res/drawable/alerts_silence.xml`
+- `feature/assistant/src/main/res/drawable/assistant_send.xml`
 - `feature/assistant/src/main/res/drawable/assistant_stop.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_annotations.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_info.xml`
@@ -790,6 +791,6 @@ These drawables were drawn for this project and are not from an icon set.
 | `core/look/src/main/res/drawable/ic_launcher_monochrome.xml`   | Eye of the themed launcher icon             |
 | `docs/logo.svg`                                                | Launcher icon for the readme                |
 | `app/src/main/res/drawable/splash_eye.xml`                     | Animated eye at the start of the app        |
-| `core/ui/src/main/res/drawable/ui_eye.xml`                     | Eye in the status bar                       |
+| `core/ui/src/main/res/drawable/ui_eye.xml`                     | Eye in the status bar and of the assistant  |
 | `wear/tile/src/main/res/drawable/complication_eye.xml`         | Eye of the complication                     |
 | `wear/tile/src/main/res/drawable/complication_eye_outline.xml` | Eye of the complication on a dimmed display |

@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,14 @@ internal fun MenuPill(
             }
         }
     }
+}
+
+/** The width that is left of a [MenuPill] with a long text if the bar has no space for it. */
+@Composable
+@ReadOnlyComposable
+internal fun smallestMenuPill(): Dp {
+    val spacing = MaterialTheme.spacing
+    return MinTextWidth + spacing.iconGap + ButtonDefaults.IconSize + spacing.cardPadding * 2
 }
 
 /** Leaves this [space] to the title, but never makes the element smaller than its minimum. */

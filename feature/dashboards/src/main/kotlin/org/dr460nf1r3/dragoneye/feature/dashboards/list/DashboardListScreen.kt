@@ -7,12 +7,11 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,7 +19,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -28,6 +26,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
 import org.dr460nf1r3.dragoneye.core.ui.choice.SearchField
+import org.dr460nf1r3.dragoneye.core.ui.layout.BarAction
+import org.dr460nf1r3.dragoneye.core.ui.layout.BarActions
 import org.dr460nf1r3.dragoneye.core.ui.layout.BarMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.barScroll
@@ -53,13 +53,15 @@ internal fun DashboardListRoute(
     onOpenSettings: () -> Unit,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    firstSearch: String = "",
     sharedElements: SharedElements? = null,
     notice: Notice? = null,
     menu: BarMenu? = null,
     viewModel: DashboardListViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val search = rememberTextFieldState()
+    val search = rememberTextFieldState(firstSearch)
     LaunchedEffect(viewModel, search) { snapshotFlow { search.text.toString() }.collect(viewModel::search) }
     DashboardListScreen(
         state = state,
@@ -72,6 +74,7 @@ internal fun DashboardListRoute(
                 onRefresh = viewModel::refresh,
                 onStar = viewModel::setStarred,
                 onClearRecent = viewModel::clearRecent,
+                onBack = onBack,
             ),
         sharedElements = sharedElements,
         notice = notice,
@@ -87,6 +90,8 @@ internal data class DashboardListActions(
     val onRefresh: () -> Unit,
     val onStar: (uid: String, isStarred: Boolean) -> Unit,
     val onClearRecent: () -> Unit,
+    /** Null for the list of the navigation bar, which has no screen before it. */
+    val onBack: (() -> Unit)? = null,
 )
 
 /**
@@ -109,11 +114,11 @@ internal fun DashboardListScreen(
             ScreenTopBar(
                 title = stringResource(R.string.dashboards_title),
                 scroll = scroll,
+                onBack = actions.onBack,
                 time = (state as? DashboardListState.Content)?.time,
                 menu = menu,
-            ) {
-                SettingsButton(actions.onOpenSettings)
-            }
+                actions = BarActions(listOf(settingsAction(actions.onOpenSettings))),
+            )
         },
         modifier = modifier.barScroll(scroll),
     ) { insets ->
@@ -206,14 +211,9 @@ private fun SearchableGrid(
 }
 
 @Composable
-private fun SettingsButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
-        Icon(
-            painter = painterResource(Icons.drawable.ui_settings),
-            contentDescription = stringResource(R.string.dashboards_settings),
-        )
-    }
-}
+@ReadOnlyComposable
+private fun settingsAction(onClick: () -> Unit) =
+    BarAction.Button(stringResource(R.string.dashboards_settings), Icons.drawable.ui_settings, onClick)
 
 @PreviewLightDark
 @Composable

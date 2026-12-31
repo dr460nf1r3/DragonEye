@@ -42,10 +42,10 @@ internal class HistoryEnvironment(
     val network = FakeDeviceNetwork()
 
     fun open(
-        fingerprint: String? = null,
+        key: HistoryKey = HistoryKey(),
         saved: SavedStateHandle = SavedStateHandle(),
     ) = HistoryViewModel(
-        key = HistoryKey(fingerprint),
+        key = key,
         saved = saved,
         own = profiles.own(sessions),
         reader = HistoryReader(history, alerts),

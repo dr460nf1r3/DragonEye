@@ -28,13 +28,11 @@ import org.dr460nf1r3.dragoneye.core.ui.address.Address
 import org.dr460nf1r3.dragoneye.core.ui.address.AddressOpener
 import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
-import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardRoute
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardViewModel
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.panelScreen
-import org.dr460nf1r3.dragoneye.feature.dashboards.ready
 import org.dr460nf1r3.dragoneye.feature.dashboards.snapshot
 import org.dr460nf1r3.dragoneye.testing.screens.FeltHaptics
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
@@ -57,9 +55,7 @@ class EventScreenTest {
 
     private val key = PanelKey("cpu")
     private val screens =
-        ScreenEnvironment().apply {
-            serve(ANNOTATED)
-            viewer.panelStates.value = mapOf(key to ready())
+        annotatedScreens().apply {
             viewer.shownEvents.value = DashboardEvents(mapOf(key to listOf(OWN)), listOf(EventNotice.AlertsIncomplete))
         }
     private val haptics = FeltHaptics()

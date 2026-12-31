@@ -6,6 +6,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.ShownAlert
 
 @Immutable
 internal sealed interface AlertDetailState {
@@ -53,3 +54,5 @@ internal fun AlertFeed.State.toDetailState(
             )
         }
     }
+
+internal fun AlertDetailState.shown(): ShownAlert? = (this as? AlertDetailState.Content)?.alert?.let(::ShownAlert)

@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.event
 import androidx.compose.runtime.Immutable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.model.FormOrigin
 import org.dr460nf1r3.dragoneye.core.model.StackError
 
 /** The sheet that is open over a chart. */
@@ -29,6 +30,10 @@ internal sealed interface EventSheet {
         /** What the form starts with. */
         val draft: AnnotationDraft,
         val knownTags: List<String> = emptyList(),
+        /** What Grafana has. */
+        val before: AnnotationDraft = draft,
+        /** Who the [draft] is from. Null for the user. */
+        val origin: FormOrigin? = null,
         override val change: Int? = null,
         val error: StackError? = null,
     ) : EventSheet {

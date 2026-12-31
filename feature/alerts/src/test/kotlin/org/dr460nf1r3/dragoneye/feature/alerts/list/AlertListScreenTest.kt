@@ -311,7 +311,7 @@ class AlertListScreenTest {
     }
 
     private fun show(key: AlertListKey = AlertListKey()) {
-        val viewModel = bench.list(matchers = key.matchers)
+        val viewModel = bench.list(filter = key.filter)
         compose.show(haptics) {
             AlertListRoute(
                 key = key,

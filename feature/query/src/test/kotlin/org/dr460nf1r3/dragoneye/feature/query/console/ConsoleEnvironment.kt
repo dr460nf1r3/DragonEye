@@ -20,10 +20,12 @@ import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.core.queryview.KeptQueries
 import org.dr460nf1r3.dragoneye.core.queryview.QueryPeriods
+import org.dr460nf1r3.dragoneye.core.ui.navigation.Prefill
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardViewer
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogSource
+import org.dr460nf1r3.dragoneye.testing.fakes.FakePrefilledWrites
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePromqlCatalog
@@ -49,6 +51,7 @@ internal class ConsoleEnvironment(
     val profiles = FakeProfileStore(profile)
     val viewer = FakeDashboardViewer()
     val logs = FakeQueryLogStore()
+    val prefilled = FakePrefilledWrites()
     val catalog =
         FakePromqlCatalog().apply {
             metrics["node_load1"] = MetricMetadata(type = "gauge", help = "1m load average.")
@@ -67,11 +70,12 @@ internal class ConsoleEnvironment(
         query: ConsoleQuery? = null,
         saved: SavedStateHandle = SavedStateHandle(),
         names: PromqlCatalog = catalog,
+        prefill: Prefill<String>? = null,
     ) = ConsoleViewModel(
-        key = ConsoleKey(query),
+        key = ConsoleKey(query, prefill),
         saved = saved,
         own = profiles.own(sessions),
-        kept = KeptQueries(logs, clock),
+        kept = KeptQueries(logs, clock, prefilled),
         runs = QueryRuns(Console(viewer), periods),
         search =
             SuggestionSearch(

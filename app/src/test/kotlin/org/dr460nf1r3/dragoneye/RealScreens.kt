@@ -32,6 +32,7 @@ import org.dr460nf1r3.dragoneye.push.work.NotificationWork
 import org.dr460nf1r3.dragoneye.shell.AppShell
 import org.dr460nf1r3.dragoneye.shell.ShellState
 import org.dr460nf1r3.dragoneye.shell.ShellViewModel
+import org.dr460nf1r3.dragoneye.shell.ShownContent
 import org.dr460nf1r3.dragoneye.testing.screens.imageColors
 import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.junit.Assert.assertEquals
@@ -47,6 +48,9 @@ internal class RealScreens(
     val profiles by lazy {
         EntryPointAccessors.fromApplication<NotificationWork>(compose.activity.application).profiles()
     }
+
+    /** What the screens of [show] tell the app. */
+    val shown = ShownContent()
 
     /** Leaves the question of the update check with a no. */
     fun openForm() {
@@ -122,6 +126,7 @@ internal class RealScreens(
                         AppShell(
                             state = ShellState.Ready(screens.toList()),
                             isMotionRemoved = true,
+                            shown = shown,
                             screens = screensOf(login, shell, links),
                         ) { content -> content() }
                     }

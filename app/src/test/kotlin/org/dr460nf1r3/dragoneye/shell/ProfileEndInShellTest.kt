@@ -77,10 +77,10 @@ class ProfileEndInShellTest {
         val shell =
             ShellViewModel(
                 profiles = profiles,
+                owners = ShellOwners(profiles, sessions, FakeAlertListSettings()),
                 appearance = FakeAppearanceSettings(),
-                sessions = sessions,
-                alertList = FakeAlertListSettings(),
                 data = data,
+                assistant = ChosenAssistant(),
                 silences = SilenceProblems(FakeProfileOwners(sessions)),
             )
         compose.setContent {

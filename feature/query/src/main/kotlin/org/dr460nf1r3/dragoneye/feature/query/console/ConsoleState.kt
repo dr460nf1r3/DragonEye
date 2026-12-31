@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.queryview.KeptState
+import org.dr460nf1r3.dragoneye.feature.query.navigation.ShownQuery
 
 @Immutable
 internal sealed interface ConsoleState {
@@ -32,3 +33,7 @@ internal fun ConsoleState.signedOut(): ConsoleState =
     } else {
         this
     }
+
+/** Null for an empty editor. */
+internal fun ConsoleState.shown(): ShownQuery? =
+    (this as? ConsoleState.Open)?.query?.takeIf { it.expression.isNotBlank() }?.let(::ShownQuery)

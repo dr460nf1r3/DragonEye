@@ -12,11 +12,13 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.navigation.Prefill
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardViewModel
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationDesk
 import org.dr460nf1r3.dragoneye.feature.dashboards.link.LinkSearch
 import org.dr460nf1r3.dragoneye.feature.dashboards.list.DashboardListFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.list.DashboardListViewModel
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.AnnotationContent
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.FullScreenPanelKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardConnections
@@ -38,6 +40,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeGrafanaFiles
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakePrefilledWrites
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeRecentDashboardStore
@@ -67,6 +70,7 @@ internal class ScreenEnvironment(
     val files = FakeGrafanaFiles()
     val editor = FakeAnnotationEditor()
     val shares = FakeSharedFiles()
+    val prefilled = FakePrefilledWrites()
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
     private val feed = PanelFeed(viewer)
     private var open = OpenDashboards()
@@ -108,13 +112,14 @@ internal class ScreenEnvironment(
         key: String,
         saved: SavedStateHandle = SavedStateHandle(),
         start: DashboardStart = DashboardStart(),
+        prefill: Prefill<AnnotationContent>? = null,
     ) = FullScreenPanelViewModel(
-        screen = FullScreenPanelKey(uid = UID, panel = key, start = start),
+        screen = FullScreenPanelKey(uid = UID, panel = key, start = start, prefill = prefill),
         saved = saved,
         connections = connections(),
         feed = feed,
         search = LinkSearch(catalog),
-        services = AnnotationDesk.Services(editor, sessions),
+        services = AnnotationDesk.Services(editor, sessions, prefilled),
     )
 
     private fun connections() =

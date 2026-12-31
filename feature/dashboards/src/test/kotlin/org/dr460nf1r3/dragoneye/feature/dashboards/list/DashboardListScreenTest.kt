@@ -28,6 +28,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.dashboards.UID
 import org.dr460nf1r3.dragoneye.feature.dashboards.keptDashboard
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardSearchKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.summary
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
@@ -56,6 +57,7 @@ class DashboardListScreenTest {
     private var opened: String? = null
     private val haptics = FeltHaptics()
     private var signIns = 0
+    private var backs = 0
 
     @Test
     fun `a search filters the list and survives a restart of the screen`() {
@@ -70,6 +72,23 @@ class DashboardListScreenTest {
         compose.onNodeWithText("sql").assertIsDisplayed()
         compose.onNodeWithText("MySQL").performClick()
         assertEquals("mysql", opened)
+    }
+
+    @Test
+    fun `a list above another screen starts with its search and has a way back`() {
+        show(DashboardSearchKey("sql"))
+
+        compose.onNodeWithText("MySQL").assertIsDisplayed()
+        compose.onAllNodesWithText("Node").assertCountEquals(0)
+        compose.onNodeWithContentDescription("Back").performClick()
+        assertEquals(1, backs)
+    }
+
+    @Test
+    fun `the list of the bar has no way back`() {
+        show()
+
+        compose.onNodeWithContentDescription("Back").assertDoesNotExist()
     }
 
     @Test
@@ -166,7 +185,7 @@ class DashboardListScreenTest {
         compose.onAllNodesWithContentDescription("Star MySQL").onFirst().assertIsOn()
     }
 
-    private fun show() {
+    private fun show(search: DashboardSearchKey? = null) {
         val viewModel = screens.list()
         restoration.setContent {
             DragonEyeTheme(isMotionRemoved = true) {
@@ -176,6 +195,8 @@ class DashboardListScreenTest {
                             onOpen = { uid, _ -> opened = uid },
                             onOpenSettings = {},
                             onSignIn = { signIns++ },
+                            onBack = search?.let { { backs++ } },
+                            firstSearch = search?.text.orEmpty(),
                             viewModel = viewModel,
                         )
                     }

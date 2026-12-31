@@ -7,8 +7,10 @@
     <issue id="NewerVersionAvailable" severity="ignore" />
     <!-- The same list as in detekt.yml. A page of a sheet tells its fields the colour behind them. A calculation of a
          panel is deep below the border that shows its failure, and only the app has a log. A
-         chart deep in a picture for another app has to tell its size, because nobody can scroll there. -->
+         chart deep in a picture for another app has to tell its size, because nobody can scroll there. Each top bar has
+         the icon of the assistant, and no feature knows the assistant. A screen tells the app what it shows, and a
+         parameter would go through the entries of each feature. -->
     <issue id="ComposeCompositionLocalUsage">
-        <option name="allowed-composition-locals" value="LocalInputBackground,LocalPanelFailure,LocalPanelLogger,LocalPictureSpace" />
+        <option name="allowed-composition-locals" value="LocalAssistant,LocalContentReport,LocalInputBackground,LocalPanelFailure,LocalPanelLogger,LocalPictureSpace" />
     </issue>
 </lint>

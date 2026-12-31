@@ -24,12 +24,14 @@ import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
+import org.dr460nf1r3.dragoneye.core.ui.layout.BarActions
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
 import org.dr460nf1r3.dragoneye.core.ui.layout.barScroll
 import org.dr460nf1r3.dragoneye.core.ui.layout.rememberHidingBarScroll
+import org.dr460nf1r3.dragoneye.core.ui.navigation.ReportContent
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
@@ -62,6 +64,7 @@ internal fun AlertDetailRoute(
         hiltViewModel<AlertDetailViewModel, AlertDetailViewModel.Factory> { it.create(fingerprint) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ReportContent(remember(state) { state.shown() })
     val running by viewModel.actions.collectAsStateWithLifecycle()
     AlertDetailScreen(
         state = state,
@@ -98,9 +101,8 @@ internal fun AlertDetailScreen(
                 scroll = scroll,
                 time = content?.run { loaded.time },
                 onBack = onBack.takeUnless { isNextToList },
-            ) {
-                if (content != null) AlertMenu(content, zone)
-            }
+                actions = BarActions(entries = content?.alert?.let { shareEntries(it, content, zone) }.orEmpty()),
+            )
         },
         snackbarHost = { SnackbarHost(snackbars) },
         modifier = modifier.barScroll(scroll),

@@ -1,11 +1,11 @@
 package org.dr460nf1r3.dragoneye.core.ui.layout
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,10 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -35,17 +32,19 @@ import org.dr460nf1r3.dragoneye.core.ui.navigation.BackButton
 import org.dr460nf1r3.dragoneye.core.ui.state.DataAge
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.core.ui.theme.Spacing
+import org.dr460nf1r3.dragoneye.core.ui.theme.isFontLarge
 import org.dr460nf1r3.dragoneye.core.ui.theme.screenTitle
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /**
- * The bar of each screen. The title starts where the content does, and the pill with the icons of the [content] ends
- * there. The height does not depend on the subtitle, so nothing moves when the age of the data arrives. A screen whose
- * own content has the title gives null.
+ * The bar of each screen. The title starts where the content does, and the pill with the icons of the [actions] ends
+ * there. The icon of the assistant is in the pill too, if [LocalAssistant] has one. The height does not depend on the
+ * subtitle, so nothing moves when the age of the data arrives. A screen whose own content has the title gives null.
  *
- * The name in the [menu] gives way to the title, and the icons always keep their size.
+ * The name in the [menu] gives way to the title. The icons always keep their size, and the ones that [BarSpace] has no
+ * place for are in the menu of the actions.
  *
- * The [aside] is what does not belong into the pill, because it has a container of its own or is not an action.
+ * The [content] is what does not belong into the pill, because it has a container of its own or is not an action.
  */
 @Composable
 public fun ScreenTopBar(
@@ -56,7 +55,7 @@ public fun ScreenTopBar(
     time: DataTime? = null,
     onBack: (() -> Unit)? = null,
     menu: BarMenu? = null,
-    aside: @Composable RowScope.() -> Unit = {},
+    actions: BarActions = BarActions(),
     content: @Composable RowScope.() -> Unit = {},
 ) {
     val gap = MaterialTheme.spacing.chipGap
@@ -70,17 +69,51 @@ public fun ScreenTopBar(
                 horizontalArrangement = Arrangement.spacedBy(gap),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.withGapBefore(gap),
-                content = aside,
+                content = content,
             )
+            val margins = titleMargins(hasBack = onBack != null)
+            val titleWidth = smallestTitle(title.orEmpty())
             menu?.let { choice ->
-                val space = titleSpace(title.orEmpty(), hasBack = onBack != null)
-                MenuPill(choice, end, Modifier.weight(1f, fill = false).leaving(space).withGapBefore(gap))
+                val pill = Modifier.weight(1f, fill = false).leaving(titleWidth + margins).withGapBefore(gap)
+                MenuPill(choice, end, pill)
             }
-            ActionPill(with(end) { Modifier.withGapBefore(gap).asLast() }, content)
+            val taken = margins + if (menu == null) 0.dp else smallestMenuPill() + gap
+            FittingIcons(
+                actions = actions,
+                hasBarMenu = menu != null,
+                titleWidth = titleWidth,
+                taken = taken,
+                modifier = with(end) { Modifier.withGapBefore(gap).asLast() },
+            )
         },
         scroll = scroll,
         modifier = modifier,
     )
+}
+
+// With the normal font the icons stay, and a title that is too long is cut. The taken width is neither for the title
+// nor for an icon.
+@Composable
+private fun FittingIcons(
+    actions: BarActions,
+    hasBarMenu: Boolean,
+    titleWidth: Dp,
+    taken: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val onOpenAssistant = LocalAssistant.current
+    val assistant = if (onOpenAssistant == null) 0 else 1
+    val icon = LocalMinimumInteractiveComponentSize.current
+    val limit = actions.limit(hasBarMenu = hasBarMenu, hasAssistant = onOpenAssistant != null)
+    if (isFontLarge) {
+        BoxWithConstraints(modifier) {
+            val space = BarSpace(width = maxWidth - taken, title = titleWidth, icon = icon)
+            val shown = space.icons(limit) { icons -> assistant + if (actions.hasMenu(icons)) 1 else 0 }
+            ActionPill { BarIcons(actions, shown, onOpenAssistant) }
+        }
+    } else {
+        ActionPill(modifier) { BarIcons(actions, limit, onOpenAssistant) }
+    }
 }
 
 /** What all bars at the top of a screen share, so one can replace another one and nothing moves. */
@@ -112,42 +145,6 @@ private fun barColors(scroll: BarScroll?): TopAppBarColors {
     val colors = TopAppBarDefaults.topAppBarColors()
     val color = if (scroll?.isOverContent == true) colors.scrolledContainerColor else colors.containerColor
     return colors.copy(containerColor = color, scrolledContainerColor = color)
-}
-
-// A long name first gets smaller, so more of it is visible, and only then ends with an ellipsis.
-@Composable
-internal fun BarTitle(
-    text: String,
-    modifier: Modifier = Modifier,
-) {
-    val style = MaterialTheme.typography.screenTitle
-    Text(
-        text = text,
-        style = style,
-        autoSize =
-            TextAutoSize.StepBased(
-                minFontSize = MaterialTheme.typography.titleLarge.fontSize,
-                maxFontSize = style.fontSize,
-            ),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = modifier.semantics { heading() },
-    )
-}
-
-// The bar measures its actions first and gives them its whole width, so they must know what the smallest title and the
-// margins need.
-@Composable
-internal fun titleSpace(
-    title: String,
-    hasBack: Boolean,
-): Dp {
-    val type = MaterialTheme.typography
-    val measurer = rememberTextMeasurer()
-    val style = type.screenTitle.copy(fontSize = type.titleLarge.fontSize)
-    val width = remember(measurer, title, style) { measurer.measure(title, style, maxLines = 1).size.width }
-    val start = if (hasBack) LocalMinimumInteractiveComponentSize.current else 0.dp
-    return with(LocalDensity.current) { width.toDp() } + start + MaterialTheme.spacing.screenMargin * 2
 }
 
 @Composable

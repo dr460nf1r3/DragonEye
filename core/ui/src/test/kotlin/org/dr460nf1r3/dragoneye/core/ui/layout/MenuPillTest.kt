@@ -2,13 +2,10 @@ package org.dr460nf1r3.dragoneye.core.ui.layout
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -23,7 +20,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.LayoutDirection
@@ -32,6 +28,7 @@ import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
+import org.dr460nf1r3.dragoneye.testing.screens.isCut
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -45,6 +42,7 @@ private const val BAR = "bar"
 private const val TITLE = "Dashboards"
 private const val LONG = "Monitoring of all servers in the second data centre"
 private const val ACTION = "choose another profile"
+private val SETTINGS = BarAction.Button("Settings", R.drawable.ui_settings, onClick = {})
 private const val SMALL = "w360dp-h640dp-xhdpi"
 
 @RunWith(RobolectricTestRunner::class)
@@ -87,7 +85,7 @@ class MenuPillTest {
     fun `a long text gives way to the title`() {
         show(LONG)
 
-        assertEquals("the title is cut", false, isCut(TITLE))
+        assertEquals("the title is cut", false, compose.isCut(TITLE))
         assertActionStays()
     }
 
@@ -96,7 +94,7 @@ class MenuPillTest {
     fun `a long text gives way to the title next to a back button`() {
         show(LONG, onBack = {})
 
-        assertEquals("the title is cut", false, isCut(TITLE))
+        assertEquals("the title is cut", false, compose.isCut(TITLE))
         assertActionStays()
     }
 
@@ -105,7 +103,7 @@ class MenuPillTest {
     fun `a usual name is complete next to the title`() {
         show("Homelab")
 
-        assertEquals("a text is cut", emptyList<String>(), listOf(TITLE, "Homelab").filter(::isCut))
+        assertEquals("a text is cut", emptyList<String>(), listOf(TITLE, "Homelab").filter(compose::isCut))
     }
 
     @Test
@@ -171,14 +169,6 @@ class MenuPillTest {
 
     private fun textBounds() = compose.onNodeWithText(LONG, useUnmergedTree = true).getUnclippedBoundsInRoot()
 
-    private fun isCut(text: String): Boolean {
-        val results = mutableListOf<TextLayoutResult>()
-        val node = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
-        val hasAnswer = compose.runOnIdle { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results) }
-        assertEquals("$text has no layout", true, hasAnswer)
-        return results.single().isLineEllipsized(0)
-    }
-
     private fun DpRect.isIn(outer: DpRect) =
         left >= outer.left && top >= outer.top && right <= outer.right && bottom <= outer.bottom
 
@@ -196,9 +186,8 @@ class MenuPillTest {
                         modifier = Modifier.testTag(BAR),
                         onBack = onBack,
                         menu = BarMenu(text, ACTION, Menu(listOf(Menu.Entry("Work", onClick = {})))),
-                    ) {
-                        IconButton(onClick = {}) { Icon(painterResource(R.drawable.ui_settings), "Settings") }
-                    }
+                        actions = BarActions(icons = listOf(SETTINGS)),
+                    )
                 }
             }
         }

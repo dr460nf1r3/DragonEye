@@ -43,7 +43,7 @@ public fun SelectionTopBar(
             IconButton(onClose) { Icon(painterResource(R.drawable.ui_clear), stringResource(R.string.ui_close)) }
         },
         actions = {
-            ActionPill(Modifier.leaving(titleSpace(title, hasBack = true))) {
+            ActionPill(Modifier.leaving(smallestTitle(title) + titleMargins(hasBack = true))) {
                 BarTextButton(
                     text = stringResource(R.string.ui_select_all),
                     onClick = { onSelectAll?.invoke() },

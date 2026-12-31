@@ -6,7 +6,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -14,6 +18,7 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
+import org.dr460nf1r3.dragoneye.core.ui.layout.BarActions
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.barScroll
 import org.dr460nf1r3.dragoneye.core.ui.layout.rememberBarScroll
@@ -45,6 +50,17 @@ internal fun QueryLogScreen(
         snackbars = snackbars,
         actions = actions,
     )
+    var isAsking by rememberSaveable { mutableStateOf(false) }
+    val delete = deleteHistoryAction(onAsk = { isAsking = true })
+    if (isAsking) {
+        DeleteHistoryDialog(
+            onConfirm = {
+                isAsking = false
+                actions.onDeleteHistory()
+            },
+            onCancel = { isAsking = false },
+        )
+    }
     BoxWithConstraints(modifier) {
         val isWide = maxWidth >= WindowWidth.Expanded
         val isHistoryVisible = isWide || shown == ShownList.PAST
@@ -55,46 +71,53 @@ internal fun QueryLogScreen(
                     title = stringResource(R.string.query_log_title),
                     scroll = scroll,
                     onBack = actions.onBack,
-                ) {
-                    if (isHistoryVisible && hasHistory) DeleteHistoryButton(actions.onDeleteHistory)
-                }
+                    actions = BarActions(listOf(delete.takeIf { isHistoryVisible && hasHistory })),
+                )
             },
             snackbarHost = { SnackbarHost(snackbars) },
             modifier = Modifier.barScroll(scroll),
         ) { insets ->
-            when (state) {
-                QueryLogState.Loading -> {
-                    LoadingState(Modifier.padding(insets))
-                }
-
-                QueryLogState.NoProfile -> {
-                    EmptyState(
-                        title = stringResource(R.string.query_no_profile),
-                        explanation = stringResource(R.string.query_log_no_profile_hint),
-                        modifier = Modifier.padding(insets),
-                    )
-                }
-
-                QueryLogState.SignedOut -> {
-                    ErrorState(
-                        error = StackError.SignedOut,
-                        onRetry = {},
-                        onSignIn = actions.onSignIn,
-                        modifier = Modifier.padding(insets),
-                    )
-                }
-
-                is QueryLogState.Content -> {
-                    QueryLists(
-                        state = state,
-                        zone = zone,
-                        shown = shown,
-                        isWide = isWide,
-                        insets = insets,
-                        actions = actions,
-                    )
-                }
+            QueryLogBody(state, actions.onSignIn, Modifier.padding(insets)) { content ->
+                QueryLists(
+                    state = content,
+                    zone = zone,
+                    shown = shown,
+                    isWide = isWide,
+                    insets = insets,
+                    actions = actions,
+                )
             }
+        }
+    }
+}
+
+// The lists get no modifier, because they scroll under the bars.
+@Composable
+private fun QueryLogBody(
+    state: QueryLogState,
+    onSignIn: () -> Unit,
+    modifier: Modifier = Modifier,
+    lists: @Composable (QueryLogState.Content) -> Unit,
+) {
+    when (state) {
+        QueryLogState.Loading -> {
+            LoadingState(modifier)
+        }
+
+        QueryLogState.NoProfile -> {
+            EmptyState(
+                title = stringResource(R.string.query_no_profile),
+                explanation = stringResource(R.string.query_log_no_profile_hint),
+                modifier = modifier,
+            )
+        }
+
+        QueryLogState.SignedOut -> {
+            ErrorState(error = StackError.SignedOut, onRetry = {}, onSignIn = onSignIn, modifier = modifier)
+        }
+
+        is QueryLogState.Content -> {
+            lists(state)
         }
     }
 }

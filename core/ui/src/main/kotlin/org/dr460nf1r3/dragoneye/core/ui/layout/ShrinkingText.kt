@@ -10,7 +10,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 
-private val MinTextWidth = 48.dp
+internal val MinTextWidth = 48.dp
 private val MaxTextWidth = 120.dp
 
 /** A text says that it needs the width of its longest word, and then the pill would not get smaller. */

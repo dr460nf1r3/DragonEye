@@ -20,9 +20,13 @@ Compose:
     # A calculation of a panel is deep below the border that shows its failure, and only the app has a log.
     # A page of a sheet tells its fields the colour behind them, and a feature with a field does not know where it is.
     # A chart deep in a picture for another app has to tell its size, because nobody can scroll there.
+    # Each top bar has the icon of the assistant, and no feature knows the assistant.
+    # A screen tells the app what it shows, and a parameter would go through the entries of each feature.
     # All except the clock are also in lint.xml.
     allowedCompositionLocals:
       [
+        "LocalAssistant",
+        "LocalContentReport",
         "LocalDeviceClock",
         "LocalInputBackground",
         "LocalPanelFailure",
@@ -104,9 +108,7 @@ dragoneye:
       # Only this place uses them.
       - "app/NavigationFrame.kt: ShortNavigationBar, ShortNavigationBarItem, WideNavigationRail, WideNavigationRailItem"
       - "feature/alerts/GroupHeading.kt: FilledTonalIconButton"
-      - "feature/dashboards/PanelBarActions.kt: RichTooltip, TooltipBox"
       - "feature/dashboards/PanelTabs.kt: PrimaryScrollableTabRow, SecondaryScrollableTabRow, Tab"
-      - "feature/dashboards/StarButton.kt: IconToggleButton"
   UnsharedWearComponent:
     excludes:
       - "**/wear/app/look/**" # The shared components of the watch wrap the ones of Material.

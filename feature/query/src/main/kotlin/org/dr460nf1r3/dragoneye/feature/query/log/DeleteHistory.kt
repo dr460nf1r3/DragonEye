@@ -1,42 +1,19 @@
 package org.dr460nf1r3.dragoneye.feature.query.log
 
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.ui.dialog.DeletionDialog
+import org.dr460nf1r3.dragoneye.core.ui.layout.BarAction
 import org.dr460nf1r3.dragoneye.feature.query.R
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
-/** The button of the top bar, with its question. */
+/** The action of the top bar, before the [DeleteHistoryDialog]. */
 @Composable
-internal fun DeleteHistoryButton(
-    onDelete: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var isAsking by rememberSaveable { mutableStateOf(false) }
-    IconButton(onClick = { isAsking = true }, modifier = modifier) {
-        Icon(
-            painter = painterResource(Icons.drawable.ui_delete),
-            contentDescription = stringResource(R.string.query_log_delete_past),
-        )
-    }
-    if (isAsking) {
-        DeleteHistoryDialog(
-            onConfirm = {
-                isAsking = false
-                onDelete()
-            },
-            onCancel = { isAsking = false },
-        )
-    }
-}
+@ReadOnlyComposable
+internal fun deleteHistoryAction(onAsk: () -> Unit) =
+    BarAction.Button(stringResource(R.string.query_log_delete_past), Icons.drawable.ui_delete, onAsk)
 
 @Composable
 internal fun DeleteHistoryDialog(

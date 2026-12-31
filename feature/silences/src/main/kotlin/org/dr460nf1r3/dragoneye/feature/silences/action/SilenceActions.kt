@@ -1,20 +1,15 @@
 package org.dr460nf1r3.dragoneye.feature.silences.action
 
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import org.dr460nf1r3.dragoneye.core.alerts.RemoteControl
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceChanges
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
-import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
-import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
-import org.dr460nf1r3.dragoneye.core.alerts.restore
+import org.dr460nf1r3.dragoneye.core.alerts.takeBack
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblem
 import java.time.Clock
@@ -30,60 +25,48 @@ internal class SilenceActions
     @Inject
     constructor(
         private val remote: RemoteControl,
-        private val silences: SilenceControl,
+        silences: SilenceControl,
+        private val silenceChanges: SilenceChanges,
         private val writes: SilenceWrites,
         private val clock: Clock,
     ) {
-        private val count = MutableStateFlow(0)
+        private val counted = CountedSilences(silences, silenceChanges)
 
-        /** Counts the writes that the server has or can have. The list loads again after each one. */
-        val changes: StateFlow<Int> = count.asStateFlow()
+        /** Counts the writes of the app that the server has or can have. The list loads again after each one. */
+        val changes: StateFlow<Int> = silenceChanges.count
 
-        /** The [write] says for a late problem what the user wanted. */
+        /**
+         * The [write] says for a late problem what the user wanted. The request runs inside of [through], which can
+         * also refuse it.
+         */
         suspend fun submit(
             profile: Profile,
             draft: SilenceDraft,
             isConfirmed: Boolean,
             write: SilenceProblem.Write,
-        ): Outcome<Submission> = writes.finish(profile, write) { remote.submit(profile, draft, isConfirmed).counted() }
+            through: suspend (suspend () -> Outcome<Submission>) -> Outcome<Submission> = { request -> request() },
+        ): Outcome<Submission> =
+            writes.finish(profile, write) {
+                through { remote.submit(profile, draft, isConfirmed).also(silenceChanges::add) }
+            }
 
         suspend fun expire(
             profile: Profile,
             silence: Silence,
         ): Outcome<SilenceChange> =
             writes.finish(profile, SilenceProblem.Write.END) {
-                silences.expire(profile, silence.id).counted().then {
+                counted.expire(profile, silence.id).then {
                     Outcome.Success(SilenceChange(profile, saved = null, before = silence))
                 }
             }
 
-        /** Restores the earlier silence before it ends the new one, so a failure leaves no alert without a silence. */
         suspend fun undo(change: SilenceChange): Outcome<Unit> =
-            writes.finish(change.profile, SilenceProblem.Write.UNDO) { takeBack(change) }
-
-        private suspend fun takeBack(change: SilenceChange): Outcome<Unit> {
-            val before =
-                change.before?.takeIf { silence ->
-                    silence.state != SilenceState.EXPIRED && silence.end > clock.instant()
-                }
-            val added = change.saved.takeUnless { it == before?.id }
-            return restore(change.profile, before, added).then {
-                added?.let { id -> silences.expire(change.profile, id).counted() } ?: Outcome.Success(Unit)
+            writes.finish(change.profile, SilenceProblem.Write.UNDO) {
+                counted.takeBack(
+                    profile = change.profile,
+                    saved = change.saved,
+                    before = change.before,
+                    now = clock.instant(),
+                )
             }
-        }
-
-        // It covers what it covered before the action, so this does not count the alerts and needs no confirmation.
-        private suspend fun restore(
-            profile: Profile,
-            before: Silence?,
-            added: SilenceId?,
-        ): Outcome<Unit> =
-            before?.let { silences.restore(profile, it, added).counted().then { Outcome.Success(Unit) } }
-                ?: Outcome.Success(Unit)
-
-        private fun <T> Outcome<T>.counted(): Outcome<T> {
-            val isPossible = this is Outcome.Success || this == Outcome.Failure(StackError.AnswerLost)
-            if (isPossible) count.update { it + 1 }
-            return this
-        }
     }
