@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
+import org.dr460nf1r3.dragoneye.core.alerts.restore
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.SilenceRules
@@ -27,6 +28,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Clock
 import java.time.Duration
+import java.time.temporal.ChronoUnit
 
 /** Each test uses an alert of its own. */
 class AlertmanagerStackTest {
@@ -83,6 +85,28 @@ class AlertmanagerStackTest {
                 assertEquals(SilenceState.EXPIRED, silences.get(id).state)
                 assertEquals("A second tap is not an error", Outcome.Success(Unit), silences.expire(profile, id))
             }
+        }
+
+    @Test
+    fun `an operator moves the start of a pending silence and undoes it`() =
+        runTest {
+            val control = ProxySilenceControl(StackHttp(StackUser.EDITOR), ParserThreads())
+            val start = clock.instant().truncatedTo(ChronoUnit.SECONDS) + Duration.ofHours(1)
+            val draft = draft("later").copy(start = start, end = start + Duration.ofHours(1))
+            val pending = control.get(control.save(profile, draft).value())
+            assertEquals(SilenceState.PENDING to start, pending.state to pending.start)
+
+            val later = pending.toDraft().copy(start = start + Duration.ofMinutes(30))
+            assertEquals("A pending silence keeps its ID", pending.id, control.save(profile, later).value())
+            assertEquals(pending.id, control.restore(profile, pending).value())
+            assertEquals(pending, control.get(pending.id))
+
+            val now = control.save(profile, pending.toDraft().copy(start = null)).value()
+            assertEquals(SilenceState.ACTIVE, control.get(now).state)
+            assertEquals("Alertmanager ends the old one", SilenceState.EXPIRED, control.get(pending.id).state)
+            val restored = control.restore(profile, pending, replaced = now).value()
+            assertEquals(SilenceState.PENDING to start, control.get(restored).run { state to this.start })
+            listOf(now, restored).forEach { control.expire(profile, it).value() }
         }
 
     @Test

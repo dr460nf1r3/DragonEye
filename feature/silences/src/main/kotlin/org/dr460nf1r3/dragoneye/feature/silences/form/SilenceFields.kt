@@ -48,15 +48,7 @@ internal fun SilenceFields(
             }
             MatchedAlertsCard(state.matched, actions)
         }
-        EndFields(
-            end = form.end,
-            period = form.period,
-            start = state.start,
-            zone = zone,
-            isTooEarly = SilenceProblem.ENDS_TOO_EARLY in state.problems,
-            onChange = { actions.onChange(form.copy(end = it, period = null)) },
-            onEndAfter = actions.onEndAfter,
-        )
+        TimeFields(state, zone, actions)
         Column(verticalArrangement = Arrangement.spacedBy(partGap)) {
             TextInput(
                 text = form.comment,
@@ -84,6 +76,32 @@ internal fun SilenceFields(
             SaveButton(state, actions.onSave)
         }
     }
+}
+
+@Composable
+private fun TimeFields(
+    state: SilenceFormState.Editing,
+    zone: ZoneId,
+    actions: SilenceFormActions,
+) {
+    val form = state.form
+    if (!state.hasStarted) {
+        StartFields(
+            start = form.start,
+            end = form.end,
+            zone = zone,
+            isTooEarly = SilenceProblem.STARTS_TOO_EARLY in state.problems,
+            onChange = { actions.onChange(form.copy(start = it)) },
+        )
+    }
+    EndFields(
+        end = form.end,
+        period = form.period,
+        zone = zone,
+        isTooEarly = SilenceProblem.ENDS_TOO_EARLY in state.problems,
+        onChange = { actions.onChange(form.copy(end = it, period = null)) },
+        onEndAfter = actions.onEndAfter,
+    )
 }
 
 @Composable

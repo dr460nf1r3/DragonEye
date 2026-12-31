@@ -99,16 +99,33 @@ At least one matcher must not accept an empty value. Alertmanager refuses the
 silence otherwise, because it would match every alert.
 
 Below the matchers, the form shows how many alerts match now and the first three of
-them. The number follows each change of the matchers. Tap an alert to open it. A
+them. If the silence starts later, other alerts can fire by then. The number follows each change of the matchers. Tap an alert to open it. A
 silence can also match no alert, for example if you prepare it for planned work. The
 number contains the alerts that fired when the form was opened.
 
 ![The form for a new silence with two matchers, which match 7 alerts](images/silences/form.png)
 
-### End, comment and creator
+### Start and end
 
-_1 hour_, _4 hours_ and _1 day_ count from the current time. _Other time_ asks for a
-date and a time in the time zone of the phone.
+A new silence starts when you save it. For planned work, tap _Other time_ in the
+section _Start_ and choose a date and a time in the time zone of the phone. The silence
+is then in the part _Pending_ of the list, and Alertmanager starts it at this time. The
+phone can be off at that time. _Now_ takes the choice back.
+
+![The form with a chosen start and an end one hour after it](images/silences/start.png)
+
+_1 hour_, _4 hours_ and _1 day_ count from the start of the silence. If you change the
+start, the end moves with it. _Other time_ in the section _End_ asks for a date and a
+time, and this end does not move.
+
+If the start that you chose is over when you save, for example because the form was open
+for some time, the form says so at the field and saves nothing.
+
+You can change the start of a pending silence, also to _Now_. The start of an active
+silence cannot change, so its form has no section _Start_, and the durations count from
+the current time. For another start, end the silence and create a new one.
+
+### Comment and creator
 
 The comment is mandatory in the app, so other operators know the reason. The creator
 of a new silence is your name in Grafana. You can change it, and Alertmanager does
@@ -132,7 +149,8 @@ the change. If the undo gets no answer, you cannot tap _Undo_ again, because thi
 create the silence twice. Look for it in the list instead.
 
 If you change the matchers of an active silence, Alertmanager ends it and creates
-another one. The old silence is then in the list as expired.
+another one. The old silence is then in the list as expired. The same happens if you change
+the start of a pending silence to _Now_.
 
 ## Problems
 

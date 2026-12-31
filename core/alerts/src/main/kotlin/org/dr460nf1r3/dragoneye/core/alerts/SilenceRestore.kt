@@ -25,11 +25,19 @@ public suspend fun SilenceControl.restore(
     }
 
 private fun Silence.covers(other: Silence): Boolean =
-    (state == SilenceState.ACTIVE || start == other.start) &&
+    startsLike(other) &&
         end == other.end &&
         matchers.toSet() == other.matchers.toSet() &&
         creator == other.creator &&
         comment == other.comment
+
+// The server moves a start in the past to the time of the save, so the copy of a silence can start later than it.
+private fun Silence.startsLike(other: Silence): Boolean =
+    if (state == SilenceState.ACTIVE) {
+        other.state == SilenceState.ACTIVE || start >= other.start
+    } else {
+        start == other.start
+    }
 
 private fun Silence.toCopy(): SilenceDraft =
     toDraft().copy(id = null, start = start.takeIf { state == SilenceState.PENDING })

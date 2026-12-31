@@ -26,12 +26,12 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.ZoneOffset
 
-private const val TALL_DAY = "w400dp-h1300dp-notnight-xhdpi"
-private const val TALL_NIGHT = "w400dp-h1300dp-night-xhdpi"
+private const val TALL_DAY = "w400dp-h1440dp-notnight-xhdpi"
+private const val TALL_NIGHT = "w400dp-h1440dp-night-xhdpi"
 
 // The error is at the end of the form.
-private const val WHOLE_FORM = "w400dp-h1640dp-notnight-xhdpi"
-private const val WHOLE_FORM_NIGHT = "w400dp-h1640dp-night-xhdpi"
+private const val WHOLE_FORM = "w400dp-h1800dp-notnight-xhdpi"
+private const val WHOLE_FORM_NIGHT = "w400dp-h1800dp-night-xhdpi"
 
 private val COUNTED =
     SilenceFormState.Editing(
@@ -46,10 +46,12 @@ private val COUNTED =
         isNew = true,
         matched = MatchedAlerts.Found(List(7) { alert("DiskFull", instance = "node-$it") }),
     )
+private val LATER = COUNTED.form.copy(start = NOW + HOUR, end = NOW + HOUR.multipliedBy(2))
 private val WRONG =
     SilenceFormState.Editing(
         form =
             SilenceForm(
+                start = NOW,
                 matchers = listOf(DISK.copy(name = "", value = ""), NODES.copy(value = "node(")),
                 end = NOW,
                 creator = "",
@@ -67,16 +69,16 @@ private val SAVED =
 @Config(qualifiers = TALL_DAY)
 class SilenceFormScreenScreenshotTest {
     @Test
-    @Config(qualifiers = "w400dp-h1480dp-notnight-xhdpi")
+    @Config(qualifiers = "w400dp-h1640dp-notnight-xhdpi")
     fun count() = screen("Form_count_light", COUNTED)
 
     @Test
     @DocumentationImage
-    @Config(qualifiers = "w400dp-h1480dp-night-xhdpi")
+    @Config(qualifiers = "w400dp-h1640dp-night-xhdpi")
     fun countAtNight() = screen("Form_count_dark", COUNTED)
 
     @Test
-    @Config(qualifiers = GERMAN + "w400dp-h1480dp-notnight-xhdpi")
+    @Config(qualifiers = GERMAN + "w400dp-h1640dp-notnight-xhdpi")
     fun german() = screen("Form_german", COUNTED)
 
     @Test
@@ -87,16 +89,16 @@ class SilenceFormScreenScreenshotTest {
     fun problemsAtNight() = screen("Form_problems_dark", WRONG)
 
     @Test
-    @Config(qualifiers = "w400dp-h2000dp-notnight-xhdpi", fontScale = 2f)
+    @Config(qualifiers = "w400dp-h2360dp-notnight-xhdpi", fontScale = 2f)
     fun largeFont() = screen("Form_large_font", COUNTED)
 
     @Test
-    @Config(qualifiers = "w400dp-h2000dp-notnight-xhdpi", fontScale = 2f)
+    @Config(qualifiers = "w400dp-h2360dp-notnight-xhdpi", fontScale = 2f)
     fun largeFontWithProblems() = screen("Form_problems_large_font", WRONG)
 
     @Test
     @Config(qualifiers = WIDE)
-    fun wide() = screen("Form_wide", COUNTED.copy(isNew = false, start = NOW))
+    fun wide() = screen("Form_wide", COUNTED.copy(form = LATER, isNew = false))
 
     @Test
     @Config(qualifiers = WHOLE_FORM)
@@ -118,6 +120,20 @@ class SilenceFormScreenScreenshotTest {
     @Test
     @Config(qualifiers = PHONE)
     fun saved() = screen("Form_saved", SAVED)
+
+    @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun savedForLater() =
+        screen("Form_saved_pending_dark", SAVED.copy(start = NOW + HOUR, end = NOW + HOUR.multipliedBy(2)))
+
+    @Test
+    @DocumentationImage
+    @Config(qualifiers = "w400dp-h1640dp-night-xhdpi")
+    fun laterStart() = screen("Form_later_dark", COUNTED.copy(form = LATER))
+
+    @Test
+    @Config(qualifiers = "w400dp-h1300dp-notnight-xhdpi")
+    fun activeSilence() = screen("Form_active", COUNTED.copy(isNew = false, hasStarted = true))
 
     @Test
     @Config(qualifiers = PHONE)
