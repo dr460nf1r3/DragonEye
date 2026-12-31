@@ -60,6 +60,7 @@ class PendingEndTest {
             files.profiles.save(SAMPLE_PROFILE)
             files.kept.write(SAMPLE_PROFILE, keptText("alerts"))
             files.queryLogs.update(HOME) { it.withSaved("Up", ConsoleQuery("up")) }
+            files.assistant.update(HOME) { it.copy(prompt = "Be short.") }
             files.offline.updateState(HOME) {
                 it.copy(hasStars = true, lastRun = RefreshRun(KEPT_AT, RefreshRun.End.COMPLETE, dashboards = 1))
             }
@@ -125,15 +126,16 @@ class PendingEndTest {
         runTest {
             val plain = listOf("pending-ends", "profiles", "offline", "notifications").map { "settings/$it.json.tmp" }
             val blocked = plain.map { File(application.filesDir, it) }
-            (blocked + File(application.noBackupFilesDir, "sealed/queries.tmp")).forEach {
+            val sealed = listOf("queries", "assistant").map { File(application.noBackupFilesDir, "sealed/$it.tmp") }
+            (blocked + sealed).forEach {
                 assertTrue(File(it, "content").mkdirs())
             }
 
             files.pendingEnds.add(PendingEnd(HOME, ProfileEnd.DELETED))
 
             assertEquals(emptyList<String>(), visible())
-            val stores = listOf(files.savedProfiles, files.queryLogs, files.offline, files.notifications)
-            assertEquals(List(4) { FULL }, stores.map { it.forget(HOME, ProfileEnd.DELETED) })
+            val stores = with(files) { listOf(savedProfiles, queryLogs, offline, notifications, assistant) }
+            assertEquals(List(5) { FULL }, stores.map { it.forget(HOME, ProfileEnd.DELETED) })
             assertEquals(FULL, files.offline.forget(HOME, ProfileEnd.SIGNED_OUT))
         }
 }

@@ -22,6 +22,7 @@ import org.dr460nf1r3.dragoneye.core.device.sealed.MasterKey
 import org.dr460nf1r3.dragoneye.core.device.settings.CascadingProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppLockSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppearanceSettings
+import org.dr460nf1r3.dragoneye.core.device.settings.FileAssistantSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileLogSettingsStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileNotificationStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
@@ -113,13 +114,20 @@ internal class DeviceFiles(
             pending = pendingEnds.ends,
             logger = logger,
         )
+    val assistant =
+        FileAssistantSettings(
+            storage = encrypted,
+            profiles = savedProfiles,
+            pending = pendingEnds.ends,
+            logger = logger,
+        )
     val surfaces: SurfaceStore = FileSurfaceStore(settings.surfaces(), pendingEnds.ends)
     val appLock = FileAppLockSettings(settings.appLock(), logger)
     val logSettings: LogSettingsStore = FileLogSettingsStore(settings.logs(), logger)
     val updates: UpdateSettings = FileUpdateSettings(settings.updates(), logger)
     val appearance = FileAppearanceSettings(settings.appearance(), logger, context::applyNightMode)
     val profileList: ProfileListStore = SavedProfileList(shown = profiles, saved = savedProfiles, logger = logger)
-    val restoreJournal: JournalFile = settings.restoreJournal()
+    val restoreJournal: JournalFile = settings.restoreJournal(key)
 
     init {
         scope.launch { deleteUnwanted() }

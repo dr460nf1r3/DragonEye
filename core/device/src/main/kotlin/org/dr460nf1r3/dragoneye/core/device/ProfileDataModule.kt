@@ -8,6 +8,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedChoiceStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedKeptStore
+import org.dr460nf1r3.dragoneye.core.device.settings.FileAssistantSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileNotificationStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
@@ -38,6 +39,10 @@ internal interface ProfileDataModule {
     @Binds
     @IntoSet
     fun notifications(store: FileNotificationStore): ProfileData
+
+    @Binds
+    @IntoSet
+    fun assistant(store: FileAssistantSettings): ProfileData
 
     @Binds
     @IntoSet
@@ -83,6 +88,9 @@ internal interface ProfileDataModule {
 
         @Provides
         fun offlineStore(files: DeviceFiles): FileOfflineStore = files.offline
+
+        @Provides
+        fun assistantSettings(files: DeviceFiles): FileAssistantSettings = files.assistant
 
         @Provides
         fun notificationStore(files: DeviceFiles): FileNotificationStore = files.notifications

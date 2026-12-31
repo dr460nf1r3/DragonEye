@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.device.settings
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import com.google.crypto.tink.Aead
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
@@ -14,7 +15,7 @@ import org.dr460nf1r3.dragoneye.core.surface.SurfaceState
 import org.dr460nf1r3.dragoneye.core.update.UpdateState
 import java.io.File
 
-/** The settings that are not secret. */
+/** The settings that are not secret. Only the journal of a restore is encrypted. */
 internal class SettingsFiles(
     private val directory: File,
     private val scope: CoroutineScope,
@@ -95,7 +96,8 @@ internal class SettingsFiles(
         )
 
     /** No DataStore, because the deletion must also succeed without free storage. */
-    fun restoreJournal(): FileJournal = FileJournal(File(directory, "restore-journal.json"), logger)
+    fun restoreJournal(key: Aead): FileJournal =
+        FileJournal(file = File(directory, "restore-journal.json"), key = key, logger = logger)
 
     private fun <T> open(
         name: String,

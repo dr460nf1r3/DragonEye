@@ -4,6 +4,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import org.dr460nf1r3.dragoneye.core.assistant.connection.AssistantSettings
 import org.dr460nf1r3.dragoneye.core.logs.LogSettingsStore
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
@@ -15,6 +16,9 @@ import org.dr460nf1r3.dragoneye.core.update.UpdateSettings
 internal object SettingsModule {
     @Provides
     fun appLock(files: DeviceFiles): AppLockSettings = files.appLock
+
+    @Provides
+    fun assistant(files: DeviceFiles): AssistantSettings = files.assistant
 
     @Provides
     fun appearance(files: DeviceFiles): AppearanceSettings = files.appearance

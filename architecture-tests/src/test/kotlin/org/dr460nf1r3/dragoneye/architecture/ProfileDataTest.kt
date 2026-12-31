@@ -106,6 +106,7 @@ class ProfileDataTest {
                 "FileAppLockSettings" to "The setting belongs to the phone.",
                 "FileAppearanceSettings" to "The setting belongs to the phone.",
                 "FileJournal" to "It has only the IDs and the settings of one restore, and AppBackups deletes it.",
+                "SealedReading" to "It only repeats the reading of a store in this search.",
                 "FileLogSettingsStore" to "The settings of the log screen belong to the phone.",
                 "FileUpdateSettings" to "The setting belongs to the phone.",
                 "FilePendingEnds" to "It has only the IDs of what must go.",

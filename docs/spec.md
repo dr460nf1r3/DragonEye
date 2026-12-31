@@ -541,6 +541,7 @@ Only the user can decide that a key is lost. `KeystoreMasterKey` asks with `KeyS
 | `sessions`, the logins and the relay tokens | Empty at the next read. All profiles are signed out, and each relay needs its token again. |
 | `queries`                                   | Empty, with the saved queries                                                              |
 | `choices`, the values of the variables      | Empty                                                                                      |
+| `assistant`                                 | Empty, with the connections and their keys                                                 |
 | `kept`, the data for offline use            | The first access deletes each entry that it cannot decrypt                                 |
 
 Profiles, settings and `pending-ends.json` are not encrypted and stay. The connector of UnifiedPush has a key of its own in the Keystore. It makes a new one only for a profile that has none, so `UnifiedPushConnector` deletes a key that it cannot decrypt before each registration. FCM has no key in the app.
@@ -555,19 +556,20 @@ A restore replaces all profiles in one write, so it does not use `CascadingProfi
 
 An answer can also come after the deletion. `SessionHttp` of `core:auth` gives no answer to a read whose user is gone, and each store refuses a write for a profile without an owner. The store asks for the owner in the same lock or the same update as its write. If the write can wait, for example in `KeptWriter` or for the end of a refresh, it remembers the owner of its answer and writes only for this one.
 
-| Store                                       | `DELETED`, `MOVED`, `SIGNED_OUT`                  | `SESSION_ENDED`                               |
-| ------------------------------------------- | ------------------------------------------------- | --------------------------------------------- |
-| `LoginData`, the login and the relay token  | Deletes, `MOVED` see `SessionCredentials`         | Stays, the vault has deleted it before        |
-| `EncryptedKeptStore`, `KeptWriter`          | Deletes                                           | Stays, only the same user can read it         |
-| `EncryptedChoiceStore`                      | Deletes                                           | Stays, only the same user can read it         |
-| `FileOfflineStore`                          | Deletes the choices of the user only at `DELETED` | Deletes the last run, keeps the choices       |
-| `FileQueryLogStore`                         | Deletes, `SIGNED_OUT` only the history            | Deletes only the history                      |
-| `FileProfileStore`, the profile itself      | Deletes only at `DELETED`                         | Stays                                         |
-| `SurfaceReadings`                           | Deletes, also the choices of a widget             | Deletes the values, keeps the choices         |
-| `KnownDashboards`, `PanelResults` in memory | Deletes                                           | Deletes                                       |
-| `WatchItems`, the content on a watch        | Removes the content                               | The same, with the problem `SIGNED_OUT`       |
-| `ShownNotifications`                        | Removes the notifications and the alerts in state | The same, but the message about the end stays |
-| `FileNotificationStore`                     | Deletes the choices of the user only at `DELETED` | Stays                                         |
+| Store                                       | `DELETED`, `MOVED`, `SIGNED_OUT`                                      | `SESSION_ENDED`                               |
+| ------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------- |
+| `LoginData`, the login and the relay token  | Deletes, `MOVED` see `SessionCredentials`                             | Stays, the vault has deleted it before        |
+| `EncryptedKeptStore`, `KeptWriter`          | Deletes                                                               | Stays, only the same user can read it         |
+| `EncryptedChoiceStore`                      | Deletes                                                               | Stays, only the same user can read it         |
+| `FileOfflineStore`                          | Deletes the choices of the user only at `DELETED`                     | Deletes the last run, keeps the choices       |
+| `FileQueryLogStore`                         | Deletes, `SIGNED_OUT` only the history                                | Deletes only the history                      |
+| `FileProfileStore`, the profile itself      | Deletes only at `DELETED`                                             | Stays                                         |
+| `SurfaceReadings`                           | Deletes, also the choices of a widget                                 | Deletes the values, keeps the choices         |
+| `KnownDashboards`, `PanelResults` in memory | Deletes                                                               | Deletes                                       |
+| `WatchItems`, the content on a watch        | Removes the content                                                   | The same, with the problem `SIGNED_OUT`       |
+| `ShownNotifications`                        | Removes the notifications and the alerts in state                     | The same, but the message about the end stays |
+| `FileNotificationStore`                     | Deletes the choices of the user only at `DELETED`                     | Stays                                         |
+| `FileAssistantSettings`                     | Removes the choice only at `DELETED`. `MOVED` turns the assistant off | Stays                                         |
 
 To add a store:
 
@@ -1411,6 +1413,8 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 
 - Tokens and passwords are encrypted at rest with an Android Keystore key. They are not written to logs.
 - The query history and the saved queries are encrypted with the same key, in the file `sealed/queries`, because a query can have host names, label values and tenant names. The first start after an update moves the plain file `settings/queries.json` of an older version into it and deletes the plain one. If the Keystore does not answer, the plain file stays, and the next start tries again.
+- The connections of the assistant with their keys and the choice of each profile are encrypted with the same key, in the file `sealed/assistant`. The connections belong to the phone, so they stay after a sign-out and after the removal of a profile. The settings show each connection, and the user can delete it there.
+- The journal of a restore has the old settings, and thus the keys of the models. It is encrypted with the same key.
 - Android makes no backup of the app and copies none of its files to a new phone, because the app stores credentials and the key of the encrypted files never leaves the phone.
 - The user can write a backup with the logins to a file. It is encrypted with a password by default, and the app asks again before it writes one without a password. With the app lock on, a backup and a restore need an unlock. [specs/backup.md](specs/backup.md) has the format.
 - The app does not check the signature of the ID token. It comes directly from the token endpoint over TLS, for which OIDC Core permits this. The app checks the issuer, the audience, the nonce and the expiry time.

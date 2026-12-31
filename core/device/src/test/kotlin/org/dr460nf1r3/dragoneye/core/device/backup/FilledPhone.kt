@@ -3,6 +3,12 @@ package org.dr460nf1r3.dragoneye.core.device.backup
 import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.assistant.connection.Access
+import org.dr460nf1r3.dragoneye.core.assistant.connection.ApiFormat
+import org.dr460nf1r3.dragoneye.core.assistant.connection.ApiKey
+import org.dr460nf1r3.dragoneye.core.assistant.connection.AssistantChoice
+import org.dr460nf1r3.dragoneye.core.assistant.connection.ConnectionId
+import org.dr460nf1r3.dragoneye.core.assistant.connection.ModelConnection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
@@ -38,6 +44,19 @@ internal val WORK: Profile =
     SAMPLE_PROFILE.copy(id = ProfileId("work"), name = "Work", login = LoginMethod.Password, alertmanagerUid = "am")
 internal val LAB: Profile =
     SAMPLE_PROFILE.copy(id = ProfileId("lab"), name = "Lab", login = LoginMethod.ServiceAccount)
+
+internal const val MODEL_KEY = "model-secret" // trufflehog:ignore
+
+/** A model with a key and with the certificates of the user. */
+internal val MODEL: ModelConnection =
+    ModelConnection(
+        id = ConnectionId("cloud"),
+        format = ApiFormat.ANTHROPIC,
+        address = "https://models.example.org",
+        model = "small",
+        key = ApiKey(MODEL_KEY),
+        areUserCertificatesTrusted = true,
+    )
 
 private fun session(
     id: String,
@@ -128,6 +147,23 @@ private suspend fun BackupPhone.fillSettings() {
     rules.expectSuccess()
 }
 
+/** Only a file that has the assistant can give this state. */
+internal suspend fun BackupPhone.fillAssistant(): BackupPhone {
+    with(files.assistant) {
+        save(MODEL).expectSuccess()
+        save(MODEL.copy(id = ConnectionId("local"), key = null, format = ApiFormat.OPENAI_CHAT)).expectSuccess()
+        update(WORK.id) {
+            AssistantChoice(
+                connection = MODEL.id,
+                access = Access.SUGGEST_CHANGES,
+                prompt = "Be short.",
+                areChatsKept = false,
+            )
+        }.expectSuccess()
+    }
+    return this
+}
+
 /** What the user sees of the phone. Each ID of a profile is the name of the profile, so two phones can be equal. */
 internal suspend fun BackupPhone.visible(): Map<String, Any?> {
     val profiles = files.profiles.profiles.first()
@@ -140,6 +176,7 @@ internal suspend fun BackupPhone.visible(): Map<String, Any?> {
                 "offline" to offline.enabled.first(),
                 "updates" to updates.state.first().choice,
                 "rules" to notifications.rules.first(),
+                "connections" to assistant.connections.first(),
                 "active" to
                     this.profiles.active
                         .first()
@@ -164,4 +201,5 @@ private suspend fun BackupPhone.visibleOf(profile: Profile): List<Any?> =
             .state(profile.id)
             .first()
             .choices(),
+        files.assistant.choice(profile.id).first(),
     )
