@@ -38,9 +38,11 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.allRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
 import org.dr460nf1r3.dragoneye.core.chart.panel.firstPage
+import org.dr460nf1r3.dragoneye.core.chart.panel.pageFor
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
+import org.dr460nf1r3.dragoneye.core.ui.share.isInPicture
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 // No screen has space for more, so there is no reason to calculate their blocks.
@@ -74,9 +76,10 @@ internal class StatusHistoryDrawing(
         input: PlotInput,
         modifier: Modifier,
     ) {
+        val isPicture = isInPicture
         BoxWithConstraints(modifier) {
             val history =
-                rememberHistory(input) { it.firstPage(content.rowsPerPage, content.legend, input.region) }
+                rememberHistory(input) { it.pageFor(isPicture, content.rowsPerPage, content.legend, input.region) }
             val page = history?.shown
             if (history == null) {
                 CalculatingPanel()

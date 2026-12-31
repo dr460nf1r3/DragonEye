@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.kept.KeptStore
 import org.dr460nf1r3.dragoneye.core.kept.OfflineStore
 import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.SharedFiles
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
@@ -49,6 +50,9 @@ internal object StoreModule {
 
     @Provides
     fun offline(files: DeviceFiles): OfflineStore = files.offline
+
+    @Provides
+    fun shares(files: DeviceFiles): SharedFiles = files.shares
 
     @Provides
     fun surfaces(files: DeviceFiles): SurfaceStore = files.surfaces

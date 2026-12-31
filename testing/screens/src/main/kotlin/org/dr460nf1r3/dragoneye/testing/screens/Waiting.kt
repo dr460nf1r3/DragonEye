@@ -1,6 +1,10 @@
 package org.dr460nf1r3.dragoneye.testing.screens
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.compose.ui.platform.ViewRootForTest
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeTestRule
 
 /** Long enough for the work of another thread on a slow machine. The default of Compose is one second. */
@@ -18,6 +22,20 @@ fun ComposeTestRule.waitFor(
 ) {
     waitUntil(conditionDescription = problem, timeoutMillis = LONGEST_WAIT_MILLIS) {
         waitForIdle()
+        condition()
+    }
+}
+
+/** The same for something that happens while the screen is drawn. Robolectric draws no frame by itself. */
+fun ComposeTestRule.waitForDrawn(
+    problem: String,
+    condition: () -> Boolean,
+) {
+    val canvas = Canvas(Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888))
+    waitFor(problem) {
+        onAllNodes(isRoot()).fetchSemanticsNodes().forEach { node ->
+            runOnUiThread { (node.root as? ViewRootForTest)?.view?.draw(canvas) }
+        }
         condition()
     }
 }

@@ -107,7 +107,7 @@ internal fun Annotations(
 }
 
 // The author of a rule can write any text, and only these two open a page.
-private val String?.isLink: Boolean
+internal val String?.isLink: Boolean
     get() = this != null && (startsWith("https://") || startsWith("http://")) && none(Char::isWhitespace)
 
 @Composable

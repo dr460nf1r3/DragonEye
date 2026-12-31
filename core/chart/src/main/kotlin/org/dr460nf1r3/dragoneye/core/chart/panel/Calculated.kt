@@ -11,6 +11,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.referentialEqualityPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,6 +22,7 @@ import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.dashboard.CalculationThreads
+import org.dr460nf1r3.dragoneye.core.ui.share.PictureAwaits
 import kotlin.time.Duration.Companion.milliseconds
 
 // A calculation is mostly faster than this, and an indicator for a single frame would only flash.
@@ -44,13 +46,16 @@ internal fun <T : Any> rememberCalculated(
     val calculation = remember(*inputs) { calculate }
     if (LocalInspectionMode.current) return remember(calculation) { calculation() }
     val last = remember { mutableStateOf<T?>(null, referentialEqualityPolicy()) }
+    var done by remember { mutableStateOf<(() -> T)?>(null) }
     val newest = rememberUpdatedState(calculation)
     val failure = LocalPanelFailure.current
     LaunchedEffect(threads, failure) {
         snapshotFlow { newest.value }.collect { next ->
             last.value = failure.guarded(last.value, isNeeded = { newest.value === next }) { threads.stoppable(next) }
+            done = next
         }
     }
+    PictureAwaits(isRunning = done !== calculation)
     return last.value
 }
 

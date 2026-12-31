@@ -24,6 +24,10 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toWindow
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.SharedFile
+import org.dr460nf1r3.dragoneye.core.model.SharedFiles
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationDesk
@@ -60,6 +64,7 @@ internal class FullScreenPanelViewModel
         private val connections: DashboardConnections,
         private val feed: PanelFeed,
         private val search: LinkSearch,
+        private val shares: SharedFiles,
         services: AnnotationDesk.Services,
     ) : ViewModel() {
         private val uid = screen.uid
@@ -145,6 +150,12 @@ internal class FullScreenPanelViewModel
         ) {
             this.samples.value = samples
             events.measure(width)
+        }
+
+        /** Writes the [file], and gives the address for another app. */
+        suspend fun save(file: SharedFile): Outcome<String> {
+            val profile = dashboard.loaded?.profile
+            return if (profile == null) Outcome.Failure(StackError.StorageFailed) else shares.save(profile, file)
         }
 
         fun permitFeed(host: String) = connections.permitFeed(host, connection, viewModelScope)

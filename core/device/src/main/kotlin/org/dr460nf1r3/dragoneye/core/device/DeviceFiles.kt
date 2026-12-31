@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.device
 
 import android.content.Context
+import androidx.core.content.FileProvider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,7 @@ import org.dr460nf1r3.dragoneye.core.device.settings.SavedProfileList
 import org.dr460nf1r3.dragoneye.core.device.settings.SettingsFiles
 import org.dr460nf1r3.dragoneye.core.device.settings.StoredProfileOwners
 import org.dr460nf1r3.dragoneye.core.device.settings.applyNightMode
+import org.dr460nf1r3.dragoneye.core.device.share.CachedShares
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.logs.LogSettingsStore
 import org.dr460nf1r3.dragoneye.core.model.Logger
@@ -114,6 +116,15 @@ internal class DeviceFiles(
             logger = logger,
         )
     val surfaces: SurfaceStore = FileSurfaceStore(settings.surfaces(), pendingEnds.ends)
+    val shares =
+        CachedShares(
+            root = File(context.cacheDir, "shared"),
+            owners = fileOwners,
+            clock = clock,
+            logger = logger,
+            scope = scope,
+            disk = disk,
+        ) { file -> FileProvider.getUriForFile(context, "${context.packageName}.shared", file).toString() }
     val appLock = FileAppLockSettings(settings.appLock(), logger)
     val logSettings: LogSettingsStore = FileLogSettingsStore(settings.logs(), logger)
     val updates: UpdateSettings = FileUpdateSettings(settings.updates(), logger)
@@ -123,6 +134,7 @@ internal class DeviceFiles(
 
     init {
         scope.launch { deleteUnwanted() }
+        scope.launch { shares.deleteOld() }
         scope.launch {
             encrypted.movePlainFiles()
             if (encrypted.has("queries")) queryLogs.adoptOldLogs()

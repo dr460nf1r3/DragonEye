@@ -152,10 +152,10 @@ The app supports more than one profile. The way to a feature is always there, al
 | Module                    | Type    | Content                                                                                                                                                                                          |
 | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `app`                     | Android | Navigation, theme, dependency wiring, flavors                                                                                                                                                    |
-| `core:model`              | JVM     | Profile, time range, errors, the age of a value, the owner of the data of a profile, the ports for settings, the unlock and the log                                                              |
+| `core:model`              | JVM     | Profile, time range, errors, the age of a value, the owner of the data of a profile, the ports for settings, the unlock, the files for other apps and the log                                    |
 | `core:auth`               | JVM     | The three login methods, tokens, authenticated HTTP clients and WebSockets, hosts of the local network, parser threads, name of the user, owner of a screen, ports that `core:device` implements |
 | `core:backup`             | JVM     | The format and the encryption of a backup, the order of a restore, the contracts for what a store has in it                                                                                      |
-| `core:device`             | Android | Keystore, encrypted files, profiles, kept data, kept choices, settings, certificate trust, permission for the local network, unlock, appearance, Android log                                     |
+| `core:device`             | Android | Keystore, encrypted files, files for other apps, profiles, kept data, kept choices, settings, certificate trust, permission for the local network, unlock, appearance, Android log               |
 | `core:dashboard`          | JVM     | Dashboard model, template variables, links, execution of the panel queries                                                                                                                       |
 | `core:alerts`             | JVM     | Alerts, groups, silences, label matchers, the acknowledgement, the alert history and its wire format                                                                                             |
 | `core:query`              | JVM     | The completion for PromQL and LogQL, the query console, history and saved queries, targets, rules, links to the console                                                                          |
@@ -170,9 +170,9 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:surface`            | JVM     | What the widgets, the tile and the shortcuts show, when a value is old, what the app lock hides                                                                                                  |
 | `core:transform`          | JVM     | The transformations of a panel, which run in the app after the answer of Grafana                                                                                                                 |
 | `core:update`             | JVM     | Versions, the rules of the update check, the text rules of a changelog, the ports for the settings, the source and the display                                                                   |
-| `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, the time range picker                                                                                                                      |
+| `core:chart`              | Android | Scales, axes, gestures and the drawing of all panels, a table as CSV, the time range picker                                                                                                      |
 | `core:diagram`            | Android | The plane with its gestures, and the drawing of the node graph, the map, the canvas, the flame graph and the trace                                                                               |
-| `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError`                                                                                                                     |
+| `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError`, sharing with another app and the image for it                                                                      |
 | `core:look`               | Android | What the app of the phone and the app of the watch both show, without a Material library: the launcher icon, the backup rules, the colour, shape, icon and word of a severity                    |
 | `core:wear`               | JVM     | What the phone and the watch send to each other, the rules of the phone for a request of the watch, and the ports of both sides                                                                  |
 | `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                                                                         |
@@ -554,12 +554,15 @@ An answer can also come after the deletion. `SessionHttp` of `core:auth` gives n
 | `EncryptedChoiceStore`                      | Deletes                                           | Stays, only the same user can read it         |
 | `FileOfflineStore`                          | Deletes the choices of the user only at `DELETED` | Deletes the last run, keeps the choices       |
 | `FileQueryLogStore`                         | Deletes, `SIGNED_OUT` only the history            | Deletes only the history                      |
+| `CachedShares`, the files for other apps    | Deletes the files of all profiles                 | The same                                      |
 | `FileProfileStore`, the profile itself      | Deletes only at `DELETED`                         | Stays                                         |
 | `SurfaceReadings`                           | Deletes, also the choices of a widget             | Deletes the values, keeps the choices         |
 | `KnownDashboards`, `PanelResults` in memory | Deletes                                           | Deletes                                       |
 | `WatchItems`, the content on a watch        | Removes the content                               | The same, with the problem `SIGNED_OUT`       |
 | `ShownNotifications`                        | Removes the notifications and the alerts in state | The same, but the message about the end stays |
 | `FileNotificationStore`                     | Deletes the choices of the user only at `DELETED` | Stays                                         |
+
+The file name and the address of a shared file can be read by the receiver, so neither of them has the profile, and `CachedShares` does not know to whom a file belongs. Each end thus deletes the shared files of all profiles. This costs nothing, because they live for one hour at most and the user can share again.
 
 To add a store:
 
@@ -756,6 +759,7 @@ The behaviour change pages of [Android 16](https://developer.android.com/about/v
 - Offline snapshot: the app keeps the last result of each starred dashboard. The app also queries the panels that were not on the screen. When the stack is not reachable, the app shows the snapshot with its age. A snapshot only has results of data sources that return metrics. See [the specification of the offline state](specs/offline.md). After the end of the session it shows none, because the user is not known.
 - From a panel in full screen, open one of its queries in the query console, and its log lines in the log screen ([Loki logs](specs/loki-logs.md), section 6).
 - The annotations of Grafana and the alert states of Prometheus on time series and state timeline panels. The user can add an annotation. See [annotations.md](specs/annotations.md).
+- From the menu of a panel in full screen, share a chart as an image, and a table as an image or as CSV ([Panel types](specs/panel-types.md#image-and-csv-of-a-panel)).
 - Units, decimals, thresholds, value mappings and legend names from the field configuration.
 
 The app reads the classic JSON model from schema version 16 and the newer model with `elements` and a layout. For an older dashboard it says that the user has to save it one time in Grafana, which converts it.
@@ -769,6 +773,7 @@ The app reads the classic JSON model from schema version 16 and the newer model 
 - Create a silence from an alert with the matchers filled in.
 - Alertmanager status and cluster peers (`/api/v2/status`), as a part of the stack health (section 6.3).
 - From an alert, open its rule expression in the query console, its generator link and the log lines with its labels.
+- From the menu of an open alert, share it as text. The text has the name, the state, the start with the time zone, the labels and the annotations. An annotation that the page shows as a button is not in it, and neither is the generator link, because the page does not show their addresses. For kept data the text says from when it is.
 
 #### Remote control
 
@@ -1420,6 +1425,9 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - The operator of the relay limits which alerts a user gets. A user can only remove alerts from this and never add one. This does not limit what the user can read in Grafana.
 - The log of the relay has only the ID of a user. It never has a name, a group, a token, a hash or a matcher. This also applies to an error at its start, which gives the position in the file instead.
 - App lock: optional biometric or device credential lock when the app opens. Offline snapshots are not shown before unlock. Turning the lock off needs an unlock through `DeviceUnlock`, because it would otherwise also remove the write confirmation below.
+- Sharing: a chart, a table or an alert leaves the app only after the user chose _Share_ and then an app in the share sheet of Android. `rememberSharing` of `core:ui` does this for all of them. The content has no token, no address of a server that the screen does not show, no data link and no generator link. The user sees the title, the labels and the annotations on the screen, so an address in one of them is shared too.
+- A shared file is in the folder `shared` of the cache, which is the only folder that the `FileProvider` knows. The provider is not exported. The receiver gets the permission to read one file with the intent and no permission to write. Each file has a folder with a random name, so an address does not lead to another file. The file is not encrypted, because the receiver must read it. `CachedShares` deletes it after one hour, because an upload can wait for a network or for the user. It looks for old files with a timer, before each new file and at the start of the app. The timer stands still while the phone sleeps, so a file can stay longer if nobody uses the phone. Each end of section 4.7 deletes the files at once.
+- With the app lock on, only the unlocked app can share. A locked app shows no screen, so it has no menu. A request to share ends when the app leaves the screen, so an image that is ready after that opens nothing above the lock.
 - Write confirmation: a silence that matches more than a set number of alerts (default 10) needs a second confirmation. With the app lock on, this confirmation needs a biometric or the device credential. A higher number in a profile then needs it as well, because it would otherwise be a way around the confirmation. `ConfirmationGuard` of `core:alerts` decides this for all features and asks through the port `DeviceUnlock` of `core:model`. `PromptedUnlock` of `core:device` implements the port with the prompt that `app` attaches while the unlocked app is on the screen. Without an attached prompt it refuses, and `RemoteControl` without a guard accepts no confirmation. The undo of an action needs no unlock, because it only restores what was there before.
 - Any app and any web page can open the redirect address of the login. A login that runs ignores a redirect with another state or issuer, and without a running login the app refuses it.
 - Notification actions that write (acknowledge, silence, extend, end) work on the lock screen only if the user enables this and the app lock is off. The lock screen shows no label of an alert.

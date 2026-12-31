@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.chart.event.EventMarks
 import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LegendOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.ui.share.isInPicture
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 private const val LEGEND_ITEMS = 6
@@ -34,14 +35,14 @@ internal fun TimeSeriesPanel(
     }
 }
 
-/** The legend that the dashboard wants, or none. */
+/** The legend that the dashboard wants, or none. A picture needs one in each case, because nobody can touch a line. */
 @Composable
 internal fun ItemLegend(
     items: StableList<LegendItem>,
     legend: LegendOptions,
     modifier: Modifier = Modifier,
 ) {
-    if (legend.isVisible) {
+    if ((legend.isVisible || isInPicture) && items.isNotEmpty()) {
         if (legend.isTable) LegendTable(items, LEGEND_ROWS, modifier) else CompactLegend(items, LEGEND_ITEMS, modifier)
     }
 }

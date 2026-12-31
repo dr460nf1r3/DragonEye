@@ -40,6 +40,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSharedFiles
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeVariableEditor
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
@@ -62,6 +63,7 @@ internal class ScreenEnvironment(
     val device = FakeDeviceZone(UTC)
     val files = FakeGrafanaFiles()
     val editor = FakeAnnotationEditor()
+    val shares = FakeSharedFiles()
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
     private val feed = PanelFeed(viewer)
     private var open = OpenDashboards()
@@ -107,6 +109,7 @@ internal class ScreenEnvironment(
         connections = connections(),
         feed = feed,
         search = LinkSearch(catalog),
+        shares = shares,
         services = AnnotationDesk.Services(editor, sessions),
     )
 

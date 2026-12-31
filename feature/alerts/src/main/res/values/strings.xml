@@ -94,6 +94,8 @@
     <string name="alerts_silences">Silences</string>
     <string name="alerts_extend">Extend by 1 hour</string>
     <string name="alerts_end">End now</string>
+    <string name="alerts_share">Share</string>
+    <string name="alerts_state">State: %1$s</string>
     <string name="alerts_labels">Labels</string>
     <string name="alerts_annotations">Annotations</string>
     <string name="alerts_generator">Open in Prometheus</string>

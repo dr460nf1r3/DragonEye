@@ -58,6 +58,7 @@ internal fun ApplyRangeButton(onClick: () -> Unit) {
 internal fun RowScope.PanelBarActions(
     state: FullScreenPanelState.Content,
     onFilter: () -> Unit,
+    onShare: (PanelShare) -> Unit,
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
     val description = state.panel.description?.takeIf { it.isNotBlank() }
@@ -69,7 +70,7 @@ internal fun RowScope.PanelBarActions(
     if (hasRefresh) RefreshButton(onRefresh = { onAction(FullScreenPanelAction.Refresh) })
     if (state.hasTable && !isFilterInMenu) FilterButton(onFilter)
     val filter = if (state.hasTable && isFilterInMenu) listOf(filterEntry(onFilter)) else emptyList()
-    val entries = filter + logEntries(state, onAction)
+    val entries = filter + logEntries(state, onAction) + shareEntries(state, onShare)
     if (entries.isNotEmpty()) OverflowMenu(Menu(entries))
 }
 

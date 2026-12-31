@@ -21,10 +21,13 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
+import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.SharedFile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
+import org.dr460nf1r3.dragoneye.core.ui.share.rememberSharing
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -110,6 +113,7 @@ internal fun FullScreenPanelRoute(
         files = viewModel.files,
         desk = desk,
         onAction = follow,
+        onSave = viewModel::save,
         modifier = modifier,
     )
     PanelSheets(point, linked, follow)
@@ -159,8 +163,10 @@ internal fun FullScreenPanelScreen(
     files: PanelFiles = PanelFiles.None,
     desk: DeskState = DeskState(),
     table: TableControl = rememberTableControl(),
+    onSave: suspend (SharedFile) -> Outcome<String> = { Outcome.Failure(StackError.StorageFailed) },
 ) {
     val snackbars = remember { SnackbarHostState() }
+    val sharing = rememberSharing<PanelShare>()
     if (state is FullScreenPanelState.Content) {
         EventWindows(
             desk = desk,
@@ -169,6 +175,7 @@ internal fun FullScreenPanelScreen(
             onSignIn = { onAction(FullScreenPanelAction.SignIn) },
             onAction = { onAction(FullScreenPanelAction.Annotate(it)) },
         )
+        PanelSharing(sharing = sharing, state = state, table = table, snackbars = snackbars, onSave = onSave)
     }
     BoxWithConstraints(modifier) {
         val isLow = maxHeight < LOW_WINDOW
@@ -182,7 +189,14 @@ internal fun FullScreenPanelScreen(
                     onBack = { onAction(FullScreenPanelAction.Back) },
                     aside = { if (isLow && content != null) ZoomActions(content, onAction) },
                 ) {
-                    content?.let { PanelBarActions(it, onFilter = table::openFilters, onAction = onAction) }
+                    content?.let {
+                        PanelBarActions(
+                            state = it,
+                            onFilter = table::openFilters,
+                            onShare = sharing::ask,
+                            onAction = onAction,
+                        )
+                    }
                 }
             },
         ) { insets ->

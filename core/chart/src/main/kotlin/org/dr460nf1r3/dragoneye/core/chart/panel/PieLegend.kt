@@ -28,12 +28,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.PieItem
 import org.dr460nf1r3.dragoneye.core.chart.data.texts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PieChartContent.Part
+import org.dr460nf1r3.dragoneye.core.ui.share.PictureNeeds
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import kotlin.math.ceil
@@ -55,6 +57,7 @@ internal fun PieLegend(
     val gap = MaterialTheme.spacing.lineGap
     val line = with(LocalDensity.current) { rememberPlotText(style).lineHeight.toDp() }
     BoxWithConstraints(modifier) {
+        PictureNeeds { DpSize(width = 0.dp, height = (line + gap) * items.size - gap - maxHeight) }
         val fitting = ((maxHeight + gap) / (line + gap)).toInt().coerceAtLeast(1)
         val shown = if (items.size <= fitting) items else StableList(items.take(maxOf(a = fitting - 1, b = 1)))
         val widths = partWidths(shown, parts, style)

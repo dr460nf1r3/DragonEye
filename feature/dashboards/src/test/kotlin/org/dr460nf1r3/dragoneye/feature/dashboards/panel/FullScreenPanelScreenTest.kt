@@ -349,9 +349,12 @@ class FullScreenPanelScreenTest {
     }
 
     @Test
-    fun `a panel that leads to no logs has no menu`() {
+    fun `a panel that leads to no logs only has a way to share it`() {
         show()
-        compose.onNodeWithContentDescription("More").assertDoesNotExist()
+        compose.onNodeWithContentDescription("More").performClick()
+
+        compose.onNodeWithText("Show logs").assertDoesNotExist()
+        compose.onNodeWithText("Share").assertIsDisplayed()
     }
 
     private fun chart() = compose.onNodeWithContentDescription("node-1", substring = true)

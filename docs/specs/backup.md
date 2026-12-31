@@ -83,7 +83,7 @@ before the first write.
 If the vault with the logins cannot be read, the app creates no backup. The file would otherwise have no logins, and
 nobody could see this. A session that the server ended or that belongs to another Grafana URL is not in the file.
 
-`BackupPartTest` finds a file of `SettingsFiles` or `SealedStorage` that has no part with its name and no reason for it.
+`BackupPartTest` finds a file of `SettingsFiles` or `SealedStorage` that has no part with its name and no reason for it. The files for other apps are in the cache and live for one hour, so they are not a part.
 
 ## 5. Restore
 

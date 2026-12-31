@@ -56,7 +56,7 @@ private fun MeasuredColumns.withoutEnds(missing: Dp): List<ColumnWidth> {
     return if (share > 1f) widths else widths.zip(ends) { width, end -> width.copy(total = width.total - end * share) }
 }
 
-private fun List<Dp>.sum(): Dp = fold(0.dp) { sum, length -> sum + length }
+internal fun List<Dp>.sum(): Dp = fold(0.dp) { sum, length -> sum + length }
 
 private fun TableColumn.shortest(): Dp =
     if (kind == TableColumn.Kind.TEXTS && isFlexible && look.isOnlyText()) {

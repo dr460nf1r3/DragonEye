@@ -21,6 +21,7 @@ dependencies {
     api(project(":core:update"))
 
     implementation(project(":core:alerts"))
+    implementation(libs.androidx.core)
     implementation(libs.androidx.datastore.core)
     implementation(libs.androidx.datastore.tink)
     implementation(libs.kotlinx.coroutines.core)

@@ -27,6 +27,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.describedAs
 import org.dr460nf1r3.dragoneye.core.chart.panel.feltChanges
 import org.dr460nf1r3.dragoneye.core.chart.panel.firstPage
 import org.dr460nf1r3.dragoneye.core.chart.panel.legendItems
+import org.dr460nf1r3.dragoneye.core.chart.panel.pageFor
 import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
 import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
@@ -34,6 +35,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
+import org.dr460nf1r3.dragoneye.core.ui.share.isInPicture
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** The drawing of a type with a chart. Its description replaces the marks for a screen reader. */
@@ -138,10 +140,13 @@ private fun TimelineBody(
     events: StableList<ChartEvent>?,
     modifier: Modifier = Modifier,
 ) {
+    val isPicture = isInPicture
     Calculated(
         input,
         content,
-        calculate = { timelineModel(input, content).firstPage(content.rowsPerPage, content.legend, input.region) },
+        calculate = {
+            timelineModel(input, content).pageFor(isPicture, content.rowsPerPage, content.legend, input.region)
+        },
         modifier = modifier,
     ) { page ->
         StateTimelinePanel(
