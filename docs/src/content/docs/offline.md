@@ -52,6 +52,9 @@ reachable_, and the exact time.
 
 ![A dashboard with its saved data and the age of the data above the panels](images/offline/dashboard.png)
 
+You can also share saved data, for example a chart as an image. The image has the time at which the app read the data.
+See [Share a panel](dashboards.md#share-a-panel).
+
 In the dashboard list, a dashboard that is not on the phone has the text _Not saved_. Tap
 it to open it anyway, for example if the connection is back.
 

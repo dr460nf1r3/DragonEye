@@ -95,6 +95,9 @@
     <string name="ui_delete">Löschen</string>
     <string name="ui_less_than_minute">&lt; 1 Min.</string>
     <string name="ui_no_profile">Kein Profil</string>
+    <string name="ui_zone">Zeiten in der Zeitzone %1$s</string>
+    <string name="ui_data_from">Daten vom %1$s</string>
+    <string name="ui_picture_cut">In diesem Bild ist nur für einen Teil der Daten Platz.</string>
     <string name="ui_open_page">Diese Seite öffnen?</string>
     <string name="ui_page_refused">Dieser Link lässt sich nicht öffnen</string>
     <string name="ui_page_refused_hint">Die App öffnet nur Webseiten, und das ist keine gültige Adresse einer Webseite.</string>

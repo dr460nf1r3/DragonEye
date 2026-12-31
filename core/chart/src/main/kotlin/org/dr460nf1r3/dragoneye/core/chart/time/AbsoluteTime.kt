@@ -17,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
 import org.dr460nf1r3.dragoneye.core.ui.state.ProblemText
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.text
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -43,7 +44,7 @@ internal fun AbsoluteTime(
             onChange = { end = it.toInstant().toEpochMilli() },
         )
         Text(
-            text = stringResource(R.string.chart_zone, zone.id),
+            text = zone.text(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

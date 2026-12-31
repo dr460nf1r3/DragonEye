@@ -19,6 +19,7 @@ Compose:
     # The clock of the phone is a setting like the locale, which each text reads from the composition too.
     # A calculation of a panel is deep below the border that shows its failure, and only the app has a log.
     # A page of a sheet tells its fields the colour behind them, and a feature with a field does not know where it is.
+    # A chart deep in a picture for another app has to tell its size, because nobody can scroll there.
     # All except the clock are also in lint.xml.
     allowedCompositionLocals:
       [
@@ -26,6 +27,7 @@ Compose:
         "LocalInputBackground",
         "LocalPanelFailure",
         "LocalPanelLogger",
+        "LocalPictureSpace",
       ]
 
 complexity:

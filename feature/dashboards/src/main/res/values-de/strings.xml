@@ -70,6 +70,10 @@
     <string name="dashboards_description">Beschreibung des Panels</string>
     <string name="dashboards_console">In der Abfragekonsole öffnen</string>
     <string name="dashboards_filter_table">Tabelle filtern</string>
+    <string name="dashboards_share">Teilen</string>
+    <string name="dashboards_share_image">Als Bild teilen</string>
+    <string name="dashboards_share_table">Als CSV teilen</string>
+    <string name="dashboards_share_failed">Es wurde nichts geteilt, weil die Datei nicht geschrieben werden konnte.</string>
     <string name="dashboards_show_logs">Logs anzeigen</string>
     <string name="dashboards_show_logs_of">Logs der Abfrage %1$s anzeigen</string>
     <string name="dashboards_apply_range">Für das Dashboard verwenden</string>

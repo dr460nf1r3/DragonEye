@@ -40,6 +40,19 @@ internal fun TimelineModel.firstPage(
     )
 }
 
+/** The [firstPage], or all rows in a picture. */
+internal fun TimelineModel.pageFor(
+    isPicture: Boolean,
+    rowsPerPage: Int?,
+    legend: LegendOptions,
+    region: Region,
+): TimelinePage =
+    if (isPicture) {
+        firstPage(rowsPerPage = null, legend = legend.copy(isVisible = true), region = region)
+    } else {
+        firstPage(rowsPerPage, legend, region)
+    }
+
 /** All rows. Only the legend says what the colours mean there, so it does not depend on the dashboard. */
 internal fun TimelineModel.allRows(region: Region): TimelinePage =
     TimelinePage(model = this, legend = legendItems(rows, region), states = emptyList())

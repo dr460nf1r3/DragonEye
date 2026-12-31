@@ -190,6 +190,12 @@ last 30 days. _Show the history_ opens all of them. Without a relay it opens a p
 that says what is missing. _End not recorded_ means that the relay got no message about the end,
 for example because the alert was silenced at that time.
 
+### Share an alert
+
+_Share_ in the menu of an open alert sends it as text, for example to a chat. The text has the name, the state, the start,
+the labels and the annotations. An annotation that is a link, for example `runbook_url`, is not in the text, because the
+page does not show its address. If the data is old, the text says from when it is.
+
 ## If an action fails
 
 - _Not permitted_: your account has the role Viewer in Grafana. Creating a silence

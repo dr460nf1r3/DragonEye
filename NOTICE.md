@@ -731,6 +731,7 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `core/ui/src/main/res/drawable/ui_save.xml`
 - `core/ui/src/main/res/drawable/ui_search.xml`
 - `core/ui/src/main/res/drawable/ui_settings.xml`
+- `core/ui/src/main/res/drawable/ui_share.xml`
 - `core/variableview/src/main/res/drawable/variableview_variables.xml`
 - `feature/alerts/src/main/res/drawable/alerts_silence.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_annotations.xml`

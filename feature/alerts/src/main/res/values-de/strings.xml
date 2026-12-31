@@ -110,6 +110,8 @@
     <string name="alerts_silences">Stummschaltungen</string>
     <string name="alerts_extend">Um 1 Stunde verlängern</string>
     <string name="alerts_end">Jetzt beenden</string>
+    <string name="alerts_share">Teilen</string>
+    <string name="alerts_state">Zustand: %1$s</string>
     <string name="alerts_labels">Labels</string>
     <string name="alerts_annotations">Annotationen</string>
     <string name="alerts_generator">In Prometheus öffnen</string>

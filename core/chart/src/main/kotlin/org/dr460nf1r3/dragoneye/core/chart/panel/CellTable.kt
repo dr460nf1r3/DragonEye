@@ -37,6 +37,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Alignment
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.Table.CellHeight
 import org.dr460nf1r3.dragoneye.core.ui.layout.InnerList
+import org.dr460nf1r3.dragoneye.core.ui.share.PictureNeedsAll
+import org.dr460nf1r3.dragoneye.core.ui.share.isInPicture
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 /** All columns have the same height in a row, and the table scrolls and fades if they do not fit. */
@@ -49,6 +51,7 @@ internal fun CellTable(
     modifier: Modifier = Modifier,
     onSort: ((String) -> Unit)? = null,
 ) {
+    val isScreen = !isInPicture
     BoxWithConstraints(modifier) {
         val scroll = rememberScrollState()
         val layout = rememberTableLayout(columns, scroll, maxWidth)
@@ -60,8 +63,8 @@ internal fun CellTable(
                 scroll = scroll,
                 content = content,
                 window = window,
-                onOpen = onOpen,
-                onSort = onSort,
+                onOpen = onOpen.takeIf { isScreen },
+                onSort = onSort.takeIf { isScreen },
             )
         }
     }
@@ -78,6 +81,7 @@ private fun CellRows(
     modifier: Modifier = Modifier,
 ) {
     val rows = rememberRowsState(layout)
+    PictureNeedsAll(rows)
     val rowHeight = content.cellHeight.minimum().coerceAtLeast(if (onOpen == null) 0.dp else TOUCH_SIZE)
     Column(modifier.endFade(scroll, Orientation.Horizontal).horizontalScroll(scroll)) {
         if (content.hasHeader) {

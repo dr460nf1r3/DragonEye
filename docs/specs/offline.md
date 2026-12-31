@@ -366,6 +366,20 @@ keeps its colour.
   deletes the data and stops the writer.
 - **Widgets and tile**: a status 502, 503 or 504 says _Server not reachable_.
 
+### Shared content
+
+The user can share kept data, because a chart or an alert is needed for a report during an outage too. The receiver does
+not see the banner of the app, so the content says how old it is:
+
+- An image has the line _Data from_ with the date, the time and the time zone of the answer. It is absolute, because
+  _2 minutes ago_ is wrong as soon as somebody reads it later.
+- The name of an image or a CSV file has the time of the data and not the time of the share. A CSV file has no line for
+  the age, because a program would read it as a row.
+- The text of an alert has the same line as the image.
+
+Data that is not kept has these times too, so the receiver never needs to know in which state the app was. A confidential
+answer is not kept, so it can only be shared while the app has it from the server.
+
 ### Accessibility
 
 - Stale is never shown by colour only. It has the clock icon and a text.
@@ -381,7 +395,7 @@ keeps its colour.
 - A queue of writes, also not as a setting.
 - Kept data for dashboards without a star.
 - Kept results of the query console, log lines, traces, targets, rules, health and history.
-- An export or a share of kept data.
+- An export of the kept data as a whole. What a screen shows of it can be shared, see section 8.
 - Other time ranges or variables in the offline view. Only the last one is kept.
 
 ## 10. Tests and test stack
