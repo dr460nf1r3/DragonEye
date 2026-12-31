@@ -13,20 +13,24 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
+import org.dr460nf1r3.dragoneye.feature.alerts.list.AlertListState
 
 /** One tick if a refresh changes, adds or removes at least one of the alerts that the user can see in the [list]. */
 @Composable
 internal fun ChangeHaptic(
-    loaded: AlertFeed.State.Loaded,
+    state: AlertListState.Content,
     list: LazyListState,
 ) {
-    TickOnChange(remember(loaded.alerts) { AlertStates(loaded.alerts) }, list)
+    TickOnChange(remember(state.loaded.map { it.alerts }) { AlertStates(state.loaded) }, list)
 }
 
 /** One tick if a refresh changes the [alert] of the screen, also when it ends or starts again. */
 @Composable
-internal fun ChangeHaptic(alert: Alert?) {
-    TickOnChange(AlertStates(listOfNotNull(alert)), list = null)
+internal fun ChangeHaptic(
+    alert: Alert?,
+    loaded: AlertFeed.State.Loaded,
+) {
+    TickOnChange(AlertStates(listOf(loaded.copy(alerts = listOfNotNull(alert)))), list = null)
 }
 
 @Composable

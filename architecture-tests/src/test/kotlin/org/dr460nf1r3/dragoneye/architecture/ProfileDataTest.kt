@@ -82,8 +82,10 @@ class ProfileDataTest {
                 "WaitingWrites" to "KeptWriter is the ProfileData that drops them.",
                 "StoredLogins" to "The sign-out of core:auth deletes the login and the token of the relay.",
                 "SessionCredentials" to "It has only a lock for each profile.",
+                "GuardedProfiles" to "It has only the owners, and it is the rule of an open screen.",
                 "WatchPublisher" to "It has only IDs and times, and WatchItems is the ProfileData.",
                 "ActionViewModel" to "It ends with the screen of the watch.",
+                "ListFeed" to "It ends with the alert list, and its parts keep nothing for another owner.",
                 "PromqlCompletion" to "It ends with the screen of the console.",
             )
 
@@ -103,6 +105,7 @@ class ProfileDataTest {
                 "PlainFile" to "It moves a file of an older version into the encrypted file of a store in this search.",
                 "SealedEntry" to "EncryptedKeptStore is the ProfileData.",
                 "KeySetFile" to "It has only the key of all files.",
+                "FileAlertListSettings" to "The setting belongs to the phone.",
                 "FileAppLockSettings" to "The setting belongs to the phone.",
                 "FileAppearanceSettings" to "The setting belongs to the phone.",
                 "FileJournal" to "It has only the IDs and the settings of one restore, and AppBackups deletes it.",

@@ -2,8 +2,8 @@
 title: Alerts
 ---
 
-The app shows the alerts that fire in the Alertmanager of the active profile, and
-silences them. To open them, tap _Alerts_ in the navigation. The profile needs a data source for Alertmanager, see
+The app shows the alerts that fire in the Alertmanager of the active profile or of
+all profiles, and silences them. To open them, tap _Alerts_ in the navigation. The profile needs a data source for Alertmanager, see
 [Profiles and login](profiles.md). If it has none, the app says _No Alertmanager_
 instead of the list.
 
@@ -21,12 +21,33 @@ and `info` have their own tile, and all other values are in _Other_.
 The top bar also has a button for the [silences](silences.md) and one for the
 [history](alert-history.md) of all alerts, which needs a relay. The menu at the
 end of the top bar opens the [stack health](stack-health.md), which has the state of
-Alertmanager, and the settings.
+Alertmanager, and the settings. If you have two or more profiles, the silences and the
+history are in this menu.
 
 The list loads again every 30 seconds while it is on the screen. To load it at
 once, pull it down. The phone vibrates shortly when the pull starts the refresh, and
 when an alert on the screen starts, ends or is silenced. If a refresh fails, the old alerts stay and a message above
 them says how old they are. See [Without a connection](offline.md).
+
+### Alerts of all profiles
+
+If you have two or more [profiles](profiles.md), the top bar has a button with the name of the active profile. Tap it and
+choose _All profiles_ to see the alerts of all profiles in one list. The app remembers this choice.
+
+![The menu of the button with All profiles, Homelab, Work and Club. Club is signed out](images/alerts/choose-profiles.png)
+
+![The alerts of three profiles in one list. Homelab and Work have two alerts each, and Club is signed out](images/alerts/all-profiles.png)
+
+The alerts are below the name of their profile. The tiles count the alerts of all profiles, and the filters apply to all
+of them. If a profile is signed out, tap its name to sign in. If the server of a profile does not answer, the message is
+below its name, and you can still use the alerts of the other profiles.
+
+_Acknowledge_ and _Silence_ use the server, the login and the [rules for silences](profiles.md#rules-for-silences) of the
+profile that has the alert. If you open an alert of another profile, this profile becomes the active one, so the
+dashboards and the logs also show its data. The back gesture leads to the same place in the list.
+
+The silences, the history and the stack health in the menu are the ones of the active profile. To see the alerts of one
+profile again, choose it in the menu of the button.
 
 ### Grouping and filters
 

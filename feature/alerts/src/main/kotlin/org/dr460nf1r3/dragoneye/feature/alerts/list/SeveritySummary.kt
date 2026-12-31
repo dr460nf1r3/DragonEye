@@ -28,7 +28,10 @@ import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
 import org.dr460nf1r3.dragoneye.core.ui.theme.isFontLarge
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
-/** How many alerts of each severity are active. A tap shows only this severity. */
+/**
+ * How many alerts of each severity are active. A tap shows only this severity. While the phone does not know the alerts
+ * of a profile, nobody can say that no alert fires.
+ */
 @Composable
 internal fun SeveritySummary(
     state: AlertListState.Content,
@@ -38,8 +41,11 @@ internal fun SeveritySummary(
     val counts = state.summary
     val chosen = state.choice.filter.severities
     val shown = AlertSeverity.entries.filter { it in counts || it in chosen }
+    val time = state.time
     if (shown.isEmpty()) {
-        val text = Emptiness.ACTIVE_ALERTS.text(state.loaded.time)
+        if (time == null || !state.isComplete) return
+        val hasAlerts = state.loaded.any { it.alerts.isNotEmpty() }
+        val text = (if (hasAlerts) Emptiness.ACTIVE_ALERTS else Emptiness.ALERTS).text(time)
         NoticeCard(
             severity = text.severity,
             title = text.title,

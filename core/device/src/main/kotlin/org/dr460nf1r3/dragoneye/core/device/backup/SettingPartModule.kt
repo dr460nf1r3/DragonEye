@@ -8,6 +8,7 @@ import dagger.multibindings.IntoSet
 import kotlinx.coroutines.flow.map
 import org.dr460nf1r3.dragoneye.core.backup.SettingPart
 import org.dr460nf1r3.dragoneye.core.device.DeviceFiles
+import org.dr460nf1r3.dragoneye.core.device.settings.StoredAlertList
 import org.dr460nf1r3.dragoneye.core.device.settings.StoredAppLock
 import org.dr460nf1r3.dragoneye.core.logs.LogQuery
 import org.dr460nf1r3.dragoneye.core.logs.LogSettings
@@ -31,6 +32,20 @@ internal object SettingPartModule {
             format = Appearance.serializer(),
             saved = files.appearance.appearance,
             save = files.appearance::replace,
+            logger = logger,
+        )
+
+    @Provides
+    @IntoSet
+    fun alertList(
+        files: DeviceFiles,
+        logger: Logger,
+    ): SettingPart<*> =
+        SavedSetting(
+            name = "alert-list",
+            format = StoredAlertList.serializer(),
+            saved = files.alertList.hasAllProfiles.map(::StoredAlertList),
+            save = { files.alertList.setAllProfiles(it.hasAllProfiles) },
             logger = logger,
         )
 

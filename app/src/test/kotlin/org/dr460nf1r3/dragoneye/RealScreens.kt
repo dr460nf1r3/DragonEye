@@ -27,6 +27,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.feature.settings.login.Credentials
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginState
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
+import org.dr460nf1r3.dragoneye.link.LinkViewModel
 import org.dr460nf1r3.dragoneye.push.work.NotificationWork
 import org.dr460nf1r3.dragoneye.shell.AppShell
 import org.dr460nf1r3.dragoneye.shell.ShellState
@@ -113,6 +114,7 @@ internal class RealScreens(
     fun show(vararg screens: NavKey) {
         val login: LoginViewModel by compose.activity.viewModels()
         val shell: ShellViewModel by compose.activity.viewModels()
+        val links: LinkViewModel by compose.activity.viewModels()
         compose.runOnUiThread {
             compose.activity.setContent {
                 DragonEyeTheme(isMotionRemoved = true, colors = imageColors()) {
@@ -120,7 +122,7 @@ internal class RealScreens(
                         AppShell(
                             state = ShellState.Ready(screens.toList()),
                             isMotionRemoved = true,
-                            screens = screensOf(login, shell),
+                            screens = screensOf(login, shell, links),
                         ) { content -> content() }
                     }
                 }

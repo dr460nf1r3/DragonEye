@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import org.dr460nf1r3.dragoneye.core.ui.layout.BarMenu
 import org.dr460nf1r3.dragoneye.core.ui.navigation.LIST_SCREEN
 import org.dr460nf1r3.dragoneye.core.ui.navigation.Navigator
 import org.dr460nf1r3.dragoneye.core.ui.navigation.rememberSharedElements
@@ -20,11 +21,15 @@ import org.dr460nf1r3.dragoneye.feature.alerts.list.AlertListRoute
 
 private const val SCENE = "alerts"
 
-/** The [transition] must be the one of the display of the app. */
+/**
+ * The [transition] must be the one of the display of the app. The [menu] is for the list of the navigation bar, and
+ * another feature has it, because this one does not know the profiles.
+ */
 fun EntryProviderScope<NavKey>.alertEntries(
     navigator: Navigator,
     transition: SharedTransitionScope,
     links: AlertLinks,
+    menu: @Composable () -> BarMenu? = { null },
 ) {
     entry<AlertListKey>(
         metadata =
@@ -32,9 +37,9 @@ fun EntryProviderScope<NavKey>.alertEntries(
     ) { key ->
         AlertListRoute(
             key = key,
-            onOpen = { fingerprint -> navigator.open(AlertKey(fingerprint.value)) },
             onBack = navigator::back,
             links = links,
+            menu = if (key.isOfNavigationBar) menu() else null,
             sharedElements = rememberSharedElements(transition).unlessNextToEachOther(),
         )
     }

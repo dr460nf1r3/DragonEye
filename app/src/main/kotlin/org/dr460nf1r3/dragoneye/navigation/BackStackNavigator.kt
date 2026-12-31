@@ -8,6 +8,8 @@ import org.dr460nf1r3.dragoneye.link.LinkedScreens
 internal class BackStackNavigator(
     private val backStack: MutableList<NavKey>,
 ) : Navigator {
+    val visible: NavKey? get() = backStack.lastOrNull()
+
     /** Two fast taps on the same row open one screen. */
     override fun open(key: NavKey) {
         if (backStack.lastOrNull() != key) backStack += key
@@ -24,8 +26,12 @@ internal class BackStackNavigator(
         open(key)
     }
 
-    /** Closes all screens above the first one. */
-    fun reset() = switchTo(backStack.first())
+    /** Closes all screens above the first one, except those that [isKept]. */
+    fun reset(isKept: (NavKey) -> Boolean = { false }) {
+        for (index in backStack.lastIndex downTo 1) {
+            if (!isKept(backStack[index])) backStack.removeAt(index)
+        }
+    }
 
     /** Shows the last screen of the [link]. Back then leads through the others. */
     fun follow(link: LinkedScreens) {

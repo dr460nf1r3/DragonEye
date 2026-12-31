@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.NOW
 import org.dr460nf1r3.dragoneye.feature.alerts.PROFILE
 import org.dr460nf1r3.dragoneye.feature.alerts.SIGNED_IN
 import org.dr460nf1r3.dragoneye.feature.alerts.alert
+import org.dr460nf1r3.dragoneye.feature.alerts.groups
 import org.dr460nf1r3.dragoneye.feature.alerts.matcher
 import org.dr460nf1r3.dragoneye.feature.alerts.settle
 import org.dr460nf1r3.dragoneye.feature.alerts.show
@@ -53,7 +54,10 @@ class AlertListViewModelTest {
         runTest {
             assertEquals(
                 listOf("InstanceDown" to 2, "DiskFull" to 1, "New" to 1),
-                open().content().groups.map { it.labels[NAME_LABEL] to it.alerts.size },
+                open()
+                    .content()
+                    .groups
+                    .map { it.labels[NAME_LABEL] to it.alerts.size },
             )
         }
 
@@ -73,7 +77,10 @@ class AlertListViewModelTest {
                 viewModel.choose(choice)
                 settle()
                 val content = viewModel.content()
-                val shown = content.groups.flatMap { it.alerts }.map { it.fingerprint.value }
+                val shown =
+                    content.groups
+                        .flatMap { it.alerts }
+                        .map { it.fingerprint.value }
                 assertEquals(expected, shown.toSet())
                 assertEquals(
                     mapOf(AlertSeverity.CRITICAL to 1, AlertSeverity.WARNING to 1, AlertSeverity.OTHER to 1),
@@ -104,7 +111,12 @@ class AlertListViewModelTest {
             bench.source.alerts += alert(name = "Fresh")
             settle(30.seconds)
 
-            assertTrue(viewModel.content().groups.any { it.labels[NAME_LABEL] == "Fresh" })
+            assertTrue(
+                viewModel
+                    .content()
+                    .groups
+                    .any { it.labels[NAME_LABEL] == "Fresh" },
+            )
         }
 
     @Test
@@ -114,13 +126,36 @@ class AlertListViewModelTest {
             bench.source.error = StackError.Unreachable
             viewModel.refresh()
             settle()
-            assertEquals(StackError.Unreachable, viewModel.content().loaded.problem)
-            assertEquals(3, viewModel.content().groups.size)
-            assertFalse(viewModel.content().loaded.isRefreshing)
+            assertEquals(
+                StackError.Unreachable,
+                viewModel
+                    .content()
+                    .loaded
+                    .single()
+                    .problem,
+            )
+            assertEquals(
+                3,
+                viewModel.content().groups.size,
+            )
+            assertFalse(
+                viewModel
+                    .content()
+                    .loaded
+                    .single()
+                    .isRefreshing,
+            )
 
             bench.source.error = null
             settle(30.seconds)
-            assertEquals(null, viewModel.content().loaded.problem)
+            assertEquals(
+                null,
+                viewModel
+                    .content()
+                    .loaded
+                    .single()
+                    .problem,
+            )
         }
 
     @Test
@@ -133,7 +168,7 @@ class AlertListViewModelTest {
             bench.source.error = StackError.Unreachable
             bench.silences.error = StackError.Unreachable
 
-            val loaded = open().content().loaded
+            val loaded = open().content().loaded.single()
             assertEquals(alerts, loaded.alerts)
             assertEquals(mapOf(silence().id to silence()), loaded.silences)
             assertEquals(DataTime(readAt, isOutdated = true), loaded.time)
@@ -148,7 +183,7 @@ class AlertListViewModelTest {
             settle(30.seconds)
             val problems = mutableListOf<StackError?>()
             backgroundScope.launch {
-                viewModel.state.collect { problems += (it as AlertListState.Content).loaded.problem }
+                viewModel.state.collect { problems += (it as AlertListState.Content).loaded.single().problem }
             }
             settle(90.seconds)
 
@@ -165,7 +200,14 @@ class AlertListViewModelTest {
             bench.network.change(NetworkState.CONNECTED)
             settle(2.seconds)
 
-            assertEquals(null, viewModel.content().loaded.problem)
+            assertEquals(
+                null,
+                viewModel
+                    .content()
+                    .loaded
+                    .single()
+                    .problem,
+            )
         }
 
     @Test
@@ -175,8 +217,8 @@ class AlertListViewModelTest {
             val content = open().content()
 
             assertEquals(3, content.groups.size)
-            assertEquals(StackError.Server(status = 500, message = null), content.loaded.problem)
-            assertEquals("the alerts are current", DataTime(NOW), content.loaded.time)
+            assertEquals(StackError.Server(status = 500, message = null), content.loaded.single().problem)
+            assertEquals("the alerts are current", DataTime(NOW), content.loaded.single().time)
         }
 
     @Test
@@ -191,7 +233,10 @@ class AlertListViewModelTest {
             bench.source.error = null
             bench.sessions.setState(PROFILE.id, SIGNED_IN)
             settle()
-            assertEquals(3, viewModel.content().groups.size)
+            assertEquals(
+                3,
+                viewModel.content().groups.size,
+            )
         }
 
     @Test
@@ -206,7 +251,14 @@ class AlertListViewModelTest {
             assertEquals(AlertListState.NoProfile, viewModel.state.value)
 
             bench.silences.error = StackError.Unreachable
-            assertEquals(emptyMap<Any, Any>(), open().content().loaded.silences)
+            assertEquals(
+                emptyMap<Any, Any>(),
+                open()
+                    .content()
+                    .loaded
+                    .single()
+                    .silences,
+            )
         }
 
     @Test

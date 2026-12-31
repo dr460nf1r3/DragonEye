@@ -9,6 +9,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,11 +17,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.ui.layout.BarMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
@@ -47,10 +49,10 @@ import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 @Composable
 internal fun AlertListRoute(
     key: AlertListKey,
-    onOpen: (Fingerprint) -> Unit,
     onBack: () -> Unit,
     links: AlertLinks,
     modifier: Modifier = Modifier,
+    menu: BarMenu? = null,
     sharedElements: SharedElements? = null,
     viewModel: AlertListViewModel =
         hiltViewModel<AlertListViewModel, AlertListViewModel.Factory> { it.create(key.matchers) },
@@ -62,20 +64,19 @@ internal fun AlertListRoute(
         running = running,
         actions =
             AlertListActions(
-                onOpen = onOpen,
-                onBack = onBack.takeIf { key.matchers.isNotEmpty() },
+                onBack = onBack.takeUnless { key.isOfNavigationBar },
                 links = links,
                 onRefresh = viewModel::refresh,
                 onChoose = viewModel::choose,
                 onEvent = viewModel::handle,
             ),
+        menu = menu,
         modifier = modifier,
         sharedElements = sharedElements,
     )
 }
 
 internal data class AlertListActions(
-    val onOpen: (Fingerprint) -> Unit = {},
     /** Null for the list of the navigation bar, which has no screen before it. */
     val onBack: (() -> Unit)? = null,
     val links: AlertLinks = AlertLinks(),
@@ -90,23 +91,26 @@ internal fun AlertListScreen(
     running: ActionState,
     actions: AlertListActions,
     modifier: Modifier = Modifier,
+    menu: BarMenu? = null,
     sharedElements: SharedElements? = null,
     zone: ZoneId = deviceZone(),
 ) {
     val scroll = rememberBarScroll()
     val snackbars = remember { SnackbarHostState() }
     val content = state as? AlertListState.Content
-    val time = ShownTime(now = content?.run { loaded.now } ?: Instant.EPOCH, zone = zone)
+    val time = ShownTime(now = content?.run { loaded.maxOfOrNull { it.now } } ?: Instant.EPOCH, zone = zone)
     Scaffold(
         topBar = {
             ScreenTopBar(
                 title = stringResource(R.string.alerts_title),
                 scroll = scroll,
                 onBack = actions.onBack,
-                time = content?.run { loaded.time },
+                subtitle = content?.takeIf { it.isTogether }?.run { profileCount(parts.size) },
+                time = content?.takeUnless { it.isTogether }?.time,
+                menu = menu,
             ) {
                 if (content != null) FilterButton(content, actions.onChoose)
-                LinkButtons(actions.links)
+                LinkButtons(actions.links, areInMenu = menu != null)
             }
         },
         snackbarHost = { SnackbarHost(snackbars) },
@@ -126,7 +130,7 @@ internal fun AlertListScreen(
         snackbars = snackbars,
         time = time,
         onEvent = actions.onEvent,
-        onSignIn = actions.links.common.onSignIn,
+        onSignIn = actions.links.onOpenProfile,
         onEditNewSilence = actions.links.onEditNewSilence,
     )
 }
@@ -196,20 +200,34 @@ private fun FilterButton(
     if (isOpen) FilterSheet(state, onChoose, onDismiss = { isOpen = false })
 }
 
+// The button with the name of the profile needs the space of the icons.
 @Composable
-private fun RowScope.LinkButtons(links: AlertLinks) {
-    BarButton(
-        icon = R.drawable.alerts_silence,
-        description = R.string.alerts_silences,
-        onClick = links.onOpenSilences,
-    )
-    BarButton(
-        icon = Icons.drawable.ui_history,
-        description = R.string.alerts_history,
-        onClick = { links.onOpenHistory(null) },
-    )
-    OverflowMenu(Menu(links.common.menuEntries()))
+private fun RowScope.LinkButtons(
+    links: AlertLinks,
+    areInMenu: Boolean,
+) {
+    val silences = stringResource(R.string.alerts_silences)
+    val history = stringResource(R.string.alerts_history)
+    val onOpenHistory = { links.onOpenHistory(null) }
+    val entries =
+        listOf(
+            Menu.Entry(silences, onClick = links.onOpenSilences, icon = R.drawable.alerts_silence),
+            Menu.Entry(history, onClick = onOpenHistory, icon = Icons.drawable.ui_history),
+        )
+    if (!areInMenu) {
+        BarButton(
+            icon = R.drawable.alerts_silence,
+            description = R.string.alerts_silences,
+            onClick = links.onOpenSilences,
+        )
+        BarButton(icon = Icons.drawable.ui_history, description = R.string.alerts_history, onClick = onOpenHistory)
+    }
+    OverflowMenu(Menu(entries.takeIf { areInMenu }.orEmpty(), links.common.menuEntries()))
 }
+
+@Composable
+@ReadOnlyComposable
+private fun profileCount(count: Int): String = pluralStringResource(R.plurals.alerts_profiles, count, count)
 
 @Composable
 private fun BarButton(

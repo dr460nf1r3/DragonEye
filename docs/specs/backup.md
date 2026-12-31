@@ -28,6 +28,7 @@ The app writes its profiles, logins and settings to one file, and reads them fro
 | Notification rules and choices of each profile     | Yes         |                                                           |
 | Refresh in the background of each profile          | Yes         | Without the last run.                                     |
 | Appearance, app lock, logs, offline, updates       | Yes         | Of the updates only the answer of the user.               |
+| Alert list                                         | Yes         | If it shows all profiles together.                        |
 | Registration at the relay, shown notifications     | No          | They belong to one phone. The app registers again.        |
 | Widgets and data for the watch                     | No          | Android gives each widget a number on one phone.          |
 | Offline snapshots                                  | No          | They are copies of server data. The app loads them again. |

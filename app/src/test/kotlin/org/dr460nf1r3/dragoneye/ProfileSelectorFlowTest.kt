@@ -34,26 +34,24 @@ class ProfileSelectorFlowTest : LocalGrafanaRules() {
         compose.onAllNodes(DASHBOARD).onFirst().performClick()
         app.waitFor(UNREACHABLE, "the stack still answers")
         compose.onNode(NO_DASHBOARD).assertDoesNotExist()
-        choose(from = "Homelab", to = "Club")
+        changeProfile(from = "Homelab", to = "Club")
 
         app.waitFor(SIGNED_OUT, "the list of the other profile does not open")
         compose.onNode(NO_DASHBOARD).assertIsDisplayed()
         compose.onNode(hasText(TYPED)).assertDoesNotExist()
 
-        choose(from = "Club", to = "Homelab")
+        changeProfile(from = "Club", to = "Homelab")
         app.waitFor(DASHBOARD, "the phone does not show the list that it kept")
         app.waitFor(UNREACHABLE, "the list does not say that the stack does not answer")
         compose.onNode(hasSetTextAction()).assertIsDisplayed()
         compose.onNode(hasText(TYPED)).assertDoesNotExist()
     }
 
-    private fun choose(
+    private fun changeProfile(
         from: String,
         to: String,
     ) {
-        app.waitFor(hasText(from) and hasClickAction(), "there is no button with $from")
-        compose.onNode(hasText(from) and hasClickAction()).performClick()
-        compose.onNode(hasText(to) and hasClickAction()).performClick()
+        choose(from, to)
         app.waitFor(hasText(to) and hasClickAction(), "the button does not show $to")
     }
 }

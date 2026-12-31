@@ -26,11 +26,15 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.alerts.R
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
-/** The shared labels of a group, with the actions for all alerts below it that are not silenced yet. */
+/**
+ * The shared labels of a group, with the actions for all alerts below it that are not silenced yet. The first group
+ * below the name of its profile has no space above it.
+ */
 @Composable
 internal fun GroupHeading(
     group: AlertGroup,
     choice: ListChoice,
+    isFirst: Boolean,
     onAcknowledge: (List<Alert>) -> Unit,
     onSilence: (List<Alert>) -> Unit,
     modifier: Modifier = Modifier,
@@ -44,7 +48,7 @@ internal fun GroupHeading(
             modifier =
                 modifier
                     .fillMaxWidth()
-                    .headingItem(isFirst = false)
+                    .headingItem(isFirst)
                     .heightIn(min = IconButtonDefaults.smallContainerSize().height),
         ) {
             SectionHeading(title, Modifier.weight(1f))

@@ -39,7 +39,11 @@ class BackupContentTest {
             val opened = phone.backups.open(file, PASSWORD) as OpenedBackup.Ready
 
             assertEquals(Outcome.Success(Unit), phone.backups.restore(opened.backup))
-            assertEquals(phone("old").fill().visible(), phone.visible())
+            val expected = phone("old").fill()
+            expected.files.alertList
+                .setAllProfiles(false)
+                .expectSuccess()
+            assertEquals("the format had no alert list", expected.visible(), phone.visible())
         }
 
     @Test

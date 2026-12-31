@@ -11,3 +11,7 @@ internal val Typography.screenTitle: TextStyle
 /** The title of a sheet, one step below the one of a screen. */
 internal val Typography.sheetTitle: TextStyle
     get() = headlineSmallEmphasized.copy(fontWeight = FontWeight.Bold)
+
+/** The name of a profile above its part of a list. It is larger than the headings of the groups below it. */
+public val Typography.profileTitle: TextStyle
+    get() = titleLargeEmphasized.copy(fontWeight = FontWeight.Bold)

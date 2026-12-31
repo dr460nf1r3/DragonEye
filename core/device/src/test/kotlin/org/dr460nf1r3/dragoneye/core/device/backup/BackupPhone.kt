@@ -90,7 +90,8 @@ internal class BackupPhone(
         val settings =
             with(SettingPartModule) {
                 setOf(appearance(files, logger), appLock(files, logger), logs(files, logger)) +
-                    setOf(offline(files, logger), notificationRules(files, logger), updates(files, logger))
+                    setOf(offline(files, logger), notificationRules(files, logger), updates(files, logger)) +
+                    alertList(files, logger)
             }
         val stores =
             with(ProfilePartModule) {

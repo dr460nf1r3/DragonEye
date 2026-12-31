@@ -315,18 +315,18 @@ class AlertListScreenTest {
         compose.show(haptics) {
             AlertListRoute(
                 key = key,
-                onOpen = { opened += it },
                 onBack = { backs++ },
                 links =
                     AlertLinks(
                         common =
                             CommonLinks(
                                 onOpenSettings = { menu += "settings" },
-                                onSignIn = { signIns++ },
                                 onOpenStackHealth = { menu += "health" },
                             ),
+                        onOpenAlert = { _, alert -> opened += alert },
+                        onOpenProfile = { signIns++ },
                         onOpenSilences = { silenceLists++ },
-                        onEditNewSilence = { edited += it },
+                        onEditNewSilence = { _, alert -> edited += alert },
                         onOpenHistory = { histories += it },
                     ),
                 viewModel = viewModel,

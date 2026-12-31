@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.alerts
 
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
+import org.dr460nf1r3.dragoneye.core.alerts.AlertGroup
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.model.NetworkState
@@ -9,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionNotice
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
 import org.dr460nf1r3.dragoneye.feature.alerts.action.Attempt
+import org.dr460nf1r3.dragoneye.feature.alerts.action.SilenceChoice
 import org.dr460nf1r3.dragoneye.feature.alerts.action.Undo
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
 import org.dr460nf1r3.dragoneye.feature.alerts.list.AlertListState
@@ -46,10 +48,23 @@ internal fun loaded(alerts: List<Alert> = ALERTS) =
         silences = mapOf(silence().id to silence()),
     )
 
+/** The groups of a list that shows one profile. */
+internal val AlertListState.Content.groups: List<AlertGroup> get() = parts.single().groups
+
 internal fun listState(
     loaded: AlertFeed.State = loaded(),
     choice: ListChoice = ListChoice(),
 ): AlertListState = loaded.toListState(choice)
+
+/** The sheet for the first alert. */
+internal fun silenceChoice() =
+    SilenceChoice(
+        profile = PROFILE.id,
+        alerts = ALERTS.take(1),
+        labels = ALERTS[0].labels,
+        matched = 1,
+        openedAt = NOW,
+    )
 
 internal val ACKNOWLEDGED =
     ActionNotice.Done(

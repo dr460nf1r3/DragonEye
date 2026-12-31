@@ -12,6 +12,19 @@
     <string name="alerts_clear_filters">Clear filters</string>
 
 
+    <plurals name="alerts_profiles">
+        <item quantity="one">%1$d profile</item>
+        <item quantity="other">%1$d profiles</item>
+    </plurals>
+    <plurals name="alerts_count">
+        <item quantity="one">%1$d alert</item>
+        <item quantity="other">%1$d alerts</item>
+    </plurals>
+    <string name="alerts_none">No alerts</string>
+    <string name="alerts_loading">Loading</string>
+    <string name="alerts_signed_out">Signed out</string>
+    <string name="alerts_open_profile">Open the profile</string>
+
     <string name="alerts_active">Active</string>
     <string name="alerts_silenced">Silenced</string>
     <string name="alerts_inhibited">Inhibited</string>

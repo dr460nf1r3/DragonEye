@@ -19,7 +19,7 @@ import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertControl
-import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
+import org.dr460nf1r3.dragoneye.feature.alerts.feed.ListFeed
 
 private const val CHOICE = "choice"
 
@@ -29,7 +29,7 @@ internal class AlertListViewModel
     constructor(
         @Assisted matchers: List<LabelMatcher>,
         saved: SavedStateHandle,
-        private val feed: AlertFeed,
+        private val feed: ListFeed,
         private val control: AlertControl,
     ) : ViewModel() {
         // As a text, which is a type that Android can save.
@@ -40,12 +40,15 @@ internal class AlertListViewModel
             )
 
         val state: StateFlow<AlertListState> =
-            combine(feed.states(), choice.map { Json.decodeFromString<ListChoice>(it) }, AlertFeed.State::toListState)
-                .stateIn(
-                    scope = viewModelScope,
-                    started = KEEP_FOR_ROTATION,
-                    initialValue = AlertListState.Loading,
-                )
+            combine(
+                feed.states(onlyActive = matchers.isNotEmpty()),
+                choice.map { Json.decodeFromString<ListChoice>(it) },
+                ListFeed.State::toListState,
+            ).stateIn(
+                scope = viewModelScope,
+                started = KEEP_FOR_ROTATION,
+                initialValue = AlertListState.Loading,
+            )
 
         val actions: StateFlow<ActionState> = control.state
 

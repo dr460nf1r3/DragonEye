@@ -116,6 +116,7 @@ private suspend fun BackupPhone.fillSettings() {
     files.appLock.setEnabled(true)
     files.logSettings.update { LogSettings(isWrapped = false, limit = 1_000) }.expectSuccess()
     files.offline.setEnabled(false).expectSuccess()
+    files.alertList.setAllProfiles(true).expectSuccess()
     files.updates.update { it.copy(choice = UpdateChoice.ON, checkedAt = NOW) }.expectSuccess()
     val rules =
         files.notifications.updateRules { rules ->
@@ -138,6 +139,7 @@ internal suspend fun BackupPhone.visible(): Map<String, Any?> {
                 "lock" to appLock.enabled.first(),
                 "logs" to logSettings.settings.first(),
                 "offline" to offline.enabled.first(),
+                "alert list" to alertList.hasAllProfiles.first(),
                 "updates" to updates.state.first().choice,
                 "rules" to notifications.rules.first(),
                 "active" to
