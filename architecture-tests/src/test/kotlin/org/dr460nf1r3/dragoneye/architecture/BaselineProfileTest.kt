@@ -7,7 +7,7 @@ import java.io.File
 import java.time.Clock
 import java.time.LocalDate
 
-private val MISSING_UNTIL: LocalDate? = LocalDate.of(2027, 6, 30)
+private val MISSING_UNTIL: LocalDate? = null
 
 private const val PROFILE = "app/src/main/generated/baselineProfiles/baseline-prof.txt"
 
