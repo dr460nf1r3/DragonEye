@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.settings.navigation
 
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
@@ -15,11 +16,15 @@ import org.dr460nf1r3.dragoneye.feature.settings.profile.ProfileRoute
 
 private const val SCENE = "settings"
 
-/** The [login] belongs to the activity, because the activity gets the redirect of the browser. */
+/**
+ * The [login] belongs to the activity, because the activity gets the redirect of the browser. The [assistant] is the
+ * section of another feature in the overview.
+ */
 fun EntryProviderScope<NavKey>.settingsEntries(
     navigator: Navigator,
     login: LoginViewModel,
     onOpenNotifications: () -> Unit,
+    assistant: @Composable () -> Unit,
 ) {
     onboardingEntries(navigator)
     entry<SettingsKey>(metadata = LIST_SCREEN + ListDetailSceneStrategy.listPane(sceneKey = SCENE)) {
@@ -28,6 +33,7 @@ fun EntryProviderScope<NavKey>.settingsEntries(
             onOpenProfile = { id -> navigator.open(ProfileKey(id.value)) },
             onAddProfile = { navigator.open(ProfileFormKey(id = null)) },
             onOpenNotifications = onOpenNotifications,
+            content = assistant,
         )
     }
     entry<ProfileKey>(metadata = ListDetailSceneStrategy.detailPane(sceneKey = SCENE)) { key ->

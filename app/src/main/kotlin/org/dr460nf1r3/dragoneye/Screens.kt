@@ -4,6 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.alertEntries
+import org.dr460nf1r3.dragoneye.feature.assistant.entry.AssistantSection
+import org.dr460nf1r3.dragoneye.feature.assistant.navigation.AssistantKey
+import org.dr460nf1r3.dragoneye.feature.assistant.navigation.assistantEntries
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.dashboardEntries
 import org.dr460nf1r3.dragoneye.feature.health.navigation.stackHealthEntries
 import org.dr460nf1r3.dragoneye.feature.history.navigation.historyEntries
@@ -74,6 +77,12 @@ internal fun screensOf(
             onOpenTargets = navigator::openTargetsThatAreDown,
             onOpenRules = navigator::openRulesThatFail,
         )
-        settingsEntries(navigator, login, onOpenNotifications = { navigator.open(NotificationSettingsKey) })
+        settingsEntries(
+            navigator = navigator,
+            login = login,
+            onOpenNotifications = { navigator.open(NotificationSettingsKey) },
+            assistant = { AssistantSection(onOpen = { navigator.open(AssistantKey) }) },
+        )
+        assistantEntries(navigator)
         notificationEntries(navigator, onEditProfile = signIn)
     }

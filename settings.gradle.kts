@@ -54,6 +54,7 @@ include(
     ":data:prometheus",
     ":data:relay",
     ":feature:alerts",
+    ":feature:assistant",
     ":feature:dashboards",
     ":feature:health",
     ":feature:history",

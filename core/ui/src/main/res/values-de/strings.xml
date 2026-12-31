@@ -28,6 +28,7 @@
     <string name="ui_local_network_allow">Zugriff erlauben</string>
     <string name="ui_local_network_refused">Der Zugriff wurde abgelehnt. Wenn Android nicht noch einmal fragt, erlaube das lokale Netzwerk in den Einstellungen der App und versuche es erneut.</string>
     <string name="ui_stack_health">Zustand des Stacks</string>
+    <string name="ui_assistant">Assistent</string>
     <string name="ui_settings">Einstellungen</string>
     <string name="ui_open_settings">Einstellungen öffnen</string>
     <string name="ui_app_settings">App-Einstellungen öffnen</string>
@@ -132,4 +133,17 @@
     <string name="ui_empty_rules_old">Stand %1$s: keine Regeln</string>
     <string name="ui_empty_rules_hint">Prometheus hat keine Regeldateien, oder sie enthalten keine Regeln.</string>
     <string name="ui_empty_old_hint">Ob das noch stimmt, weiß die App nicht.</string>
+
+    <string name="ui_show">Text anzeigen</string>
+    <string name="ui_hide">Text verbergen</string>
+    <string name="ui_advanced">Erweitert</string>
+    <string name="ui_opened">Offen</string>
+    <string name="ui_closed">Geschlossen</string>
+    <string name="ui_user_certificates">Benutzerzertifikaten vertrauen</string>
+    <string name="ui_user_certificates_hint">Für einen Server mit deiner eigenen Zertifizierungsstelle</string>
+    <string name="ui_user_certificates_warning">Weniger Schutz</string>
+    <string name="ui_continue">Weiter</string>
+    <string name="ui_local_server_hint">%1$s steht in deinem lokalen Netzwerk. Android verbindet die App nur mit deiner Erlaubnis damit und fragt dich im nächsten Schritt.</string>
+    <string name="ui_local_server">Server in deinem lokalen Netzwerk</string>
+    <string name="ui_not_now">Nicht jetzt</string>
 </resources>

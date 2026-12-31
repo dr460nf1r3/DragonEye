@@ -198,8 +198,6 @@
     <string name="settings_user_name">User name</string>
     <string name="settings_password">Password</string>
     <string name="settings_token">Service account token</string>
-    <string name="settings_show">Show the text</string>
-    <string name="settings_hide">Hide the text</string>
 
     <string name="settings_cancelled">Login cancelled</string>
     <string name="settings_cancelled_hint">The browser was closed before the login was complete.</string>
@@ -237,9 +235,6 @@
     <string name="settings_issuer_hint">The address of the OIDC provider</string>
     <string name="settings_client_id">Client ID</string>
     <string name="settings_client_id_hint">The ID of the app at the OIDC provider</string>
-    <string name="settings_advanced">Advanced</string>
-    <string name="settings_open">Open</string>
-    <string name="settings_closed">Closed</string>
     <string name="settings_scopes">Scopes</string>
     <string name="settings_scopes_hint">With spaces between them. Without offline_access you must sign in again when the login expires.</string>
     <string name="settings_redirect">Redirect URI</string>
@@ -281,10 +276,6 @@
     <string name="settings_acknowledgement_hint">In minutes, from 1 to 1440, which is one day</string>
     <string name="settings_limit">Alerts without a question</string>
     <string name="settings_limit_hint">The app asks before a silence hides more alerts. From 0 to 1000</string>
-    <string name="settings_local_network">Server in your local network</string>
-    <string name="settings_local_network_text">%1$s is in your local network. Android only connects the app to it with your permission, and asks you in the next step.</string>
-    <string name="settings_local_network_continue">Continue</string>
-    <string name="settings_not_now">Not now</string>
     <string name="settings_problem_missing">Enter a value</string>
     <string name="settings_problem_https">The address must start with https://</string>
     <string name="settings_problem_address">This is not the address of a server</string>
@@ -295,9 +286,6 @@
     <string name="settings_problem_minutes">Enter a whole number from 1 to 1440</string>
     <string name="settings_problem_limit">Enter a whole number from 0 to 1000</string>
     <string name="settings_problem_locked">Not saved. With the app lock on, a higher number needs your fingerprint, your face or the screen lock.</string>
-    <string name="settings_certificates">Trust user certificates</string>
-    <string name="settings_certificates_hint">For a server with your own certificate authority</string>
-    <string name="settings_certificates_warning">Less protection</string>
     <string name="settings_certificates_warning_text">Each certificate authority that is installed on this phone can then read the connections of this profile. Android also stops checking them for certificate transparency.</string>
     <string name="settings_save">Save</string>
     <string name="settings_save_new">Save and sign in</string>

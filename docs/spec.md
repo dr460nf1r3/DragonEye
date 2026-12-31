@@ -195,6 +195,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `feature:health`          | Android | Stack health                                                                                                                                                                                     |
 | `feature:settings`        | Android | Profiles, login, app lock, the onboarding, the updates, backup and restore                                                                                                                       |
 | `feature:notifications`   | Android | Notification settings of a profile, quiet hours, severity rules                                                                                                                                  |
+| `feature:assistant`       | Android | The setup and the settings of the assistant, the editor of the prompt                                                                                                                            |
 | `offline`                 | Android | The work that refreshes the starred dashboards, the alerts and the silences while the app is closed                                                                                              |
 | `push:notifications`      | Android | Notification channels, the notifications and their actions                                                                                                                                       |
 | `push:work`               | Android | The work that refreshes after a push, polls without a relay and repeats the registration                                                                                                         |
@@ -218,11 +219,12 @@ The modules may only have these dependencies on each other. An architecture test
 
 ```
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
-                       feature:query, feature:logs, feature:health, feature:notifications,
+                       feature:query, feature:logs, feature:health, feature:notifications, feature:assistant,
                        offline, surface, update, push:notifications, push:work, push:unifiedpush, push:fcm, wear:phone,
                        data:assistant, data:grafana, data:github, data:prometheus, data:loki, data:news, data:alertmanager,
                        data:relay, data:health,
-                       core:alerts, core:auth, core:backup, core:dashboard, core:device, core:health, core:logs, core:notify,
+                       core:alerts, core:assistant, core:auth, core:backup, core:dashboard, core:device, core:health, core:logs,
+                       core:notify,
                        core:query, core:queryview, core:surface, core:transform, core:update, core:wear, core:kept,
                        core:look, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:diagram, core:variableview, core:auth, core:kept, core:look,
@@ -238,6 +240,7 @@ feature:logs       ──▶ core:logs, core:logview, core:query, core:queryview
                        core:ui, core:model
 feature:health     ──▶ core:health, core:alerts, core:kept, core:look, core:ui, core:model
 feature:notifications ──▶ core:notify, core:surface, core:alerts, core:look, core:ui, core:model
+feature:assistant  ──▶ core:assistant, core:auth, core:look, core:ui, core:model
 surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:variableview, core:look, core:ui,
                        core:model
 offline            ──▶ core:alerts, core:auth, core:dashboard, core:kept, core:model
@@ -681,7 +684,7 @@ A window is wide from 600 dp, which is the medium window size class. `WindowWidt
 - The buttons below a full-screen chart have the same width. `EqualButtons` places them below each other if a label does not fit in its half, and it centres a single button.
 - A role is not for the size of an icon, a stroke or a component. The drawing of a chart follows Grafana (section 9.5) and does not use the roles.
 
-The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenColumn`, `ListWithDetail`, `Section`, `ChipRow`, `ConnectedChoice`, `Choices`, `ListRow`, `InfoRow`, `RadioRow`, `CheckRow`, `SwitchRow`, `SwipeRow`, `CardColumn`, `ChoiceSheet`, `ChoicePage`, `ChoiceForm`, `AddressHost`, `AddButton`, `FirstButton`, `SecondButton`, `OtherButton`, `NoticeButton`, `SummaryButton`, `BarTextButton`, `BarSplitButton`, `EdgeTextButton`, `EqualButtons`, `Fact`, `NoticeCard`, `ErrorCard`, `InputField`, `SecretInputField`, `SearchField`, `MainButton`, `SplitButton`, `RemovableChip`, `Pill`, `LabelChips`, `ChoiceChip`, `MenuChip`, `ActionChip`, `MultiChoice`, `ContentCard`, `QuestionDialog`, `DeletionDialog`, `TimeDialog`, `DateDialog`, `DateRangeDialog` and `ProblemText`. A feature only sets the gaps inside its own cards.
+The layout components of `core:ui` apply these rules: `ScreenTopBar`, `RefreshList`, `ScreenColumn`, `ListWithDetail`, `Section`, `ChipRow`, `ConnectedChoice`, `Choices`, `ListRow`, `InfoRow`, `RadioRow`, `CheckRow`, `SwitchRow`, `SwipeRow`, `CardColumn`, `ChoiceSheet`, `ChoicePage`, `ChoiceForm`, `AddressHost`, `AddButton`, `FirstButton`, `SecondButton`, `OtherButton`, `NoticeButton`, `SummaryButton`, `BarTextButton`, `BarSplitButton`, `EdgeTextButton`, `EqualButtons`, `Fact`, `NoticeCard`, `ErrorCard`, `InputField`, `SecretInputField`, `SecretField`, `SearchField`, `AdvancedSection`, `CertificateSwitch`, `MainButton`, `SplitButton`, `RemovableChip`, `Pill`, `LabelChips`, `ChoiceChip`, `MenuChip`, `ActionChip`, `MultiChoice`, `ContentCard`, `QuestionDialog`, `DeletionDialog`, `TimeDialog`, `DateDialog`, `DateRangeDialog` and `ProblemText`. A feature only sets the gaps inside its own cards.
 
 A component that more than one place needs is in `core:ui`, and no feature builds it from the parts of Material again. Section 8.3 has the rule of detekt that enforces it.
 

@@ -46,6 +46,7 @@ export const sidebar = [
     label: "Prometheus and services",
     items: ["targets-and-rules", "stack-health"],
   },
+  "assistant",
   {
     label: "Notifications",
     items: ["notifications", "notification-settings", "unifiedpush"],

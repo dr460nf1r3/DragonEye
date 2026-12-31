@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.button.NoticeButton
+import org.dr460nf1r3.dragoneye.core.ui.input.SecretField
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorAction
@@ -23,7 +24,6 @@ import org.dr460nf1r3.dragoneye.feature.settings.form.ADDRESS
 import org.dr460nf1r3.dragoneye.feature.settings.form.FormField
 import org.dr460nf1r3.dragoneye.feature.settings.form.FormTextField
 import org.dr460nf1r3.dragoneye.feature.settings.form.ProfileFormState
-import org.dr460nf1r3.dragoneye.feature.settings.login.SecretField
 
 /**
  * The field for the [token] only appears with an address, because a token without a relay has no use. The button of

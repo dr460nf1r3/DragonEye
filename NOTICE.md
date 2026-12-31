@@ -719,8 +719,10 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `core/ui/src/main/res/drawable/ui_dashboard.xml`
 - `core/ui/src/main/res/drawable/ui_delete.xml`
 - `core/ui/src/main/res/drawable/ui_done.xml`
+- `core/ui/src/main/res/drawable/ui_edit.xml`
 - `core/ui/src/main/res/drawable/ui_expand.xml`
 - `core/ui/src/main/res/drawable/ui_health.xml`
+- `core/ui/src/main/res/drawable/ui_hide.xml`
 - `core/ui/src/main/res/drawable/ui_history.xml`
 - `core/ui/src/main/res/drawable/ui_lock.xml`
 - `core/ui/src/main/res/drawable/ui_log.xml`
@@ -728,6 +730,7 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `core/ui/src/main/res/drawable/ui_query.xml`
 - `core/ui/src/main/res/drawable/ui_search.xml`
 - `core/ui/src/main/res/drawable/ui_settings.xml`
+- `core/ui/src/main/res/drawable/ui_show.xml`
 - `core/variableview/src/main/res/drawable/variableview_variables.xml`
 - `feature/alerts/src/main/res/drawable/alerts_filter.xml`
 - `feature/alerts/src/main/res/drawable/alerts_silence.xml`
@@ -745,10 +748,7 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `feature/query/src/main/res/drawable/query_targets.xml`
 - `feature/settings/src/main/res/drawable/settings_backup_create.xml`
 - `feature/settings/src/main/res/drawable/settings_backup_restore.xml`
-- `feature/settings/src/main/res/drawable/settings_edit.xml`
-- `feature/settings/src/main/res/drawable/settings_hide.xml`
 - `feature/settings/src/main/res/drawable/settings_language.xml`
-- `feature/settings/src/main/res/drawable/settings_show.xml`
 - `surface/src/main/res/drawable/surface_gone.xml`
 - `surface/src/main/res/drawable/surface_no_alertmanager.xml`
 - `surface/src/main/res/drawable/surface_no_profile.xml`
@@ -786,6 +786,6 @@ These drawables were drawn for this project and are not from an icon set.
 | `core/look/src/main/res/drawable/ic_launcher_monochrome.xml`   | Eye of the themed launcher icon             |
 | `docs/logo.svg`                                                | Launcher icon for the readme                |
 | `app/src/main/res/drawable/splash_eye.xml`                     | Animated eye at the start of the app        |
-| `core/ui/src/main/res/drawable/ui_eye.xml`                     | Eye in the status bar                       |
+| `core/ui/src/main/res/drawable/ui_eye.xml`                     | Eye in the status bar and of the assistant  |
 | `wear/tile/src/main/res/drawable/complication_eye.xml`         | Eye of the complication                     |
 | `wear/tile/src/main/res/drawable/complication_eye_outline.xml` | Eye of the complication on a dimmed display |

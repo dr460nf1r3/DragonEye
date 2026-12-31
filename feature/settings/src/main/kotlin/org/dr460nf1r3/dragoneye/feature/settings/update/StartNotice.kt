@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.update.StartCard
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.backup.RestoredCard
 import org.dr460nf1r3.dragoneye.feature.settings.backup.RestoredViewModel
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 /** The card for the start screen, or null if the user has nothing to answer and nothing to read. */
 @Composable
@@ -60,7 +61,7 @@ internal fun QuestionCard(
     ) {
         ChipRow(Modifier.fillMaxWidth()) {
             NoticeButton(stringResource(R.string.settings_updates_turn_on), onClick = { onChoose(true) })
-            NoticeButton(stringResource(R.string.settings_not_now), onClick = { onChoose(false) })
+            NoticeButton(stringResource(Icons.string.ui_not_now), onClick = { onChoose(false) })
         }
     }
 }
