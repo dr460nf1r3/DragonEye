@@ -8,6 +8,46 @@
 
 All notable changes to DragonEye.
 
+## [0.4.0] - 2026-12-31
+
+### Features
+
+- An AI assistant finds the cause of a problem with the alerts, metrics, logs and dashboards of a profile. It is off until you connect a model with your own server and key
+- The assistant can suggest a silence, an annotation or another change, and the app carries it out only after your tap
+- The alert list can show the alerts of all profiles, below the name of each profile
+- Several alerts can be selected with a long touch, and acknowledged or silenced together
+- A silence can start later, and a pending silence can change its start
+- A silence can be saved as a template with its matchers, duration and comment
+- The dashboard list has a section with the dashboards that you opened last
+- The address of a dashboard or a panel can be shared with DragonEye from another app, and opens with its variables and time
+- A table in full screen can be sorted by a column and filtered by text and values
+- A panel can be shared as an image, a table also as CSV, and an alert as text
+- The detail of a log line opens the lines before and after it
+- A widget shows the chart of a time series panel on the home screen
+- Dashboards show the panels for a list of annotations and for a table of logs
+- The links of a histogram and of a heatmap open
+- The app contains a recorded profile, so Android can prepare the way to the first dashboard before the first start
+- The relay is available as a container image for amd64 and arm64
+
+### Bug fixes
+
+- A silence of one alert leaves out the other firing alerts that have the same labels and more
+- A silence or another change ends also if you close its screen, and a message appears if it failed
+- A chart keeps its height when its annotations arrive
+- The offline view has the current annotations and alert states after a refresh in the background, and also their notices
+- With more alerts than Prometheus gives in one answer, the firing ones are no longer missing
+- A value that looks like a variable stays as it is in the link of a panel
+- The app revokes a login also if the phone could not read it at the sign-out
+- A profile keeps its input and its session if the phone cannot save a new address
+- Encrypted data whose key is lost can be deleted in the profile, without a loss of the profiles
+- UnifiedPush works again after the phone lost its key
+- Names that differ only in hidden or imitated letters, or after the part that is visible, look different
+- With TalkBack, all calls of a flame graph can be reached
+- The watch shows no button without its label at the edge
+- After an action that was interrupted, the watch asks for the state again until the result is certain
+- The watch gets an update that it missed also after the phone app ended
+- The watch gets no text with the address of the server, also not in another spelling
+
 ## [0.3.1] - 2026-12-30
 
 ### Bug fixes
