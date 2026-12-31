@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.logs
 
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.logs.LogQuery.Direction
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogSource
@@ -36,9 +37,10 @@ class LogPagingTest {
                 val random = Random(seed)
                 val lines = List(random.nextInt(40)) { line("$it", at = random.nextInt(12)) }
                 val limit = random.nextInt(from = 1, until = 12)
-                val paging = shufflingSource(lines, maximum = 40, random).allPages(SAMPLE_PROFILE, query(limit))
+                val query = query(limit).copy(direction = Direction.entries.random(random))
+                val paging = shufflingSource(lines, maximum = 40, random).allPages(SAMPLE_PROFILE, query)
 
-                val case = "Seed $seed with ${lines.size} lines and the limit $limit"
+                val case = "Seed $seed with ${lines.size} lines, the limit $limit and ${query.direction}"
                 assertEquals(case, lines.sortedBy { it.text }, paging.lines.sortedBy { it.text })
                 assertEquals(case, paging.lines.map { it.time }.sortedDescending(), paging.lines.map { it.time })
                 assertEquals(case, listOf(false, false), listOf(paging.hasGap, paging.isFull))
@@ -54,9 +56,10 @@ class LogPagingTest {
                 val lines = List(random.nextInt(40)) { line("${random.nextInt(3)}", at = random.nextInt(8)) }
                 val maximum = random.nextInt(from = 1, until = 8)
                 val limit = random.nextInt(from = 1, until = 12)
-                val paging = shufflingSource(lines, maximum, random).allPages(SAMPLE_PROFILE, query(limit))
+                val query = query(limit).copy(direction = Direction.entries.random(random))
+                val paging = shufflingSource(lines, maximum, random).allPages(SAMPLE_PROFILE, query)
 
-                val case = "Seed $seed with ${lines.size} lines, the limit $limit and the maximum $maximum"
+                val case = "Seed $seed with ${lines.size} lines, $limit of $maximum in a page and ${query.direction}"
                 val lost = lines.toMutableList().apply { paging.lines.forEach { assertTrue(case, remove(it)) } }
                 val full = lines.groupBy { it.time }.filterValues { it.size >= maximum }.keys
                 assertEquals(case, emptySet<Instant>(), lost.map { it.time }.toSet() - full)
@@ -98,14 +101,53 @@ class LogPagingTest {
     @Test
     fun `the gap is behind the lines of the time that has too many`() =
         runTest {
-            val lines = listOf(line("new", at = 9)) + List(5) { line("$it", at = 5) } + line("old", at = 1)
-
-            val paging = sourceOf(lines, maximum = 3).allPages(SAMPLE_PROFILE, query(limit = 3))
+            val paging = sourceOf(crowdedTime(), maximum = 3).allPages(SAMPLE_PROFILE, query(limit = 3))
 
             assertEquals(listOf("new", "0", "1", "2", "old"), paging.lines.map { it.text })
             val gap = LogGap(above = 4, time = start.plusNanos(5), reason = LogGap.Reason.SameTime)
             assertEquals(listOf(gap), paging.gaps)
         }
+
+    @Test
+    fun `the next newer page starts at the newest line and has room for it`() {
+        val newer = query(limit = 3).copy(direction = Direction.FORWARD)
+        val list = LogPaging(newer).with(LogPage(listOf(line("c", 9), line("b", 7), line("a", 7)), limit = 3))
+        assertEquals(
+            newer.copy(range = TimeRange(start = start.plusNanos(9), end = start.plusNanos(100)), limit = 4),
+            list.next,
+        )
+
+        val next = list.with(LogPage(listOf(line("d", 11), line("c", 9)), limit = 4))
+
+        assertEquals(listOf("d", "c", "b", "a"), next.lines.map { it.text })
+        assertNull(next.next)
+    }
+
+    @Test
+    fun `the gap of the newer lines is above the lines of the time that has too many`() =
+        runTest {
+            val query = query(limit = 3).copy(direction = Direction.FORWARD)
+
+            val paging = sourceOf(crowdedTime(), maximum = 3).allPages(SAMPLE_PROFILE, query)
+
+            assertEquals(listOf("new", "2", "3", "4", "old"), paging.lines.map { it.text })
+            assertEquals(listOf(1), paging.gaps.map { it.above })
+        }
+
+    @Test
+    fun `a full list keeps the lines at its start in both directions`() {
+        val lines = List(5) { line("$it", at = 9 - it) }
+        val kept =
+            Direction.entries.map { direction ->
+                val query = query(limit = 5).copy(direction = direction)
+                val paging =
+                    LogPaging(query, LogCapacity(lines = 3, characters = 1_000)).with(LogPage(lines, limit = 6))
+                assertEquals(true, paging.isFull)
+                paging.lines.joinToString { it.text }
+            }
+
+        assertEquals(listOf("0, 1, 2", "2, 3, 4"), kept)
+    }
 
     @Test
     fun `a range without lines has one page`() {
@@ -116,16 +158,16 @@ class LogPagingTest {
 
     @Test
     fun `a full list asks for no older lines`() {
-        val lines = List(LogPaging.MAX_LINES + 1) { line("$it", at = 99) }
+        val lines = List(LogCapacity.WHOLE.lines + 1) { line("$it", at = 99) }
 
-        assertFullness(isFull = false, lines.take(LogPaging.MAX_LINES), limit = LogPaging.MAX_LINES + 1)
-        assertFullness(isFull = true, lines.take(LogPaging.MAX_LINES), limit = LogPaging.MAX_LINES)
-        assertFullness(isFull = true, lines, limit = LogPaging.MAX_LINES + 2)
+        assertFullness(isFull = false, lines.take(LogCapacity.WHOLE.lines), limit = LogCapacity.WHOLE.lines + 1)
+        assertFullness(isFull = true, lines.take(LogCapacity.WHOLE.lines), limit = LogCapacity.WHOLE.lines)
+        assertFullness(isFull = true, lines, limit = LogCapacity.WHOLE.lines + 2)
     }
 
     @Test
     fun `a list of long lines is full at the total size, and it has at least one line`() {
-        val third = "x".repeat(LogPaging.MAX_CHARACTERS / 3 - 10)
+        val third = "x".repeat(LogCapacity.WHOLE.characters / 3 - 10)
         val lines = List(5) { line(third, at = 9 - it) }
         val first = LogPaging(query(limit = 2)).with(LogPage(lines.take(2), limit = 2))
         assertEquals(false, first.isFull)
@@ -139,7 +181,7 @@ class LogPagingTest {
 
     @Test
     fun `the labels of a line count for the size`() {
-        val large = mapOf("trace" to "x".repeat(LogPaging.MAX_CHARACTERS / 2))
+        val large = mapOf("trace" to "x".repeat(LogCapacity.WHOLE.characters / 2))
         val lines = listOf(line("a", at = 9).copy(metadata = large), line("b", at = 8).copy(parsed = large))
 
         val paging = LogPaging(query(limit = 2)).with(LogPage(lines, limit = 2))
@@ -150,7 +192,7 @@ class LogPagingTest {
     /** Each page has its own objects for the streams, also for a stream of the page before it. */
     @Test
     fun `the labels of a stream count once for each page`() {
-        val value = "x".repeat(LogPaging.MAX_CHARACTERS / 5)
+        val value = "x".repeat(LogCapacity.WHOLE.characters / 5)
 
         fun page(at: Int): List<LogLine> {
             val large = LogStream(mapOf("job" to value))
@@ -171,7 +213,7 @@ class LogPagingTest {
     ) {
         val paging = LogPaging(query(limit)).with(LogPage(lines, limit))
         assertEquals(isFull, paging.isFull)
-        assertEquals(LogPaging.MAX_LINES, paging.lines.size)
+        assertEquals(LogCapacity.WHOLE.lines, paging.lines.size)
         assertNull(paging.next)
     }
 
@@ -208,4 +250,6 @@ class LogPagingTest {
         range = TimeRange(start = start, end = start.plusNanos(until)),
         limit = limit,
     )
+
+    private fun crowdedTime() = listOf(line("new", at = 9)) + List(5) { line("$it", at = 5) } + line("old", at = 1)
 }

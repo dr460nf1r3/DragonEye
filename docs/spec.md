@@ -162,7 +162,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:queryview`          | Android | The parts that the query console and the log screen share: query field, run button, period, saving, the notes about an old result, the cards that link them                                      |
 | `core:variableview`       | Android | The button and the sheet of the variables, for the dashboard screen and the setup of a widget                                                                                                    |
 | `core:lezer`              | JVM     | The runtime of Lezer, which reads the parser tables of a query language. PromQL and LogQL use it                                                                                                 |
-| `core:logs`               | JVM     | The contract for the logs of Loki, a line with its level and its fields, the paging, the run of a query, the LogQL grammar, the builder, the selector for the labels of an alert                 |
+| `core:logs`               | JVM     | The contract for the logs of Loki, a line with its level and its fields, the paging, the run of a query, the lines around a line, the LogQL grammar, the builder, the selector for an alert      |
 | `core:logview`            | Android | The row and the detail of a log line, for the log screen and the logs panel                                                                                                                      |
 | `core:health`             | JVM     | State of the four services, the wire format of the status of the relay                                                                                                                           |
 | `core:notify`             | JVM     | Rules, content and actions of the notifications, polling, registration, the wire format of the push                                                                                              |
@@ -188,7 +188,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `feature:silences`        | Android | Silence list, silence form                                                                                                                                                                       |
 | `feature:history`         | Android | Timeline of fired and resolved alerts                                                                                                                                                            |
 | `feature:query`           | Android | Query console, history and saved queries, targets, rules                                                                                                                                         |
-| `feature:logs`            | Android | The log screen with the selector editor and the live tail                                                                                                                                        |
+| `feature:logs`            | Android | The log screen with the selector editor and the live tail, the lines around a line                                                                                                               |
 | `feature:health`          | Android | Stack health                                                                                                                                                                                     |
 | `feature:settings`        | Android | Profiles, login, app lock, the onboarding, the updates, backup and restore                                                                                                                       |
 | `feature:notifications`   | Android | Notification settings of a profile, quiet hours, severity rules                                                                                                                                  |
@@ -221,8 +221,8 @@ app                ──▶ feature:dashboards, feature:settings, feature:alert
                        core:alerts, core:auth, core:backup, core:dashboard, core:device, core:health, core:logs, core:notify,
                        core:query, core:queryview, core:surface, core:transform, core:update, core:wear, core:kept,
                        core:look, core:ui, core:model
-feature:dashboards ──▶ core:dashboard, core:chart, core:diagram, core:variableview, core:auth, core:kept, core:look,
-                       core:ui, core:model
+feature:dashboards ──▶ core:dashboard, core:chart, core:diagram, core:variableview, core:auth, core:logs, core:kept,
+                       core:look, core:ui, core:model
 feature:settings   ──▶ core:alerts, core:backup, core:dashboard, core:auth, core:surface, core:update, core:kept,
                        core:look, core:ui, core:model
 feature:alerts     ──▶ core:alerts, core:auth, core:kept, core:look, core:ui, core:model

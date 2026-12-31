@@ -72,9 +72,15 @@ public fun RefreshList(
 public fun ScreenList(
     insets: PaddingValues,
     modifier: Modifier = Modifier,
+    state: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
-    ItemColumn(insets = insets, modifier = modifier.padding(top = insets.calculateTopPadding()), content = content)
+    ItemColumn(
+        insets = insets,
+        modifier = modifier.padding(top = insets.calculateTopPadding()),
+        state = state,
+        content = content,
+    )
 }
 
 @Composable

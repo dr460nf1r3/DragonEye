@@ -145,6 +145,28 @@ out of a line, but a label or a value shows them too, and an empty value is `""`
 A label or a value has two backslashes for each one in its text. A copy
 and a filter have the exact text.
 
+## Surrounding lines
+
+A filter hides the lines that explain an error. Open the details of a line and tap _Show
+surrounding lines_ to see what the same program wrote before and after it. This also
+works for a line of a [logs panel](dashboards.md#logs-panel) in full screen.
+
+![The surrounding lines with the open line in the middle](images/logs/surrounding.png)
+
+The screen shows all lines of the stream, which is the set of lines with the same labels. The
+filters and the parsers of your query do not count here. The line that you opened is
+marked, the newer lines are above it, and the older ones are below.
+
+_Load newer lines_ and _Load older lines_ add more lines at each end. The list goes at
+most 7 days back and 7 days forward. When an end has no more lines, a text there says so. The screen does
+not wait for new lines. Use [_Live_](#new-lines-live) for them.
+
+The button in the top bar opens the same lines in the log screen, where you can change the
+query. The back gesture leads back to your place in the list.
+
+If a Loki before version 3 has a query with a parser, a label of the parser can replace the
+value of a label of the stream. The surrounding lines are then empty.
+
 ## Saved queries
 
 The bookmark in the top bar saves the query with a name, and the clock next to it
@@ -155,7 +177,7 @@ with the query console, so a name can only be there one time.
 
 The app stores the text of a query until
 [the session ends](query-history.md#without-a-session), and a saved query longer than
-that. It never stores a log line on the phone.
+that. It never stores a log line on the phone. This is also true for the surrounding lines.
 
 For this reason, the [saved data](dashboards.md#without-a-connection) of a starred
 dashboard leaves out each logs panel. It also leaves out each other panel that has a

@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.logs.LogLine
 import org.dr460nf1r3.dragoneye.core.logs.LogPage
 import org.dr460nf1r3.dragoneye.core.logs.LogPaging
 import org.dr460nf1r3.dragoneye.core.logs.LogQuery
+import org.dr460nf1r3.dragoneye.core.logs.LogQuery.Direction
 import org.dr460nf1r3.dragoneye.core.logs.LogStream
 import org.dr460nf1r3.dragoneye.core.logs.LogTail
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -42,7 +43,8 @@ internal class LogRun(
     fun lines(
         range: TimeRange = range(),
         limit: Int = LIMIT,
-    ): Flow<Outcome<LogPage>> = server.source.lines(server.profile, query(range, limit))
+        direction: Direction = Direction.BACKWARD,
+    ): Flow<Outcome<LogPage>> = server.source.lines(server.profile, query(range, limit, direction))
 
     /** Reads a tail from the [from] nanoseconds after the start of the run. */
     fun tail(from: Long): Flow<LogTail> =
@@ -53,7 +55,10 @@ internal class LogRun(
             since = start.plusNanos(from),
         )
 
-    suspend fun allPages(limit: Int): LogPaging = server.source.allPages(server.profile, query(range(), limit))
+    suspend fun allPages(
+        limit: Int,
+        direction: Direction = Direction.BACKWARD,
+    ): LogPaging = server.source.allPages(server.profile, query(range(), limit, direction))
 
     suspend fun labelNames(): List<String> =
         server.source.labelNames(server.profile, source = server.uid, range = range()).expectSuccess()
@@ -73,7 +78,14 @@ internal class LogRun(
     private fun query(
         range: TimeRange,
         limit: Int,
-    ) = LogQuery(source = server.uid, expression = selector, range = range, limit = limit)
+        direction: Direction,
+    ) = LogQuery(
+        source = server.uid,
+        expression = selector,
+        range = range,
+        limit = limit,
+        direction = direction,
+    )
 
     fun placeOf(line: LogLine): Long = Duration.between(start, line.time).toNanos()
 }

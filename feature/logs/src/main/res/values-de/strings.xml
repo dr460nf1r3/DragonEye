@@ -38,7 +38,7 @@
     <string name="logs_nothing">Keine Zeilen</string>
     <string name="logs_nothing_hint">Die Abfrage ist gültig, aber keine Zeile passt dazu. Prüfe die Labels und die Filter oder wähle einen längeren Zeitraum.</string>
     <string name="logs_gap">Hier können Zeilen fehlen</string>
-    <string name="logs_gap_hint">Der Zeitpunkt darüber hat mehr Zeilen, als Loki in einer Antwort liefert.</string>
+    <string name="logs_gap_hint">Ein Zeitpunkt hat mehr Zeilen, als Loki in einer Antwort liefert.</string>
     <string name="logs_live">Live</string>
     <string name="logs_live_connecting">Verbindet</string>
     <string name="logs_live_no_network">Kein Netzwerk</string>
@@ -84,4 +84,26 @@
     <string name="logs_limit_hint">Die neue Zahl gilt ab der nächsten Ausführung.</string>
     <string name="logs_choose">Wähle eine Zeile</string>
     <string name="logs_choose_hint">Ihr ganzer Text und ihre Labels öffnen sich hier.</string>
+    <string name="logs_surrounding">Umliegende Zeilen</string>
+    <!-- %1$s is a program and %2$s the host where it runs, for example “nginx on web-1”. -->
+    <string name="logs_surrounding_stream">%1$s auf %2$s</string>
+    <string name="logs_surrounding_search">In der Log-Ansicht öffnen</string>
+    <!-- A screen reader speaks it after the highlighted line. -->
+    <string name="logs_surrounding_open_line">Die geöffnete Zeile</string>
+    <string name="logs_surrounding_load_newer">Neuere Zeilen laden</string>
+    <string name="logs_surrounding_load_older">Ältere Zeilen laden</string>
+    <string name="logs_surrounding_newer_failed">Neuere Zeilen wurden nicht geladen</string>
+    <string name="logs_surrounding_no_newer">Noch keine neueren Zeilen</string>
+    <plurals name="logs_surrounding_no_newer_in">
+        <item quantity="one">Keine neueren Zeilen an dem %1$,d Tag nach dieser Zeile</item>
+        <item quantity="other">Keine neueren Zeilen in den %1$,d Tagen nach dieser Zeile</item>
+    </plurals>
+    <plurals name="logs_surrounding_no_older_in">
+        <item quantity="one">Keine älteren Zeilen an dem %1$,d Tag vor dieser Zeile</item>
+        <item quantity="other">Keine älteren Zeilen in den %1$,d Tagen vor dieser Zeile</item>
+    </plurals>
+    <string name="logs_surrounding_full_hint">Mehr Zeilen behält die App hier nicht. Öffne die Log-Ansicht, um weiterzulesen.</string>
+    <string name="logs_surrounding_nothing_hint">Loki hat diese Zeile nicht mehr und auch keine andere Zeile ihres Streams in der Nähe.</string>
+    <string name="logs_surrounding_no_stream">Kein Stream für diese Zeile</string>
+    <string name="logs_surrounding_no_stream_hint">Loki kann mit keinem Label dieser Zeile suchen. Eine Abfrage kann die Labels eines Streams ändern oder entfernen, zum Beispiel mit label_format.</string>
 </resources>

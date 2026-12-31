@@ -36,9 +36,9 @@ class NewerLinesTest {
     @Test
     fun `the oldest lines go when the list is full`() {
         val list = page(line("b", 2), line("a", 1))
-        val full = list.withNewer(List(LogPaging.MAX_LINES - 1) { line("$it", 10 + it) })
+        val full = list.withNewer(List(LogCapacity.WHOLE.lines - 1) { line("$it", 10 + it) })
 
-        assertEquals(LogPaging.MAX_LINES, full.lines.size)
+        assertEquals(LogCapacity.WHOLE.lines, full.lines.size)
         assertEquals("b", full.lines.last().text)
         assertEquals(true, full.isFull)
         assertNull(full.next)
@@ -46,7 +46,7 @@ class NewerLinesTest {
 
     @Test
     fun `long lines also push out the oldest ones, and one line always stays`() {
-        val half = "x".repeat(LogPaging.MAX_CHARACTERS / 2 - 100)
+        val half = "x".repeat(LogCapacity.WHOLE.characters / 2 - 100)
         val list = page(line("a", 1)).withNewer(listOf(line(half, 2), line(half, 3)))
         assertEquals(listOf(half, half, "a"), list.texts())
 
@@ -79,7 +79,7 @@ class NewerLinesTest {
         val dropped = listOf(DroppedLines(count = 5, since = start))
         val list = page(line("a", 1)).withNewer(emptyList(), dropped)
 
-        val full = list.withNewer(List(LogPaging.MAX_LINES) { line("$it", 10 + it) })
+        val full = list.withNewer(List(LogCapacity.WHOLE.lines) { line("$it", 10 + it) })
 
         assertEquals(emptyList<LogGap>(), full.gaps)
     }
@@ -87,12 +87,12 @@ class NewerLinesTest {
     @Test
     fun `a list that did not fit between has a place for the missing lines`() {
         val shown = page(line("a", 1))
-        val waiting = LogPaging.forTail(query).withNewer(List(LogPaging.MAX_LINES) { line("$it", 10 + it) })
+        val waiting = LogPaging.forTail(query).withNewer(List(LogCapacity.WHOLE.lines) { line("$it", 10 + it) })
         assertEquals(emptyList<LogGap>(), shown.withNewer(waiting).gaps)
 
         val tooMany = waiting.withNewer(listOf(line("last", 20_000)))
 
-        val expected = LogGap(above = LogPaging.MAX_LINES, time = start.plusNanos(11), reason = Reason.Skipped)
+        val expected = LogGap(above = LogCapacity.WHOLE.lines, time = start.plusNanos(11), reason = Reason.Skipped)
         assertEquals(listOf(expected), shown.withNewer(tooMany).gaps)
     }
 

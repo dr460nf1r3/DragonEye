@@ -21,6 +21,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
+import org.dr460nf1r3.dragoneye.core.logs.LogLine
+import org.dr460nf1r3.dragoneye.core.logs.logql.LineFilterRequest
+import org.dr460nf1r3.dragoneye.core.logs.surrounding.LinePlace
 import org.dr460nf1r3.dragoneye.core.logview.LogLineDetail
 import org.dr460nf1r3.dragoneye.core.logview.LogLineSheet
 import org.dr460nf1r3.dragoneye.core.logview.rememberOpenLine
@@ -49,6 +52,8 @@ internal fun LogPanes(
     val answer = state.result.answer
     val open = rememberOpenLine(remember(answer?.lines) { answer?.run { StableList(lines) } })
     val line = open.line
+    val showSurrounding =
+        answer?.run { { shown: LogLine -> actions.links.onShowSurrounding(LinePlace(query.source, shown)) } }
     val list = rememberLazyListState()
     StartAtTop(list, run = answer?.number)
     val scope = rememberCoroutineScope()
@@ -58,13 +63,13 @@ internal fun LogPanes(
         val isWide = maxWidth >= WindowWidth.Expanded
         val closing by closeOnBack(isOpen = isWide && line != null, onClose = open::close)
         val pane: @Composable () -> Unit = {
-            Box(Modifier.graphicsLayer { alpha = 1f - closing }) {
-                if (line == null) {
-                    ChooseLine()
-                } else {
-                    LogLineDetail(line = line, zone = zone, onClose = null, onFilter = actions.onFilter)
-                }
-            }
+            LinePane(
+                line = line,
+                zone = zone,
+                onShowSurrounding = showSurrounding,
+                onFilter = actions.onFilter,
+                modifier = Modifier.graphicsLayer { alpha = 1f - closing },
+            )
         }
         ListWithDetail(
             insets = insets,
@@ -94,14 +99,41 @@ internal fun LogPanes(
             }
         }
         if (!isWide && line != null) {
-            LogLineSheet(line = line, zone = zone, onDismiss = open::close, onFilter = actions.onFilter)
+            LogLineSheet(
+                line = line,
+                zone = zone,
+                onDismiss = open::close,
+                onShowSurrounding = showSurrounding,
+                onFilter = actions.onFilter,
+            )
         }
     }
 }
 
 @Composable
-private fun ChooseLine() {
-    EmptyState(title = stringResource(R.string.logs_choose), explanation = stringResource(R.string.logs_choose_hint))
+private fun LinePane(
+    line: LogLine?,
+    zone: ZoneId,
+    onShowSurrounding: ((LogLine) -> Unit)?,
+    onFilter: (LineFilterRequest) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier) {
+        if (line == null) {
+            EmptyState(
+                title = stringResource(R.string.logs_choose),
+                explanation = stringResource(R.string.logs_choose_hint),
+            )
+        } else {
+            LogLineDetail(
+                line = line,
+                zone = zone,
+                onClose = null,
+                onShowSurrounding = onShowSurrounding,
+                onFilter = onFilter,
+            )
+        }
+    }
 }
 
 // A new run has other lines. The number is saved, so a rotation keeps the place in the list.

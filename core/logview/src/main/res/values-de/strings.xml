@@ -9,6 +9,7 @@
     <string name="logview_fields">Felder der Zeile</string>
     <string name="logview_log_line">Logzeile</string>
     <string name="logview_copy_line">Zeile kopieren</string>
+    <string name="logview_surrounding">Umliegende Zeilen anzeigen</string>
     <string name="logview_too_long">Die Zeile ist zu lang zum Kopieren.</string>
     <string name="logview_line">Zeile</string>
     <string name="logview_actions">Aktionen für %1$s</string>

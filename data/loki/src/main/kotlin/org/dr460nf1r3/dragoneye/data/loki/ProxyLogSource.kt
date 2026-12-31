@@ -80,7 +80,7 @@ public class ProxyLogSource
                     listOf(
                         "query" to query.expression,
                         "limit" to query.limit.toString(),
-                        "direction" to "backward",
+                        "direction" to query.direction.name.lowercase(),
                     ),
                 read = LokiAnswerParser::lines,
             ).then { lines -> Outcome.Success(LogPage(lines, query.limit)) }

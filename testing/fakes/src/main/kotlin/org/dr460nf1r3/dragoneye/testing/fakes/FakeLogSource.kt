@@ -93,7 +93,9 @@ class FakeLogSource(
 
     private fun pageOf(query: LogQuery): LogPage {
         val limit = query.limit.coerceAtMost(maximum)
-        return LogPage(linesIn(query.range).sortedByDescending { it.time }.take(limit), limit)
+        val sorted = linesIn(query.range).sortedByDescending { it.time }
+        val isForward = query.direction == LogQuery.Direction.FORWARD
+        return LogPage(if (isForward) sorted.takeLast(limit) else sorted.take(limit), limit)
     }
 
     private fun labelsIn(range: TimeRange) = linesIn(range).asSequence().flatMap { it.stream.labels.entries }
