@@ -77,7 +77,8 @@ message, so look at the list the next time.
 
 ## Create or edit a silence
 
-Tap _New silence_ for an empty form, or tap a silence to edit it. On a wide screen,
+Tap _New silence_ for an empty form, or tap a silence to edit it. If you have
+[templates](#templates), _New silence_ offers them first. On a wide screen,
 the form opens next to the list. If the silence is expired, the form creates a new
 one with the same matchers and comment, and with you as the creator.
 
@@ -153,6 +154,38 @@ create the silence twice. Look for it in the list instead.
 If you change the matchers of an active silence, Alertmanager ends it and creates
 another one. The old silence is then in the list as expired. The same happens if you change
 the start of a pending silence to _Now_.
+
+## Templates
+
+A template is a silence for work that repeats, for example the reboot of a host. It has a
+name, the matchers, a duration and a comment. It has no fixed end, and no creator. You are
+the creator of each silence that you make with it.
+
+To make a template, open the menu of a silence in the list or the menu of the form and tap
+_Save as template_. Enter a name and change the rest if necessary. In the form, you can do
+this before the silence is saved. A chosen end becomes the duration from the start to this
+end.
+
+![The form for a template with its name, one matcher and a duration of 30 minutes](images/silences/template.png)
+
+_Other duration_ asks for a number of minutes, hours or days. The comment can stay empty.
+The form of each silence from the template then asks for it.
+
+As soon as you have a template, _New silence_ shows a list:
+
+![The sheet with three templates and the button Empty silence](images/silences/templates.png)
+
+Tap a template to open the form with its values. Nothing is saved until you tap _Silence_,
+and the app asks in the same way as for other silences if it matches many alerts.
+_Empty silence_ opens the empty form.
+
+The menu of a template has _Edit_ and _Delete_. Neither of them changes the silences that
+you made with the template.
+
+The templates belong to the profile and to your user, and they are encrypted on the phone.
+Alertmanager and other operators do not see them. They stay when you sign out. If you
+delete the profile or change its Grafana URL, the app deletes them. A
+[backup](backup.md) contains them.
 
 ## Problems
 

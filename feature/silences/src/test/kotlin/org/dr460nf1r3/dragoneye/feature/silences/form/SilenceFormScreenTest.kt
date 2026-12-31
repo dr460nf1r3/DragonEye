@@ -285,6 +285,18 @@ class SilenceFormScreenTest {
         find("Save changes").assertIsDisplayed()
     }
 
+    @Test
+    fun `the menu of the form makes a template of what is in it`() {
+        show()
+        find("Comment").performTextInput("Disk swap")
+
+        compose.onNodeWithContentDescription("More").performClick()
+        text("Save as template").performClick()
+
+        assertEquals(listOf("template of Disk swap"), opened)
+        assertEquals(0, screens.silences.saved.size)
+    }
+
     private fun saveOne() {
         screens.source.alerts += alert("DiskFull")
         show(SilenceFormKey(fingerprint = "DiskFull/node-1"))
@@ -301,6 +313,7 @@ class SilenceFormScreenTest {
                     onBack = { closed++ },
                     onSignIn = {},
                     onOpenAlert = { opened += it.value },
+                    onSaveTemplate = { opened += "template of ${it.comment}" },
                     viewModel = viewModel,
                 )
             }

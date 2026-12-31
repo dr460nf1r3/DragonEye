@@ -225,7 +225,7 @@ class SilenceFormViewModelTest {
         val form = edit("first", saved).editing().form
 
         assertEquals("Longer than expected" to listOf(NODES), form.comment to form.matchers)
-        assertEquals(SilencePeriod.ONE_DAY, form.period)
+        assertEquals(24 * 60, form.minutes)
     }
 
     @Test

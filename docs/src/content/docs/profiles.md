@@ -221,6 +221,9 @@ Sign-out also deletes what the app got from the server or wrote for this profile
 - the kept values of the [variables](variables.md#kept-values)
 - the [query history](query-history.md), but not the saved queries
 
+The [templates for silences](silences.md#templates) stay too. The app shows them again after you sign in
+as the same user.
+
 The app also removes the [notifications](notifications.md) of the profile that Android
 still shows, and forgets which alerts it showed. It does the same if the session ends by itself, if you change the Grafana
 URL or if you delete the profile. After the next login, alerts that still fire can thus
@@ -258,12 +261,13 @@ _Delete encrypted data_ then makes a new key, after a confirmation. This deletes
 
 - the logins and the tokens of the relays
 - the [query history](query-history.md) and the saved queries
+- the [templates for silences](silences.md#templates)
 - the kept values of the [variables](variables.md#kept-values)
 - the data for the use [without a connection](offline.md)
 
 Your profiles, the settings of the app and the settings for the notifications stay. Sign in
 again in each profile, and enter the token of the relay again in the form of the profile. A
-[backup](backup.md) also brings back the logins and the saved queries. If the key is there
+[backup](backup.md) also brings back the logins, the saved queries and the templates. If the key is there
 again when you confirm, the app deletes nothing.
 
 ## Open screens

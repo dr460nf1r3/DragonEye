@@ -24,6 +24,7 @@ The app writes its profiles, logins and settings to one file, and reads them fro
 | Profiles and the active one                        | Yes         |                                                           |
 | Sessions of all login methods, tokens of the relay | Yes         |                                                           |
 | Saved queries and query history                    | Yes         |                                                           |
+| Silence templates                                  | Yes         |                                                           |
 | Chosen values of dashboard variables               | Yes         |                                                           |
 | Notification rules and choices of each profile     | Yes         |                                                           |
 | Refresh in the background of each profile          | Yes         | Without the last run.                                     |

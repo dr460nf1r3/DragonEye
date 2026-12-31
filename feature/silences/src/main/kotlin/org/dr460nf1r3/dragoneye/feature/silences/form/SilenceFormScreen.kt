@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
 import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.barScroll
 import org.dr460nf1r3.dragoneye.core.ui.layout.rememberBarScroll
@@ -24,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.silences.R
+import org.dr460nf1r3.dragoneye.feature.silences.component.templateMenu
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -45,7 +47,7 @@ internal fun SilenceFormScreen(
                 title = stringResource(if (state.isChange) R.string.silences_edit else R.string.silences_new),
                 scroll = scroll,
                 onBack = actions.onDone.takeIf { hasBackButton },
-            )
+            ) { if (state is SilenceFormState.Editing) OverflowMenu(templateMenu(actions.onSaveTemplate)) }
         },
     ) { insets ->
         val inside = Modifier.padding(insets)

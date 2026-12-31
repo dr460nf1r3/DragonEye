@@ -88,4 +88,28 @@
 
     <string name="silences_saved">Silence saved</string>
     <string name="silences_done">Done</string>
+
+    <string name="silences_save_template">Save as template</string>
+    <string name="silences_templates">Templates</string>
+    <string name="silences_empty">Empty silence</string>
+    <string name="silences_template_summary" translatable="false">%1$s · %2$s</string>
+    <string name="silences_template_change">Edit</string>
+    <string name="silences_template_delete_question">Delete this template?</string>
+    <string name="silences_template_delete_hint">The app deletes “%1$s”. The silences that you made with it stay as they are. You cannot undo this.</string>
+    <string name="silences_template_not_deleted">Template not deleted</string>
+    <string name="silences_template_new">New template</string>
+    <string name="silences_template_edit">Edit template</string>
+    <string name="silences_template_name">Name</string>
+    <string name="silences_template_name_hint">The work that repeats, for example “Reboot web-1”</string>
+    <string name="silences_template_no_name">Enter a name for the template</string>
+    <string name="silences_template_name_in_use">Another template has this name</string>
+    <string name="silences_template_comment_hint">The reason. If you leave it empty, each new silence asks for it.</string>
+    <string name="silences_template_save">Save template</string>
+    <string name="silences_duration">Duration</string>
+    <string name="silences_other_duration">Other duration</string>
+    <string name="silences_number">Number</string>
+    <string name="silences_wrong_number">Enter a number from 1 to %1$d</string>
+    <string name="silences_minutes">Minutes</string>
+    <string name="silences_hours">Hours</string>
+    <string name="silences_days">Days</string>
 </resources>

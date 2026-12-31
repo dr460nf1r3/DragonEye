@@ -13,7 +13,6 @@ import org.dr460nf1r3.dragoneye.core.kept.OfflineStore
 import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
-import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
 
 /** The files of the phone, each one as the contract of the module that needs it. */
@@ -40,9 +39,6 @@ internal object StoreModule {
 
     @Provides
     fun owners(files: DeviceFiles): ProfileOwners = files.owners
-
-    @Provides
-    fun queryLogs(files: DeviceFiles): QueryLogStore = files.queryLogs
 
     @Provides
     fun notifications(files: DeviceFiles): NotificationStore = files.notifications

@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 /** Asks for a name and saves the query. A name that is already in use [isKnown]. */
 @Composable
@@ -21,7 +22,7 @@ internal fun SaveButton(
 ) {
     var isNaming by rememberSaveable { mutableStateOf(false) }
     BarButton(
-        icon = R.drawable.queryview_save,
+        icon = Icons.drawable.ui_save,
         description = stringResource(R.string.queryview_save),
         onClick = { isNaming = true },
         isEnabled = isEnabled,

@@ -66,7 +66,7 @@ internal class BackupPhone(
     private val data by lazy {
         val first = FakeProfileData { onForget() }
         profileDataOf(pending) {
-            with(files) { setOf(first, savedProfiles, queryLogs, choices, notifications, offline) }
+            with(files) { setOf(first, savedProfiles, queryLogs, templates, choices, notifications, offline) }
         }
     }
 
@@ -94,7 +94,7 @@ internal class BackupPhone(
             }
         val stores =
             with(ProfilePartModule) {
-                setOf(queries(files), choices(files), notifications(files), offline(files))
+                setOf(queries(files), templates(files), choices(files), notifications(files), offline(files))
             }
         AppBackups(
             parts = BackupParts(settings, stores + authentication.backupParts),

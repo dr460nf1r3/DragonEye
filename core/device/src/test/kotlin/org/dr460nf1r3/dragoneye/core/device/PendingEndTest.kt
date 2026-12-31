@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.alerts.template.SilenceTemplate
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
 import org.dr460nf1r3.dragoneye.core.kept.RefreshRun
 import org.dr460nf1r3.dragoneye.core.model.Dated
@@ -38,6 +40,13 @@ import java.time.ZoneOffset
 
 private val HOME = SAMPLE_PROFILE.id
 private val SHOWN = mapOf(NotificationKey("group") to mapOf(Fingerprint("disk") to KEPT_AT))
+private val TEMPLATE =
+    SilenceTemplate(
+        name = "Reboot",
+        matchers = listOf(LabelMatcher(name = "instance", value = "web-1")),
+        minutes = 30,
+        comment = "",
+    )
 private val FULL = Outcome.Failure(StackError.StorageFailed)
 
 /** The files while the data of a user who left is still in them, also for the same user after a new login. */
@@ -60,6 +69,7 @@ class PendingEndTest {
             files.profiles.save(SAMPLE_PROFILE)
             files.kept.write(SAMPLE_PROFILE, keptText("alerts"))
             files.queryLogs.update(HOME) { it.withSaved("Up", ConsoleQuery("up")) }
+            files.templates.update(HOME) { listOf(TEMPLATE) }
             files.offline.updateState(HOME) {
                 it.copy(hasStars = true, lastRun = RefreshRun(KEPT_AT, RefreshRun.End.COMPLETE, dashboards = 1))
             }
@@ -78,6 +88,12 @@ class PendingEndTest {
                     .log(HOME)
                     .first()
                     .saved
+                    .isNotEmpty()
+            },
+            "templates".takeIf {
+                files.templates
+                    .templates(HOME)
+                    .first()
                     .isNotEmpty()
             },
             "run".takeIf {
@@ -104,7 +120,7 @@ class PendingEndTest {
     @Test
     fun `no file shows data that must go, until it is gone`() =
         runTest {
-            assertEquals(listOf("alerts", "queries", "run", "shown", "widget"), visible())
+            assertEquals(listOf("alerts", "queries", "templates", "run", "shown", "widget"), visible())
             (ProfileEnd.entries - ProfileEnd.SESSION_ENDED).forEach { end ->
                 files.pendingEnds.add(PendingEnd(HOME, end))
                 assertEquals("$end", emptyList<String>(), visible())
@@ -117,7 +133,7 @@ class PendingEndTest {
         runTest {
             files.pendingEnds.add(PendingEnd(HOME, ProfileEnd.SESSION_ENDED))
 
-            assertEquals(listOf("alerts", "queries"), visible())
+            assertEquals(listOf("alerts", "queries", "templates"), visible())
         }
 
     @Test
@@ -125,15 +141,16 @@ class PendingEndTest {
         runTest {
             val plain = listOf("pending-ends", "profiles", "offline", "notifications").map { "settings/$it.json.tmp" }
             val blocked = plain.map { File(application.filesDir, it) }
-            (blocked + File(application.noBackupFilesDir, "sealed/queries.tmp")).forEach {
+            val sealed = listOf("queries", "silence-templates").map { "sealed/$it.tmp" }
+            (blocked + sealed.map { File(application.noBackupFilesDir, it) }).forEach {
                 assertTrue(File(it, "content").mkdirs())
             }
 
             files.pendingEnds.add(PendingEnd(HOME, ProfileEnd.DELETED))
 
             assertEquals(emptyList<String>(), visible())
-            val stores = listOf(files.savedProfiles, files.queryLogs, files.offline, files.notifications)
-            assertEquals(List(4) { FULL }, stores.map { it.forget(HOME, ProfileEnd.DELETED) })
+            val stores = with(files) { listOf(savedProfiles, queryLogs, templates, offline, notifications) }
+            assertEquals(List(5) { FULL }, stores.map { it.forget(HOME, ProfileEnd.DELETED) })
             assertEquals(FULL, files.offline.forget(HOME, ProfileEnd.SIGNED_OUT))
         }
 }

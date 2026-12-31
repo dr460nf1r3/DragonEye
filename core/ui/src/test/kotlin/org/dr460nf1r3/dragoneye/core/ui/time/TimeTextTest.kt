@@ -46,6 +46,7 @@ class TimeTextTest {
 
         assertEquals("27. Dez. 2026, 14:30", text.moment(NOW))
         assertEquals("2 Std., 5 Min.", text.duration(Duration.ofMinutes(125)))
+        assertEquals("2 Stunden, 5 Minuten", text.duration(Duration.ofMinutes(125), isShort = false))
     }
 
     @Test
@@ -150,6 +151,13 @@ class TimeTextTest {
         assertEquals(lengths.values.toList(), lengths.keys.map { text.duration(it) })
         assertEquals("5 min, 42 sec", text.duration(Duration.parse("PT5M42S"), ChronoUnit.SECONDS))
         assertEquals("0 sec", text.duration(Duration.ZERO, ChronoUnit.SECONDS))
+    }
+
+    @Test
+    fun `a chosen duration is in whole words`() {
+        assertEquals("30 minutes", text.duration(Duration.ofMinutes(30), isShort = false))
+        assertEquals("1 hour, 30 minutes", text.duration(Duration.ofMinutes(90), isShort = false))
+        assertEquals("1 day", text.duration(Duration.ofDays(1), isShort = false))
     }
 
     @Test
