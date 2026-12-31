@@ -7,6 +7,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
@@ -19,6 +20,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.FullScreenPanelKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceListKey
@@ -119,6 +121,16 @@ class LinkViewModelTest {
 
             assertEquals(null, screenOf(links))
             assertEquals(SAMPLE_PROFILE, profiles.active.first())
+        }
+
+    @Test
+    fun `a chart opens in full screen above its dashboard`() =
+        runTest {
+            links.open(Link.Surface(SurfaceDestination.PanelPage(office.id, "nodes", PanelKey("7"))))
+
+            val panel = FullScreenPanelKey(uid = "nodes", panel = "7")
+            val expected = replacing(office, DashboardListKey, DashboardKey("nodes"), panel)
+            assertEquals(expected, links.screens.first())
         }
 
     @Test

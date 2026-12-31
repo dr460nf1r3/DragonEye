@@ -16,6 +16,8 @@ internal val HOME = SAMPLE_PROFILE.copy(alertmanagerUid = "alertmanager")
 internal val OFFICE = HOME.copy(id = ProfileId("office"), name = "Office")
 internal val HOME_ALERTS = WidgetChoice.Alerts(HOME.id)
 internal val HOME_CPU = WidgetChoice.Stat(HOME.id, dashboard = "nodes", panel = PanelKey("7"))
+internal val HOME_CHART = WidgetChoice.Chart(HOME.id, dashboard = "nodes", panel = PanelKey("7"))
+internal val CPU_CHART = StoredChart("42%")
 internal val TWO_CRITICAL = AlertCounts(mapOf(AlertSeverity.CRITICAL to 2))
 internal val CPU =
     StatValues("CPU", listOf(StatValue(name = "web-1", text = "82%", meaning = StatValue.Meaning.WARNING)))

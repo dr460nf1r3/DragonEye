@@ -45,7 +45,7 @@ public class SurfaceFollower
             sources.lock.enabled
                 .distinctUntilChanged()
                 .filter { it }
-                .collect { readings.forgetStats() }
+                .collect { readings.forgetPanels() }
         }
 
         // A widget shows the name of its profile, and the lock hides it.

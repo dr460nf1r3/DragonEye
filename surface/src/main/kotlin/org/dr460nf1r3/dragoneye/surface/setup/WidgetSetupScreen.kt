@@ -72,7 +72,7 @@ internal fun WidgetSetupScreen(
     modifier: Modifier = Modifier,
 ) {
     val scroll = rememberBarScroll()
-    val words = state.step.words
+    val words = state.words
     Scaffold(
         topBar = {
             ScreenTopBar(title = stringResource(words.title), scroll = scroll, onBack = actions.onBack)

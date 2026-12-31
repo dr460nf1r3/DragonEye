@@ -41,6 +41,8 @@ public class SurfaceScenes
 
         public fun stat(widget: Int): Flow<SurfaceScene<StatValues>> = scenes { stat(widget, it) }
 
+        public fun chart(widget: Int): Flow<SurfaceScene<StoredChart>> = scenes { chart(widget, it) }
+
         public fun tile(): Flow<SurfaceScene<AlertCounts>> = scenes { tile(it) }
 
         @OptIn(ExperimentalCoroutinesApi::class)

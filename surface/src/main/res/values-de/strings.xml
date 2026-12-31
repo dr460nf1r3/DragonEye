@@ -4,6 +4,8 @@
     <string name="surface_alerts_description">Zeigt nach Schweregrad, wie viele Alerts eines Profils feuern.</string>
     <string name="surface_stat">Stat-Panel</string>
     <string name="surface_stat_description">Zeigt die Werte eines Stat-Panels aus einem Dashboard.</string>
+    <string name="surface_chart">Diagramm-Panel</string>
+    <string name="surface_chart_description">Zeigt das Diagramm und die letzten Werte eines Zeitreihen-Panels aus einem Dashboard.</string>
 
     <string name="surface_firing">feuern</string>
     <plurals name="surface_firing_count">
@@ -40,6 +42,7 @@
     <string name="surface_choose_profile">Wähle ein Profil</string>
     <string name="surface_choose_dashboard">Wähle ein Dashboard</string>
     <string name="surface_choose_panel">Wähle ein Stat-Panel</string>
+    <string name="surface_choose_chart">Wähle ein Diagramm</string>
     <string name="surface_choose_values">Wähle die Werte</string>
     <string name="surface_save">Speichern</string>
     <string name="surface_panel_missing">%1$s ist nicht sichtbar</string>
@@ -56,6 +59,8 @@
     <string name="surface_empty_dashboard_hint">Grafana hat kein Dashboard, das dein Konto sehen kann.</string>
     <string name="surface_empty_panel">Kein Stat-Panel</string>
     <string name="surface_empty_panel_hint">Dieses Dashboard hat kein Panel vom Typ Stat. Geh zurück und wähle ein anderes.</string>
+    <string name="surface_empty_chart">Kein Diagramm</string>
+    <string name="surface_empty_chart_hint">Dieses Dashboard hat kein Panel vom Typ Time series. Geh zurück und wähle ein anderes.</string>
     <string name="surface_lock_notice">Die App-Sperre ist an</string>
     <string name="surface_lock_notice_hint">Das Widget zeigt keinen Wert, bis du die App-Sperre ausschaltest. Es öffnet trotzdem das Dashboard.</string>
 

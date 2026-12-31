@@ -23,8 +23,8 @@ import org.dr460nf1r3.dragoneye.surface.setup.SetupState.Step
 import javax.inject.Inject
 
 /**
- * Asks for the profile, and for a stat widget also for the dashboard, the panel and the values of its variables. A tap
- * on a row is the answer, and the last answer saves the choice. A step without a choice is left out.
+ * Asks for the profile, and for a widget with a panel also for the dashboard, the panel and the values of its
+ * variables. A tap on a row is the answer, and the last answer saves the choice. A step without a choice is left out.
  */
 internal class WidgetSetupViewModel
     @Inject
@@ -111,9 +111,15 @@ internal class WidgetSetupViewModel
             content: Content,
         ) {
             val first = if (available.size > 1) Step.PROFILE else Step.DASHBOARD
-            val isHidden = request?.kind == SetupRequest.Kind.STAT && lock.enabled.first()
+            val isHidden = request?.hasPanel == true && lock.enabled.first()
             mutableState.update {
-                SetupState(step = step, content = content, isBackPossible = step > first, isValueHidden = isHidden)
+                SetupState(
+                    step = step,
+                    content = content,
+                    isBackPossible = step > first,
+                    isValueHidden = isHidden,
+                    hasCharts = request?.kind == SetupRequest.Kind.CHART,
+                )
             }
         }
 
@@ -123,7 +129,7 @@ internal class WidgetSetupViewModel
         ): Content {
             available =
                 profiles.profiles.first().filter {
-                    request.kind == SetupRequest.Kind.STAT || it.alertmanagerUid != null
+                    request.hasPanel || it.alertmanagerUid != null
                 }
             val single = available.singleOrNull()?.takeIf { isSkipping }
             return if (single == null) {
@@ -136,7 +142,7 @@ internal class WidgetSetupViewModel
 
         private suspend fun enter(chosen: Profile): Content {
             profile = chosen
-            return if (request?.kind == SetupRequest.Kind.STAT) {
+            return if (request?.hasPanel == true) {
                 show(Step.DASHBOARD, Content.Loading)
                 contentOf(Step.DASHBOARD)
             } else {
@@ -146,10 +152,22 @@ internal class WidgetSetupViewModel
 
         private suspend fun contentOf(step: Step): Content =
             when (step) {
-                Step.PROFILE -> showProfiles(checkNotNull(request), isSkipping = false)
-                Step.DASHBOARD -> catalog.choicesOf(checkNotNull(profile))
-                Step.PANEL -> panels.panelsOf(checkNotNull(profile), checkNotNull(dashboard))
-                Step.VARIABLES -> panels.load()
+                Step.PROFILE -> {
+                    showProfiles(checkNotNull(request), isSkipping = false)
+                }
+
+                Step.DASHBOARD -> {
+                    catalog.choicesOf(checkNotNull(profile))
+                }
+
+                Step.PANEL -> {
+                    val kind = checkNotNull(request).kind
+                    panels.panelsOf(kind, checkNotNull(profile), checkNotNull(dashboard))
+                }
+
+                Step.VARIABLES -> {
+                    panels.load()
+                }
             }
     }
 

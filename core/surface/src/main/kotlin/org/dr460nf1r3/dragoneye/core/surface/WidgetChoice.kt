@@ -18,12 +18,29 @@ public sealed interface WidgetChoice {
     ) : WidgetChoice
 
     @Serializable
+    public sealed interface OfPanel : WidgetChoice {
+        public val dashboard: String
+        public val panel: PanelKey
+
+        /** What the user chose for the variables behind the panel. A missing one has the value of the dashboard. */
+        public val selection: VariableSelection
+    }
+
+    @Serializable
     @SerialName("stat")
     public data class Stat(
         override val profile: ProfileId,
-        val dashboard: String,
-        val panel: PanelKey,
-        /** What the user chose for the variables behind the panel. A missing one has the value of the dashboard. */
-        val selection: VariableSelection = VariableSelection(),
-    ) : WidgetChoice
+        override val dashboard: String,
+        override val panel: PanelKey,
+        override val selection: VariableSelection = VariableSelection(),
+    ) : OfPanel
+
+    @Serializable
+    @SerialName("chart")
+    public data class Chart(
+        override val profile: ProfileId,
+        override val dashboard: String,
+        override val panel: PanelKey,
+        override val selection: VariableSelection = VariableSelection(),
+    ) : OfPanel
 }

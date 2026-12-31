@@ -46,7 +46,7 @@ private fun WidgetRoom.choicesOf(
     return lines + lines.filter { it.size <= above }.map { choice -> choice.map { withNameAbove(it) } }
 }
 
-private fun WidgetRoom.linesFor(
+internal fun WidgetRoom.linesFor(
     values: List<StatValue>,
     count: Int,
     step: WidgetText,
@@ -95,14 +95,23 @@ private fun WidgetRoom.isReadable(
     return ruler.width(shortest, WidgetText.LABEL) <= space
 }
 
-// Two names can have the same start, and then a part of one of them can also mean the other one.
-private fun WidgetRoom.isToldApart(lines: List<StatLine>): Boolean {
-    val labels = lines.map { it.value.label.orEmpty() }.distinct()
-    return lines.size == 1 ||
-        lines.all { line ->
+private fun WidgetRoom.isToldApart(lines: List<StatLine>): Boolean =
+    areToldApart(
+        lines.map { line ->
             val space = if (line.isNameAbove) width else asideWidth(line.value, line.step, line.more)
-            val visible = line.name?.let { ruler.visible(it, WidgetText.LABEL, space) }.orEmpty()
-            visible == line.value.label || labels.count { it.startsWith(visible.removeSuffix(ELLIPSIS)) } == 1
+            line.value.label.orEmpty() to line.name?.let { ruler.visible(it, WidgetText.LABEL, space) }.orEmpty()
+        },
+    )
+
+/**
+ * Whether the visible part of each name can only mean this name. Two names can have the same start, and then a part of
+ * one of them can also mean the other one.
+ */
+internal fun areToldApart(names: List<Pair<String, String>>): Boolean {
+    val all = names.map { (name, _) -> name }.distinct()
+    return names.size == 1 ||
+        names.all { (name, visible) ->
+            visible == name || all.count { it.startsWith(visible.removeSuffix(ELLIPSIS)) } == 1
         }
 }
 

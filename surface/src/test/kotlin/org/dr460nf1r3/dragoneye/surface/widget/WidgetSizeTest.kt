@@ -6,6 +6,8 @@ import androidx.annotation.XmlRes
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.SizeMode
+import org.dr460nf1r3.dragoneye.core.chart.picture
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Reading
 import org.dr460nf1r3.dragoneye.core.surface.StatValue
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceContent
@@ -17,6 +19,7 @@ import org.dr460nf1r3.dragoneye.surface.NOW
 import org.dr460nf1r3.dragoneye.surface.R
 import org.dr460nf1r3.dragoneye.surface.SurfaceApplication
 import org.dr460nf1r3.dragoneye.surface.application
+import org.dr460nf1r3.dragoneye.surface.chartOf
 import org.dr460nf1r3.dragoneye.surface.readBefore
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
@@ -84,7 +87,7 @@ class WidgetSizeTest {
     }
 
     private fun assertNothingCut() {
-        assertEquals("", (alertProblems() + statProblems()).joinToString("\n"))
+        assertEquals("", (alertProblems() + statProblems() + chartProblems()).joinToString("\n"))
     }
 
     private fun alertProblems(): List<String> {
@@ -113,6 +116,19 @@ class WidgetSizeTest {
         return problems + reasonProblems(StatWidget(), sizes)
     }
 
+    private fun chartProblems(): List<String> {
+        val sizes = sizesFrom(R.xml.surface_chart_widget)
+        val noData = application.getString(R.string.surface_no_data)
+        val problems =
+            listOf(ONE_LINE, THREE_LINES, MANY_LINES, chartOf()).flatMap { chart ->
+                val values = (chart.picture() as Outcome.Success).value.values().ifEmpty { listOf(valueOf(noData)) }
+                readings(chart.toStored()).flatMap { reading ->
+                    chartWidget(reading, sizes).problems(sizes, reading) { values }
+                }
+            }
+        return problems + reasonProblems(ChartWidget(), sizes)
+    }
+
     private fun sizesFrom(
         @XmlRes metadata: Int,
     ): List<DpSize> {
@@ -125,7 +141,7 @@ class WidgetSizeTest {
     private fun <T> readings(value: T): List<Reading<T>> =
         listOf(readBefore(value), readBefore(value, LONG_AGO), unreachable(value))
 
-    private fun <T> SurfaceWidget<T>.problems(
+    private fun <T> SurfaceWidget<*>.problems(
         sizes: List<DpSize>,
         reading: Reading<T>,
         valuesOf: (T) -> List<StatValue>,
@@ -147,7 +163,7 @@ class WidgetSizeTest {
     ): List<String> =
         SurfaceContent.Reason.entries.flatMap { reason ->
             val words = application.graph.text().reason(reason)
-            val views = ReasonWidget(widget, reason).views()
+            val views = reasonWidget(widget, reason).views()
             sizes.flatMap { size ->
                 val view = views.arrange(size)
                 val isShown = view.hasMark || words in view.shownTexts()

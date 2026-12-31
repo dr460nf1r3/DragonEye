@@ -31,7 +31,7 @@ internal class WidgetRoom(
     val verticalPadding: Dp = if (isRow) WidgetScale.spacing.lineGap else horizontalPadding
 
     val width: Dp = size.width - horizontalPadding * 2
-    private val height: Dp = size.height - verticalPadding * 2
+    val height: Dp = size.height - verticalPadding * 2
 
     // Also without the clock, so a value that gets old does not move the other parts.
     private val ageWidth: Dp = width - WidgetScale.smallMarkSize - WidgetScale.spacing.lineGap

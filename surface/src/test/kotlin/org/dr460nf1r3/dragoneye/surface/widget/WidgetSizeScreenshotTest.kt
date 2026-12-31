@@ -87,7 +87,7 @@ class WidgetSizeScreenshotTest {
     @Config(qualifiers = GERMAN + PHONE, fontScale = 2f)
     fun marksOfReasons() {
         addWidget(AlertWidgetReceiver::class)
-        val views = SurfaceContent.Reason.entries.map { ReasonWidget(AlertWidget(), it).views() }
+        val views = SurfaceContent.Reason.entries.map { reasonWidget(AlertWidget(), it).views() }
         showAll(views, SMALLEST_ALERTS).capture("Size_alerts_reasons_german_font")
     }
 }

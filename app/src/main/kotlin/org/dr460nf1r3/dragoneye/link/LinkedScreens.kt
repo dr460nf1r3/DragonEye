@@ -69,7 +69,19 @@ private fun PhoneTarget.screens(): List<NavKey> = listOfNotNull(AlertListKey(), 
 
 private fun SurfaceDestination.screens(): List<NavKey> =
     when (this) {
-        is SurfaceDestination.Alerts -> listOf(AlertListKey())
-        is SurfaceDestination.Dashboard -> listOf(DashboardListKey, DashboardKey(uid))
-        SurfaceDestination.NewSilence -> listOf(AlertListKey(), SilenceFormKey())
+        is SurfaceDestination.Alerts -> {
+            listOf(AlertListKey())
+        }
+
+        is SurfaceDestination.Dashboard -> {
+            listOf(DashboardListKey, DashboardKey(uid))
+        }
+
+        is SurfaceDestination.PanelPage -> {
+            listOf(DashboardListKey, DashboardKey(uid), FullScreenPanelKey(uid, panel.value))
+        }
+
+        SurfaceDestination.NewSilence -> {
+            listOf(AlertListKey(), SilenceFormKey())
+        }
     }

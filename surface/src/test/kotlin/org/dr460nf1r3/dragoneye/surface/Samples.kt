@@ -26,6 +26,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.model.Dated
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.Reading
+import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceState
 import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
@@ -105,7 +106,13 @@ internal fun readingOf(
             val field = Field(name = "node$index", labels = emptyMap(), displayName = null, column = numbers)
             Frame(refId = "A", name = null, fields = listOf(field))
         }
-    return PanelReading(panel, PanelData(frames, errors = emptyMap()), ZoneOffset.UTC)
+    val range = TimeRange(start = NOW - Duration.ofHours(1), end = NOW)
+    return PanelReading(
+        panel = panel,
+        data = PanelData(frames, errors = emptyMap()),
+        zone = ZoneOffset.UTC,
+        range = range,
+    )
 }
 
 private val GRID = GridPosition(x = 0, y = 0, width = 12, height = 8)

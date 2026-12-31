@@ -72,11 +72,17 @@ internal fun store(change: (SurfaceState) -> SurfaceState) =
 internal fun addWidget(
     receiver: KClass<out GlanceAppWidgetReceiver>,
     hostCategory: Int = AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
+    sizes: List<DpSize> = emptyList(),
 ) {
     val info = AppWidgetProviderInfo().apply { provider = ComponentName(application, receiver.java) }
     val manager = AppWidgetManager.getInstance(application)
     shadowOf(manager).addBoundWidget(WIDGET, info)
-    val options = Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, hostCategory) }
+    val options =
+        Bundle().apply {
+            putInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, hostCategory)
+            val all = sizes.map { SizeF(it.width.value, it.height.value) }
+            putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, ArrayList(all))
+        }
     manager.updateAppWidgetOptions(WIDGET, options)
     installLauncherActivity()
 }
@@ -87,7 +93,8 @@ internal fun SurfaceWidget<*>.show(size: DpSize = CARD): View = show(views().lay
 /** What Glance sends to the launcher: one for all sizes. */
 internal fun SurfaceWidget<*>.views(): RemoteViews {
     val id = GlanceAppWidgetManager(application).getGlanceIdBy(WIDGET)
-    return runBlocking { compose(application, id) }
+    val options = AppWidgetManager.getInstance(application).getAppWidgetOptions(WIDGET)
+    return runBlocking { compose(application, id, options) }
 }
 
 /** The same as [show] without a window, which needs much less memory. It has no picture. */

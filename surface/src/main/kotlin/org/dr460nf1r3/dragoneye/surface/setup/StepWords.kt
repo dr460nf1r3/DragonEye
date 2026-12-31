@@ -13,9 +13,9 @@ internal data class StepWords(
     @get:StringRes val emptyHint: Int? = null,
 )
 
-internal val Step.words: StepWords
+internal val SetupState.words: StepWords
     get() =
-        when (this) {
+        when (step) {
             Step.PROFILE -> {
                 StepWords(
                     title = R.string.surface_choose_profile,
@@ -34,9 +34,10 @@ internal val Step.words: StepWords
 
             Step.PANEL -> {
                 StepWords(
-                    title = R.string.surface_choose_panel,
-                    empty = R.string.surface_empty_panel,
-                    emptyHint = R.string.surface_empty_panel_hint,
+                    title = if (hasCharts) R.string.surface_choose_chart else R.string.surface_choose_panel,
+                    empty = if (hasCharts) R.string.surface_empty_chart else R.string.surface_empty_panel,
+                    emptyHint =
+                        if (hasCharts) R.string.surface_empty_chart_hint else R.string.surface_empty_panel_hint,
                 )
             }
 

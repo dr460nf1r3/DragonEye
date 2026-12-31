@@ -50,23 +50,24 @@ public class SurfaceReadings
         }
 
         /** The user can turn the app lock on while the answer is on its way. */
-        internal suspend fun onStat(
+        internal suspend fun <C : WidgetChoice.OfPanel, T> onPanel(
             profile: Profile,
-            choice: WidgetChoice.Stat,
-            answer: Outcome<StatValues?>,
+            kind: PanelKind<C, T>,
+            choice: C,
+            answer: Outcome<T?>,
         ) {
             if (sources.lock.enabled.first()) return
             val now = clock.instant()
             changeFor(profile, answer) { state, valid ->
-                val widgets = state.statWidgets()[choice].orEmpty()
-                val read = widgets.associateWith { widget -> state.stats[widget].next(valid, now) { it } }
-                state.copy(stats = state.stats + read)
+                val old = kind.readings(state)
+                val widgets = kind.widgetsIn(state)[choice].orEmpty()
+                kind.with(state, old + widgets.associateWith { widget -> old[widget].next(valid, now) { it } })
             }
         }
 
         /** The values of the panels are not public while the app lock is on, so they do not stay in the file. */
-        internal suspend fun forgetStats() {
-            change { it.copy(stats = emptyMap()) }
+        internal suspend fun forgetPanels() {
+            change { it.copy(stats = emptyMap(), charts = emptyMap()) }
         }
 
         /** The widgets lose the value also if the file cannot be written, because the pending end hides it. */

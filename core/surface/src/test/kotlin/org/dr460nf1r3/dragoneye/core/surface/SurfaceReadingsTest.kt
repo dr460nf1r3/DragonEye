@@ -72,6 +72,19 @@ class SurfaceReadingsTest {
             assertFalse("disk almost full" in Json.encodeToString(bench.state))
         }
 
+    @Test
+    fun `a chart with log lines leaves nothing in the file, also not the chart before`() =
+        runTest {
+            val old = readAt(StoredChart("disk almost full"))
+            val bench = SurfaceBench(SurfaceState(widgets = mapOf(1 to HOME_CHART), charts = mapOf(1 to old)))
+            bench.pass(minutes = 15)
+            bench.panels.chart = null
+
+            assertTrue("Another attempt has the same result", bench.refresh.refresh())
+
+            assertEquals(mapOf(1 to Reading<StoredChart>(problem = ReadProblem.CONFIDENTIAL)), bench.state.charts)
+        }
+
     /** The value before can be from a time when the app calculated without the transformation. */
     @Test
     fun `a panel that the app cannot calculate leaves no value`() =
@@ -103,16 +116,21 @@ class SurfaceReadingsTest {
             val office = HOME_CPU.copy(profile = OFFICE.id)
             val old =
                 SurfaceState(
-                    widgets = mapOf(1 to HOME_CPU, 2 to office, 3 to HOME_ALERTS),
+                    widgets = mapOf(1 to HOME_CPU, 2 to office, 3 to HOME_ALERTS, 4 to HOME_CHART),
                     alerts = mapOf(HOME.id to readAt(TWO_CRITICAL), OFFICE.id to readAt(TWO_CRITICAL)),
                     stats = mapOf(1 to readAt(CPU), 2 to readAt(CPU)),
+                    charts = mapOf(4 to readAt(CPU_CHART)),
                 )
             val signedIn = SurfaceBench(old)
 
             signedIn.readings.forget(HOME.id, ProfileEnd.SIGNED_OUT)
 
             val expected =
-                old.copy(alerts = old.alerts + (HOME.id to SIGNED_OUT), stats = old.stats + (1 to SIGNED_OUT))
+                old.copy(
+                    alerts = old.alerts + (HOME.id to SIGNED_OUT),
+                    stats = old.stats + (1 to SIGNED_OUT),
+                    charts = mapOf(4 to SIGNED_OUT),
+                )
             assertEquals(expected, signedIn.state)
             assertEquals(1, signedIn.display.redraws)
         }
@@ -135,15 +153,17 @@ class SurfaceReadingsTest {
             listOf(ProfileEnd.DELETED, ProfileEnd.MOVED).forEach { end ->
                 val old =
                     SurfaceState(
-                        widgets = mapOf(1 to HOME_CPU),
+                        widgets = mapOf(1 to HOME_CPU, 2 to HOME_CHART),
                         alerts = mapOf(HOME.id to readAt(TWO_CRITICAL), OFFICE.id to readAt(TWO_CRITICAL)),
                         stats = mapOf(1 to readAt(CPU)),
+                        charts = mapOf(2 to readAt(CPU_CHART)),
                     )
                 val moved = SurfaceBench(old)
 
                 moved.readings.forget(HOME.id, end)
 
-                assertEquals(old.copy(alerts = old.alerts - HOME.id, stats = emptyMap()), moved.state)
+                val expected = old.copy(alerts = old.alerts - HOME.id, stats = emptyMap(), charts = emptyMap())
+                assertEquals(expected, moved.state)
             }
         }
 

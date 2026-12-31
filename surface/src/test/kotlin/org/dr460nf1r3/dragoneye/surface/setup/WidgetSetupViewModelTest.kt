@@ -9,7 +9,6 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ListedPanel.Refusal
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
-import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.model.Profile
@@ -17,8 +16,10 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
 import org.dr460nf1r3.dragoneye.core.variableview.VariableEvent
 import org.dr460nf1r3.dragoneye.surface.HOME
+import org.dr460nf1r3.dragoneye.surface.HOME_CHART
 import org.dr460nf1r3.dragoneye.surface.HOME_CPU
 import org.dr460nf1r3.dragoneye.surface.OFFICE
+import org.dr460nf1r3.dragoneye.surface.TIME_SERIES
 import org.dr460nf1r3.dragoneye.surface.panelOf
 import org.dr460nf1r3.dragoneye.surface.readingOf
 import org.dr460nf1r3.dragoneye.surface.setup.SetupState.Content
@@ -33,8 +34,6 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceWork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeVariableEditor
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
-import org.dr460nf1r3.dragoneye.testing.fakes.customVariable
-import org.dr460nf1r3.dragoneye.testing.fakes.snapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -44,6 +43,7 @@ import kotlin.time.Duration.Companion.seconds
 
 private val ALERTS = SetupRequest(widget = 1, kind = SetupRequest.Kind.ALERTS)
 private val STAT = SetupRequest(widget = 1, kind = SetupRequest.Kind.STAT)
+private val CHART = SetupRequest(widget = 1, kind = SetupRequest.Kind.CHART)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WidgetSetupViewModelTest {
@@ -97,6 +97,29 @@ class WidgetSetupViewModelTest {
             setup.tap("7")
 
             assertEquals(HOME_CPU, store.state.value.widgets[1])
+        }
+
+    @Test
+    fun `a chart widget lists the time series panels, and the ones that it cannot show with the reason`() =
+        runTest {
+            addDashboards()
+            val charts = listOf("8", "9", "10").map { readingOf(panelOf(it, title = "Chart $it", TIME_SERIES)) }
+            panels.dashboards["nodes"] = charts + readingOf(panelOf("7", title = "CPU"))
+            panels.refused += PanelKey("9") to Refusal.CONFIDENTIAL
+            panels.refused += PanelKey("10") to Refusal.TRANSFORMATION
+
+            val setup = open(CHART, HOME)
+            setup.tap("nodes")
+
+            val list = (setup.state.value.content as Content.Choices).all
+            assertEquals(
+                listOf("Chart 8" to null, "Chart 9" to Refusal.CONFIDENTIAL, "Chart 10" to Refusal.TRANSFORMATION),
+                list.map { it.title to it.refusal },
+            )
+            setup.tap("9")
+            assertEquals(null, store.state.value.widgets[1])
+            setup.tap("8")
+            assertEquals(HOME_CHART.copy(panel = PanelKey("8")), store.state.value.widgets[1])
         }
 
     @Test
@@ -162,6 +185,7 @@ class WidgetSetupViewModelTest {
     fun `says before the choice that the app lock hides the value of a stat widget`() =
         runTest {
             assertTrue(open(STAT, HOME, OFFICE, isLocked = true).state.value.isValueHidden)
+            assertTrue(open(CHART, HOME, OFFICE, isLocked = true).state.value.isValueHidden)
             assertFalse(open(ALERTS, HOME, OFFICE, isLocked = true).state.value.isValueHidden)
             assertFalse(open(STAT, HOME, OFFICE).state.value.isValueHidden)
         }
@@ -326,16 +350,7 @@ class WidgetSetupViewModelTest {
 
     private fun addVariables() {
         addDashboards()
-        panels.variables[PanelKey("7")] = setOf(VariableKey("host"), VariableKey("secret"))
-        panels.resolution = { selection ->
-            val host = customVariable("host", listOf("web-1", "web-2"))
-            val value = selection.values["host"]?.takeIf { it != chosen("gone") } ?: host.value
-            val secret = customVariable("secret", listOf("a"))
-            val hidden = secret.copy(variable = (secret.variable as Variable.Custom).copy(isHidden = true))
-            snapshot(uid = "nodes", title = "Nodes")
-                .resolved
-                .copy(variables = listOf(host.copy(value = value), hidden, customVariable("other", listOf("b"))))
-        }
+        panels.addVariables()
     }
 
     private fun WidgetSetupViewModel.variables() = state.value.content as Content.Variables

@@ -6,11 +6,11 @@ import org.dr460nf1r3.dragoneye.core.alerts.ObservedAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeClock
+import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileLogins
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeShortcutShelf
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeStatSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSurfaceWork
@@ -23,7 +23,7 @@ internal class SurfaceBench(
 ) {
     private val clock = FakeClock(NOW)
     val server = FakeAlertSource()
-    val panels = FakeStatSource()
+    val panels = FakePanelSource()
     val store = FakeSurfaceStore(state)
     val profiles = FakeProfileStore(HOME, OFFICE)
     val lock = FakeAppLockSettings()
@@ -35,7 +35,8 @@ internal class SurfaceBench(
     private val sources = SurfaceSources(store = store, profiles = profiles, lock = lock, logins = logins)
     val readings = SurfaceReadings(sources = sources, display = display, work = work, clock = clock)
     val alerts = ObservedAlertSource(server, setOf(readings))
-    val refresh = SurfaceRefresh(sources = sources, alerts = alerts, stats = panels, readings = readings, clock = clock)
+    val refresh =
+        SurfaceRefresh(sources = sources, alerts = alerts, panels = panels, readings = readings, clock = clock)
     private val follower =
         SurfaceFollower(
             sources = sources,
