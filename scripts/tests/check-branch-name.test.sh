@@ -8,6 +8,7 @@ for branch in feat/base-spec fix/chart-zoom docs/screenshots ci/cache-gradle-9.9
 done
 passes "check-branch-name: accepts the main branch" check main
 passes "check-branch-name: accepts a branch of Renovate" check renovate/major-dependencies
+passes "check-branch-name: accepts the branch of Weblate" check weblate-dragoneye-dragoneye
 passes "check-branch-name: accepts the branch of the revert button of GitHub" check revert-19-feat/design-checks
 
 for branch in work/chart-zoom ref/chart-zoom chart-zoom feat/ feature/chart-zoom feat/Chart_Zoom xfeat/zoom ""; do

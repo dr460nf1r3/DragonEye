@@ -5,3 +5,4 @@ background-updates.md # Describes work without a screen, and the choice of the p
 unifiedpush.md # Setup of a distributor and the relay, and the screen is in notification-settings.md
 fcm.md # Setup of Firebase and the relay
 watch-test.md # Steps for contributors, and the screens are in watch.md
+translation.md # Explains Weblate, no screen of the app

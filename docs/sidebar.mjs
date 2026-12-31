@@ -68,6 +68,6 @@ export const sidebar = [
   },
   {
     label: "Development",
-    items: ["development", "watch-test"],
+    items: ["development", "translation", "watch-test"],
   },
 ];

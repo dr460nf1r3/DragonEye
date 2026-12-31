@@ -1,5 +1,5 @@
 {
-  "//": "ignorePattern: ktlint refuses wildcard imports, and the dependency analysis decides the lines of each dependency list. Two modules with the same libraries thus have equal lines that nobody can extract. Each job of a workflow must begin with its own checkout, and check-pipeline.sh checks each of them. format: json is absent because the JSON files are answers of real servers for the tests. ignore: all vector drawables have the same header, so two different icons are a clone. Android reads the rules for the cloud and for a new device from two equal lists in data_extraction_rules.xml. Each ported file must name its origin, so the files of one upstream folder begin with nearly the same line.",
+  "//": "ignorePattern: ktlint refuses wildcard imports, and the dependency analysis decides the lines of each dependency list. Two modules with the same libraries thus have equal lines that nobody can extract. Each job of a workflow must begin with its own checkout, and check-pipeline.sh checks each of them. format: json is absent because the JSON files are answers of real servers for the tests. ignore: all vector drawables have the same header, so two different icons are a clone. Android reads the rules for the cloud and for a new device from two equal lists in data_extraction_rules.xml. Weblate writes the translations, and two related languages have equal texts. Each ported file must name its origin, so the files of one upstream folder begin with nearly the same line.",
   "threshold": 0,
   "minLines": 5,
   "minTokens": 40,
@@ -12,6 +12,7 @@
     "**/*.lock",
     "dev/stack/grafana/dashboards/**",
     "**/res/drawable/**",
+    "**/res/values-*/**",
     "core/look/src/main/res/xml/data_extraction_rules.xml"
   ],
   "ignorePattern": [

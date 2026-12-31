@@ -9,6 +9,7 @@ Your self-hosted Prometheus, Grafana and Alertmanager stack on your phone.
 [![Pipeline](https://github.com/dr460nf1r3/dragoneye/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dr460nf1r3/dragoneye/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/dr460nf1r3/dragoneye?label=Release)](https://github.com/dr460nf1r3/dragoneye/releases/latest)
 [![Android 16 or later](https://img.shields.io/badge/Android-16%2B-3ddc84?logo=android&logoColor=white)](docs/src/content/docs/install.md)
+[![Translation](https://hosted.weblate.org/widget/dragoneye/svg-badge.svg)](https://hosted.weblate.org/engage/dragoneye/)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-blue)](LICENSE)
 
 [Install](docs/src/content/docs/install.md) · [Documentation](https://dr460nf1r3.github.io/dragoneye/) · [Changelog](CHANGELOG.md)
