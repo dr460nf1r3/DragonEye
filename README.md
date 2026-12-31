@@ -26,6 +26,7 @@ DragonEye shows and operates the stack from an Android phone. It needs Android 1
 - Run PromQL and LogQL queries, with a history and saved queries.
 - Search the logs of a Loki data source.
 - Show the scrape targets, the rules and the health of the services.
+- Ask an AI model of your choice for the cause of a problem, and confirm the changes that it suggests. This is off by default.
 - Keep the last alerts, silences and starred dashboards for a time without a connection.
 - Show alerts, panel values and charts in widgets, and the alerts in a Quick Settings tile and on a watch with Wear OS.
 - Lock the app with the fingerprint, the face or the screen lock of the phone.
