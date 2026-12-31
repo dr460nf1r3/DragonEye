@@ -43,6 +43,10 @@ internal val SIGNED_OUT = hasText("The session has ended. Sign in again to see y
 internal class RealScreens(
     private val compose: AndroidComposeTestRule<*, MainActivity>,
 ) {
+    val profiles by lazy {
+        EntryPointAccessors.fromApplication<NotificationWork>(compose.activity.application).profiles()
+    }
+
     /** Leaves the question of the update check with a no. */
     fun openForm() {
         waitFor(hasText("Get started"), "the first run does not welcome the user")
@@ -62,9 +66,8 @@ internal class RealScreens(
     }
 
     /** Adds them without the form, and leaves the onboarding. The first one becomes the active one. */
-    fun save(vararg profiles: Profile) {
-        val store = EntryPointAccessors.fromApplication<NotificationWork>(compose.activity.application).profiles()
-        runBlocking { profiles.forEach { store.save(it) } }
+    fun save(vararg added: Profile) {
+        runBlocking { added.forEach { profiles.save(it) } }
         waitFor(hasText("Get started"), "the first run does not welcome the user")
         goBack()
     }
@@ -101,10 +104,7 @@ internal class RealScreens(
     fun goBack() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
 
     /** The only profile, which the user added. */
-    fun profile(): ProfileId {
-        val work = EntryPointAccessors.fromApplication<NotificationWork>(compose.activity.application)
-        return runBlocking { work.profiles().profiles.first() }.single().id
-    }
+    fun profile(): ProfileId = runBlocking { profiles.profiles.first() }.single().id
 
     /** Opens the link while the app runs. */
     fun touch(link: Intent) =

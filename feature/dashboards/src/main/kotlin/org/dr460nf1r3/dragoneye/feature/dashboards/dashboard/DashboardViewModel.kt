@@ -57,7 +57,8 @@ internal class DashboardViewModel
         private val links: LinkSearch,
         editor: AnnotationEditor,
     ) : ViewModel() {
-        private val connection = connections.open(key, saved, viewModelScope)
+        private val connection =
+            connections.open(uid = key.uid, start = key.start, saved = saved, scope = viewModelScope)
         private val dashboard = connection.dashboard
         val files: PanelFiles = connections.filesOf(dashboard)
 

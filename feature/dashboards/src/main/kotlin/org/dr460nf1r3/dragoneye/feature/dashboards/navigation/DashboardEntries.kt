@@ -67,6 +67,7 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
         FullScreenPanelRoute(
             uid = key.uid,
             panel = key.panel,
+            start = key.start,
             onBack = navigator::back,
             onSignIn = links.common.onSignIn,
             onOpenQuery = links.onOpenQuery,

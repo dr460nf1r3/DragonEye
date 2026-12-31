@@ -131,7 +131,7 @@ internal class DashboardLoader
                             emit(last)
                         } else {
                             emit(kept?.copy(isLoading = true) ?: LoadedDashboard.Loading)
-                            emitAll(resolve(request, last?.takeIf { ready -> ready.opening == dashboard.opening }))
+                            emitAll(resolve(request, last?.takeIf { ready -> ready.canContinue(request) }))
                         }
                         if (request.hasTimeVariables) emitAll(refreshed(request))
                     }
@@ -215,7 +215,11 @@ internal class DashboardLoader
             private fun keep(ready: LoadedDashboard.Ready): LoadedDashboard = ready.also { dashboard.loaded = it }
 
             private fun LoadedDashboard.Ready.answers(request: ResolutionRequest): Boolean =
-                opening == dashboard.opening && window == request.window && selection == request.selection
+                canContinue(request) && window == request.window && selection == request.selection
+
+            // A period such as `now/d` starts at another time in another zone, so no earlier answer counts.
+            private fun LoadedDashboard.Ready.canContinue(request: ResolutionRequest): Boolean =
+                opening == dashboard.opening && resolved.dashboard.timeZone == request.dashboard.timeZone
         }
     }
 

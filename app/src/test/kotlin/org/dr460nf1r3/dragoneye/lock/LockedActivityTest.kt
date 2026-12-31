@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.lock
 
+import android.content.Intent
 import androidx.activity.viewModels
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -74,6 +75,24 @@ class LockedActivityTest {
             showsOnlyTheLock(link)
             unlock()
             app.waitFor(screen, "$link does not open")
+        }
+    }
+
+    @Test
+    fun `a shared text shows its answer only after the unlock`() {
+        app.addProfile()
+        turnOn()
+
+        mapOf(
+            "https://grafana.example/d/nodes" to SIGNED_OUT,
+            "https://other.example/d/nodes" to hasText("No profile for this link"),
+        ).forEach { (text, screen) ->
+            leaveAndReturn()
+            app.waitFor(LOCKED, "the app does not lock")
+            app.touch(Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, text))
+            showsOnlyTheLock(text)
+            unlock()
+            app.waitFor(screen, "$text does not open")
         }
     }
 

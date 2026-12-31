@@ -12,4 +12,13 @@
     <string name="app_security_settings">Open security settings</string>
     <string name="app_data_left">Some data is still on this phone</string>
     <string name="app_data_left_hint">The app does not show it any more and tries to delete it each minute. Free storage can help.</string>
+    <string name="app_shared_choose">Choose a profile</string>
+    <string name="app_shared_choose_hint">Several profiles have the server of this link.</string>
+    <string name="app_shared_no_profile">No profile for this link</string>
+    <string name="app_shared_no_profile_hint">The link leads to a server that no profile has. Add a profile for this Grafana, then share the link again.</string>
+    <string name="app_shared_add">Add profile</string>
+    <string name="app_shared_refused">Nothing to open</string>
+    <string name="app_shared_short">DragonEye does not support short links of Grafana. Open the link in the browser and share the address of the dashboard.</string>
+    <string name="app_shared_other_page">Only links to dashboards and panels open in DragonEye. This link leads to another page of Grafana.</string>
+    <string name="app_shared_missing">The shared text has no link to a dashboard.</string>
 </resources>

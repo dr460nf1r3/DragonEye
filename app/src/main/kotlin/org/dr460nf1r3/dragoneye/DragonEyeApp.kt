@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.device.unlock.PromptedUnlock
 import org.dr460nf1r3.dragoneye.core.ui.address.AddressHost
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
 import org.dr460nf1r3.dragoneye.link.LinkViewModel
+import org.dr460nf1r3.dragoneye.link.SharedLinkSheet
 import org.dr460nf1r3.dragoneye.lock.AppLockGate
 import org.dr460nf1r3.dragoneye.lock.AppLockViewModel
 import org.dr460nf1r3.dragoneye.lock.UnlockPromptHost
@@ -34,6 +35,7 @@ internal fun DragonEyeApp(
     val isDataLeft by shell.dataLeft.collectAsStateWithLifecycle()
     val silenceProblem by shell.silenceProblem.collectAsStateWithLifecycle()
     val lock by appLock.state.collectAsStateWithLifecycle()
+    val shared by links.shared.collectAsStateWithLifecycle()
     when (val current = state) {
         ShellState.Loading -> {
             Surface(modifier.fillMaxSize()) {}
@@ -50,6 +52,14 @@ internal fun DragonEyeApp(
             ) { screens ->
                 AppLockGate(state = lock, onUnlock = appLock::unlock) {
                     UnlockPromptHost(unlock)
+                    shared?.let { link ->
+                        SharedLinkSheet(
+                            link = link,
+                            onOpen = { opened, profile -> links.openShared(opened, profile.id) },
+                            onAddProfile = links::addProfile,
+                            onDismiss = links::closeShared,
+                        )
+                    }
                     AddressHost(links::openDashboard) {
                         DataLeftNotice(isDataLeft) {
                             LateSilenceNotice(

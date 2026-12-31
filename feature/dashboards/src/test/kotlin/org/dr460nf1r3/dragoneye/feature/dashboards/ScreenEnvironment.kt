@@ -105,8 +105,9 @@ internal class ScreenEnvironment(
     fun panel(
         key: String,
         saved: SavedStateHandle = SavedStateHandle(),
+        start: DashboardStart = DashboardStart(),
     ) = FullScreenPanelViewModel(
-        screen = FullScreenPanelKey(uid = UID, panel = key),
+        screen = FullScreenPanelKey(uid = UID, panel = key, start = start),
         saved = saved,
         connections = connections(),
         feed = feed,

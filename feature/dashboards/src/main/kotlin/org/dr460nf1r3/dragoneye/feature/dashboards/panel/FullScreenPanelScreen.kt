@@ -14,6 +14,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
@@ -42,6 +43,7 @@ private val LOW_WINDOW = 480.dp
 internal fun FullScreenPanelRoute(
     uid: String,
     panel: String,
+    start: DashboardStart = DashboardStart(),
     onBack: () -> Unit,
     onSignIn: () -> Unit,
     onOpenQuery: (PanelExpression) -> Unit,
@@ -52,7 +54,7 @@ internal fun FullScreenPanelRoute(
     modifier: Modifier = Modifier,
     viewModel: FullScreenPanelViewModel =
         hiltViewModel<FullScreenPanelViewModel, FullScreenPanelViewModel.Factory> {
-            it.create(FullScreenPanelKey(uid, panel))
+            it.create(FullScreenPanelKey(uid, panel, start))
         },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()

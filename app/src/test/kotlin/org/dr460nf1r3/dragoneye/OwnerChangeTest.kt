@@ -8,7 +8,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
@@ -18,7 +17,6 @@ import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
 import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
 import org.dr460nf1r3.dragoneye.link.Link
 import org.dr460nf1r3.dragoneye.link.toIntent
-import org.dr460nf1r3.dragoneye.push.work.NotificationWork
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -39,9 +37,7 @@ class OwnerChangeTest {
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val app by lazy { RealScreens(compose) }
-    private val profiles by lazy {
-        EntryPointAccessors.fromApplication<NotificationWork>(compose.activity.application).profiles()
-    }
+    private val profiles get() = app.profiles
 
     @Test
     fun `another active profile opens the start screen`() = opensTheStartBy { profiles.activate(WORK.id) }

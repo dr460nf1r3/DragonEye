@@ -22,7 +22,7 @@ internal val ResolutionRequest.hasTimeVariables: Boolean
 
 internal fun DashboardChoices.requestFor(source: Dashboard): ResolutionRequest =
     ResolutionRequest(
-        dashboard = source,
+        dashboard = source.copy(timeZone = timeZone ?: source.timeZone),
         window = window ?: source.window,
         selection = selection,
         refresh = refresh.intervalFor(source),
