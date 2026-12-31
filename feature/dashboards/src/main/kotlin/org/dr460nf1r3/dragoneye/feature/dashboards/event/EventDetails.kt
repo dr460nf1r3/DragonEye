@@ -249,7 +249,7 @@ private fun LinkedText(text: String) {
 
 @Composable
 @ReadOnlyComposable
-private fun ChartEvent.period(zone: ZoneId): String {
+internal fun ChartEvent.period(zone: ZoneId): String {
     val time = timeText(zone)
     val end = end
     val start = time.moment(start)

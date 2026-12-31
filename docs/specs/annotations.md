@@ -266,7 +266,7 @@ The permission is read from the classic answer, because the newer dashboard API 
 
 - `core:dashboard`: The annotation query, `ChartEvent` for an annotation or an alert state, the contracts
   `AnnotationSource`, `AnnotationEditor` and `AlertStateSource`, the panel filter, the snapshot field.
-- `data:grafana`: The parser, the permissions, the annotation API, the Prometheus annotation query.
+- `data:grafana`: The parser, the permissions, the annotation API, also for the annotations list, the Prometheus annotation query.
 - `core:query`: The selectors of an expression and the rule of section 5.
 - `data:prometheus`: `AlertStateSource`, which reads the rules and `ALERTS`.
 - `core:chart`: The strip, the lines and areas, the marker target, the hold gesture.
@@ -309,7 +309,8 @@ The snackbar for a change and its "Undo" is `NoticeEffect` of `core:ui`, which t
 - Annotation queries of data sources other than Grafana and the Prometheus of the profile, and "time regions".
 - A change of the annotation queries of a dashboard. It would change the dashboard, which is out of scope.
 - The options "multi-lane" and "clustering" of the annotations of a panel, and marks with a value range.
-- Annotations on other panel types, in the query console and in a widget.
+- Annotations on other panel types, in the query console and in a widget. The annotations list is a panel type of its own
+  ([Panel types](panel-types.md#annotations-list)).
 
 ## 12. Tests and test stack
 

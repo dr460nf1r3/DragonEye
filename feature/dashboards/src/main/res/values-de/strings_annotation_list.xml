@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dashboards_annotation_list_empty">Keine Anmerkungen gefunden</string>
+    <string name="dashboards_annotation_list_open">Zeit der Anmerkung öffnen</string>
+</resources>

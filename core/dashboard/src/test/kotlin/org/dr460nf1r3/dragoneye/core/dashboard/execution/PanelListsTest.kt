@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.chosen
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
@@ -143,13 +144,16 @@ class PanelListsTest {
             val bench = EngineBench(this)
             val variable = customVariable("host", optionsOf("alpha", "beta"))
             val list = panel("list").copy(content = AlertListContent(name = "\$host"))
-            val source = dashboard(rowOf(list), variables = listOf(variable))
+            val notes = panel("notes").copy(content = AnnotationListContent(tags = listOf("\$host")))
+            val source = dashboard(rowOf(list, notes), variables = listOf(variable))
 
             listOf("alpha", "beta").forEach { host ->
-                bench.viewer.panels(viewOf(bench.resolve(source, selecting("host" to chosen(host))), "list")).last()
+                val resolved = bench.resolve(source, selecting("host" to chosen(host)))
+                bench.viewer.panels(viewOf(resolved, "list", "notes")).last()
             }
 
             assertEquals(listOf("alpha", "beta"), bench.alertLists.requests.map { (content, _) -> content.name })
+            assertEquals(listOf(listOf("alpha"), listOf("beta")), bench.annotations.listRequests.map { it.tags })
         }
 
     private fun entry(link: String) = Feed.Entry(title = "Title", text = "", date = null, link = link)

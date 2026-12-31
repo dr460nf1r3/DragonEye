@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
 import kotlinx.serialization.json.JsonObject
-import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 
@@ -49,7 +48,7 @@ private fun listingOf(
         }
 
         "annolist" -> {
-            AnnotationListContent
+            annotationListOf(panel.group(OPTIONS))
         }
 
         "news" -> {

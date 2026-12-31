@@ -97,7 +97,14 @@ internal class EngineBench(
             queries = panels,
             requests = requests,
             steps = PanelSteps(transformer = transformer, files = files, device = zone, work = work),
-            lists = PanelLists(catalog = catalog, alerts = alertLists, feeds = feeds, profiles = profiles),
+            lists =
+                PanelLists(
+                    catalog = catalog,
+                    alerts = alertLists,
+                    annotations = annotations,
+                    feeds = feeds,
+                    profiles = profiles,
+                ),
             work = work,
         )
     private val details = PanelDetails(requests, periods)

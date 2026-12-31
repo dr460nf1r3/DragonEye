@@ -1,11 +1,14 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.listing
 
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 
 /** What a tap in a list panel does. */
 internal sealed interface ListingAction {
     data class OpenLink(
         val link: ResolvedLink,
+        /** The panel of this dashboard that opens after the link. */
+        val panel: PanelKey? = null,
     ) : ListingAction
 
     /** The app can ask the [host] for a feed from now on. */

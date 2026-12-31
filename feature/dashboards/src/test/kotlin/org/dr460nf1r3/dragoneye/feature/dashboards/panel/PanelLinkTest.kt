@@ -93,6 +93,7 @@ class PanelLinkTest {
                         onOpenQuery = {},
                         onOpenLogs = {},
                         onOpenDashboard = { opened += it },
+                        onOpenPanel = {},
                         onUseList = {},
                         viewModel = viewModel,
                     )

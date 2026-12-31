@@ -93,6 +93,7 @@ which has its own repository. The text of the licence is at
 | `core/chart/src/test/kotlin/org/dr460nf1r3/dragoneye/core/chart/math/CountRangeTest.kt` | `public/app/plugins/panel/heatmap/utils.test.ts` | |
 | `core/chart/src/test/kotlin/org/dr460nf1r3/dragoneye/core/chart/math/DistributionTest.kt` | `public/app/plugins/panel/barchart/distribute.test.ts` | |
 | `core/chart/src/test/kotlin/org/dr460nf1r3/dragoneye/core/chart/panel/BarLegendTest.kt` | `public/app/plugins/panel/barchart/BarChartLegend.test.tsx` | |
+| `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/execution/AnnotationRows.kt` | `public/app/plugins/panel/annolist/AnnoListPanel.tsx` | `AnnotationListTest` |
 | `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/execution/DashboardSections.kt` | `public/app/plugins/panel/dashlist/DashList.tsx` | The source has no test of the sections |
 | `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/geo/GazetteerFile.kt` | `public/app/features/geo/gazetteer/gazetteer.ts`, `public/app/features/geo/gazetteer/worldmap.ts`, `public/app/features/geo/format/geojson.ts` | `GazetteerTest` |
 | `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/geo/Geohash.kt` | `public/app/features/geo/format/geohash.ts` | `GeohashTest` |
@@ -104,6 +105,7 @@ which has its own repository. The text of the licence is at
 | `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/variables/OptionFilter.kt` | `public/app/features/variables/query/reducer.ts` | `VariableOptionsTest` |
 | `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/variables/OptionOrder.kt` | `public/app/features/variables/query/reducer.ts` | `VariableOptionsTest` |
 | `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/variables/RepeatPositions.kt` | `public/app/features/dashboard/state/DashboardModel.ts`, `public/app/features/dashboard-scene/scene/layout-default/DashboardGridItem.tsx` | `RepeatPositionTest` |
+| `core/dashboard/src/test/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/execution/AnnotationListTest.kt` | `public/app/plugins/panel/annolist/AnnoListPanel.test.tsx` | |
 | `core/dashboard/src/test/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/geo/GazetteerTest.kt` | `public/app/features/geo/gazetteer/gazetteer.test.ts`, `public/app/features/geo/gazetteer/worldmap.test.ts` | - |
 | `core/dashboard/src/test/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/geo/GeohashTest.kt` | `public/app/features/geo/format/geohash.test.ts` | - |
 | `core/dashboard/src/test/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/interpolation/DateFormatTest.kt` | `public/app/features/templating/template_srv.test.ts` | |
@@ -233,6 +235,7 @@ which has its own repository. The text of the licence is at
 | `data/grafana/src/test/kotlin/org/dr460nf1r3/dragoneye/data/grafana/CanvasOptionsTest.kt` | `public/app/plugins/panel/canvas/migrations.test.ts` | |
 | `data/grafana/src/test/kotlin/org/dr460nf1r3/dragoneye/data/grafana/DashboardListOptionsTest.kt` | `public/app/plugins/panel/dashlist/migrations.test.ts` | |
 | `data/grafana/src/test/kotlin/org/dr460nf1r3/dragoneye/data/grafana/GeomapOptionsTest.kt` | `public/app/plugins/panel/geomap/migrations.test.ts` | - |
+| `data/grafana/src/test/kotlin/org/dr460nf1r3/dragoneye/data/grafana/GrafanaAnnotationSourceTest.kt` | `public/app/plugins/panel/annolist/AnnoListPanel.test.tsx` | |
 | `data/grafana/src/test/kotlin/org/dr460nf1r3/dragoneye/data/grafana/GroupMigrationTest.kt` | `public/app/features/dashboard-scene/serialization/groupByMigration.test.ts` | |
 | `data/grafana/src/test/kotlin/org/dr460nf1r3/dragoneye/data/grafana/LogsPanelTest.kt` | `src/datasource.test.ts` ² | |
 | `data/grafana/src/test/kotlin/org/dr460nf1r3/dragoneye/data/grafana/OldXyChartTest.kt` | `public/app/plugins/panel/xychart/migrations.test.ts` | |
@@ -245,6 +248,7 @@ which has its own repository. The text of the licence is at
 | `data/news/src/test/kotlin/org/dr460nf1r3/dragoneye/data/news/FeedTextTest.kt` | `public/app/plugins/panel/news/utils.test.ts` | |
 | `data/prometheus/src/main/kotlin/org/dr460nf1r3/dragoneye/data/prometheus/MetricFindQuery.kt` | `packages/grafana-prometheus/src/metric_find_query.ts` ¹ | `MetricFindQueryTest` |
 | `data/prometheus/src/test/kotlin/org/dr460nf1r3/dragoneye/data/prometheus/MetricFindQueryTest.kt` | `packages/grafana-prometheus/src/metric_find_query.test.ts` ¹ | |
+| `feature/dashboards/src/test/kotlin/org/dr460nf1r3/dragoneye/feature/dashboards/listing/AnnotationRowsTest.kt` | `public/app/plugins/panel/annolist/AnnoListPanel.test.tsx` | |
 
 ## Grafana, Apache-2.0
 

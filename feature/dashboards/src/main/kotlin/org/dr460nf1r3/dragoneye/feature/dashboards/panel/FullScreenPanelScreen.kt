@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
@@ -45,6 +46,7 @@ internal fun FullScreenPanelRoute(
     onSignIn: () -> Unit,
     onOpenQuery: (PanelExpression) -> Unit,
     onOpenDashboard: (ResolvedLink.Target.OneDashboard) -> Unit,
+    onOpenPanel: (PanelKey) -> Unit,
     onUseList: (ListingAction.Leave) -> Unit,
     onOpenLogs: (PanelLogs) -> Unit,
     modifier: Modifier = Modifier,
@@ -91,7 +93,9 @@ internal fun FullScreenPanelRoute(
 
             is FullScreenPanelAction.OpenLink -> {
                 viewModel.follow(action.link)
-                action.link.target.leave(uid = uid, onOpenDashboard = onOpenDashboard, opener = opener, onStay = onBack)
+                action.link.target.leave(uid = uid, onOpenDashboard = onOpenDashboard, opener = opener) {
+                    action.panel?.let(onOpenPanel) ?: onBack()
+                }
             }
 
             is FullScreenPanelAction.Own -> {

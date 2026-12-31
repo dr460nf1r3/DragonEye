@@ -29,7 +29,6 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.sampleGauge
 import org.dr460nf1r3.dragoneye.core.chart.sample.samplePanel
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleSeries
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleStat
-import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Texts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
@@ -267,10 +266,6 @@ class PanelChartTest {
     ) = Frame(refId = refId, name = null, fields = listOf(sampleField("name", Texts(listOf(text)))))
 
     private companion object {
-        val UNDRAWN: List<PanelContent.Tile> =
-            listOf(
-                AnnotationListContent,
-                LogsTableContent,
-            )
+        val UNDRAWN: List<PanelContent.Tile> = listOf(LogsTableContent)
     }
 }

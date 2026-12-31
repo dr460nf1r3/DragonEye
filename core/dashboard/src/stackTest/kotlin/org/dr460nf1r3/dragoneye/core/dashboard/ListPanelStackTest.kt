@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent.Origin
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent.State
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
@@ -50,6 +51,16 @@ class ListPanelStackTest {
             assertEquals("Panel lists", dashboards.single { it.uid == DASHBOARD }.title)
             assertEquals(emptyList<String>(), dashboards.map { it.title }.filterNot { "Panel" in it })
             assertEquals(TimeWindow(from = "now-15m", to = "now"), items.start.window)
+        }
+
+    @Test
+    fun `an annotations list has the annotations of another dashboard with a link to it`() =
+        runTest {
+            val items = WiredApp().items("Annotations") as AnnotationItems
+
+            val note = items.rows.single { it.annotation.text == "Changed the scrape interval" }
+            assertEquals("dragoneye-annotations", note.target?.uid)
+            assertEquals(null, note.panel)
         }
 
     private suspend fun WiredApp.items(title: String): PanelItems =

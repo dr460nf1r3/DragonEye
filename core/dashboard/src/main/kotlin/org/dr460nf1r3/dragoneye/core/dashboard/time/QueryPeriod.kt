@@ -43,6 +43,12 @@ internal class QueryPeriod(
         return if (relativeTime != null && own == null) shown else shifted ?: range
     }
 
+    /** The [time] after the [step], for example `-1d`. Null if the app cannot read the step. */
+    fun moved(
+        time: Instant,
+        step: String,
+    ): Instant? = math.move(time, step, isEnd = false)
+
     private fun shift(
         range: TimeRange?,
         length: String,

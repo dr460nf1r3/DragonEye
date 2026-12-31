@@ -24,6 +24,7 @@ export const sidebar = [
           "value-charts",
           "candlestick",
           "alert-list",
+          "annotations-list",
           "dashboard-list",
           "news",
           "diagrams",

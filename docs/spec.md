@@ -749,7 +749,7 @@ The behaviour change pages of [Android 16](https://developer.android.com/about/v
 - Template variables with all types of Grafana 13.4 except the scopes, also for rows and tabs, with ad hoc filters and kept choices ([Dashboard variables](specs/variables.md)).
 - Repeated panels, rows and tabs, with the direction that is set in Grafana.
 - Times in the time zone of the panel, the dashboard or the phone, in this order. The start of the week and of the fiscal year come from the dashboard.
-- The panel types of Grafana 13.4, except `annolist`, `logstable`, `live` and `debug` ([Panel types](specs/panel-types.md)). The log lines of Loki are a panel type too ([Loki logs](specs/loki-logs.md)).
+- The panel types of Grafana 13.4, except `logstable`, `live` and `debug` ([Panel types](specs/panel-types.md)). The log lines of Loki are a panel type too ([Loki logs](specs/loki-logs.md)).
 - A panel type that is not supported shows a tile with the type name and the reason.
 - Full-screen panel: pinch to zoom on the time axis, drag to move, a value cursor with the values of all series. The time below a finger stays below it (see [Panel types](specs/panel-types.md#horizontal-axis-and-tile)).
 - Offline snapshot: the app keeps the last result of each starred dashboard. The app also queries the panels that were not on the screen. When the stack is not reachable, the app shows the snapshot with its age. A snapshot only has results of data sources that return metrics. See [the specification of the offline state](specs/offline.md). After the end of the session it shows none, because the user is not known.

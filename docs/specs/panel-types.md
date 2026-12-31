@@ -1,6 +1,6 @@
 # Panel types
 
-The app draws the panel types of Grafana 13.4. The annotations list, the logs table, the live panel and the debug panel
+The app draws the panel types of Grafana 13.4. The logs table, the live panel and the debug panel
 have a tile with the reason instead.
 
 ## 1. Decisions
@@ -50,7 +50,7 @@ libraries that the app needs.
 | Candlestick (`candlestick`)         | 7                         | full    |
 | Alert list (`alertlist`)            | 8                         | reduced |
 | Dashboard list (`dashlist`)         | 8                         | full    |
-| Annotations list (`annolist`)       | 8                         | tile    |
+| Annotations list (`annolist`)       | 8                         | full    |
 | News (`news`)                       | 8                         | full    |
 | Logs (`logs`)                       | [Loki logs](loki-logs.md) | full    |
 | Logs table (`logstable`)            | 8                         | tile    |
@@ -475,15 +475,14 @@ Zoom on a number axis changes only the view. It asks for no new data, and _Use f
 
 A list panel has no query. Its rows are native list items and not a drawing, so they need no separate description. Each
 row is at least 48 dp high. A dashboard shows as many rows as the panel has space for and the number of the others, and
-full screen shows all. A snapshot keeps the rows of a dashboard list only. The alerts screen keeps no alert on the
-phone, because an old one is misleading, and an alert list follows it. A feed is not data of the stack. These panels
-show _Not in the saved data_.
+full screen shows all. A snapshot keeps the rows of a dashboard list and of an annotations list. The alerts screen keeps
+no alert on the phone, because an old one is misleading, and an alert list follows it. A feed is not data of the stack.
+These two panels show _Not in the saved data_.
 
 - The dashboard list has starred dashboards and a search with text, tags and folder, headings, folder names, and the
   time range and variables in the link. A tap opens the dashboard in the app. "Recently viewed" is the history of the
   browser, which the app cannot read, so that section has a notice.
-- The annotations list has a tile, because this version of the app has no drawing for it. The app has the annotations
-  that the type needs ([annotations.md](annotations.md)).
+- The annotations list has the annotations that Grafana stores, the newest first. A tap opens the time of the annotation.
 - The logs table has a tile, although the app has a logs panel. Grafana 13.4 marks the type as `beta`, its schema as
   `experimental`, and hides it from the list of panels (`hideFromList` in `plugin.json`), so a user cannot choose it.
   Its options still change.
@@ -515,6 +514,29 @@ show _Not in the saved data_.
 - `startWith` in `core:dashboard` builds the time range and the variables of each link to a dashboard, also for the
   links of a dashboard and of a panel. In full screen, a link to the dashboard of the panel goes back to it.
 - Different from Grafana: The panel has no star to tap. The dashboard has one at the top of its screen.
+
+### Annotations list
+
+- The app sends the request of Grafana: `GET /api/annotations` with `type=annotation`, `limit` and `tags`. It has
+  `dashboardUID` only for `onlyFromThisDashboard`, and `from` and `to` only for `onlyInTimeRange`. The period is that of the
+  panel, which can have a relative time of its own. An annotation needs all of the tags.
+- A tag can have variables. A tag without a value is left out, because no annotation has an empty tag.
+- The limit is at most 1,000, as for the annotations of a chart. A limit that is not above zero counts as 10, because
+  Grafana answers a request without a limit with 100 annotations.
+- A row has the text without HTML, the time or the period, the tags and the login of the author. The dashboard joins the
+  last three in one line.
+- `navigateBefore` and `navigateAfter` give the time around the annotation, from its start and from its end. Without a
+  readable value, both are 5 minutes, as in Grafana. An annotation without a time has no action.
+- An annotation of another dashboard opens this dashboard at that time, without its panel, as in Grafana. An annotation
+  of the same dashboard or of none changes the time of the open dashboard. `navigateToPanel` then also opens the panel in
+  full screen. If the dashboard does not have the panel any more, only the time changes.
+- `AnnotationSource.list` in `core:dashboard` is the contract. `data:grafana` implements it with the code of the
+  annotation queries of a chart.
+- The kept rows have no author, because a kept annotation has none ([annotations.md](annotations.md#10-snapshots)).
+- Different from Grafana: A tap on a tag or an author does not filter the list. The author has no picture. A unit of
+  time that Grafana does not know gives 5 minutes, and Grafana starts at the year 1970 then. A new annotation is in the
+  list after the next refresh. The app does not use the newer annotation API and its scopes, which are behind a feature
+  flag.
 
 ### News
 

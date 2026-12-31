@@ -14,9 +14,9 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.EngineBench
 import org.dr460nf1r3.dragoneye.core.dashboard.START
 import org.dr460nf1r3.dragoneye.core.dashboard.dashboard
-import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
@@ -105,7 +105,7 @@ class PanelExecutionTest {
     fun `a panel without a query is ready at once`() =
         runTest {
             val bench = EngineBench(this)
-            val notes = panel("notes").copy(content = AnnotationListContent)
+            val notes = panel("notes").copy(content = PanelContent.Unsupported("live"))
             val resolved =
                 bench
                     .resolve(

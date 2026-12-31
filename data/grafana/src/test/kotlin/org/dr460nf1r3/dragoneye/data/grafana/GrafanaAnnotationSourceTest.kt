@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.data.grafana
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.RequestContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery.Source
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationRequest
@@ -18,6 +19,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.ZoneOffset
+
+private val RANGE = TimeRange(start = Instant.EPOCH, end = Instant.ofEpochMilli(600_000))
 
 class GrafanaAnnotationSourceTest {
     private val http = FakeAuthenticatedHttp { answer("[]") }
@@ -99,6 +102,42 @@ class GrafanaAnnotationSourceTest {
             assertEquals(expected, http.requests.single().query)
         }
 
+    /** Ported from public/app/plugins/panel/annolist/AnnoListPanel.test.tsx of Grafana 13.4.0 (AGPL-3.0-only). */
+    @Test
+    fun `a list only asks for the limits that it has`() =
+        runTest {
+            val all = AnnotationListRequest(limit = 10, tags = emptyList(), dashboardUid = null, range = null)
+            val few = all.copy(tags = listOf("a", "b"), dashboardUid = "node", range = RANGE)
+
+            listOf(all, few).forEach { source.list(SAMPLE_PROFILE, it).value() }
+
+            val common = listOf("type" to "annotation", "limit" to "10")
+            val limits =
+                listOf("dashboardUID" to "node", "from" to "0", "to" to "600000", "tags" to "a", "tags" to "b")
+            assertEquals(listOf(common, common + limits), http.requests.map { it.query })
+            assertEquals(setOf("/api/annotations"), http.requests.map { it.path }.toSet())
+        }
+
+    @Test
+    fun `a list has the annotations in the order of the answer`() =
+        runTest {
+            http.answer = {
+                answer(
+                    """
+                    [{"id": 5, "dashboardUID": "disk", "panelId": 2, "time": 9000, "timeEnd": 9000, "text": "B",
+                      "login": "dragon"},
+                     {"id": 4, "time": 1000, "text": "A"}]
+                    """.trimIndent(),
+                )
+            }
+
+            val request = AnnotationListRequest(limit = 10, tags = emptyList(), dashboardUid = null, range = null)
+            val listed = source.list(SAMPLE_PROFILE, request).value()
+
+            val expected = listOf(listOf("B", "disk", 2L, "dragon"), listOf("A", null, null, null))
+            assertEquals(expected, listed.map { listOf(it.text, it.dashboardUid, it.panelId, it.author) })
+        }
+
     @Test
     fun `joins the samples of a Prometheus query with the step of the data source`() =
         runTest {
@@ -168,7 +207,7 @@ class GrafanaAnnotationSourceTest {
             panel =
                 PanelRequest(
                     targets = emptyList(),
-                    range = TimeRange(start = Instant.EPOCH, end = Instant.ofEpochMilli(600_000)),
+                    range = RANGE,
                     intervalMilliseconds = 1_000,
                     maxDataPoints = 600,
                     zone = ZoneOffset.UTC,

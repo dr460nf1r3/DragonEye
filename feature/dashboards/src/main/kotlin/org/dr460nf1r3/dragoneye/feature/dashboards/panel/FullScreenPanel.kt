@@ -91,7 +91,7 @@ internal fun FullScreenPanel(
 
 private fun ListingAction.toPanelAction(): FullScreenPanelAction =
     when (this) {
-        is ListingAction.OpenLink -> FullScreenPanelAction.OpenLink(link)
+        is ListingAction.OpenLink -> FullScreenPanelAction.OpenLink(link, panel)
         is ListingAction.PermitFeed -> FullScreenPanelAction.PermitFeed(host)
         is ListingAction.Leave -> FullScreenPanelAction.UseList(this)
     }

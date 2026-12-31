@@ -6,12 +6,7 @@ This is the list of the known issues of the app and its [follow-ups](README.md).
 - **Medium**: a function fails in a case that a user can meet.
 - **Low**: a small defect of the display, or a case that is rare.
 
-The section [Not verified](#not-verified) has what no test on the JVM can show.
-
-## Panel types
-
-- **Low** `core:chart`: the panel types `logstable` and `annolist` have a tile that says that the app does not support them.
-  The app has the annotations that `annolist` needs, so this type can be added.
+There is no known issue at the moment. The section [Not verified](#not-verified) has what no test on the JVM can show.
 
 ## Not verified
 

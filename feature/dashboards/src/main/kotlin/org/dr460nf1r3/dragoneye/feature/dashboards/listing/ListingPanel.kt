@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.FittingRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.MoreItems
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelMessage
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertItems
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
@@ -45,6 +46,17 @@ internal fun ListingPanel(
             NewsRows(
                 items = items,
                 time = ShownTime(now = answer.range.end, zone = zone),
+                isLarge = isLarge,
+                onAction = onAction,
+                modifier = modifier,
+            )
+        }
+
+        is AnnotationItems -> {
+            AnnotationRows(
+                content = content,
+                items = items,
+                zone = zone,
                 isLarge = isLarge,
                 onAction = onAction,
                 modifier = modifier,

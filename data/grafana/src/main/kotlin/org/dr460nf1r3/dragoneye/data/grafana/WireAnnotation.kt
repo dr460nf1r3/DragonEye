@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
 import kotlinx.serialization.Serializable
-import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import java.time.Instant
 
@@ -33,13 +32,14 @@ internal data class WireAnnotation(
     private val login: String = "",
     private val newState: String = "",
 ) {
-    fun toAnnotation(query: AnnotationQuery): ChartEvent.Annotation =
+    /** The [color] is the one of an annotation that no alert made. */
+    fun toAnnotation(color: String): ChartEvent.Annotation =
         ChartEvent.Annotation(
             start = Instant.ofEpochMilli(time),
             end = Instant.ofEpochMilli(timeEnd).takeIf { timeEnd > time },
             text = text,
             tags = tags.orEmpty(),
-            color = STATE_COLORS[newState.lowercase()] ?: query.color,
+            color = STATE_COLORS[newState.lowercase()] ?: color,
             id = id.takeIf { it > 0 },
             dashboardUid = dashboardUID?.takeIf { it.isNotEmpty() },
             panelId = panelId.takeIf { it > 0 },

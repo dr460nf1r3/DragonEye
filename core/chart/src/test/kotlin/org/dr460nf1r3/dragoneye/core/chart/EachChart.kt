@@ -7,6 +7,7 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.sampleBarGauge
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleGauge
 import org.dr460nf1r3.dragoneye.core.chart.sample.sampleStat
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AlertListContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
@@ -45,7 +46,8 @@ internal val EACH_CHART: List<PanelContent> =
 // lists, and their rows do not come from the columns of a result.
 private val OTHERS =
     listOf(PanelContent.Tile::class.java, PanelContent.Text::class.java, PanelContent.Diagram::class.java) +
-        listOf(AlertListContent::class.java, DashboardListContent::class.java, NewsContent::class.java)
+        listOf(AlertListContent::class.java, AnnotationListContent::class.java) +
+        listOf(DashboardListContent::class.java, NewsContent::class.java)
 
 /** The parameters of a test for each type. A type that is missing here stops the test. */
 internal fun eachChartType(): List<Array<Any>> {

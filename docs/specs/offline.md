@@ -51,7 +51,8 @@ the dashboard list, each with its age.
   panel.
 - If a variable of a dashboard has values from log lines, the kept dashboard is deleted and no new one is written. The
   values are in the titles too, so it is not sufficient to leave out panels.
-- An alert list and a news panel have no kept rows. A dashboard list keeps its rows ([Panel types](panel-types.md)).
+- An alert list and a news panel have no kept rows. A dashboard list and an annotations list keep their rows
+  ([Panel types](panel-types.md)). A kept annotation of a list has no author.
 - The annotations and the alert states of a dashboard are kept as a part of it. Section 10 of
   [the annotations](annotations.md#10-snapshots) has the fields.
 - The values of the widgets stay in the file of the widgets, because the home screen shows them without the app.
