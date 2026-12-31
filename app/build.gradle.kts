@@ -64,6 +64,7 @@ dependencies {
     implementation(project(":core:update"))
     implementation(project(":core:wear"))
     implementation(project(":data:alertmanager"))
+    implementation(project(":data:assistant"))
     implementation(project(":data:github"))
     implementation(project(":data:grafana"))
     implementation(project(":data:health"))

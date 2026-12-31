@@ -9,6 +9,7 @@ android {
 }
 
 dependencies {
+    api(project(":core:assistant"))
     api(project(":core:auth"))
     api(project(":core:backup"))
     api(project(":core:dashboard"))

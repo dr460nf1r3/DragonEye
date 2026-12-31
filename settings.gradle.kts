@@ -45,6 +45,7 @@ include(
     ":core:variableview",
     ":core:wear",
     ":data:alertmanager",
+    ":data:assistant",
     ":data:github",
     ":data:grafana",
     ":data:health",

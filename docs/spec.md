@@ -177,6 +177,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError`                                                                                                                     |
 | `core:look`               | Android | What the app of the phone and the app of the watch both show, without a Material library: the launcher icon, the backup rules, the colour, shape, icon and word of a severity                    |
 | `core:wear`               | JVM     | What the phone and the watch send to each other, the rules of the phone for a request of the watch, and the ports of both sides                                                                  |
+| `data:assistant`          | JVM     | The formats of Anthropic and OpenAI, their streams, the check of a connection, without `core:auth`                                                                                               |
 | `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                                                                         |
 | `data:github`             | JVM     | The newest release on GitHub, without `core:auth` and thus without a credential                                                                                                                  |
 | `data:prometheus`         | JVM     | Prometheus HTTP API client                                                                                                                                                                       |
@@ -219,7 +220,8 @@ The modules may only have these dependencies on each other. An architecture test
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
                        feature:query, feature:logs, feature:health, feature:notifications,
                        offline, surface, update, push:notifications, push:work, push:unifiedpush, push:fcm, wear:phone,
-                       data:grafana, data:github, data:prometheus, data:loki, data:news, data:alertmanager, data:relay, data:health,
+                       data:assistant, data:grafana, data:github, data:prometheus, data:loki, data:news, data:alertmanager,
+                       data:relay, data:health,
                        core:alerts, core:auth, core:backup, core:dashboard, core:device, core:health, core:logs, core:notify,
                        core:query, core:queryview, core:surface, core:transform, core:update, core:wear, core:kept,
                        core:look, core:ui, core:model
@@ -255,8 +257,9 @@ core:look          ──▶ core:alerts
 core:queryview     ──▶ core:query, core:chart, core:dashboard, core:look, core:ui, core:model
 core:logview       ──▶ core:logs, core:look, core:ui, core:model
 core:variableview  ──▶ core:dashboard, core:look, core:ui, core:model
-core:device        ──▶ core:alerts, core:auth, core:backup, core:dashboard, core:logs, core:notify, core:query, core:surface,
+core:device        ──▶ core:alerts, core:assistant, core:auth, core:backup, core:dashboard, core:logs, core:notify, core:query, core:surface,
                        core:update, core:kept, core:model
+data:assistant     ──▶ core:assistant, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:github        ──▶ core:update
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
@@ -293,6 +296,8 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - `core:auth`, `core:dashboard`, `core:alerts` and the `data` modules are JVM modules, so their tests can run against the test stack without an emulator.
 - An `ApiRequest` can have headers, but not the ones that `core:auth` or OkHttp sets, for example `Authorization`, `Cookie` or `Host`. `proxyPath` of `core:auth` gives the address of an API behind the data source proxy of Grafana, and each `data` module uses it.
 - Tokens never leave `core:auth`, with one exception: the two parts of the logins in a backup, which `core:backup` writes to the file that the user asked for ([specs/backup.md](specs/backup.md)). `core:auth` opens an encrypted file through the port `SealedStorage`, and `core:device` implements this port without knowledge of the content.
+- `data:assistant` does not use `core:auth`, so no login of the stack can reach the server of a model. It has an HTTP client of its own. The port `ModelTrust` of `core:assistant` gives it the certificate authorities that the user installed, and `core:device` implements the port with the same class as `TransportTrust`.
+- The key of a model is an `ApiKey`, whose text form hides it. Only `core:assistant`, `data:assistant`, `core:device` and `feature:assistant` can name this type. The key leaves the phone in the request to its own server and in a backup.
 - `core:health` is not a part of `core:query`, because the relay uses its wire format and does not need the PromQL parser. `core:query` and `core:health` have no Hilt, and the `data` modules provide their classes.
 - `data:health` puts the state of the services together. It gets the parts of Prometheus, Alertmanager and the relay through ports, because no `data` module depends on another one.
 - An address from a server never opens after one tap, because each user who can edit there can write it. A screen gives it as a `ServerAddress` to `addressOpener()` of `core:ui`, and only `AddressHost` around the screens can open it, after a confirmation. An architecture test refuses each other way. The host also takes the links that Compose opens itself. The app opens the page under the ASCII name of its server, so a browser cannot read the name in another way than the app. A dashboard of the active Grafana opens in the app through the package `link`.
@@ -1293,11 +1298,12 @@ Limits:
 - `core:model` depends on no Android class.
 - A `feature` module except `feature:settings` does not read `ProfileStore`. `OwnProfile` of `core:model` gives it the profile (section 5.2).
 - A ViewModel does not hold a `Context`, a `View` or a composable type.
-- Only `core:auth` reads or writes tokens, and it has no public token. Only `core:auth` and `core:device` use the encrypted storage.
+- Only `core:auth` reads or writes tokens, and it has no public token. `data:assistant` can write the header `Authorization`, because a model server gets the key of the user there. Only `core:auth` and `core:device` use the encrypted storage.
 - Only `data` modules and `core:auth` use the HTTP client.
 - `testing:stack` is exempt from the two rules above, because its login must not depend on the login that it tests. `relay` is exempt too, because it is a service that checks its own secrets and asks Alertmanager directly.
 - No worker and no entry point of Hilt uses `RemoteControl` or `SilenceControl`, so no write waits for a connection.
 - Only `data:github` knows the API of GitHub, and it makes its own HTTP client. No client of a profile can thus reach the update check.
+- `data:assistant` does not use `core:auth` and makes its own HTTP client. Only `core:assistant`, `data:assistant`, `core:device` and `feature:assistant` name an `ApiKey`.
 - A module uses only the modules that the graph in section 4.3 permits, and the graph has each module. An edge that no import and no build script uses fails.
 - Only `relay` uses Ktor and JDBC.
 - Only `push:fcm`, `wear:phone` and `wear:watch` use a library of Firebase or Google Play services. Only `fullImplementation` in `app` names the first two, and only the watch app `wear:app` names the last one. The Gradle tasks `checkFossDebugIsGoogleFree` and `checkFossReleaseIsGoogleFree` are a part of `check` and read the resolved libraries, so they also find one that another library brings.

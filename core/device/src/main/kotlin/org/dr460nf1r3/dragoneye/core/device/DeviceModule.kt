@@ -8,6 +8,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
+import org.dr460nf1r3.dragoneye.core.assistant.connection.ModelTrust
 import org.dr460nf1r3.dragoneye.core.auth.Authentication
 import org.dr460nf1r3.dragoneye.core.auth.LocalNetworkAccess
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
@@ -42,6 +43,9 @@ internal object DeviceModule {
 
     @Provides
     fun transportTrust(): TransportTrust = AndroidTransportTrust()
+
+    @Provides
+    fun modelTrust(): ModelTrust = AndroidTransportTrust()
 
     @Provides
     fun localNetworkAccess(
