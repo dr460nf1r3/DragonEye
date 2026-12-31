@@ -535,7 +535,7 @@ Only the user can decide that a key is lost. `KeystoreMasterKey` asks with `KeyS
 | `choices`, the values of the variables      | Empty                                                                                      |
 | `kept`, the data for offline use            | The first access deletes each entry that it cannot decrypt                                 |
 
-Profiles, settings and `pending-ends.json` are not encrypted and stay.
+Profiles, settings and `pending-ends.json` are not encrypted and stay. The connector of UnifiedPush has a key of its own in the Keystore. It makes a new one only for a profile that has none, so `UnifiedPushConnector` deletes a key that it cannot decrypt before each registration. FCM has no key in the app.
 
 The deletion comes after the change, because an answer that is on its way can be saved until then. A store has to accept the same call two times. A deletion should not need a key or a readable file, because the Android Keystore can be busy. `FileQueryLogStore` needs both, because one encrypted file has the queries of all profiles. If its deletion fails, the entry stays pending and nobody sees the queries of this profile.
 
