@@ -4,11 +4,9 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import org.dr460nf1r3.dragoneye.core.auth.ApiRequest
 import org.dr460nf1r3.dragoneye.core.auth.ApiResponse
 import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
-import org.dr460nf1r3.dragoneye.core.auth.RequestContent
 import org.dr460nf1r3.dragoneye.core.dashboard.PanelQueries
 import org.dr460nf1r3.dragoneye.core.dashboard.model.LokiOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -40,46 +38,20 @@ public class GrafanaPanelQueries
             profile: Profile,
             request: PanelRequest,
         ): Outcome<ApiResponse> {
-            val content = RequestContent.Json(bodyOf(request).toString())
-            val call =
-                ApiRequest(
-                    method = ApiRequest.Method.POST,
-                    path = "/api/ds/query",
-                    body = content,
-                    isRead = true,
-                )
-            return http.send(profile, call)
+            val queries = request.targets.map { queryOf(it, request) }
+            return http.send(profile, queryRequest(queries, request.range, isRead = true))
         }
-
-        private fun bodyOf(request: PanelRequest): JsonObject =
-            JsonObject(
-                mapOf(
-                    "queries" to JsonArray(request.targets.map { queryOf(it, request) }),
-                    "from" to
-                        JsonPrimitive(
-                            request.range.start
-                                .toEpochMilli()
-                                .toString(),
-                        ),
-                    "to" to
-                        JsonPrimitive(
-                            request.range.end
-                                .toEpochMilli()
-                                .toString(),
-                        ),
-                ),
-            )
 
         private fun queryOf(
             target: Target,
             request: PanelRequest,
         ): JsonObject {
             val common =
-                mapOf(
-                    "refId" to JsonPrimitive(target.refId),
-                    "datasource" to JsonObject(mapOf("uid" to JsonPrimitive(target.sourceUid))),
-                    "intervalMs" to JsonPrimitive(request.intervalMilliseconds),
-                    "maxDataPoints" to JsonPrimitive(request.maxDataPoints),
+                ownFields(
+                    refId = target.refId,
+                    sourceUid = target.sourceUid,
+                    intervalMilliseconds = request.intervalMilliseconds,
+                    maxDataPoints = request.maxDataPoints,
                 )
             val loki = target.loki
             val resolved =

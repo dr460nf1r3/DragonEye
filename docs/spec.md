@@ -15,6 +15,7 @@ DragonEye is an Android app that shows and operates a self-hosted Prometheus, Gr
 - Prometheus query console, targets and rules.
 - Loki log screen ([Loki logs](specs/loki-logs.md)) with a live tail ([Live tail](specs/log-live-tail.md)).
 - Login through an OpenID Connect provider, or with a Grafana user or a service account token (section 4.1).
+- An assistant that analyses the data of the stack with a model of the user and suggests actions ([AI assistant](specs/ai-assistant.md)).
 - Push notifications through Firebase Cloud Messaging (FCM) or UnifiedPush.
 - A relay service that connects Alertmanager to the push services.
 - An app, a tile and a complication for a watch with Wear OS, which get the alerts from the phone ([Wear OS tile and app](specs/wear-os.md)). Only the flavor `full` has the link to it.
@@ -153,6 +154,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `app`                     | Android | Navigation, theme, dependency wiring, flavors                                                                                                                                                    |
 | `core:model`              | JVM     | Profile, time range, errors, the age of a value, the owner of the data of a profile, the ports for settings, the unlock, the files for other apps and the log                                    |
+| `core:assistant`          | JVM     | The chat with a model, its engine and tools, the suggestions, the prompt, the ports for the model server and the storage                                                                         |
 | `core:auth`               | JVM     | The three login methods, tokens, authenticated HTTP clients and WebSockets, hosts of the local network, parser threads, name of the user, owner of a screen, ports that `core:device` implements |
 | `core:backup`             | JVM     | The format and the encryption of a backup, the order of a restore, the contracts for what a store has in it                                                                                      |
 | `core:device`             | Android | Keystore, encrypted files, files for other apps, profiles, kept data, kept choices, settings, certificate trust, permission for the local network, unlock, appearance, Android log               |
@@ -175,6 +177,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `core:ui`                 | Android | Theme, common components, navigation interface, the words for a `StackError`, sharing with another app and the image for it                                                                      |
 | `core:look`               | Android | What the app of the phone and the app of the watch both show, without a Material library: the launcher icon, the backup rules, the colour, shape, icon and word of a severity                    |
 | `core:wear`               | JVM     | What the phone and the watch send to each other, the rules of the phone for a request of the watch, and the ports of both sides                                                                  |
+| `data:assistant`          | JVM     | The formats of Anthropic and OpenAI, their streams, the check of a connection, without `core:auth`                                                                                               |
 | `data:grafana`            | JVM     | Grafana API client, dashboard JSON model                                                                                                                                                         |
 | `data:github`             | JVM     | The newest release on GitHub, without `core:auth` and thus without a credential                                                                                                                  |
 | `data:prometheus`         | JVM     | Prometheus HTTP API client                                                                                                                                                                       |
@@ -217,8 +220,10 @@ The modules may only have these dependencies on each other. An architecture test
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
                        feature:query, feature:logs, feature:health, feature:notifications,
                        offline, surface, update, push:notifications, push:work, push:unifiedpush, push:fcm, wear:phone,
-                       data:grafana, data:github, data:prometheus, data:loki, data:news, data:alertmanager, data:relay, data:health,
-                       core:alerts, core:auth, core:backup, core:dashboard, core:device, core:health, core:logs, core:notify,
+                       data:assistant, data:grafana, data:github, data:prometheus, data:loki, data:news, data:alertmanager,
+                       data:relay, data:health,
+                       core:alerts, core:assistant, core:auth, core:backup, core:dashboard, core:device, core:health, core:logs,
+                       core:notify,
                        core:query, core:queryview, core:surface, core:transform, core:update, core:wear, core:kept,
                        core:look, core:ui, core:model
 feature:dashboards ──▶ core:dashboard, core:chart, core:diagram, core:variableview, core:auth, core:logs, core:kept,
@@ -253,8 +258,9 @@ core:look          ──▶ core:alerts
 core:queryview     ──▶ core:query, core:chart, core:dashboard, core:look, core:ui, core:model
 core:logview       ──▶ core:logs, core:look, core:ui, core:model
 core:variableview  ──▶ core:dashboard, core:look, core:ui, core:model
-core:device        ──▶ core:alerts, core:auth, core:backup, core:dashboard, core:logs, core:notify, core:query, core:surface,
+core:device        ──▶ core:alerts, core:assistant, core:auth, core:backup, core:dashboard, core:logs, core:notify, core:query, core:surface,
                        core:update, core:kept, core:model
+data:assistant     ──▶ core:assistant, core:model
 data:grafana       ──▶ core:auth, core:dashboard, core:model
 data:github        ──▶ core:update
 data:prometheus    ──▶ core:auth, core:dashboard, core:health, core:query, core:model
@@ -273,6 +279,7 @@ core:kept          ──▶ core:model
 core:alerts        ──▶ core:kept, core:model
 core:lezer
 core:logs          ──▶ core:alerts, core:lezer, core:model
+core:assistant     ──▶ core:alerts, core:dashboard, core:health, core:logs, core:notify, core:query, core:model
 core:auth          ──▶ core:backup, core:model
 core:backup        ──▶ core:model
 core:dashboard     ──▶ core:kept, core:logs, core:model
@@ -282,6 +289,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 
 - A contract is an interface in a JVM module, and the implementation can be in another module. The screens thus use `ProfileStore` and `AppLockSettings` from `core:model`, and only `app` depends on `core:device`.
 - A line without an arrow is a module that needs no other one.
+- `core:assistant` has no client of its own for the stack. Its tools read through the contracts of the screens with the login of the user, and only `SuggestedActions` writes. A tool cannot call it, because the tap of the user is the only way to it ([specs/ai-assistant.md](specs/ai-assistant.md)).
 - `core:lezer` is not a part of `core:query`, so that `core:logs` does not depend on the query console. It has no grammar. The tables and the words of a language are in the module that uses them.
 - `core:queryview` exists for the same reason: `feature:query` and `feature:logs` share the parts around a query. It has no grammar and no completion.
 - `core:logview` is a module of its own, because `feature:logs` and `core:chart` both show the row and the detail of a log line. In `core:ui`, each feature module and `push:notifications` would get `core:logs` with the LogQL parser.
@@ -290,6 +298,8 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - `core:auth`, `core:dashboard`, `core:alerts` and the `data` modules are JVM modules, so their tests can run against the test stack without an emulator.
 - An `ApiRequest` can have headers, but not the ones that `core:auth` or OkHttp sets, for example `Authorization`, `Cookie` or `Host`. `proxyPath` of `core:auth` gives the address of an API behind the data source proxy of Grafana, and each `data` module uses it.
 - Tokens never leave `core:auth`, with one exception: the two parts of the logins in a backup, which `core:backup` writes to the file that the user asked for ([specs/backup.md](specs/backup.md)). `core:auth` opens an encrypted file through the port `SealedStorage`, and `core:device` implements this port without knowledge of the content.
+- `data:assistant` does not use `core:auth`, so no login of the stack can reach the server of a model. It has an HTTP client of its own. The port `ModelTrust` of `core:assistant` gives it the certificate authorities that the user installed, and `core:device` implements the port with the same class as `TransportTrust`.
+- The key of a model is an `ApiKey`, whose text form hides it. Only `core:assistant`, `data:assistant`, `core:device` and `feature:assistant` can name this type. The key leaves the phone in the request to its own server and in a backup.
 - `core:health` is not a part of `core:query`, because the relay uses its wire format and does not need the PromQL parser. `core:query` and `core:health` have no Hilt, and the `data` modules provide their classes.
 - `data:health` puts the state of the services together. It gets the parts of Prometheus, Alertmanager and the relay through ports, because no `data` module depends on another one.
 - An address from a server never opens after one tap, because each user who can edit there can write it. A screen gives it as a `ServerAddress` to `addressOpener()` of `core:ui`, and only `AddressHost` around the screens can open it, after a confirmation. An architecture test refuses each other way. The host also takes the links that Compose opens itself. The app opens the page under the ASCII name of its server, so a browser cannot read the name in another way than the app. A dashboard of the active Grafana opens in the app through the package `link`.
@@ -536,7 +546,9 @@ Only the user can decide that a key is lost. `KeystoreMasterKey` asks with `KeyS
 | `silence-templates`                         | Empty                                                                                      |
 | `choices`, the values of the variables      | Empty                                                                                      |
 | `recent`, the dashboards that were open     | Empty                                                                                      |
+| `assistant`                                 | Empty, with the connections and their keys                                                 |
 | `kept`, the data for offline use            | The first access deletes each entry that it cannot decrypt                                 |
+| `chats`, one file for each chat             | The first access deletes each chat that it cannot decrypt                                  |
 
 Profiles, settings and `pending-ends.json` are not encrypted and stay. The connector of UnifiedPush has a key of its own in the Keystore. It makes a new one only for a profile that has none, so `UnifiedPushConnector` deletes a key that it cannot decrypt before each registration. FCM has no key in the app.
 
@@ -550,22 +562,24 @@ A restore replaces all profiles in one write, so it does not use `CascadingProfi
 
 An answer can also come after the deletion. `SessionHttp` of `core:auth` gives no answer to a read whose user is gone, and each store refuses a write for a profile without an owner. The store asks for the owner in the same lock or the same update as its write. If the write can wait, for example in `KeptWriter` or for the end of a refresh, it remembers the owner of its answer and writes only for this one.
 
-| Store                                       | `DELETED`, `MOVED`, `SIGNED_OUT`                  | `SESSION_ENDED`                               |
-| ------------------------------------------- | ------------------------------------------------- | --------------------------------------------- |
-| `LoginData`, the login and the relay token  | Deletes, `MOVED` see `SessionCredentials`         | Stays, the vault has deleted it before        |
-| `EncryptedKeptStore`, `KeptWriter`          | Deletes                                           | Stays, only the same user can read it         |
-| `EncryptedChoiceStore`                      | Deletes                                           | Stays, only the same user can read it         |
-| `EncryptedRecentStore`                      | Deletes                                           | Stays, only the same user can read it         |
-| `FileOfflineStore`                          | Deletes the choices of the user only at `DELETED` | Deletes the last run, keeps the choices       |
-| `FileQueryLogStore`                         | Deletes, `SIGNED_OUT` only the history            | Deletes only the history                      |
-| `FileSilenceTemplateStore`                  | Deletes, `SIGNED_OUT` nothing                     | Stays, only its user can read it              |
-| `CachedShares`, the files for other apps    | Deletes the files of all profiles                 | The same                                      |
-| `FileProfileStore`, the profile itself      | Deletes only at `DELETED`                         | Stays                                         |
-| `SurfaceReadings`                           | Deletes, also the choices of a widget             | Deletes the values, keeps the choices         |
-| `KnownDashboards`, `PanelResults` in memory | Deletes                                           | Deletes                                       |
-| `WatchItems`, the content on a watch        | Removes the content                               | The same, with the problem `SIGNED_OUT`       |
-| `ShownNotifications`                        | Removes the notifications and the alerts in state | The same, but the message about the end stays |
-| `FileNotificationStore`                     | Deletes the choices of the user only at `DELETED` | Stays                                         |
+| Store                                       | `DELETED`, `MOVED`, `SIGNED_OUT`                                      | `SESSION_ENDED`                               |
+| ------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------- |
+| `LoginData`, the login and the relay token  | Deletes, `MOVED` see `SessionCredentials`                             | Stays, the vault has deleted it before        |
+| `EncryptedKeptStore`, `KeptWriter`          | Deletes                                                               | Stays, only the same user can read it         |
+| `EncryptedChoiceStore`                      | Deletes                                                               | Stays, only the same user can read it         |
+| `EncryptedRecentStore`                      | Deletes                                                               | Stays, only the same user can read it         |
+| `FileOfflineStore`                          | Deletes the choices of the user only at `DELETED`                     | Deletes the last run, keeps the choices       |
+| `FileQueryLogStore`                         | Deletes, `SIGNED_OUT` only the history                                | Deletes only the history                      |
+| `FileSilenceTemplateStore`                  | Deletes, `SIGNED_OUT` nothing                                         | Stays, only its user can read it              |
+| `CachedShares`, the files for other apps    | Deletes the files of all profiles                                     | The same                                      |
+| `FileProfileStore`, the profile itself      | Deletes only at `DELETED`                                             | Stays                                         |
+| `SurfaceReadings`                           | Deletes, also the choices of a widget                                 | Deletes the values, keeps the choices         |
+| `KnownDashboards`, `PanelResults` in memory | Deletes                                                               | Deletes                                       |
+| `WatchItems`, the content on a watch        | Removes the content                                                   | The same, with the problem `SIGNED_OUT`       |
+| `ShownNotifications`                        | Removes the notifications and the alerts in state                     | The same, but the message about the end stays |
+| `FileNotificationStore`                     | Deletes the choices of the user only at `DELETED`                     | Stays                                         |
+| `FileAssistantSettings`                     | Removes the choice only at `DELETED`. `MOVED` turns the assistant off | Stays                                         |
+| `FileChatStore`                             | Deletes                                                               | Deletes                                       |
 
 The file name and the address of a shared file can be read by the receiver, so neither of them has the profile, and `CachedShares` does not know to whom a file belongs. Each end thus deletes the shared files of all profiles. This costs nothing, because they live for one hour at most and the user can share again.
 
@@ -574,7 +588,7 @@ To add a store:
 1. Implement `ProfileData`, and decide each `ProfileEnd` in a `when` without `else`. Data that must stay after `SESSION_ENDED` needs the owner of `ProfileOwners`, which is a digest of the Grafana URL and the login name.
 2. Register the class in a Hilt module of its own Gradle module, with `@Binds`, `@IntoSet` and the return type `ProfileData`. The parameter has the type of the class and not of its contract.
 3. Add a subclass of `ProfileDataContract` of `testing:fakes`. It writes an answer before and after each end, and the next owner must not see it.
-4. Hide data in a file while `PendingEnds` has an end that deletes it. A store that asks `StoredProfileOwners` for its owner needs nothing for this. A store without an owner takes the flow of the pending ends, as `FileSurfaceStore` does, and `PendingEndTest` checks it.
+4. Hide data in a file while `PendingEnds` has an end that deletes it. A store that asks `StoredProfileOwners` for its owner needs nothing for this, unless `SESSION_ENDED` also deletes all of its data. It then gives `StoredProfileOwners` the rule `hasEndOf`, as `FileChatStore` does. A store without an owner takes the flow of the pending ends, as `FileSurfaceStore` does, and `PendingEndTest` checks it.
 5. Add a line to the table above.
 6. If the store opens a file, add a `ProfilePart` or a `SettingPart` with the name of the file, or a reason to `BackupPartTest` ([specs/backup.md](specs/backup.md)). This also applies to a file without data of a profile.
 
@@ -1336,11 +1350,12 @@ Limits:
 - `core:model` depends on no Android class.
 - A `feature` module except `feature:settings` does not read `ProfileStore`. `OwnProfile` of `core:model` gives it the profile (section 5.2).
 - A ViewModel does not hold a `Context`, a `View` or a composable type.
-- Only `core:auth` reads or writes tokens, and it has no public token. Only `core:auth` and `core:device` use the encrypted storage.
+- Only `core:auth` reads or writes tokens, and it has no public token. `data:assistant` can write the header `Authorization`, because a model server gets the key of the user there. Only `core:auth` and `core:device` use the encrypted storage.
 - Only `data` modules and `core:auth` use the HTTP client.
 - `testing:stack` is exempt from the two rules above, because its login must not depend on the login that it tests. `relay` is exempt too, because it is a service that checks its own secrets and asks Alertmanager directly.
 - No worker and no entry point of Hilt uses `RemoteControl` or `SilenceControl`, so no write waits for a connection.
 - Only `data:github` knows the API of GitHub, and it makes its own HTTP client. No client of a profile can thus reach the update check.
+- `data:assistant` does not use `core:auth` and makes its own HTTP client. Only `core:assistant`, `data:assistant`, `core:device` and `feature:assistant` name an `ApiKey`.
 - A module uses only the modules that the graph in section 4.3 permits, and the graph has each module. An edge that no import and no build script uses fails.
 - Only `relay` uses Ktor and JDBC.
 - Only `push:fcm`, `wear:phone` and `wear:watch` use a library of Firebase or Google Play services. Only `fullImplementation` in `app` names the first two, and only the watch app `wear:app` names the last one. The Gradle tasks `checkFossDebugIsGoogleFree` and `checkFossReleaseIsGoogleFree` are a part of `check` and read the resolved libraries, so they also find one that another library brings.
@@ -1449,6 +1464,8 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - Tokens and passwords are encrypted at rest with an Android Keystore key. They are not written to logs.
 - The query history and the saved queries are encrypted with the same key, in the file `sealed/queries`, because a query can have host names, label values and tenant names. The first start after an update moves the plain file `settings/queries.json` of an older version into it and deletes the plain one. If the Keystore does not answer, the plain file stays, and the next start tries again. The silence templates are encrypted in the same way in the file `sealed/silence-templates`, because their matchers can name hosts and services.
 - The dashboards that the user opened last are encrypted too, in the file `sealed/recent`, because the UID of a provisioned dashboard is often a readable name, for example of a customer or of a host.
+- The connections of the assistant with their keys and the choice of each profile are encrypted with the same key, in the file `sealed/assistant`. The connections belong to the phone, so they stay after a sign-out and after the removal of a profile. The settings show each connection, and the user can delete it there.
+- The journal of a restore has the old settings, and thus the keys of the models. It is encrypted with the same key.
 - Android makes no backup of the app and copies none of its files to a new phone, because the app stores credentials and the key of the encrypted files never leaves the phone.
 - The user can write a backup with the logins to a file. It is encrypted with a password by default, and the app asks again before it writes one without a password. With the app lock on, a backup and a restore need an unlock. [specs/backup.md](specs/backup.md) has the format.
 - The app does not check the signature of the ID token. It comes directly from the token endpoint over TLS, for which OIDC Core permits this. The app checks the issuer, the audience, the nonce and the expiry time.

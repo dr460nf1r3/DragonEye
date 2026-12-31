@@ -6,7 +6,7 @@ The app writes its profiles, logins and settings to one file, and reads them fro
 
 - The file has everything that the user entered or chose, with the logins.
 - The encryption with a password is on by default. If the user turns it off, the app names the risk and asks again,
-  because anybody with the file can then use the logins.
+  because anybody with the file can then use the logins and the keys of the model servers.
 - The user chooses the place with the file picker of Android. The app gets no permission for the storage and makes no
   request to a cloud service.
 - A restore replaces the profiles and settings of the phone. It does not merge, because two profiles for the same stack
@@ -28,15 +28,22 @@ The app writes its profiles, logins and settings to one file, and reads them fro
 | Chosen values of dashboard variables               | Yes         |                                                           |
 | Notification rules and choices of each profile     | Yes         |                                                           |
 | Refresh in the background of each profile          | Yes         | Without the last run.                                     |
+| Connections to a model with their keys             | Yes         | Without a connection that no request can use.             |
+| Assistant of each profile: connection, prompt      | Yes         | Also the access and whether chats are kept.               |
 | Appearance, app lock, logs, offline, updates       | Yes         | Of the updates only the answer of the user.               |
 | Alert list                                         | Yes         | If it shows all profiles together.                        |
 | Registration at the relay, shown notifications     | No          | They belong to one phone. The app registers again.        |
+| Chats with the assistant                           | No          | They have copies of server data, and only 20 are kept.    |
 | Widgets and data for the watch                     | No          | Android gives each widget a number on one phone.          |
 | Dashboards that were open last                     | No          | The user did not choose them, and they fill again.        |
 | Offline snapshots                                  | No          | They are copies of server data. The app loads them again. |
 | A login that waits for the browser, pending ends   | No          | They belong to one process or one phone.                  |
 
 A widget of a replaced profile loses its choice, as after the deletion of the profile.
+
+If a profile in the file names a connection that the file does not have, the assistant of this profile is off after the
+restore. The parts of the profiles are written before the settings, so the store checks this at each read and not at the
+restore.
 
 ## 3. Format
 
@@ -92,7 +99,8 @@ nobody could see this. A session that the server ended or that belongs to anothe
 
 1. The app reads the file, decrypts it, decodes all parts and checks them. An error ends the restore, and nothing was
    written.
-2. `RestoreJournal` saves the old IDs, the new IDs, the old settings and a random mark. The journal has no login.
+2. `RestoreJournal` saves the old IDs, the new IDs, the old settings and a random mark. The journal has no login,
+   but the old settings have the keys of the models. The app thus encrypts it with the key of the encrypted files.
 3. Each `ProfilePart` writes the data of the new IDs. No screen can see them, because no profile has these IDs yet.
 4. Each `SettingPart` replaces its setting.
 5. The phone leaves the relays of all old profiles at the same time while it still has their tokens. A relay that does
@@ -113,6 +121,10 @@ app although the restore is taken back.
 If the storage is too full to write the old settings again, the journal stays and the next start tries it again. The app
 also does this before each backup and each restore, so no journal replaces one that is still necessary. If only the
 deletion of the new data fails, the journal stays without the settings, because the user can change them in between.
+
+If the Android Keystore is busy, the journal cannot be read, and the app tries it again at the next start. If the key of the
+encrypted files is lost, the journal is lost too. The profiles and settings then stay as the process left them. A version
+before the assistant wrote the journal without encryption. The app still reads such a journal.
 
 The restore does not sign out the old profiles at their server, because the file can have the same session.
 

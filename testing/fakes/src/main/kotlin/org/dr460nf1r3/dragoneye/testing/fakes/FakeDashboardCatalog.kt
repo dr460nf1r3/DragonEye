@@ -16,6 +16,9 @@ class FakeDashboardCatalog : DashboardCatalog {
     /** Each call fails with this error until the test sets it to null. */
     var error: StackError? = null
 
+    /** Runs before each answer of [dataSources]. */
+    var whileListing: suspend () -> Unit = {}
+
     override suspend fun search(
         profile: Profile,
         text: String,
@@ -40,7 +43,10 @@ class FakeDashboardCatalog : DashboardCatalog {
             dashboards.replaceAll { if (it.uid == uid) it.copy(isStarred = isStarred) else it }
         }
 
-    override suspend fun dataSources(profile: Profile): Outcome<List<DataSource>> = answer { sources.toList() }
+    override suspend fun dataSources(profile: Profile): Outcome<List<DataSource>> {
+        whileListing()
+        return answer { sources.toList() }
+    }
 
     private fun <T> answer(value: () -> T): Outcome<T> = error?.let { Outcome.Failure(it) } ?: Outcome.Success(value())
 }

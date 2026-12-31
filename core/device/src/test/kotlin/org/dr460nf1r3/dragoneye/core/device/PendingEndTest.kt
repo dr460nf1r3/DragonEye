@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.template.SilenceTemplate
+import org.dr460nf1r3.dragoneye.core.dashboard.model.RecentDashboard
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
 import org.dr460nf1r3.dragoneye.core.kept.RefreshRun
 import org.dr460nf1r3.dragoneye.core.model.Dated
@@ -27,6 +28,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.contract.KEPT_AT
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.KEPT_TEXT
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.keptText
 import org.dr460nf1r3.dragoneye.testing.fakes.profileDataOf
+import org.dr460nf1r3.dragoneye.testing.fakes.sampleChat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -70,6 +72,9 @@ class PendingEndTest {
             files.kept.write(SAMPLE_PROFILE, keptText("alerts"))
             files.queryLogs.update(HOME) { it.withSaved("Up", ConsoleQuery("up")) }
             files.templates.update(HOME) { listOf(TEMPLATE) }
+            files.recentDashboards.add(SAMPLE_PROFILE, RecentDashboard(uid = "node", openedAt = KEPT_AT))
+            files.assistant.update(HOME) { it.copy(prompt = "Be short.") }
+            files.chats.save(sampleChat(profile = HOME))
             files.offline.updateState(HOME) {
                 it.copy(hasStars = true, lastRun = RefreshRun(KEPT_AT, RefreshRun.End.COMPLETE, dashboards = 1))
             }
@@ -96,6 +101,12 @@ class PendingEndTest {
                     .first()
                     .isNotEmpty()
             },
+            "recent".takeIf {
+                files.recentDashboards
+                    .recent(SAMPLE_PROFILE)
+                    .first()
+                    .isNotEmpty()
+            },
             "run".takeIf {
                 files.offline
                     .state(HOME)
@@ -115,12 +126,19 @@ class PendingEndTest {
                     .alerts[HOME]
                     ?.last != null
             },
+            "chats".takeIf {
+                files.chats
+                    .chats(HOME)
+                    .first()
+                    .isNotEmpty()
+            },
         )
 
     @Test
     fun `no file shows data that must go, until it is gone`() =
         runTest {
-            assertEquals(listOf("alerts", "queries", "templates", "run", "shown", "widget"), visible())
+            val all = listOf("alerts", "queries", "templates", "recent", "run", "shown", "widget", "chats")
+            assertEquals(all, visible())
             (ProfileEnd.entries - ProfileEnd.SESSION_ENDED).forEach { end ->
                 files.pendingEnds.add(PendingEnd(HOME, end))
                 assertEquals("$end", emptyList<String>(), visible())
@@ -133,7 +151,7 @@ class PendingEndTest {
         runTest {
             files.pendingEnds.add(PendingEnd(HOME, ProfileEnd.SESSION_ENDED))
 
-            assertEquals(listOf("alerts", "queries", "templates"), visible())
+            assertEquals(listOf("alerts", "queries", "templates", "recent"), visible())
         }
 
     @Test
@@ -141,16 +159,17 @@ class PendingEndTest {
         runTest {
             val plain = listOf("pending-ends", "profiles", "offline", "notifications").map { "settings/$it.json.tmp" }
             val blocked = plain.map { File(application.filesDir, it) }
-            val sealed = listOf("queries", "silence-templates").map { "sealed/$it.tmp" }
-            (blocked + sealed.map { File(application.noBackupFilesDir, it) }).forEach {
+            val names = listOf("queries", "silence-templates", "assistant")
+            val sealed = names.map { File(application.noBackupFilesDir, "sealed/$it.tmp") }
+            (blocked + sealed).forEach {
                 assertTrue(File(it, "content").mkdirs())
             }
 
             files.pendingEnds.add(PendingEnd(HOME, ProfileEnd.DELETED))
 
             assertEquals(emptyList<String>(), visible())
-            val stores = with(files) { listOf(savedProfiles, queryLogs, templates, offline, notifications) }
-            assertEquals(List(5) { FULL }, stores.map { it.forget(HOME, ProfileEnd.DELETED) })
+            val stores = with(files) { listOf(savedProfiles, queryLogs, templates, offline, notifications, assistant) }
+            assertEquals(List(6) { FULL }, stores.map { it.forget(HOME, ProfileEnd.DELETED) })
             assertEquals(FULL, files.offline.forget(HOME, ProfileEnd.SIGNED_OUT))
         }
 }

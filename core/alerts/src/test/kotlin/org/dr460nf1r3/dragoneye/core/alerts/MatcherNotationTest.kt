@@ -27,6 +27,13 @@ class MatcherNotationTest {
     }
 
     @Test
+    fun `reads a long value`() {
+        val matcher = LabelMatcher(name = "path", value = "C:\\new ".repeat(5_000))
+
+        assertEquals(matcher, matcher.toString().toLabelMatcher())
+    }
+
+    @Test
     fun `refuses what is not a matcher`() {
         listOf(
             "",
@@ -35,6 +42,8 @@ class MatcherNotationTest {
             """severity="critical""",
             """severity=critical"""",
             """a="b"c"""",
+            """a="b\ """.trim() + '"',
+            "a=" + '"',
             "job=~(",
             "two words=x",
         ).forEach { assertNull(it, it.toLabelMatcher()) }

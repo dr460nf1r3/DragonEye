@@ -39,6 +39,7 @@ class LostAnswerTest(
             ApiRequest(Method.DELETE, "$ALERTMANAGER/silence/1"),
             ApiRequest(Method.POST, STAR),
             ApiRequest(Method.DELETE, STAR),
+            ApiRequest(Method.POST, "/api/ds/query", body = JSON),
         )
     private val writesToRelay =
         listOf(ApiRequest(Method.PUT, DEVICE, body = JSON), ApiRequest(Method.DELETE, DEVICE))

@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.device.backup
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.assistant.connection.ConnectionId
 import org.dr460nf1r3.dragoneye.core.backup.Backup
 import org.dr460nf1r3.dragoneye.core.backup.OpenedBackup
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
@@ -15,6 +16,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -41,13 +43,19 @@ class RealBackupTest {
         masterKey: MemoryMasterKey = MemoryMasterKey(),
     ) = BackupPhone(RuntimeEnvironment.getApplication(), File(folder.root, name), masterKey)
 
+    private suspend fun BackupPhone.readable(): String =
+        backups
+            .create(password = null)
+            .expectSuccess()
+            .decodeToString()
+
     private suspend fun BackupPhone.opened(file: ByteArray): Backup =
         (backups.open(file, PASSWORD) as OpenedBackup.Ready).backup
 
     @Test
     fun `another phone has each part of the backup`() =
         runTest {
-            val old = phone("old").fill()
+            val old = phone("old").fill().fillAssistant()
             val new = phone("new")
             val file = old.backups.create(PASSWORD).expectSuccess()
 
@@ -67,6 +75,7 @@ class RealBackupTest {
             val file =
                 phone("old")
                     .fill()
+                    .fillAssistant()
                     .backups
                     .create(PASSWORD)
                     .expectSuccess()
@@ -85,28 +94,25 @@ class RealBackupTest {
     @Test
     fun `the file and the log of the app have no secret in a form that anybody can read`() =
         runTest {
-            val old = phone("old").fill()
+            val old = phone("old").fill().fillAssistant()
             val sealed =
                 old.backups
                     .create(PASSWORD)
                     .expectSuccess()
                     .decodeToString()
-            val plain =
-                old.backups
-                    .create(password = null)
-                    .expectSuccess()
-                    .decodeToString()
+            val plain = old.readable()
             old.backups.open("""{"format":1,"content":$plain""".encodeToByteArray(), PASSWORD)
 
-            assertEquals(SECRETS, SECRETS.filter { it in plain })
-            val names = SECRETS + listOf("grafana.example.org", "node_load1", "web-1", "Home")
+            val secrets = SECRETS + MODEL_KEY
+            assertEquals(secrets, secrets.filter { it in plain })
+            val names = secrets + listOf("grafana.example.org", "node_load1", "web-1", "Home")
             assertEquals(emptyList<String>(), names.filter { it in sealed || it in old.logger.lines.joinToString() })
         }
 
     @Test
     fun `the profiles of the phone go with their data`() =
         runTest {
-            val phone = phone("one").fill()
+            val phone = phone("one").fill().fillAssistant()
             val file = phone.backups.create(PASSWORD).expectSuccess()
             val before = phone.visible()
             phone.files.notifications
@@ -138,6 +144,7 @@ class RealBackupTest {
             val file =
                 phone("old")
                     .fill()
+                    .fillAssistant()
                     .backups
                     .create(PASSWORD)
                     .expectSuccess()
@@ -154,7 +161,8 @@ class RealBackupTest {
                 )
             val places =
                 settings.map { "files/settings/$it.json.tmp" } + "files/settings/restore-journal.json.new" +
-                    listOf("sessions", "queries", "silence-templates", "choices").map { "no_backup/sealed/$it.tmp" }
+                    listOf("sessions", "queries", "silence-templates", "choices", "assistant")
+                        .map { "no_backup/sealed/$it.tmp" }
             places.forEach { place ->
                 val phone = phone(File(place).name)
                 val before = phone.ownState()
@@ -169,7 +177,7 @@ class RealBackupTest {
     @Test
     fun `the next process takes back or completes what this one did not end`() =
         runTest {
-            val old = phone("old").fill()
+            val old = phone("old").fill().fillAssistant()
             val file = old.backups.create(PASSWORD).expectSuccess()
             val own = phone("own").ownState()
 
@@ -205,7 +213,7 @@ class RealBackupTest {
     fun `a busy Keystore gives no backup`() =
         runTest {
             val masterKey = MemoryMasterKey()
-            val old = phone("old", masterKey).fill()
+            val old = phone("old", masterKey).fill().fillAssistant()
             old.directory.copyRecursively(File(folder.root, "next"))
             masterKey.isHidden = true
             val next = phone("next", masterKey)
@@ -216,19 +224,74 @@ class RealBackupTest {
     @Test
     fun `a backup has no data that a pending end still has to delete`() =
         runTest {
-            val old = phone("old").fill()
+            val old = phone("old").fill().fillAssistant()
             old.files.pendingEnds.add(PendingEnd(HOME.id, ProfileEnd.SIGNED_OUT))
             old.files.pendingEnds.add(PendingEnd(LAB.id, ProfileEnd.DELETED))
 
-            val text =
-                old.backups
-                    .create(password = null)
-                    .expectSuccess()
-                    .decodeToString()
+            val text = old.readable()
 
             val gone = listOf("Lab", "refresh-secret", "relay-secret", "account-secret", """"up"""", """"host"""")
             assertEquals(emptyList<String>(), gone.filter { it in text })
             val left = listOf("Work", "node_load1", "Reboot web-1")
             assertEquals(left, left.filter { it in text })
+        }
+
+    /** Only a changed file has it, because a phone turns the assistant off with the connection. */
+    @Test
+    fun `a choice of a connection that is not in the file is an assistant that is off`() =
+        runTest {
+            val old = phone("old").fill().fillAssistant()
+            val text = old.readable()
+            val changed = text.replaceFirst(oldValue = """"id":"cloud"""", newValue = """"id":"other"""")
+            assertNotEquals(text, changed)
+            val new = phone("new")
+            val opened = new.backups.open(changed.encodeToByteArray(), null) as OpenedBackup.Ready
+
+            new.backups.restore(opened.backup).expectSuccess()
+
+            val work =
+                new.files.profiles.active
+                    .first()!!
+                    .id
+            val choice =
+                new.files.assistant
+                    .choice(work)
+                    .first()
+            assertEquals(null to "Be short.", choice.connection to choice.prompt)
+        }
+
+    /** The app could not read its own backup, and the user would have none. */
+    @Test
+    fun `a connection that no request can use does not stop the backup`() =
+        runTest {
+            val old = phone("old").fill().fillAssistant()
+            old.files.assistant
+                .save(MODEL.copy(id = ConnectionId("broken"), model = ""))
+                .expectSuccess()
+            val new = phone("new")
+            val file = old.backups.create(PASSWORD).expectSuccess()
+
+            new.backups.restore(new.opened(file)).expectSuccess()
+
+            val ids =
+                new.files.assistant.connections
+                    .first()
+                    .map { it.id }
+            assertEquals(listOf(MODEL.id, ConnectionId("local")), ids)
+        }
+
+    /** The restore must be able to put them back, and the journal is the only place that has them then. */
+    @Test
+    fun `the journal of a restore has no key that anybody can read`() =
+        runTest {
+            val phone = phone("one").fill().fillAssistant()
+            val file = phone.backups.create(PASSWORD).expectSuccess()
+            val journal = File(phone.directory, "files/settings/restore-journal.json")
+            var written = ""
+            phone.onLeave = { written = journal.readBytes().decodeToString() }
+
+            phone.backups.restore(phone.opened(file)).expectSuccess()
+
+            assertEquals(true to false, written.isNotEmpty() to (MODEL_KEY in written))
         }
 }

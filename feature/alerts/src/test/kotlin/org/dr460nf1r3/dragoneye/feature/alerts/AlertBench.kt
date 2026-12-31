@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.ConfirmationGuard
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryPage
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.RemoteControl
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceChanges
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
@@ -28,7 +29,6 @@ import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertReader
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.ListFeed
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.ProfileAlerts
-import org.dr460nf1r3.dragoneye.feature.alerts.feed.SilenceChanges
 import org.dr460nf1r3.dragoneye.feature.alerts.list.AlertListViewModel
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertListSettings
@@ -66,7 +66,7 @@ internal class AlertBench(
     val network = FakeDeviceNetwork()
     val history = FakeAlertHistory { Outcome.Success(HistoryPage(occurrences = emptyList(), next = null)) }
     private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
-    private val changes = SilenceChanges()
+    val changes = SilenceChanges()
 
     fun list(
         saved: SavedStateHandle = SavedStateHandle(),

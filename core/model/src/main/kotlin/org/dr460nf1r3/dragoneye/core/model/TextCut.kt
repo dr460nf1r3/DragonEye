@@ -7,15 +7,19 @@ internal const val SHOWN_CHARACTERS = 1_000
 internal const val ELLIPSIS = "…"
 private const val CHECKSUM_BYTES = 4
 
-/** The start of the [picture] of a [text]. The length and the checksum show a difference behind the cut. */
+/**
+ * At most [longest] characters of the [picture] of a [text]. The length and the checksum show a difference behind the
+ * cut.
+ */
 internal fun cut(
     picture: String,
     text: String,
+    longest: Int,
 ): String =
-    if (picture.length <= SHOWN_CHARACTERS) {
+    if (picture.length <= longest) {
         picture
     } else {
-        limited(picture, SHOWN_CHARACTERS + ELLIPSIS.length) + " [${text.length} ${checksum(text)}]"
+        limited(picture, longest + ELLIPSIS.length) + " [${text.length} ${checksum(text)}]"
     }
 
 // UTF-8 has the same bytes for each half of a character, so this reads the text as it is in memory.

@@ -223,6 +223,30 @@ class VisibleTextTest {
         ).forEach { (query, expected) -> assertEquals(expected, visibleQuery(query)) }
     }
 
+    /** The user confirms the text or looks for a harmful part in it, so neither a code nor the end can be missing. */
+    @Test
+    fun `a whole text shows each code and each hidden sign`() {
+        mapOf(
+            "SELECT 1\u001B[8m DROP\u001B[0m" to """SELECT 1\u001B[8m DROP\u001B[0m""",
+            "a\u001B]8;;b\u0007c\u202Ed" to """a\u001B]8;;b\u0007c\u202Ed""",
+            "-- a\rDROP" to """-- a\u000DDROP""",
+            "a\r\nb" to "a\nb",
+            "caf\u00E9 – 1" to "caf\u00E9 – 1",
+            "x".repeat(20_000) to "x".repeat(20_000),
+        ).forEach { (text, expected) ->
+            assertEquals(expected, visibleWhole(text))
+            assertEquals(expected, visibleWhole(text, longest = 20_000))
+        }
+    }
+
+    @Test
+    fun `the cut of a longer text has its length and a checksum`() {
+        val long = "x".repeat(3_000)
+        assertEquals("x".repeat(5_000) + "… [1000000 d88f6937]", visibleWhole("x".repeat(1_000_000), longest = 5_000))
+        assertEquals(long, visibleName(long, longest = 5_000))
+        assertEquals(long, visibleQuery(long, longest = 5_000))
+    }
+
     private fun assertVisible(vararg texts: Pair<String, String>) =
         texts.forEach { (text, expected) -> assertEquals(expected, visibleText(text)) }
 

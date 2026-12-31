@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.SharedPanel
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TracesContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Variable
@@ -45,6 +46,22 @@ class PanelReaderTest {
                     .map { it.expression },
             )
             assertNull(bench.snapshot())
+        }
+
+    @Test
+    fun `another window replaces the one of the dashboard in the query and in the view`() =
+        runTest {
+            val bench = bench
+            bench.catalog.dashboards += dashboard(rowOf(panel("a", expression = "up")))
+            bench.panels.answer = { Outcome.Success(result(3.0)) }
+            val window = TimeWindow(from = "now-6h", to = "now-5h")
+
+            bench.reader.read(profile = SAMPLE_PROFILE, uid = "node", panel = PanelKey("a"), window = window)
+            val list = bench.reader.panels(SAMPLE_PROFILE, "node", window = window)
+
+            val range = periodOf(start = START.minusSeconds(21_600), end = START.minusSeconds(18_000))
+            assertEquals(listOf(range), bench.panels.requests.map { it.range })
+            assertEquals(window, (list as Outcome.Success).value.view.window)
         }
 
     @Test

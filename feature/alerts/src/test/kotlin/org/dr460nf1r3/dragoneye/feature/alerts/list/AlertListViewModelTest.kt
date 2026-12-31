@@ -120,6 +120,18 @@ class AlertListViewModelTest {
         }
 
     @Test
+    fun `a silence from another place is in the list at once`() =
+        runTest {
+            val viewModel = open()
+            bench.source.alerts += alert(name = "Fresh")
+
+            bench.changes.add()
+            settle()
+
+            assertTrue(viewModel.content().groups.any { it.labels[NAME_LABEL] == "Fresh" })
+        }
+
+    @Test
     fun `a failed refresh keeps the list and says why, until the next one works`() =
         runTest {
             val viewModel = open()
