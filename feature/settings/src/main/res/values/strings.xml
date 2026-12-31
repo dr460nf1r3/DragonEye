@@ -16,7 +16,7 @@
     <string name="settings_key_text">Android does not find the key of the encrypted data. Restart the phone first. If this message is still here after that, the key is lost and nobody can read the data again. Then delete the encrypted data and sign in again.</string>
     <string name="settings_key_delete">Delete encrypted data</string>
     <string name="settings_key_delete_title">Delete the encrypted data of all profiles?</string>
-    <string name="settings_key_delete_text">You lose the logins, the relay tokens, the saved queries and the query history, the templates for silences, the values of the dashboard variables, and the data for offline use of all profiles. The profiles and the settings of the app stay. Then you must sign in again and enter the relay tokens again.</string>
+    <string name="settings_key_delete_text">You lose the logins, the relay tokens, the saved queries and the query history, the templates for silences, the values of the dashboard variables, the recent dashboards, and the data for offline use of all profiles. The profiles and the settings of the app stay. Then you must sign in again and enter the relay tokens again.</string>
     <string name="settings_notifications">Notifications</string>
     <string name="settings_alerts">Alerts on this phone</string>
     <string name="settings_alerts_hint">How new alerts reach you, which ones make a sound, and the quiet hours</string>

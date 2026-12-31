@@ -16,7 +16,7 @@
     <string name="settings_key_text">Android findet den Schlüssel der verschlüsselten Daten nicht. Starte zuerst das Gerät neu. Wenn diese Meldung danach bleibt, ist der Schlüssel verloren, und niemand kann die Daten mehr lesen. Lösche dann die verschlüsselten Daten und melde dich neu an.</string>
     <string name="settings_key_delete">Verschlüsselte Daten löschen</string>
     <string name="settings_key_delete_title">Verschlüsselte Daten aller Profile löschen?</string>
-    <string name="settings_key_delete_text">Du verlierst die Anmeldungen, die Relay-Tokens, die gespeicherten und die letzten Abfragen, die Vorlagen für Stummschaltungen, die Werte der Dashboard-Variablen und die Offline-Daten aller Profile. Die Profile und die Einstellungen der App bleiben. Danach musst du dich neu anmelden und die Relay-Tokens neu eingeben.</string>
+    <string name="settings_key_delete_text">Du verlierst die Anmeldungen, die Relay-Tokens, die gespeicherten und die letzten Abfragen, die Vorlagen für Stummschaltungen, die Werte der Dashboard-Variablen, die zuletzt geöffneten Dashboards und die Offline-Daten aller Profile. Die Profile und die Einstellungen der App bleiben. Danach musst du dich neu anmelden und die Relay-Tokens neu eingeben.</string>
     <string name="settings_notifications">Benachrichtigungen</string>
     <string name="settings_alerts">Alerts auf diesem Gerät</string>
     <string name="settings_alerts_hint">Wie neue Alerts dich erreichen, welche einen Ton haben, und die Ruhezeiten</string>

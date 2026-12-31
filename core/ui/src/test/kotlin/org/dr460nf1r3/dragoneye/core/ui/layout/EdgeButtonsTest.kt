@@ -89,6 +89,17 @@ class EdgeButtonsTest {
     }
 
     @Test
+    fun `the action of a heading ends on the content edge and continues into the gap below the line`() {
+        show { SectionHeading("Recent", HeadingAction("Clear", description = "Clear all", onClick = ::tap)) }
+
+        assertEquals(edge().right.value, label("Clear").right.value, TOLERANCE)
+        compose.onNodeWithTag(EDGE).performTouchInput {
+            click(Offset(x = right - 8.dp.toPx(), y = bottom + 6.dp.toPx()))
+        }
+        assertEquals(1, taps)
+    }
+
+    @Test
     fun `an icon in a corner starts at the top of the content`() {
         show { IconAtEnd("corner", ::tap, isAtTop = true) }
 

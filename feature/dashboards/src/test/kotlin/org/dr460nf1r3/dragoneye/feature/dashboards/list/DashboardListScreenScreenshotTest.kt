@@ -39,16 +39,16 @@ private val REFUSED =
 @Config(qualifiers = PHONE)
 class DashboardListScreenScreenshotTest {
     @Test
-    fun phone() = screen("List_phone", LIST_CONTENT)
+    fun phone() = screen("List_phone", WITH_RECENT)
 
     @Test
     @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
-    fun dark() = screen("List_dark", LIST_CONTENT)
+    fun dark() = screen("List_dark", WITH_RECENT)
 
     @Test
     @Config(qualifiers = TABLET)
-    fun tablet() = screen("List_tablet", LIST_CONTENT)
+    fun tablet() = screen("List_tablet", WITH_RECENT)
 
     @Test
     @Config(fontScale = 2f)
@@ -56,7 +56,11 @@ class DashboardListScreenScreenshotTest {
 
     @Test
     @Config(qualifiers = GERMAN + PHONE)
-    fun german() = screen("List_german", LIST_CONTENT)
+    fun german() = screen("List_german", WITH_RECENT)
+
+    @Test
+    @Config(fontScale = 2f)
+    fun recentLargeFont() = screen("List_recent_large_font", WITH_RECENT.copy(starred = emptyList()))
 
     @Test
     fun empty() = screen("List_empty", NOTHING)

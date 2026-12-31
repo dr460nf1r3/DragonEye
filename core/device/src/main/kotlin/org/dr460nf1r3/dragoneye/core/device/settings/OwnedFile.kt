@@ -2,20 +2,16 @@ package org.dr460nf1r3.dragoneye.core.device.settings
 
 import androidx.datastore.core.DataStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.retryWhen
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import java.io.IOException
-import kotlin.time.Duration.Companion.seconds
 
 /**
  * One [file] with the work of each user of each profile. Only the user that the [owners] give for a profile can read
@@ -29,15 +25,7 @@ internal class OwnedFile<T>(
     private val logger: Logger,
     private val owners: StoredProfileOwners,
 ) {
-    private val stored: Flow<T> =
-        file.data.retryWhen { cause, attempt ->
-            if (cause is IOException) {
-                if (attempt == 0L) logger.warn("The $content cannot be read", cause)
-                emit(empty)
-                delay(RETRY)
-            }
-            cause is IOException
-        }
+    private val stored: Flow<T> = file.data.whenReadable(logger, content, empty)
 
     /** What the [select] finds for the user of the [profile], or [nothing] without a user. */
     fun <V> valueOf(
@@ -71,9 +59,4 @@ internal class OwnedFile<T>(
     suspend fun read(): Outcome<T> = file.data.read(logger, content)
 
     suspend fun ownerOf(profile: ProfileId): String? = owners.owner(profile).first()
-
-    private companion object {
-        /** A busy Keystore answers again after some seconds. */
-        val RETRY = 5.seconds
-    }
 }

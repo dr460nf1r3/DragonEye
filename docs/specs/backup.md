@@ -32,6 +32,7 @@ The app writes its profiles, logins and settings to one file, and reads them fro
 | Alert list                                         | Yes         | If it shows all profiles together.                        |
 | Registration at the relay, shown notifications     | No          | They belong to one phone. The app registers again.        |
 | Widgets and data for the watch                     | No          | Android gives each widget a number on one phone.          |
+| Dashboards that were open last                     | No          | The user did not choose them, and they fill again.        |
 | Offline snapshots                                  | No          | They are copies of server data. The app loads them again. |
 | A login that waits for the browser, pending ends   | No          | They belong to one process or one phone.                  |
 

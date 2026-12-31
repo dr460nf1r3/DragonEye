@@ -42,7 +42,7 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
             LIST_SCREEN + ListDetailSceneStrategy.listPane(sceneKey = SCENE, detailPlaceholder = { ChooseDashboard() }),
     ) {
         DashboardListRoute(
-            onOpen = { uid, isRow -> navigator.open(DashboardKey(uid, isFromRow = isRow)) },
+            onOpen = { uid, origin -> navigator.open(DashboardKey(uid, origin = origin)) },
             onOpenSettings = links.common.onOpenSettings,
             onSignIn = links.common.onSignIn,
             sharedElements = rememberSharedElements(transition).unlessNextToEachOther(),

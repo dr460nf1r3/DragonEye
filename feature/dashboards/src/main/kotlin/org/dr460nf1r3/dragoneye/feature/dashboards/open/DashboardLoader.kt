@@ -43,6 +43,7 @@ internal class DashboardLoader
         private val own: OwnProfile,
         private val sessions: Sessions,
         private val choices: KeptChoices,
+        private val recent: RecentDashboards,
     ) {
         /**
          * Asks the server again when an attempt of [asks], the owner of the choices or the profile changes. A permitted
@@ -60,8 +61,10 @@ internal class DashboardLoader
                 } else {
                     combine(owner(profile), asks.attempts, ::Pair).flatMapLatest { (owner, _) ->
                         dashboard.noteOwner(owner)
-                        ProfileLoad(profile = profile, uid = uid, dashboard = dashboard, refreshes = asks.refreshes)
-                            .states()
+                        val load =
+                            ProfileLoad(profile = profile, uid = uid, dashboard = dashboard, refreshes = asks.refreshes)
+                        recent
+                            .noting(profile, uid, load.states())
                             .onEach { state -> if (state is LoadedDashboard.Ready) dashboard.shown = state }
                     }
                 }

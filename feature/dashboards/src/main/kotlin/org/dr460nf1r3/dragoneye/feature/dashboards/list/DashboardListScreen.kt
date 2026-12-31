@@ -43,12 +43,13 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.withoutTop
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardOrigin
 import java.time.Instant
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun DashboardListRoute(
-    onOpen: (uid: String, isRow: Boolean) -> Unit,
+    onOpen: (uid: String, origin: DashboardOrigin) -> Unit,
     onOpenSettings: () -> Unit,
     onSignIn: () -> Unit,
     modifier: Modifier = Modifier,
@@ -70,6 +71,7 @@ internal fun DashboardListRoute(
                 onSignIn = onSignIn,
                 onRefresh = viewModel::refresh,
                 onStar = viewModel::setStarred,
+                onClearRecent = viewModel::clearRecent,
             ),
         sharedElements = sharedElements,
         notice = notice,
@@ -79,11 +81,12 @@ internal fun DashboardListRoute(
 }
 
 internal data class DashboardListActions(
-    val onOpen: (uid: String, isRow: Boolean) -> Unit,
+    val onOpen: (uid: String, origin: DashboardOrigin) -> Unit,
     val onOpenSettings: () -> Unit,
     val onSignIn: () -> Unit,
     val onRefresh: () -> Unit,
     val onStar: (uid: String, isStarred: Boolean) -> Unit,
+    val onClearRecent: () -> Unit,
 )
 
 /**
@@ -179,8 +182,8 @@ private fun SearchableGrid(
         )
         val explaining =
             actions.copy(
-                onOpen = { uid, isRow ->
-                    if (state.savedStateOf(uid) == SavedState.Missing) unsaved = uid else actions.onOpen(uid, isRow)
+                onOpen = { uid, origin ->
+                    if (state.savedStateOf(uid) == SavedState.Missing) unsaved = uid else actions.onOpen(uid, origin)
                 },
             )
         DashboardGrid(
@@ -195,7 +198,7 @@ private fun SearchableGrid(
         NotSavedDialog(
             onOpen = {
                 unsaved = null
-                actions.onOpen(uid, true)
+                actions.onOpen(uid, DashboardOrigin.FOLDER)
             },
             onDismiss = { unsaved = null },
         )
@@ -235,6 +238,7 @@ private fun DashboardListScreenPreview() {
                     onSignIn = {},
                     onRefresh = {},
                     onStar = { _, _ -> },
+                    onClearRecent = {},
                 ),
         )
     }

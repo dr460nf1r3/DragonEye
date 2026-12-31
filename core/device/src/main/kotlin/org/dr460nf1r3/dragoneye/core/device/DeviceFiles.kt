@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.backup.JournalFile
 import org.dr460nf1r3.dragoneye.core.backup.ProfileListStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedChoiceStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedKeptStore
+import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedRecentStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedStorage
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeptFiles
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeptFolders
@@ -84,6 +85,7 @@ internal class DeviceFiles(
     val queryLogs = FileQueryLogStore(encrypted, logger, fileOwners)
     val templates = FileSilenceTemplateStore(encrypted, logger, fileOwners)
     val choices = EncryptedChoiceStore(encrypted, logger, fileOwners)
+    val recentDashboards = EncryptedRecentStore(encrypted, logger, fileOwners)
     val offline =
         FileOfflineStore(
             file = settings.offline(),

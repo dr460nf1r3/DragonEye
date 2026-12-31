@@ -128,6 +128,16 @@ class TimeTextTest {
     }
 
     @Test
+    fun `a visit has its weekday, and its date after a week`() {
+        val ages = listOf("PT-5M", "PT59S", "PT5M", "P1D", "P2D", "P6DT14H", "P6DT15H").map(Duration::parse)
+
+        assertEquals(
+            listOf("Just now", "Just now", "5 minutes ago", "Yesterday", "Friday", "Monday", "Dec 20, 2026"),
+            ages.map { text.visit(time = NOW - it, now = NOW) },
+        )
+    }
+
+    @Test
     fun `a server whose clock is ahead tells nothing from the future`() {
         val ahead = Duration.ofMinutes(-5)
 

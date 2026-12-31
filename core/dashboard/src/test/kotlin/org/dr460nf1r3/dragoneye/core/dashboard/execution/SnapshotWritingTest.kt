@@ -18,11 +18,14 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
+import org.dr460nf1r3.dragoneye.core.dashboard.model.RecentDashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Transformation
 import org.dr460nf1r3.dragoneye.core.dashboard.panel
@@ -182,6 +185,32 @@ class SnapshotWritingTest {
             assertTrue(kept.getValue(PanelKey("list")).data.items is DashboardItems)
             assertTrue(kept.getValue(PanelKey("notes")).data.items is AnnotationItems)
         }
+
+    /** The user can clear the recent dashboards, and a copy of them would stay. */
+    @Test
+    fun `keeps no recent dashboards`() =
+        runTest {
+            val bench = EngineBench(this)
+            bench.catalog.summaries +=
+                DashboardSummary(uid = "node", title = "Node", folder = null, tags = emptyList(), isStarred = false)
+            bench.recent.add(SAMPLE_PROFILE, RecentDashboard("node", START))
+            val list = panel("list").copy(content = DashboardListContent(hasStarred = false, hasRecent = true))
+            val resolved = bench.resolve(dashboard(rowOf(list), isStarred = true))
+
+            val shown = bench.viewer.panels(viewOf(resolved, "list")).last()
+            bench.writer.flush()
+
+            val state = shown.getValue(PanelKey("list")) as PanelState.Ready
+            val kept = checkNotNull(bench.snapshot()).panels.getValue(PanelKey("list"))
+            assertEquals(listOf("node"), recentIn(state.data))
+            assertEquals(null, recentIn(kept.data))
+        }
+
+    private fun recentIn(data: PanelData): List<String>? {
+        val items = checkNotNull(data.items) as DashboardItems
+        val recent = items.sections.single()
+        return recent.dashboards?.map { it.uid }
+    }
 
     /** A panel without a query is always ready, and that says nothing about the others. */
     @Test
