@@ -13,10 +13,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
-import org.dr460nf1r3.dragoneye.core.alerts.problemsAt
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
@@ -64,10 +62,10 @@ internal class SilenceFormViewModel
 
         fun change(form: SilenceForm) = editor.change(form, clock.instant())
 
-        /** The silence then ends this long after now. */
+        /** The silence then ends this long after its start. */
         fun endAfter(period: SilencePeriod) {
             val editing = state.value as? SilenceFormState.Editing ?: return
-            change(editing.form.copy(end = clock.instant() + period.duration, period = period))
+            change(editing.form.copy(period = period))
         }
 
         fun save() = save(isConfirmed = false)
@@ -91,7 +89,7 @@ internal class SilenceFormViewModel
                 }
 
                 is Outcome.Success -> {
-                    answer.value?.let(editor::open) ?: editor.show(SilenceFormState.Gone)
+                    answer.value?.let { editor.open(it, clock.instant()) } ?: editor.show(SilenceFormState.Gone)
                 }
             }
         }
@@ -100,11 +98,12 @@ internal class SilenceFormViewModel
             val editing = state.value as? SilenceFormState.Editing
             val start = editor.start
             if (editing == null || start == null || editing.isSaving) return
-            val draft = editing.form.toDraft(start.draft)
-            val problems = draft.problemsAt(clock.instant())
+            val now = clock.instant()
+            val form = editing.form.countedFrom(now)
+            val problems = start.problemsOf(form, now)
             val isValid = problems.isEmpty()
-            editor.edit { it.copy(problems = problems, question = null, isSaving = isValid, error = null) }
-            if (isValid) viewModelScope.launch { submit(draft, start, isConfirmed) }
+            editor.edit { it.copy(form = form, problems = problems, question = null, isSaving = isValid, error = null) }
+            if (isValid) viewModelScope.launch { submit(form, start, isConfirmed) }
         }
 
         // The profile of the form can have another user by now.
@@ -119,7 +118,7 @@ internal class SilenceFormViewModel
         }
 
         private suspend fun submit(
-            draft: SilenceDraft,
+            form: SilenceForm,
             start: SilenceFormStart,
             isConfirmed: Boolean,
         ) {
@@ -127,7 +126,7 @@ internal class SilenceFormViewModel
             val answer =
                 actions.submit(
                     profile = start.profile,
-                    draft = draft,
+                    draft = form.toDraft(start),
                     isConfirmed = isConfirmed,
                     write = SilenceProblem.Write.SAVE,
                 )
@@ -144,7 +143,7 @@ internal class SilenceFormViewModel
 
                         is Submission.Saved -> {
                             val change = SilenceChange(start.profile, saved = submission.id, before = start.before)
-                            editor.finish(draft.end, change)
+                            editor.finish(form, change)
                         }
                     }
                 }

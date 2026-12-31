@@ -12,12 +12,16 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.feature.silences.HOUR
 import org.dr460nf1r3.dragoneye.feature.silences.NOW
@@ -68,7 +72,7 @@ class SilenceFormScreenTest {
         compose.onNodeWithContentDescription("Operator is").performScrollTo().performClick()
         text("=~ matches the regular expression").performClick()
         text("Value").performTextInput("node.*")
-        text("Matches 1 alert").assertIsDisplayed()
+        text("Matches 1 alert now").assertIsDisplayed()
         find("Comment").performTextInput("Disk swap")
         find("Silence").performClick()
 
@@ -138,7 +142,11 @@ class SilenceFormScreenTest {
         screens.silences.silences += silence("one", end = NOW + HOUR)
         show(SilenceFormKey(silence = "one"))
 
-        find("Other time").performClick()
+        compose
+            .onAllNodesWithText("Other time")
+            .onLast()
+            .performScrollTo()
+            .performClick()
         compose.onNodeWithText("Tuesday, March 17, 2026").performClick()
         text("OK").performClick()
         text("OK").performClick()
@@ -150,6 +158,44 @@ class SilenceFormScreenTest {
                 .single()
                 .end,
         )
+    }
+
+    @Test
+    fun `the start can be a date and a time in the zone of the phone`() {
+        val end = NOW + HOUR.multipliedBy(100)
+        val pending = silence(id = "one", state = SilenceState.PENDING, start = NOW + HOUR, end = end)
+        screens.silences.silences += pending
+        show(SilenceFormKey(silence = "one"))
+        compose.onNodeWithText("Starts ", substring = true).assertTextContains("4:00", substring = true)
+
+        compose
+            .onAllNodesWithText("Other time")
+            .onFirst()
+            .performScrollTo()
+            .performClick()
+        compose.onNodeWithText("Tuesday, March 17, 2026").performClick()
+        text("OK").performClick()
+        text("Start time").assertIsDisplayed()
+        text("OK").performClick()
+        find("Save changes").performClick()
+
+        assertEquals(
+            NOW + HOUR.multipliedBy(49),
+            screens.silences.saved
+                .single()
+                .start,
+        )
+    }
+
+    @Test
+    fun `an active silence has no choice for its start`() {
+        screens.silences.silences += silence("one")
+
+        show(SilenceFormKey(silence = "one"))
+
+        text("End").assertExists()
+        text("Start").assertDoesNotExist()
+        text("Now").assertDoesNotExist()
     }
 
     @Test
@@ -171,7 +217,11 @@ class SilenceFormScreenTest {
 
         find("1 hour").performClick()
         find("1 hour").assertIsSelected()
-        find("Other time").performClick()
+        compose
+            .onAllNodesWithText("Other time")
+            .onLast()
+            .performScrollTo()
+            .performClick()
         repeat(2) { text("OK").performClick() }
 
         listOf("1 hour", "4 hours", "1 day").forEach { find(it).assertIsNotSelected() }
@@ -182,7 +232,7 @@ class SilenceFormScreenTest {
         screens.source.alerts += alert("DiskFull")
         show(SilenceFormKey(fingerprint = "DiskFull/node-1"))
 
-        compose.onNodeWithText("Matches 1 alert").performScrollTo()
+        compose.onNodeWithText("Matches 1 alert now").performScrollTo()
         compose.onNodeWithText("instance: node-1").performScrollTo().performClick()
 
         assertEquals(listOf("DiskFull/node-1"), opened)

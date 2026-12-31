@@ -37,7 +37,8 @@ internal val PROFILE = SAMPLE_PROFILE.copy(alertmanagerUid = "alertmanager")
 internal class ScreenEnvironment(
     val profiles: FakeProfileStore = FakeProfileStore(PROFILE),
     val silences: FakeSilenceControl = FakeSilenceControl(),
-    private val server: SilenceControl = silences,
+    private val clock: Clock = Clock.fixed(NOW, ZoneOffset.UTC),
+    private val server: SilenceControl = ReplacingControl(silences, clock),
     dispatcher: CoroutineDispatcher = Dispatchers.Unconfined,
 ) {
     val source = FakeAlertSource()
@@ -46,7 +47,6 @@ internal class ScreenEnvironment(
     val appLock = FakeAppLockSettings()
     val unlock = FakeDeviceUnlock()
     val sessions = FakeSessions().apply { setState(PROFILE.id, SIGNED_IN) }
-    private val clock = Clock.fixed(NOW, ZoneOffset.UTC)
     private val drafts = SilenceDrafts(clock)
     private val owners = FakeProfileOwners(sessions, profiles)
     val problems = SilenceProblems(owners)

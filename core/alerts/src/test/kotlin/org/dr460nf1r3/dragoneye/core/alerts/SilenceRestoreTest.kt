@@ -64,6 +64,27 @@ class SilenceRestoreTest {
         }
 
     @Test
+    fun `a silence that started too early gets its later start again`() =
+        runTest {
+            val pending = old.copy(state = SilenceState.PENDING, start = NOW + Duration.ofMinutes(1))
+            control.silences += pending.copy(state = SilenceState.ACTIVE, start = NOW)
+
+            control.restore(SAMPLE_PROFILE, pending)
+
+            assertEquals(listOf(pending.toDraft()), control.saved)
+        }
+
+    @Test
+    fun `a copy that started after the earlier start is used again`() =
+        runTest {
+            val pending = old.copy(state = SilenceState.PENDING, start = NOW - Duration.ofMinutes(1))
+            control.silences += pending.copy(id = SilenceId("two"), state = SilenceState.ACTIVE, start = NOW)
+
+            assertEquals(Outcome.Success(SilenceId("two")), control.restore(SAMPLE_PROFILE, pending))
+            assertEquals(emptyList<SilenceDraft>(), control.saved)
+        }
+
+    @Test
     fun `nothing is saved if the silences cannot be read`() =
         runTest {
             control.error = StackError.Unreachable

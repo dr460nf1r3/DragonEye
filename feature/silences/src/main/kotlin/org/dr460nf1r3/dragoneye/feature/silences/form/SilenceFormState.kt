@@ -21,8 +21,8 @@ internal sealed interface SilenceFormState {
     data class Editing(
         val form: SilenceForm,
         val isNew: Boolean,
-        /** Null if the silence starts immediately or is active. */
-        val start: Instant? = null,
+        /** The start of an active silence cannot change. */
+        val hasStarted: Boolean = false,
         val matched: MatchedAlerts = MatchedAlerts.Loading,
         /** Empty until the user tries to save. */
         val problems: Set<SilenceProblem> = emptySet(),
@@ -33,6 +33,8 @@ internal sealed interface SilenceFormState {
     ) : SilenceFormState
 
     data class Saved(
+        /** Null if the silence is active now. */
+        val start: Instant? = null,
         val end: Instant,
         val change: SilenceChange,
         val isUndoing: Boolean = false,

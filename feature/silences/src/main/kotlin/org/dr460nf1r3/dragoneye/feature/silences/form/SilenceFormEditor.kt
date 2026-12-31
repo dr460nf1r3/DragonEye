@@ -9,9 +9,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
-import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
-import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
-import org.dr460nf1r3.dragoneye.core.alerts.problemsAt
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceChange
 import java.time.Instant
@@ -36,12 +33,14 @@ internal class SilenceFormEditor(
             edit { it }
         }
 
-    fun open(start: SilenceFormStart) {
+    fun open(
+        start: SilenceFormStart,
+        now: Instant,
+    ) {
         this.start = start
-        val before = start.before
         val form = saved.get<SavedState>(FORM)?.let { decodeFromSavedState<SilenceForm>(it) } ?: start.toForm()
-        val pendingStart = if (before?.state == SilenceState.PENDING) before.start else null
-        show(SilenceFormState.Editing(form, isNew = before == null, start = pendingStart).counted(start.draft))
+        val isNew = start.before == null
+        show(SilenceFormState.Editing(form.countedFrom(now), isNew, hasStarted = start.hasStarted).counted(start))
     }
 
     /** Shows a [state] around the form, for example the end of the work on it. */
@@ -49,31 +48,33 @@ internal class SilenceFormEditor(
         mutableState.value = state
     }
 
-    /** The problems only change after the first attempt to save. */
+    /** Also moves an end that is a period after now. The problems only change after the first attempt to save. */
     fun change(
         form: SilenceForm,
         now: Instant,
     ) {
-        val base = start?.draft ?: return
-        saved[FORM] = encodeToSavedState(form)
+        val start = start ?: return
+        val current = form.countedFrom(now)
+        saved[FORM] = encodeToSavedState(current)
         edit { editing ->
-            val problems = if (editing.problems.isEmpty()) emptySet() else form.toDraft(base).problemsAt(now)
-            editing.copy(form = form, problems = problems)
+            val problems = if (editing.problems.isEmpty()) emptySet() else start.problemsOf(current, now)
+            editing.copy(form = current, problems = problems)
         }
     }
 
     fun edit(block: (SilenceFormState.Editing) -> SilenceFormState.Editing) {
-        val base = start?.draft ?: return
-        mutableState.update { if (it is SilenceFormState.Editing) block(it).counted(base) else it }
+        val start = start ?: return
+        mutableState.update { if (it is SilenceFormState.Editing) block(it).counted(start) else it }
     }
 
     fun finish(
-        end: Instant,
+        form: SilenceForm,
         change: SilenceChange,
     ) {
         saved.remove<SavedState>(FORM)
-        show(SilenceFormState.Saved(end, change))
+        show(SilenceFormState.Saved(start = form.start, end = form.end, change = change))
     }
 
-    private fun SilenceFormState.Editing.counted(base: SilenceDraft) = copy(matched = form.toDraft(base).findIn(alerts))
+    private fun SilenceFormState.Editing.counted(start: SilenceFormStart) =
+        copy(matched = form.toDraft(start).findIn(alerts))
 }
