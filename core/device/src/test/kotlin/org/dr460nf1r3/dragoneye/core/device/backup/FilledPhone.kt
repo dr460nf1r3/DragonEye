@@ -86,6 +86,13 @@ internal val LOGINS_OF_ALL: String =
 
 /** Each setting and each store has another value than the default. */
 internal suspend fun BackupPhone.fill(): BackupPhone {
+    fillWithTemplates()
+    files.alertList.setAllProfiles(true).expectSuccess()
+    return this
+}
+
+/** Without the choice of the alert list, which came after the templates. */
+internal suspend fun BackupPhone.fillWithTemplates(): BackupPhone {
     fillFirstFormat()
     files.templates.update(HOME.id) { it.with(REBOOT) }.expectSuccess()
     return this
@@ -155,6 +162,7 @@ internal suspend fun BackupPhone.visible(): Map<String, Any?> {
                 "lock" to appLock.enabled.first(),
                 "logs" to logSettings.settings.first(),
                 "offline" to offline.enabled.first(),
+                "alert list" to alertList.hasAllProfiles.first(),
                 "updates" to updates.state.first().choice,
                 "rules" to notifications.rules.first(),
                 "active" to

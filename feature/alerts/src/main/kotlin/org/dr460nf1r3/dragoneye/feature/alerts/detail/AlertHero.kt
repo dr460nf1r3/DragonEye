@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.look.look
 import org.dr460nf1r3.dragoneye.core.look.title
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
 import org.dr460nf1r3.dragoneye.core.ui.button.SplitButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
@@ -47,6 +48,7 @@ private val HERO_MARK = 56.dp
 /** The state of the alert and the actions on it. */
 @Composable
 internal fun AlertHero(
+    profile: ProfileId,
     alert: Alert,
     silence: Silence?,
     isRunning: Boolean,
@@ -79,7 +81,13 @@ internal fun AlertHero(
                     },
             )
             Text(alert.summary ?: shownAlertName(alert.name), style = MaterialTheme.typography.headlineSmallEmphasized)
-            Actions(alert = alert, isOnSeverity = quiet == null, isRunning = isRunning, onEvent = onEvent)
+            Actions(
+                profile = profile,
+                alert = alert,
+                isOnSeverity = quiet == null,
+                isRunning = isRunning,
+                onEvent = onEvent,
+            )
         }
     }
 }
@@ -107,6 +115,7 @@ private fun Header(
 
 @Composable
 private fun Actions(
+    profile: ProfileId,
     alert: Alert,
     isOnSeverity: Boolean,
     isRunning: Boolean,
@@ -116,11 +125,17 @@ private fun Actions(
         if (alert.state != AlertState.SILENCED) {
             FirstButton(
                 text = stringResource(R.string.alerts_acknowledge),
-                onClick = { onEvent(ActionEvent.Start(AlertAction.Acknowledge(listOf(alert)))) },
+                onClick = { onEvent(ActionEvent.Start(profile, AlertAction.Acknowledge(listOf(alert)))) },
                 isEnabled = !isRunning,
             )
         }
-        SilenceButton(alert = alert, isOnSeverity = isOnSeverity, isEnabled = !isRunning, onEvent = onEvent)
+        SilenceButton(
+            profile = profile,
+            alert = alert,
+            isOnSeverity = isOnSeverity,
+            isEnabled = !isRunning,
+            onEvent = onEvent,
+        )
         if (isRunning) {
             val description = stringResource(R.string.alerts_running)
             LoadingIndicator(Modifier.semantics { contentDescription = description })
@@ -131,6 +146,7 @@ private fun Actions(
 // The button opens the sheet. The menu silences at once, with a standard comment.
 @Composable
 private fun SilenceButton(
+    profile: ProfileId,
     alert: Alert,
     isOnSeverity: Boolean,
     isEnabled: Boolean,
@@ -140,11 +156,11 @@ private fun SilenceButton(
     val periods =
         SilencePeriod.entries.map { period ->
             val silence = AlertAction.SilenceAlerts(listOf(alert), SilenceEnd.After(period), comment)
-            Menu.Entry(stringResource(period.title), onClick = { onEvent(ActionEvent.Start(silence)) })
+            Menu.Entry(stringResource(period.title), onClick = { onEvent(ActionEvent.Start(profile, silence)) })
         }
     SplitButton(
         text = stringResource(R.string.alerts_silence),
-        onClick = { onEvent(ActionEvent.ChooseSilence(listOf(alert))) },
+        onClick = { onEvent(ActionEvent.ChooseSilence(profile, listOf(alert))) },
         menu = Menu(periods),
         menuDescription = stringResource(R.string.alerts_periods),
         isEnabled = isEnabled,

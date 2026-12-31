@@ -141,7 +141,17 @@ class RealBackupTest {
                     .backups
                     .create(PASSWORD)
                     .expectSuccess()
-            val settings = listOf("appearance", "app-lock", "logs", "offline", "notifications", "updates", "profiles")
+            val settings =
+                listOf(
+                    "appearance",
+                    "app-lock",
+                    "logs",
+                    "offline",
+                    "notifications",
+                    "updates",
+                    "alert-list",
+                    "profiles",
+                )
             val places =
                 settings.map { "files/settings/$it.json.tmp" } + "files/settings/restore-journal.json.new" +
                     listOf("sessions", "queries", "silence-templates", "choices").map { "no_backup/sealed/$it.tmp" }

@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.UserIdentity
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import java.time.Duration
 import java.time.Instant
@@ -17,6 +18,9 @@ import java.time.Instant
 internal val NOW: Instant = Instant.parse("2026-03-10T12:00:00Z")
 internal val SIGNED_IN = SessionState.SignedIn(UserIdentity(login = "nico", displayName = "Nico", email = null))
 internal val PROFILE = SAMPLE_PROFILE.copy(alertmanagerUid = "alertmanager")
+
+internal val WORK = PROFILE.copy(id = ProfileId("work"), name = "Work")
+internal val CLUB = PROFILE.copy(id = ProfileId("club"), name = "Club")
 
 internal fun alert(
     name: String = "InstanceDown",

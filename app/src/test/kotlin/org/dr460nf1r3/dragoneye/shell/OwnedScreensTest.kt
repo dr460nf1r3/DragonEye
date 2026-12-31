@@ -1,18 +1,13 @@
 package org.dr460nf1r3.dragoneye.shell
 
-import androidx.activity.OnBackPressedDispatcher
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
-import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -20,14 +15,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.viewmodel.compose.viewModel
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.receiveAsFlow
 import org.dr460nf1r3.dragoneye.backEvent
 import org.dr460nf1r3.dragoneye.core.auth.owner.ScreenOwner
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
@@ -47,7 +39,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-private const val EDITOR = "editor"
 private const val EDITOR_LABEL = "Note"
 private const val LINK = "linked_host"
 private const val TYPED = "typed_host"
@@ -62,30 +53,15 @@ class OwnedScreensTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val links = Channel<LinkedScreens>(Channel.UNLIMITED)
-    private val shownLinks = links.receiveAsFlow()
+    private val run = ShellRun(compose)
+    private val editor get() = run.editor
     private var owner by mutableStateOf<ScreenOwner?>(DRAGON)
-    private var process by mutableStateOf(SaveableStateRegistry(restoredValues = null) { true })
     private var isLocked by mutableStateOf(false)
-    private var isRunning by mutableStateOf(true)
-    private val models = mutableListOf<ScreenModel>()
-    private lateinit var dispatcher: OnBackPressedDispatcher
-    private val editor get() = compose.onNodeWithTag(EDITOR)
 
     @Before
     fun showShell() {
-        compose.setContent {
-            dispatcher = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
-            CompositionLocalProvider(LocalSaveableStateRegistry provides process) {
-                if (isRunning) {
-                    Shell(
-                        owner = owner,
-                        links = shownLinks,
-                        isLocked = isLocked,
-                        newModel = { ScreenModel().also(models::add) },
-                    )
-                }
-            }
+        run.show { links, newModel ->
+            Shell(owner = owner, links = links, isLocked = isLocked, newModel = newModel)
         }
     }
 
@@ -113,21 +89,21 @@ class OwnedScreensTest {
     fun `the start screen loses its text and each screen its view model`() {
         editor.performTextInput(TYPED)
         openScreens()
-        val former = models.toList()
+        val former = run.models.toList()
 
         become(DRAGON.copy(user = "kim"))
 
         assertEquals(former.map { true }, former.map { it.isCleared })
-        assertEquals("only the new start screen", former.size + 1, models.size)
+        assertEquals("only the new start screen", former.size + 1, run.models.size)
         showsOnlyTheEmptyStart("kim")
     }
 
     @Test
     fun `a back gesture does not show a screen of the former user`() {
         openScreens()
-        compose.runOnIdle {
-            dispatcher.dispatchOnBackStarted(backEvent(progress = 0f))
-            dispatcher.dispatchOnBackProgressed(backEvent(progress = 0.5f))
+        run.onBack {
+            dispatchOnBackStarted(backEvent(progress = 0f))
+            dispatchOnBackProgressed(backEvent(progress = 0.5f))
         }
         compose.onNodeWithText(LINK).assertExists()
 
@@ -161,7 +137,7 @@ class OwnedScreensTest {
         mapOf("dragon" to true, "kim" to false).forEach { (user, isKept) ->
             become(DRAGON)
             become(DRAGON.copy(user = null))
-            links.trySend(LinkedScreens(HOME, listOf(ConsoleKey(ConsoleQuery(LINK))), isAbove = true))
+            run.open(LinkedScreens(HOME, listOf(ConsoleKey(ConsoleQuery(LINK))), isAbove = true))
             compose.onNodeWithText(LINK).assertIsDisplayed()
 
             restart(DRAGON.copy(user = null))
@@ -174,14 +150,13 @@ class OwnedScreensTest {
     @Test
     fun `a link of another profile opens above the start screen, after the screens of the first one are closed`() {
         openScreens()
-        links.trySend(LinkedScreens(WORK, listOf(ProfileKey("work")), isAbove = true))
-        compose.waitForIdle()
+        run.open(LinkedScreens(WORK, listOf(ProfileKey("work")), isAbove = true))
         editor.assertTextContains(TYPED)
 
         become(ScreenOwner(profile = WORK))
         compose.onNodeWithText("profile work").assertIsDisplayed()
 
-        compose.runOnIdle { dispatcher.onBackPressed() }
+        run.onBack { onBackPressed() }
         showsOnlyTheEmptyStart(WORK.value)
     }
 
@@ -245,11 +220,7 @@ class OwnedScreensTest {
         compose.onNodeWithText("start").assertIsDisplayed()
         editor.assertTextEquals(EDITOR_LABEL, "")
         assertEquals("saved for $next", emptyList<String>(), savedTexts())
-        assertEquals(
-            "back leaves the app for $next",
-            false,
-            compose.runOnIdle { dispatcher.hasEnabledCallbacks() },
-        )
+        assertEquals("back leaves the app for $next", false, run.hasWayBack)
     }
 
     private fun become(next: ScreenOwner?) {
@@ -257,18 +228,10 @@ class OwnedScreensTest {
         compose.waitForIdle()
     }
 
-    private fun restart(next: ScreenOwner?) {
-        val saved = compose.runOnIdle { process.performSave() }
-        isRunning = false
-        compose.waitForIdle()
-        owner = next
-        process = SaveableStateRegistry(saved) { true }
-        isRunning = true
-        compose.waitForIdle()
-    }
+    private fun restart(next: ScreenOwner?) = run.restart { owner = next }
 
     private fun savedTexts(): List<String> {
-        val saved = textsInTree(compose.runOnIdle { process.performSave() }).joinToString()
+        val saved = textsInTree(run.save()).joinToString()
         return listOf(LINK, TYPED).filter { it in saved }
     }
 }

@@ -11,6 +11,18 @@
     <string name="alerts_no_match_hint">The filters hide all alerts.</string>
     <string name="alerts_clear_filters">Clear filters</string>
 
+    <plurals name="alerts_profiles">
+        <item quantity="one">%1$d profile</item>
+        <item quantity="other">%1$d profiles</item>
+    </plurals>
+    <plurals name="alerts_count">
+        <item quantity="one">%1$d alert</item>
+        <item quantity="other">%1$d alerts</item>
+    </plurals>
+    <string name="alerts_none">No alerts</string>
+    <string name="alerts_loading">Loading</string>
+    <string name="alerts_signed_out">Signed out</string>
+    <string name="alerts_open_profile">Open the profile</string>
 
     <string name="alerts_active">Active</string>
     <string name="alerts_silenced">Silenced</string>
@@ -65,7 +77,6 @@
     <string name="alerts_sign_in">Sign in</string>
     <string name="alerts_no_common_label">These alerts have no label in common, so one silence cannot match only them. Silence them one by one.</string>
     <string name="alerts_ends_too_early">Nothing changed. The end of the silence is not in the future.</string>
-
 
     <plurals name="alerts_sheet_title">
         <item quantity="one">Silence %1$d alert</item>

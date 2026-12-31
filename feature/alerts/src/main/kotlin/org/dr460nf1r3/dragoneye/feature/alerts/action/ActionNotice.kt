@@ -26,10 +26,20 @@ internal sealed interface ActionNotice {
     data object Undone : ActionNotice
 
     data class UndoFailed(
-        val profile: Profile,
+        val from: Profile,
         val undo: Undo,
         val error: StackError,
     ) : ActionNotice
+
+    /** The one whose server got the action. Null if none got it. */
+    val profile: Profile?
+        get() =
+            when (this) {
+                is Done -> attempt.profile
+                is Failed -> attempt.profile
+                is UndoFailed -> from
+                is Refused, Undone -> null
+            }
 
     /** True if the server has the change or can have it, so only its lists show the state. */
     val isChangePossible: Boolean

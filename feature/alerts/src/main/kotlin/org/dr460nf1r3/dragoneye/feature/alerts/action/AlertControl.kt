@@ -19,7 +19,8 @@ import org.dr460nf1r3.dragoneye.core.auth.userName
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.finishWrite
-import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
+import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState.Running
+import org.dr460nf1r3.dragoneye.feature.alerts.feed.ShownAlerts
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.SilenceChanges
 import java.time.Clock
 import javax.inject.Inject
@@ -39,34 +40,58 @@ internal class AlertControl
 
         val state: StateFlow<ActionState> = states.asStateFlow()
 
-        /** An action is for the alerts of the [feed] that the user saw. */
+        /** An action is for what the user saw of the [shown] alerts. */
         suspend fun handle(
             event: ActionEvent,
-            feed: AlertFeed,
+            shown: ShownAlerts,
         ) {
-            if (!feed.hasOwner()) return
+            if (!shown.permits(event)) return
             when (event) {
-                is ActionEvent.Start -> feed.loaded?.let { run(Attempt(it.profile, it.alerts, event.action)) }
-                is ActionEvent.ChooseSilence -> feed.loaded?.let { choose(alerts = event.alerts, firing = it.alerts) }
-                is ActionEvent.Confirm -> run(event.attempt, isConfirmed = true)
-                is ActionEvent.Retry -> run(event.attempt)
-                is ActionEvent.TakeBack -> takeBack(event.notice)
-                is ActionEvent.Shown -> states.update { if (it.notice == event.notice) it.copy(notice = null) else it }
-                ActionEvent.Cancel -> states.update { it.copy(question = null, choice = null) }
+                is ActionEvent.Start -> {
+                    shown.alertsOf(event.profile)?.let {
+                        run(Attempt(it.profile, it.alerts, event.action))
+                    }
+                }
+
+                is ActionEvent.ChooseSilence -> {
+                    shown.alertsOf(event.profile)?.let { choose(event, firing = it.alerts) }
+                }
+
+                is ActionEvent.Confirm -> {
+                    run(event.attempt, isConfirmed = true)
+                }
+
+                is ActionEvent.Retry -> {
+                    run(event.attempt)
+                }
+
+                is ActionEvent.TakeBack -> {
+                    takeBack(event.notice)
+                }
+
+                is ActionEvent.Shown -> {
+                    states.update { if (it.notice == event.notice) it.copy(notice = null) else it }
+                }
+
+                ActionEvent.Cancel -> {
+                    states.update { it.copy(question = null, choice = null) }
+                }
             }
         }
 
         private fun choose(
-            alerts: List<Alert>,
+            event: ActionEvent.ChooseSilence,
             firing: List<Alert>,
         ) {
             val now = clock.instant()
+            val alerts = event.alerts
             val draft = drafts.silence(alerts = alerts, end = now, creator = "", comment = "")
             if (draft == null) {
                 show(ActionNotice.Refused(ActionNotice.Reason.NO_COMMON_LABEL))
             } else {
                 val choice =
                     SilenceChoice(
+                        profile = event.profile,
                         alerts = alerts,
                         labels = draft.matchers.associate { it.name to it.value },
                         matched = firing.count(draft::matches),
@@ -81,15 +106,16 @@ internal class AlertControl
             isConfirmed: Boolean = false,
         ) {
             val action = attempt.action
-            if (!states.value.isRunning(action)) {
-                states.update { it.copy(running = it.running + action, question = null, choice = null, notice = null) }
+            val run = Running(attempt.profile.id, action)
+            if (!states.value.isRunning(run)) {
+                states.update { it.copy(running = it.running + run, question = null, choice = null, notice = null) }
                 finishWrite {
                     when (val end = perform(attempt, isConfirmed)) {
                         is End.Ask -> states.update { it.copy(question = end.question) }
                         is End.Tell -> show(end.notice)
                     }
                 }
-                states.update { it.copy(running = it.running - action) }
+                states.update { it.copy(running = it.running - run) }
             }
         }
 
@@ -189,7 +215,7 @@ internal class AlertControl
         private suspend fun takeBack(notice: ActionNotice) {
             when (notice) {
                 is ActionNotice.Done -> takeBack(notice.attempt.profile, notice.undo)
-                is ActionNotice.UndoFailed -> takeBack(notice.profile, notice.undo)
+                is ActionNotice.UndoFailed -> takeBack(notice.from, notice.undo)
                 is ActionNotice.Failed, is ActionNotice.Refused, ActionNotice.Undone -> Unit
             }
         }

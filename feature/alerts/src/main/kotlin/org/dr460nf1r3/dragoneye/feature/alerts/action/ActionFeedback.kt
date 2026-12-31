@@ -10,6 +10,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.silence.ManyAlertsDialog
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
@@ -21,8 +22,8 @@ internal fun ActionFeedback(
     snackbars: SnackbarHostState,
     time: ShownTime,
     onEvent: (ActionEvent) -> Unit,
-    onSignIn: () -> Unit,
-    onEditNewSilence: (Fingerprint) -> Unit,
+    onSignIn: (ProfileId) -> Unit,
+    onEditNewSilence: (ProfileId, Fingerprint) -> Unit,
 ) {
     Notice(state = state, snackbars = snackbars, time = time, onEvent = onEvent, onSignIn = onSignIn)
     state.question?.let { question ->
@@ -38,11 +39,11 @@ internal fun ActionFeedback(
             choice = choice,
             zone = time.zone,
             onSilence = { end, comment ->
-                onEvent(ActionEvent.Start(AlertAction.SilenceAlerts(choice.alerts, end, comment)))
+                onEvent(ActionEvent.Start(choice.profile, AlertAction.SilenceAlerts(choice.alerts, end, comment)))
             },
             onEdit = { fingerprint ->
                 onEvent(ActionEvent.Cancel)
-                onEditNewSilence(fingerprint)
+                onEditNewSilence(choice.profile, fingerprint)
             },
             onCancel = { onEvent(ActionEvent.Cancel) },
         )
@@ -55,7 +56,7 @@ private fun Notice(
     snackbars: SnackbarHostState,
     time: ShownTime,
     onEvent: (ActionEvent) -> Unit,
-    onSignIn: () -> Unit,
+    onSignIn: (ProfileId) -> Unit,
 ) {
     val notice = state.notice
     val text = notice?.text(time).orEmpty()
@@ -75,7 +76,7 @@ private fun Notice(
                 )
             currentOnEvent(ActionEvent.Shown(notice))
             if (result == SnackbarResult.ActionPerformed) {
-                notice.follow()?.let(currentOnEvent) ?: currentOnSignIn()
+                notice.follow()?.let(currentOnEvent) ?: notice.profile?.let { currentOnSignIn(it.id) }
             }
         }
     }

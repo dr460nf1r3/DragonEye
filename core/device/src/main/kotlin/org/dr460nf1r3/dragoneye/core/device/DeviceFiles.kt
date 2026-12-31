@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.device.sealed.KeySetFile
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeySetStorageKey
 import org.dr460nf1r3.dragoneye.core.device.sealed.MasterKey
 import org.dr460nf1r3.dragoneye.core.device.settings.CascadingProfileStore
+import org.dr460nf1r3.dragoneye.core.device.settings.FileAlertListSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppLockSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppearanceSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileLogSettingsStore
@@ -118,6 +119,7 @@ internal class DeviceFiles(
     val surfaces: SurfaceStore = FileSurfaceStore(settings.surfaces(), pendingEnds.ends)
     val appLock = FileAppLockSettings(settings.appLock(), logger)
     val logSettings: LogSettingsStore = FileLogSettingsStore(settings.logs(), logger)
+    val alertList = FileAlertListSettings(settings.alertList(), logger)
     val updates: UpdateSettings = FileUpdateSettings(settings.updates(), logger)
     val appearance = FileAppearanceSettings(settings.appearance(), logger, context::applyNightMode)
     val profileList: ProfileListStore = SavedProfileList(shown = profiles, saved = savedProfiles, logger = logger)

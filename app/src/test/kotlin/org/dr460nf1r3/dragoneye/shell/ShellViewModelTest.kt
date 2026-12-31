@@ -16,6 +16,7 @@ import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.WelcomeKey
 import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblems
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertListSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppearanceSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileData
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
@@ -39,6 +40,7 @@ class ShellViewModelTest {
     @get:Rule
     val mainThread = MainDispatcher(UnconfinedTestDispatcher())
     private val sessions = FakeSessions()
+    private val alertList = FakeAlertListSettings()
 
     @Test
     fun `the first run opens the onboarding`() =
@@ -118,6 +120,22 @@ class ShellViewModelTest {
         assertEquals(ownerOf(SAMPLE_PROFILE), model(FakeProfileStore(SAMPLE_PROFILE)).owner.value)
     }
 
+    @Test
+    fun `the alert list belongs to all profiles only if it shows more than one`() =
+        runTest {
+            val profiles = FakeProfileStore(SAMPLE_PROFILE)
+            alertList.setAllProfiles(true)
+            val model = model(profiles)
+            val one = listOf(ownerOf(SAMPLE_PROFILE))
+            assertEquals(AllOwners(one, isShared = false), model.allOwners.value)
+
+            profiles.save(OTHER)
+            assertEquals(AllOwners(one + ownerOf(OTHER), isShared = true), model.allOwners.value)
+
+            alertList.setAllProfiles(false)
+            assertEquals(AllOwners(one + ownerOf(OTHER), isShared = false), model.allOwners.value)
+        }
+
     /** The screen of the sign-out can be closed by then. */
     @Test
     fun `says that data is left until a later attempt deletes it`() =
@@ -146,6 +164,7 @@ class ShellViewModelTest {
         profiles = profiles,
         appearance = FakeAppearanceSettings(),
         sessions = sessions,
+        alertList = alertList,
         data = data,
         silences = SilenceProblems(FakeProfileOwners(sessions)),
     )

@@ -5,6 +5,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import org.dr460nf1r3.dragoneye.core.logs.LogSettingsStore
+import org.dr460nf1r3.dragoneye.core.model.AlertListSettings
 import org.dr460nf1r3.dragoneye.core.model.AppLockSettings
 import org.dr460nf1r3.dragoneye.core.model.AppearanceSettings
 import org.dr460nf1r3.dragoneye.core.update.UpdateSettings
@@ -13,6 +14,9 @@ import org.dr460nf1r3.dragoneye.core.update.UpdateSettings
 @Module
 @InstallIn(SingletonComponent::class)
 internal object SettingsModule {
+    @Provides
+    fun alertList(files: DeviceFiles): AlertListSettings = files.alertList
+
     @Provides
     fun appLock(files: DeviceFiles): AppLockSettings = files.appLock
 

@@ -41,23 +41,29 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 
+private val WORK = ProfileId("work")
+
 class FeatureLinksTest {
     private val alert = Fingerprint("a1")
     private var login = 0
+    private val openedIn = mutableListOf<Pair<ProfileId, NavKey>>()
+    private val openIn: (ProfileId, NavKey) -> Unit = { profile, screen -> openedIn += profile to screen }
 
     @Test
     fun `each link of the alerts opens its screen`() {
         var login = ProfileKey("home")
         val backStack = mutableListOf<NavKey>(AlertListKey())
         val navigator = BackStackNavigator(backStack)
-        val links = navigator.alertLinks(navigator.commonLinks { login })
+        val links = navigator.alertLinks(navigator.commonLinks { login }, openIn)
 
         login = ProfileKey("work")
         links.common.onSignIn()
         links.common.onOpenSettings()
         links.onOpenSilences()
         links.onOpenSilence(SilenceId("s1"))
-        links.onEditNewSilence(alert)
+        links.onEditNewSilence(WORK, alert)
+        links.onOpenAlert(WORK, alert)
+        links.onOpenProfile(WORK)
         links.onOpenHistory(alert)
         links.onOpenHistory(null)
         links.common.onOpenStackHealth()
@@ -69,12 +75,14 @@ class FeatureLinksTest {
                 SettingsKey,
                 SilenceListKey,
                 SilenceFormKey(silence = "s1"),
-                SilenceFormKey(fingerprint = "a1"),
+                ProfileKey("work"),
                 HistoryKey(fingerprint = "a1"),
                 HistoryKey(),
                 StackHealthKey,
             )
         assertEquals(expected, backStack)
+        val inProfile = listOf(WORK to SilenceFormKey(fingerprint = "a1"), WORK to AlertKey("a1", profile = "work"))
+        assertEquals("the profile of the alert must be the active one first", inProfile, openedIn)
     }
 
     @Test
@@ -158,7 +166,7 @@ class FeatureLinksTest {
         val window = TimeWindow(from = "-3600000", to = "900000")
 
         val expected = LogsKey(RelatedSearch(listOf(LabelMatcher(name = "job", value = "node")), window))
-        assertEquals(expected, opened { alertLinks(CommonLinks()).onShowLogs(alert) })
+        assertEquals(expected, opened { alertLinks(CommonLinks(), openIn).onShowLogs(alert) })
     }
 
     @Test
@@ -169,7 +177,7 @@ class FeatureLinksTest {
         val navigator = BackStackNavigator(backStack)
 
         navigator.openAlert(alert)
-        navigator.alertLinks(CommonLinks()).onShowLogs(alertOf(generatorUrl = null))
+        navigator.alertLinks(CommonLinks(), openIn).onShowLogs(alertOf(generatorUrl = null))
 
         assertEquals(group + AlertKey("a1"), backStack.dropLast(1))
         assertTrue(backStack.last() is LogsKey)

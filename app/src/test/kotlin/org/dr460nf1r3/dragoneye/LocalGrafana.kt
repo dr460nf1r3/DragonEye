@@ -35,10 +35,15 @@ class LocalGrafana : TestRule {
     private val certificate = HeldCertificate.Builder().addSubjectAlternativeName("localhost").build()
     private val server = MockWebServer()
     private val answers = ConcurrentHashMap(ANSWERS.mapValues { (_, body) -> { MockResponse(body = body) } })
+
+    /** The path of each request. */
+    val asked: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val dispatcher =
         object : Dispatcher() {
-            override fun dispatch(request: RecordedRequest): MockResponse =
-                answers[request.url.encodedPath]?.invoke() ?: MockResponse(code = HttpURLConnection.HTTP_NOT_FOUND)
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.url.encodedPath.also(asked::add)
+                return answers[path]?.invoke() ?: MockResponse(code = HttpURLConnection.HTTP_NOT_FOUND)
+            }
         }
 
     override fun apply(
