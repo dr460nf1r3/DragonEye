@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.model.ThemeColors
 import org.dr460nf1r3.dragoneye.feature.alerts.ACKNOWLEDGED
 import org.dr460nf1r3.dragoneye.feature.alerts.ALERTS
 import org.dr460nf1r3.dragoneye.feature.alerts.NOW
+import org.dr460nf1r3.dragoneye.feature.alerts.PROFILE
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionNotice
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
 import org.dr460nf1r3.dragoneye.feature.alerts.keptAlerts
@@ -173,7 +174,11 @@ class AlertListScreenScreenshotTest {
         )
 
     @Test
-    fun running() = window("List_running", ActionState(running = setOf(ACKNOWLEDGED.attempt.action)))
+    fun running() =
+        window(
+            "List_running",
+            ActionState(running = setOf(ActionState.Running(PROFILE.id, ACKNOWLEDGED.attempt.action))),
+        )
 
     @Test
     fun filters() = filters("Filters_phone")

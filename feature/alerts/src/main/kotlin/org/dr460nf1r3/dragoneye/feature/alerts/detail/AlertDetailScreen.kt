@@ -136,7 +136,7 @@ internal fun AlertDetailScreen(
         snackbars = snackbars,
         time = time,
         onEvent = onEvent,
-        onSignIn = links.common.onSignIn,
+        onSignIn = links.onOpenProfile,
         onEditNewSilence = links.onEditNewSilence,
     )
 }
@@ -152,7 +152,7 @@ private fun Detail(
     onOpenLink: (String) -> Unit,
     insets: PaddingValues,
 ) {
-    ChangeHaptic(state.alert)
+    ChangeHaptic(state.alert, state.loaded)
     val spacing = MaterialTheme.spacing
     val section = Modifier.padding(top = spacing.sectionGap)
     val isStale = state.loaded.time.isStale
@@ -172,9 +172,10 @@ private fun Detail(
         } else {
             item(key = "hero") {
                 AlertHero(
+                    profile = state.loaded.profile.id,
                     alert = state.alert,
                     silence = state.silences.longest(),
-                    isRunning = running.isRunning(state.alert),
+                    isRunning = running.isRunning(state.loaded.profile.id, state.alert),
                     time = time,
                     isStale = isStale,
                     onEvent = onEvent,
@@ -248,6 +249,7 @@ private fun LazyListScope.silences(
             Section(stringResource(R.string.alerts_silences), modifier) {
                 state.silences.forEach { silence ->
                     SilenceCard(
+                        profile = state.loaded.profile.id,
                         silence = silence,
                         isRunning = running.isRunning(silence.id),
                         time = time,

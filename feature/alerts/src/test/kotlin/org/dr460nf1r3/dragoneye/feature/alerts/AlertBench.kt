@@ -7,12 +7,15 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
+import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.ConfirmationGuard
 import org.dr460nf1r3.dragoneye.core.alerts.HistoryPage
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.RemoteControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertControl
@@ -20,9 +23,12 @@ import org.dr460nf1r3.dragoneye.feature.alerts.detail.AlertDetailViewModel
 import org.dr460nf1r3.dragoneye.feature.alerts.detail.EarlierOccurrences
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertReader
+import org.dr460nf1r3.dragoneye.feature.alerts.feed.ListFeed
+import org.dr460nf1r3.dragoneye.feature.alerts.feed.ProfileAlerts
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.SilenceChanges
 import org.dr460nf1r3.dragoneye.feature.alerts.list.AlertListViewModel
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertListSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
@@ -33,6 +39,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
 import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
 import org.dr460nf1r3.dragoneye.testing.fakes.own
+import org.dr460nf1r3.dragoneye.testing.fakes.ownAll
 import java.time.Clock
 import java.time.ZoneOffset
 import kotlin.time.Duration
@@ -42,10 +49,13 @@ import kotlin.time.Duration.Companion.milliseconds
 internal class AlertBench(
     vararg alerts: Alert,
     profile: Profile? = PROFILE,
+    others: List<Profile> = emptyList(),
 ) {
-    val profiles = profile?.let { FakeProfileStore(it) } ?: FakeProfileStore()
+    val profiles = FakeProfileStore(*(listOfNotNull(profile) + others).toTypedArray())
+    val settings = FakeAlertListSettings(hasAll = others.isNotEmpty())
     val source = FakeAlertSource().apply { this.alerts += alerts }
     val silences = FakeSilenceControl()
+    private val servers = others.associate { it.id to Server() }
     val appLock = FakeAppLockSettings()
     val unlock = FakeDeviceUnlock()
     val sessions = FakeSessions().apply { setState(PROFILE.id, SIGNED_IN) }
@@ -62,9 +72,12 @@ internal class AlertBench(
     ) = AlertListViewModel(
         matchers = matchers,
         saved = saved,
-        feed = feed(),
+        feed = ListFeed(feed(), profiles.ownAll(sessions, settings)) { alerts() },
         control = control(silences),
     )
+
+    /** The Alertmanager of one of the other profiles. */
+    fun serverOf(profile: Profile): Server = servers.getValue(profile.id)
 
     fun detail(alert: Alert) =
         AlertDetailViewModel(
@@ -75,10 +88,11 @@ internal class AlertBench(
             control = control(silences),
         )
 
-    private fun feed() =
-        AlertFeed(
-            own = profiles.own(sessions),
-            reader = AlertReader(source, silences, store),
+    private fun feed() = AlertFeed(own = profiles.own(sessions), alerts = alerts())
+
+    private fun alerts() =
+        ProfileAlerts(
+            reader = AlertReader(sourceOfAll(), silencesOfAll(silences), store),
             changes = changes,
             conditions = feedConditions(clock, network, sessions),
         )
@@ -86,12 +100,40 @@ internal class AlertBench(
     private fun control(silences: SilenceControl) =
         AlertControl(
             sessions = sessions,
-            remote = RemoteControl(source, silences, ConfirmationGuard(appLock, unlock)),
-            silences = silences,
+            remote = RemoteControl(sourceOfAll(), silencesOfAll(silences), ConfirmationGuard(appLock, unlock)),
+            silences = silencesOfAll(silences),
             drafts = SilenceDrafts(clock),
             changes = changes,
             clock = clock,
         )
+
+    private fun sourceOfAll() =
+        object : AlertSource by source {
+            override suspend fun alerts(profile: Profile): Outcome<List<Alert>> =
+                (servers[profile.id]?.source ?: source).alerts(profile)
+        }
+
+    private fun silencesOfAll(first: SilenceControl) =
+        object : SilenceControl {
+            private fun of(profile: Profile) = servers[profile.id]?.silences ?: first
+
+            override suspend fun silences(profile: Profile) = of(profile).silences(profile)
+
+            override suspend fun save(
+                profile: Profile,
+                draft: SilenceDraft,
+            ) = of(profile).save(profile, draft)
+
+            override suspend fun expire(
+                profile: Profile,
+                id: SilenceId,
+            ) = of(profile).expire(profile, id)
+        }
+
+    class Server {
+        val source = FakeAlertSource()
+        val silences = FakeSilenceControl()
+    }
 }
 
 /** Collects like a visible screen. */

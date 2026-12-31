@@ -3,12 +3,12 @@ package org.dr460nf1r3.dragoneye.feature.alerts.action
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
 import org.dr460nf1r3.dragoneye.feature.alerts.ALERTS
-import org.dr460nf1r3.dragoneye.feature.alerts.NOW
 import org.dr460nf1r3.dragoneye.feature.alerts.PROFILE
 import org.dr460nf1r3.dragoneye.feature.alerts.list.AlertListActions
 import org.dr460nf1r3.dragoneye.feature.alerts.list.AlertListScreen
 import org.dr460nf1r3.dragoneye.feature.alerts.listState
 import org.dr460nf1r3.dragoneye.feature.alerts.screenPicture
+import org.dr460nf1r3.dragoneye.feature.alerts.silenceChoice
 import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -29,7 +29,7 @@ class SilenceSheetScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val one = SilenceChoice(alerts = ALERTS.take(1), labels = ALERTS[0].labels, matched = 1, openedAt = NOW)
+    private val one = silenceChoice()
     private val question = ActionState.Question(ACKNOWLEDGE_ALL, Submission.NeedsConfirmation(alerts = 24))
 
     @Test

@@ -51,6 +51,9 @@ The app then shows the dashboards of the other profile and [closes the open scre
 need a connection, so you can also leave a stack that does not answer. If you choose a profile that is signed out, tap
 _Sign in_ on the next screen.
 
+The list of the alerts has the same button. Its menu starts with _All profiles_, which shows the
+[alerts of all profiles](alerts.md#alerts-of-all-profiles) in one list.
+
 A long name is cut off in the button, but the menu shows more of it. You can also open a profile in the
 settings and tap _Use this profile_.
 
@@ -284,7 +287,8 @@ filters and searches are gone then, so the next user of the phone does not see t
 
 If you open a notification or a widget without a session, its screen stays open while you
 sign in. If another user than the last one signs in, the app closes it as well. The
-[app lock](#app-lock) does not close any screen.
+[app lock](#app-lock) does not close any screen. The list with the
+[alerts of all profiles](alerts.md#alerts-of-all-profiles) stays open when another profile becomes the active one.
 
 ## If the login fails
 

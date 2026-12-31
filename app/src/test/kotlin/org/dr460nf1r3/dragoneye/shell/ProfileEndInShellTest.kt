@@ -27,6 +27,7 @@ import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.feature.settings.profile.ProfileState
 import org.dr460nf1r3.dragoneye.feature.settings.profile.ProfileViewModel
 import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblems
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertListSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppearanceSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileData
@@ -78,6 +79,7 @@ class ProfileEndInShellTest {
                 profiles = profiles,
                 appearance = FakeAppearanceSettings(),
                 sessions = sessions,
+                alertList = FakeAlertListSettings(),
                 data = data,
                 silences = SilenceProblems(FakeProfileOwners(sessions)),
             )

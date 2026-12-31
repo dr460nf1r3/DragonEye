@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performSemanticsAction
+import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
 import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
@@ -35,6 +36,25 @@ class ProfileSelectorScreenshotTest : LocalGrafanaRules() {
     }
 
     @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
+    fun openInTheAlerts() {
+        val names = listOf("Homelab", "Work", "Club")
+        val down = LocalAlert(name = "InstanceDown", summary = "web-1:9100 does not answer")
+        val profiles = names.map { grafana.profileWith(it, listOf(down)) }
+        app.save(*profiles.toTypedArray())
+        profiles.take(2).forEach(app::signIn)
+        app.show(AlertListKey())
+        chooseIn(button = "Homelab", entry = "All profiles")
+        app.waitFor(hasText("3 profiles"), "the list does not show all profiles")
+        app.waitFor(hasText("Signed out"), "the list does not say that a profile is signed out")
+
+        compose.onNode(hasText("All") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+
+        compose.windowPicture("ProfileSelector_alerts")
+    }
+
+    @Test
     @Config(qualifiers = "w360dp-h640dp-night-xhdpi")
     fun longNameDark() {
         signInToTwoAndShow(LONG, "Work")
@@ -49,6 +69,16 @@ class ProfileSelectorScreenshotTest : LocalGrafanaRules() {
 
         compose.onNodeWithContentDescription("Settings").assertIsDisplayed()
         compose.windowPicture("ProfileSelector_long_name_large_font")
+    }
+
+    private fun chooseIn(
+        button: String,
+        entry: String,
+    ) {
+        app.waitFor(hasText(button) and hasClickAction(), "there is no button with $button")
+        listOf(button, entry).forEach {
+            compose.onNode(hasText(it) and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        }
     }
 
     private fun signInToTwoAndShow(vararg names: String) {

@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.ui.button.OtherButton
 import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
@@ -32,6 +33,7 @@ import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
 @Composable
 internal fun SilenceCard(
+    profile: ProfileId,
     silence: Silence,
     isRunning: Boolean,
     time: ShownTime,
@@ -44,12 +46,13 @@ internal fun SilenceCard(
             Text(silence.text(time), style = MaterialTheme.typography.titleSmall)
             Text(silence.comment, style = MaterialTheme.typography.bodyMedium)
         }
-        SilenceActions(silence = silence, isRunning = isRunning, onEvent = onEvent)
+        SilenceActions(profile = profile, silence = silence, isRunning = isRunning, onEvent = onEvent)
     }
 }
 
 @Composable
 private fun SilenceActions(
+    profile: ProfileId,
     silence: Silence,
     isRunning: Boolean,
     onEvent: (ActionEvent) -> Unit,
@@ -57,12 +60,12 @@ private fun SilenceActions(
     ChipRow {
         SecondButton(
             text = stringResource(R.string.alerts_extend),
-            onClick = { onEvent(ActionEvent.Start(AlertAction.Extend(silence, SilencePeriod.ONE_HOUR))) },
+            onClick = { onEvent(ActionEvent.Start(profile, AlertAction.Extend(silence, SilencePeriod.ONE_HOUR))) },
             isEnabled = !isRunning,
         )
         OtherButton(
             text = stringResource(R.string.alerts_end),
-            onClick = { onEvent(ActionEvent.Start(AlertAction.EndSilence(silence))) },
+            onClick = { onEvent(ActionEvent.Start(profile, AlertAction.EndSilence(silence))) },
             isEnabled = !isRunning,
         )
     }

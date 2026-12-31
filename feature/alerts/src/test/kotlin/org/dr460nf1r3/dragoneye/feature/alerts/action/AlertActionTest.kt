@@ -185,7 +185,10 @@ class AlertActionTest {
             val strangers = listOf(web[0], web[1].copy(labels = mapOf("alertname" to "Else")))
             val viewModel = open()
             val events =
-                listOf(ActionEvent.Start(AlertAction.Acknowledge(strangers)), ActionEvent.ChooseSilence(strangers))
+                listOf(
+                    ActionEvent.Start(PROFILE.id, AlertAction.Acknowledge(strangers)),
+                    ActionEvent.ChooseSilence(PROFILE.id, strangers),
+                )
             events.forEach { event ->
                 viewModel.handle(event)
                 settle()
@@ -201,7 +204,7 @@ class AlertActionTest {
     fun `the sheet knows what the silence matches, and the silence has the end and the comment of the user`() =
         runTest {
             val viewModel = open()
-            viewModel.handle(ActionEvent.ChooseSilence(web))
+            viewModel.handle(ActionEvent.ChooseSilence(PROFILE.id, web))
             settle()
             val choice = checkNotNull(viewModel.actions.value.choice)
             assertEquals(mapOf("alertname" to "InstanceDown", "job" to "node", "severity" to "critical"), choice.labels)
@@ -307,11 +310,11 @@ class AlertActionTest {
         runTest {
             val viewModel = open(SlowSilences(bench.silences))
             repeat(2) { start(viewModel, AlertAction.Acknowledge(web)) }
-            assertTrue(viewModel.actions.value.isRunning(web[0]))
+            assertTrue(viewModel.actions.value.isRunning(PROFILE.id, web[0]))
             settle(3.seconds)
 
             assertEquals(1, bench.silences.saved.size)
-            assertTrue(!viewModel.actions.value.isRunning(web[0]))
+            assertTrue(!viewModel.actions.value.isRunning(PROFILE.id, web[0]))
         }
 
     @Test
@@ -328,6 +331,7 @@ class AlertActionTest {
     private fun AlertListViewModel.shownSilence(): SilenceState? =
         (state.value as AlertListState.Content)
             .loaded
+            .single()
             .silences
             .values
             .singleOrNull()
@@ -340,7 +344,7 @@ class AlertActionTest {
         viewModel: AlertListViewModel,
         action: AlertAction,
     ) {
-        viewModel.handle(ActionEvent.Start(action))
+        viewModel.handle(ActionEvent.Start(PROFILE.id, action))
         settle()
     }
 

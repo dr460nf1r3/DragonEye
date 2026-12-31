@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
+import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.console.consoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
@@ -21,6 +22,7 @@ import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.TargetsKey
+import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceListKey
@@ -43,12 +45,20 @@ internal fun Navigator.dashboardLinks(common: CommonLinks): DashboardLinks =
         onOpenRule = { name -> open(RulesKey(search = name)) },
     )
 
-internal fun Navigator.alertLinks(common: CommonLinks): AlertLinks =
+/** [onOpenIn] opens a screen of a profile that is possibly not the active one. */
+internal fun Navigator.alertLinks(
+    common: CommonLinks,
+    onOpenIn: (ProfileId, NavKey) -> Unit,
+): AlertLinks =
     AlertLinks(
         common = common,
+        onOpenAlert = { profile, alert ->
+            onOpenIn(profile, AlertKey(fingerprint = alert.value, profile = profile.value))
+        },
+        onOpenProfile = { open(ProfileKey(it.value)) },
         onOpenSilences = { open(SilenceListKey) },
         onOpenSilence = { open(SilenceFormKey(silence = it.value)) },
-        onEditNewSilence = { open(SilenceFormKey(fingerprint = it.value)) },
+        onEditNewSilence = { profile, alert -> onOpenIn(profile, SilenceFormKey(fingerprint = alert.value)) },
         onOpenHistory = { open(HistoryKey(it?.value)) },
         onOpenRule = ::openRule,
         onShowLogs = ::showLogs,

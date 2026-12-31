@@ -5,6 +5,8 @@
     <string name="settings_no_profile">There is no profile yet. Add one to connect the app to your stack.</string>
     <string name="settings_add_profile">Add profile</string>
     <string name="settings_switch_profile">Switch profile</string>
+    <string name="settings_all_profiles">All profiles</string>
+    <string name="settings_all">All</string>
     <string name="settings_active">Active</string>
     <string name="settings_signed_in_as">Signed in as %1$s</string>
     <string name="settings_signed_out">Signed out</string>

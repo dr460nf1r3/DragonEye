@@ -40,7 +40,7 @@ class BackupContentTest {
     @Test
     fun `a file with the templates of the silences stays readable`() =
         runTest {
-            assertEquals(phone("old").fill().visible(), restored("format-1-templates").visible())
+            assertEquals(phone("old").fillWithTemplates().visible(), restored("format-1-templates").visible())
         }
 
     private suspend fun restored(name: String): BackupPhone {

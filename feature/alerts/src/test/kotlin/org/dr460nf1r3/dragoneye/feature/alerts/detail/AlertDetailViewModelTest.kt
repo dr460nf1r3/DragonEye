@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.PROFILE
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
 import org.dr460nf1r3.dragoneye.feature.alerts.alert
+import org.dr460nf1r3.dragoneye.feature.alerts.groups
 import org.dr460nf1r3.dragoneye.feature.alerts.list.AlertListState
 import org.dr460nf1r3.dragoneye.feature.alerts.occurrence
 import org.dr460nf1r3.dragoneye.feature.alerts.settle
@@ -91,7 +92,7 @@ class AlertDetailViewModelTest {
             val list = bench.list().also { show(it.state) }
             val detail = open()
             bench.source.alerts.clear()
-            detail.handle(ActionEvent.Start(AlertAction.Acknowledge(listOf(alert))))
+            detail.handle(ActionEvent.Start(PROFILE.id, AlertAction.Acknowledge(listOf(alert))))
             settle()
 
             assertEquals(0, (list.state.value as AlertListState.Content).groups.size)

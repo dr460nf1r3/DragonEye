@@ -8,8 +8,11 @@ import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
 import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
@@ -125,6 +128,31 @@ class LinkViewModelTest {
             withoutProfile.open(Link.Surface(SurfaceDestination.NewSilence))
 
             assertEquals(null, screenOf(withoutProfile))
+        }
+
+    @Test
+    fun `a screen of another profile opens above the open ones after its profile is the active one`() =
+        runTest {
+            links.openAbove(office.id, AlertKey(DISK.value))
+
+            val expected = LinkedScreens(office.id, listOf(AlertKey(DISK.value)), isAbove = true)
+            assertEquals(expected, links.screens.first())
+            assertEquals(office, profiles.active.first())
+        }
+
+    /** The screen would wait for its profile, and open when the user chooses that profile much later. */
+    @Test
+    fun `a profile that the phone cannot activate opens nothing`() =
+        runTest {
+            val full =
+                object : ProfileStore by profiles {
+                    override suspend fun activate(id: ProfileId) = Outcome.Failure(StackError.StorageFailed)
+                }
+            val links = LinkViewModel(full)
+
+            links.openAbove(office.id, AlertKey(DISK.value))
+
+            assertEquals(null, screenOf(links))
         }
 
     @Test

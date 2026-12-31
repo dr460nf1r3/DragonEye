@@ -15,6 +15,7 @@ internal data class Ownership(
     val owner: ScreenOwner? = null,
     val hasSession: Boolean = false,
     val number: Int = 0,
+    val shared: SharedOwnership = SharedOwnership(),
 )
 
 /** The end of the session closes the screens too. What opens after that stays only for the user of the last one. */
@@ -25,5 +26,6 @@ internal fun Ownership.passedTo(next: ScreenOwner): Ownership {
         owner = last.followedBy(next),
         hasSession = next.user != null,
         number = if (hasEnded || last.isReplacedBy(next)) number + 1 else number,
+        shared = shared,
     )
 }
