@@ -682,6 +682,11 @@ elements as text. TalkBack reads this list, because a plane has no natural order
 - Focus and selection are stored as the path of names, so they stay after a refresh.
 - A comparison uses blue and red and not green and red, which not all people can tell apart.
 - A tap on a function of the list opens the graph at its most expensive call.
+- For TalkBack, a row of the graph has an action for each of its five widest calls, and _Next calls_ goes to the next
+  five. After the last ones, _First calls_ goes back. The description has the names of these five calls and their place
+  in the row, and TalkBack reads it again after such an action. A menu with hundreds of actions would be of no use.
+- Limit: a call in a grey bar has no action, because a touch does not reach it either. "Focus" on a call above it makes
+  it wider, and "Functions" has each function.
 - Different from Grafana: a chain of similar calls is not joined into a group. A sort order has one direction. A bar has
   the name without its import path. The calls below a bar that is too narrow are not drawn.
 

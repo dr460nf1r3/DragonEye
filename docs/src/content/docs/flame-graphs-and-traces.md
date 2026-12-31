@@ -27,6 +27,9 @@ Each row of the graph is one level of calls, and the width of a bar is its share
 to see its full name and its values. _Focus_ gives the selected call the whole width, so
 that the calls below it become wider. _Reset_ shows the whole profile again.
 
+With TalkBack, the actions of a row are its five widest calls. _Next calls_ goes to the
+next five.
+
 The colour of a bar is the one of its package, or it shows the value with _By value_. Bars
 that are narrower than 1 dp become one grey bar. To see them, focus a call above them.
 
