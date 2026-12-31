@@ -2,19 +2,18 @@ package org.dr460nf1r3.dragoneye.feature.dashboards.dashboard
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.time.TimeBarButton
 import org.dr460nf1r3.dragoneye.core.ui.button.BarChoice
 import org.dr460nf1r3.dragoneye.core.ui.button.BarSplitButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.FloatingBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
@@ -30,7 +29,7 @@ internal fun DashboardToolbar(
     modifier: Modifier = Modifier,
 ) {
     val disabledReason = state.choiceProblem()
-    HorizontalFloatingToolbar(expanded = true, modifier = modifier.keepsTaps()) {
+    FloatingBar(modifier) {
         TimeBarButton(
             window = state.window,
             zone = state.zone,
@@ -81,9 +80,6 @@ private fun RefreshButton(
         modifier = modifier,
     )
 }
-
-// Without its own input, the toolbar gives a tap beside a button to the panel behind it.
-private fun Modifier.keepsTaps(): Modifier = pointerInput(Unit) {}
 
 // The short form of Grafana, for example "30s".
 @Composable

@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.Hyphens
 import org.dr460nf1r3.dragoneye.core.ui.layout.MenuAnchor
 
 private const val MAX_LINES = 2
@@ -32,6 +33,7 @@ public fun BarTextButton(
         modifier = modifier,
         isEnabled = isEnabled,
         maxLines = MAX_LINES,
+        hyphens = Hyphens.Auto,
     )
 }
 

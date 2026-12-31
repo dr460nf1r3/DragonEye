@@ -2,6 +2,12 @@
 <resources>
     <string name="ui_back">Back</string>
     <string name="ui_close">Close</string>
+    <string name="ui_select">Select</string>
+    <string name="ui_select_all">Select all</string>
+    <plurals name="ui_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
     <string name="ui_more">More</string>
     <string name="ui_loading">Loading</string>
     <string name="ui_clear_search">Clear search</string>

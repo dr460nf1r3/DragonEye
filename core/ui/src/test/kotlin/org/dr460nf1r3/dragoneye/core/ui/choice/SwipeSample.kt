@@ -15,6 +15,7 @@ internal fun SwipeSample(
     onSwipe: (String) -> Unit,
     modifier: Modifier = Modifier,
     hasEndAction: Boolean = true,
+    isEnabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     val shapes = singleRowShapes()
@@ -24,6 +25,7 @@ internal fun SwipeSample(
         toEnd =
             SwipeAction(ACKNOWLEDGE, R.drawable.ui_done, colors.primaryContainer) { onSwipe(ACKNOWLEDGE) }
                 .takeIf { hasEndAction },
+        isEnabled = isEnabled,
         modifier = modifier,
     ) { rowModifier ->
         ListRow(onClick = {}, shapes = shapes, modifier = rowModifier) { Text(ALERT) }

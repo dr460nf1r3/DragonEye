@@ -64,6 +64,10 @@
         <item quantity="one">%1$d alert silenced until %2$s</item>
         <item quantity="other">%1$d alerts silenced until %2$s</item>
     </plurals>
+    <plurals name="alerts_failed">
+        <item quantity="one">The action failed for %1$d alert, which stays selected</item>
+        <item quantity="other">The action failed for %1$d alerts, which stay selected</item>
+    </plurals>
     <string name="alerts_extended">Silence extended until %1$s</string>
     <string name="alerts_ended">Silence ended</string>
     <string name="alerts_undo">Undo</string>
@@ -83,6 +87,7 @@
         <item quantity="other">Silence %1$d alerts</item>
     </plurals>
     <string name="alerts_sheet_hint">The silence matches each alert with these labels:</string>
+    <string name="alerts_each_hint">Each selected alert gets a silence of its own with all its labels. An alert that starts later with the same labels and more can be silenced too.</string>
     <string name="alerts_until_time">Until %1$s</string>
     <string name="alerts_silence_until">Silence until %1$s</string>
     <string name="alerts_choose_time">Until a time</string>

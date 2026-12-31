@@ -68,6 +68,21 @@ class SilenceFormViewModelTest {
     }
 
     @Test
+    fun `a matcher for a missing label stays through a change and its undo`() {
+        val matchers = listOf(DISK, LabelMatcher(name = "zone", value = ""))
+        silences.silences += first.copy(matchers = matchers)
+        val viewModel = edit("first")
+        assertEquals(matchers, viewModel.editing().form.matchers)
+
+        viewModel.type { copy(matchers = matchers + NODES) }
+        viewModel.save()
+        assertEquals(matchers + NODES, active().matchers)
+        viewModel.undo()
+
+        assertEquals(matchers, active().matchers)
+    }
+
+    @Test
     fun `an expired silence is copied for the user who opens it`() {
         silences.silences += EXPIRED
         val viewModel = edit("old")

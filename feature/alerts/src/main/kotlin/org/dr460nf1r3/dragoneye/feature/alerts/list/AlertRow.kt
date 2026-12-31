@@ -23,7 +23,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.NAME_LABEL
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.look.look
 import org.dr460nf1r3.dragoneye.core.look.title
-import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
+import org.dr460nf1r3.dragoneye.core.ui.choice.SelectableRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwipeAction
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwipeRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.rememberSwipeState
@@ -39,12 +39,16 @@ import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 private val MARK_SIZE = 40.dp
 private const val LINES = 2
 
-/** A swipe to the end acknowledges, and a swipe to the start opens the sheet for a silence. */
+/**
+ * A swipe to the end acknowledges, and a swipe to the start opens the sheet for a silence. A selection has its own
+ * actions for all of its rows, so a row has none while it lasts.
+ */
 @Composable
 internal fun SwipeableAlertRow(
     row: AlertRowState,
     time: ShownTime,
     onOpen: () -> Unit,
+    onSelect: () -> Unit,
     onAcknowledge: () -> Unit,
     onSilence: () -> Unit,
     modifier: Modifier = Modifier,
@@ -69,11 +73,13 @@ internal fun SwipeableAlertRow(
         toStart = silence,
         toEnd = acknowledge.takeIf { isOpen },
         state = swipe,
-        isEnabled = !row.isRunning,
+        isEnabled = !row.isRunning && row.isSelected == null,
         modifier = modifier,
     ) { rowModifier ->
-        ListRow(
-            onClick = onOpen,
+        SelectableRow(
+            isSelected = row.isSelected,
+            onOpen = onOpen,
+            onToggle = onSelect,
             shapes = shapes,
             leadingContent = { Mark(row) },
             trailingContent = if (isOpen) null else { -> SilencedIcon() },
@@ -102,6 +108,8 @@ internal data class AlertRowState(
     val isRunning: Boolean,
     /** True if nobody knows whether the alert still fires. */
     val isStale: Boolean = false,
+    /** Null while no alert is selected. */
+    val isSelected: Boolean? = null,
 )
 
 @Composable

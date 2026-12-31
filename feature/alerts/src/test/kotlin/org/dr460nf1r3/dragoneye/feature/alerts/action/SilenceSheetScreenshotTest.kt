@@ -30,7 +30,8 @@ class SilenceSheetScreenshotTest {
     val compose = createComposeRule()
 
     private val one = silenceChoice()
-    private val question = ActionState.Question(ACKNOWLEDGE_ALL, Submission.NeedsConfirmation(alerts = 24))
+    private val question =
+        ActionState.Question(ActionEvent.Confirm(ACKNOWLEDGE_ALL), Submission.NeedsConfirmation(alerts = 24))
 
     @Test
     fun sheet() = window("Sheet_phone", ActionState(choice = one))
@@ -48,7 +49,13 @@ class SilenceSheetScreenshotTest {
     @Config(qualifiers = "w400dp-h1300dp-xhdpi", fontScale = 2f)
     fun largeFont() =
         picture("Sheet_large_font") {
-            SilenceForm(choice = one, zone = ZoneOffset.UTC, onSilence = { _, _ -> }, onEdit = {}, onClose = {})
+            SilenceForm(
+                choice = one,
+                zone = ZoneOffset.UTC,
+                onSilence = { _, _ -> },
+                onEdit = { _, _ -> },
+                onClose = {},
+            )
         }
 
     @Test

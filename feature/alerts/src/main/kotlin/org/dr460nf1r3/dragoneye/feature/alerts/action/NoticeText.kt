@@ -6,10 +6,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.state.isWriteRepeatable
+import org.dr460nf1r3.dragoneye.core.ui.state.message
 import org.dr460nf1r3.dragoneye.core.ui.state.refusedText
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.moment
 import org.dr460nf1r3.dragoneye.feature.alerts.R
+import org.dr460nf1r3.dragoneye.core.ui.R as CommonR
 
 @Composable
 internal fun ActionNotice.text(time: ShownTime): String =
@@ -17,6 +19,8 @@ internal fun ActionNotice.text(time: ShownTime): String =
         is ActionNotice.Done -> text(time)
         is ActionNotice.Failed -> error.refusedText(stringResource(attempt.action.refusal))
         is ActionNotice.UndoFailed -> error.refusedText(stringResource(R.string.alerts_undo_failed))
+        is ActionNotice.DoneEach -> text(time)
+        is ActionNotice.UndoEachFailed -> error.refusedText(stringResource(R.string.alerts_undo_failed))
         is ActionNotice.Refused -> stringResource(reason.text)
         ActionNotice.Undone -> stringResource(R.string.alerts_undone)
     }
@@ -25,13 +29,9 @@ internal fun ActionNotice.text(time: ShownTime): String =
 @ReadOnlyComposable
 private fun ActionNotice.Done.text(time: ShownTime): String {
     val until = end?.let { time.moment(it) }.orEmpty()
-    return when (attempt.action) {
-        is AlertAction.Acknowledge -> {
-            pluralStringResource(id = R.plurals.alerts_acknowledged, count = alerts, alerts, until)
-        }
-
-        is AlertAction.SilenceAlerts -> {
-            pluralStringResource(id = R.plurals.alerts_silenced_done, count = alerts, alerts, until)
+    return when (val action = attempt.action) {
+        is AlertAction.NewSilence -> {
+            pluralStringResource(id = action.success, count = alerts, alerts, until)
         }
 
         is AlertAction.Extend -> {
@@ -43,6 +43,32 @@ private fun ActionNotice.Done.text(time: ShownTime): String {
         }
     }
 }
+
+// The number of the failed ones is before the reason, because the reason can be long.
+@Composable
+@ReadOnlyComposable
+private fun ActionNotice.DoneEach.text(time: ShownTime): String {
+    val success =
+        end?.let { pluralStringResource(id = action.success, count = alerts, alerts, time.moment(it)) }.orEmpty()
+    val reason = failed.firstOrNull()?.run { error.message() } ?: return success
+    val count = pluralStringResource(id = R.plurals.alerts_failed, count = failed.size, failed.size)
+    val failure = twoSentences(first = count, second = twoSentences(first = reason.title, second = reason.explanation))
+    return if (success.isEmpty()) failure else twoSentences(first = success, second = failure)
+}
+
+@Composable
+@ReadOnlyComposable
+private fun twoSentences(
+    first: String,
+    second: String,
+): String = stringResource(CommonR.string.ui_two_sentences, first, second)
+
+private val AlertAction.NewSilence.success: Int
+    get() =
+        when (this) {
+            is AlertAction.Acknowledge -> R.plurals.alerts_acknowledged
+            is AlertAction.SilenceAlerts -> R.plurals.alerts_silenced_done
+        }
 
 private val ActionNotice.Reason.text: Int
     get() =
@@ -65,10 +91,30 @@ private val AlertAction.refusal: Int
 @ReadOnlyComposable
 internal fun ActionNotice.button(): String? =
     when (this) {
-        is ActionNotice.Done -> R.string.alerts_undo
-        is ActionNotice.Failed -> error.solution
-        is ActionNotice.UndoFailed -> error.solution
-        is ActionNotice.Refused, ActionNotice.Undone -> null
+        is ActionNotice.Done -> {
+            R.string.alerts_undo
+        }
+
+        is ActionNotice.Failed -> {
+            error.solution
+        }
+
+        is ActionNotice.UndoFailed -> {
+            error.solution
+        }
+
+        is ActionNotice.UndoEachFailed -> {
+            error.solution
+        }
+
+        is ActionNotice.DoneEach -> {
+            R.string.alerts_sign_in.takeIf { signedOut != null }
+                ?: R.string.alerts_undo.takeIf { placed.isNotEmpty() }
+        }
+
+        is ActionNotice.Refused, ActionNotice.Undone -> {
+            null
+        }
     }?.let { stringResource(it) }
 
 private val StackError.solution: Int?

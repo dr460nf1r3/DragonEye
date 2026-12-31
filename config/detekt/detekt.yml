@@ -102,7 +102,6 @@ dragoneye:
       # Only this place uses them.
       - "app/NavigationFrame.kt: ShortNavigationBar, ShortNavigationBarItem, WideNavigationRail, WideNavigationRailItem"
       - "feature/alerts/GroupHeading.kt: FilledTonalIconButton"
-      - "feature/dashboards/DashboardToolbar.kt: HorizontalFloatingToolbar"
       - "feature/dashboards/PanelBarActions.kt: RichTooltip, TooltipBox"
       - "feature/dashboards/PanelTabs.kt: PrimaryScrollableTabRow, SecondaryScrollableTabRow, Tab"
       - "feature/dashboards/StarButton.kt: IconToggleButton"

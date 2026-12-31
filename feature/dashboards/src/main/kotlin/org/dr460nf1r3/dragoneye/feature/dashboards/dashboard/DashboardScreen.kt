@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.chart.time.TimeSheet
@@ -32,6 +31,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
+import org.dr460nf1r3.dragoneye.core.ui.layout.FLOATING_BAR_HEIGHT
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
@@ -64,8 +64,6 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import java.time.Instant
 import java.time.ZoneOffset
-
-private val TOOLBAR_HEIGHT = 64.dp
 
 @Composable
 internal fun DashboardRoute(
@@ -235,7 +233,7 @@ private fun Linked(
 private fun SnackbarAboveToolbar(snackbars: SnackbarHostState) {
     Column(Modifier.padding(bottom = MaterialTheme.spacing.screenMargin)) {
         SnackbarHost(snackbars)
-        Box(Modifier.height(TOOLBAR_HEIGHT))
+        Box(Modifier.height(FLOATING_BAR_HEIGHT))
     }
 }
 
@@ -281,7 +279,7 @@ private fun Dashboard(
             onAction = onAction,
             onOpenVariable = pages::open,
             scroll = page,
-            margins = screenPadding(insets, buttonHeight = TOOLBAR_HEIGHT),
+            margins = screenPadding(insets, buttonHeight = FLOATING_BAR_HEIGHT),
             sharedPanel = sharedPanel,
         )
         DashboardToolbar(

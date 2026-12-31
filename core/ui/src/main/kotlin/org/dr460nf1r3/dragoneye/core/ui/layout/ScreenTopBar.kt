@@ -61,8 +61,8 @@ public fun ScreenTopBar(
 ) {
     val gap = MaterialTheme.spacing.chipGap
     val end = remember { BarEnd() }
-    TopAppBar(
-        title = { title?.let { Title(it) } },
+    BarFrame(
+        title = { title?.let { BarTitle(it) } },
         subtitle = { Subtitle(subtitle, time) },
         navigationIcon = { onBack?.let { BackButton(it) } },
         actions = {
@@ -78,6 +78,26 @@ public fun ScreenTopBar(
             }
             ActionPill(with(end) { Modifier.withGapBefore(gap).asLast() }, content)
         },
+        scroll = scroll,
+        modifier = modifier,
+    )
+}
+
+/** What all bars at the top of a screen share, so one can replace another one and nothing moves. */
+@Composable
+internal fun BarFrame(
+    title: @Composable () -> Unit,
+    navigationIcon: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+    scroll: BarScroll?,
+    modifier: Modifier = Modifier,
+    subtitle: @Composable () -> Unit = {},
+) {
+    TopAppBar(
+        title = title,
+        subtitle = subtitle,
+        navigationIcon = navigationIcon,
+        actions = actions,
         expandedHeight = barHeight(),
         colors = barColors(scroll),
         scrollBehavior = scroll?.behavior,
@@ -96,7 +116,10 @@ private fun barColors(scroll: BarScroll?): TopAppBarColors {
 
 // A long name first gets smaller, so more of it is visible, and only then ends with an ellipsis.
 @Composable
-private fun Title(text: String) {
+internal fun BarTitle(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
     val style = MaterialTheme.typography.screenTitle
     Text(
         text = text,
@@ -108,14 +131,14 @@ private fun Title(text: String) {
             ),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.semantics { heading() },
+        modifier = modifier.semantics { heading() },
     )
 }
 
 // The bar measures its actions first and gives them its whole width, so they must know what the smallest title and the
 // margins need.
 @Composable
-private fun titleSpace(
+internal fun titleSpace(
     title: String,
     hasBack: Boolean,
 ): Dp {
