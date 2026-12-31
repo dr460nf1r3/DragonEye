@@ -24,6 +24,7 @@ import org.dr460nf1r3.dragoneye.core.model.current
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceActions
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceChange
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
+import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblem
 import java.time.Clock
 
 @HiltViewModel(assistedFactory = SilenceFormViewModel.Factory::class)
@@ -123,7 +124,14 @@ internal class SilenceFormViewModel
             isConfirmed: Boolean,
         ) {
             if (own.current() == null) return
-            when (val answer = actions.submit(start.profile, draft, isConfirmed)) {
+            val answer =
+                actions.submit(
+                    profile = start.profile,
+                    draft = draft,
+                    isConfirmed = isConfirmed,
+                    write = SilenceProblem.Write.SAVE,
+                )
+            when (answer) {
                 is Outcome.Failure -> {
                     editor.edit { it.copy(isSaving = false, error = answer.error) }
                 }

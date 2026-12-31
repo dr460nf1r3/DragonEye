@@ -20,6 +20,8 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.ProfileKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.SettingsKey
 import org.dr460nf1r3.dragoneye.feature.settings.navigation.WelcomeKey
+import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblem
+import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblems
 import javax.inject.Inject
 
 @HiltViewModel
@@ -30,6 +32,7 @@ class ShellViewModel
         appearance: AppearanceSettings,
         sessions: Sessions,
         data: AllProfileData,
+        private val silences: SilenceProblems,
     ) : ViewModel() {
         /** Only the first value counts, because the user then moves on alone. */
         val state: StateFlow<ShellState> =
@@ -48,6 +51,10 @@ class ShellViewModel
         /** True while the phone has data of an ended user that it cannot delete. */
         val dataLeft: StateFlow<Boolean> = data.dataLeft.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
+        /** What the user must learn about a write whose screen is closed, or null. */
+        val silenceProblem: StateFlow<SilenceProblem?> =
+            silences.first.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
         /** Null until the file is read, because the first screen must not change its colours. */
         val colors: StateFlow<ThemeColors?> =
             appearance.appearance
@@ -58,6 +65,10 @@ class ShellViewModel
 
         /** Where the user signs in to the active profile. Without a profile there is only the way to add one. */
         val loginScreen: NavKey get() = active.value?.let { ProfileKey(it.id.value) } ?: SettingsKey
+
+        fun close(problem: SilenceProblem) {
+            silences.close(problem)
+        }
 
         private companion object {
             /** The user can leave the onboarding, and then comes to the screen that a later start shows. */

@@ -561,7 +561,7 @@ It also fails when a `ProfileData` is not in the set or has no test with the con
 
 `OwnedScreens` closes all screens for another owner, and `OwnProfile` ends for the view models of the old one (section 5.2). A view model of a feature thus needs no rule here.
 
-Another value that is only in memory can use the owner in place of the contract: `ProfileOwners` of `core:model` says whose data the profile has now, and `KeptFeed` drops its memory for another owner. `ProfileMemoryTest` finds each class with a value of a profile in memory, whatever its type is, and needs the rule of each one. This includes the view models of `app` and `feature:settings`, which can live longer than a screen.
+Another value that is only in memory can use the owner in place of the contract: `ProfileOwners` of `core:model` says whose data the profile has now, and `KeptFeed` drops its memory for another owner. `SilenceProblems` shows a problem only to its owner. `ProfileMemoryTest` finds each class with a value of a profile in memory, whatever its type is, and needs the rule of each one. This includes the view models of `app` and `feature:settings`, which can live longer than a screen.
 
 ## 5. User interface
 
@@ -778,6 +778,8 @@ The rules of the actions are in `core:alerts`, so the list, the detail and the n
 - The matchers follow Alertmanager: `=`, `!=`, `=~` and `!~`, a regular expression must match the complete value, and a missing label is the same as an empty one.
 - An extension keeps the ID of the silence, because only the end changes. If the matchers change, Alertmanager ends the old silence and gives a new ID. The undo of an action expires the ID that the action returned.
 - The creator is the display name of the user in Grafana, or the login name if there is none. `Sessions.userName` gives it for all three login methods. For a service account it is the name of the account.
+- A write of `feature:silences` does not end with its screen. `SilenceWrites` runs it in a scope of the process, and the screen only waits for the result. If the screen is closed, a failure, a lost answer or a missing confirmation goes to `SilenceProblems`, and `LateSilenceNotice` of `app` shows it above all screens until the user closes it. A success gives no message, because the lists load again and show it. The write stops if another user signs in to its profile, because its next request would have the login of this user. It continues after a change to another profile, and the message then names the profile. Only the user who gave the order sees the message.
+- The result of such a write is only in memory. If the process ends before the answer, the user gets no message. A saved order would need a second look at the server at the next start, and a lost answer does not say which silence to look for.
 - Grafana refuses the write actions of a Viewer with 403. The app shows this as a missing permission and does not hide the actions, because it does not know the rules of the server.
 
 #### Alert history

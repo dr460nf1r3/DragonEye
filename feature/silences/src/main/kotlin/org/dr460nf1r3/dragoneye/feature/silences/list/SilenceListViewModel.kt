@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.model.current
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceActions
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceChange
+import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblem
 import javax.inject.Inject
 
 @HiltViewModel
@@ -104,7 +105,14 @@ internal class SilenceListViewModel
             isConfirmed: Boolean,
         ) = act { profile ->
             val draft = drafts.extend(silence, period.duration)
-            when (val answer = actions.submit(profile, draft, isConfirmed)) {
+            val answer =
+                actions.submit(
+                    profile = profile,
+                    draft = draft,
+                    isConfirmed = isConfirmed,
+                    write = SilenceProblem.Write.EXTEND,
+                )
+            when (answer) {
                 is Outcome.Failure -> {
                     notice.value = SilenceNotice.Failed(answer.error, RefusedChange.Extend(silence, period))
                 }

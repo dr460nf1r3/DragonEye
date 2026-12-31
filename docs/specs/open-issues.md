@@ -20,8 +20,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
   firing can be missing, because Prometheus chooses the series that it returns. The app shows a notice.
 - **Low** `core:chart` `EventMarks.kt`: the marks appear after the chart when a dashboard opens, so the height of the plot
   changes one time.
-- **Low** `feature:silences` `SilenceFormViewModel.kt`, `SilenceListViewModel.kt`: each write (save, extend, end, undo) ends if the user
-  closes the screen before the server answers. The server can have the change, and no message says so.
 
 ## Panel types
 
