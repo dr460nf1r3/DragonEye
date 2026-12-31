@@ -698,6 +698,7 @@ repository. They were converted to vector drawables. The text
 of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 
 - `core/chart/src/main/res/drawable/chart_link.xml`
+- `core/chart/src/main/res/drawable/chart_sort.xml`
 - `core/chart/src/main/res/drawable/chart_time.xml`
 - `core/logview/src/main/res/drawable/logview_copy.xml`
 - `core/logview/src/main/res/drawable/logview_filter_for.xml`
@@ -720,6 +721,7 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `core/ui/src/main/res/drawable/ui_delete.xml`
 - `core/ui/src/main/res/drawable/ui_done.xml`
 - `core/ui/src/main/res/drawable/ui_expand.xml`
+- `core/ui/src/main/res/drawable/ui_filter.xml`
 - `core/ui/src/main/res/drawable/ui_health.xml`
 - `core/ui/src/main/res/drawable/ui_history.xml`
 - `core/ui/src/main/res/drawable/ui_lock.xml`
@@ -729,7 +731,6 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `core/ui/src/main/res/drawable/ui_search.xml`
 - `core/ui/src/main/res/drawable/ui_settings.xml`
 - `core/variableview/src/main/res/drawable/variableview_variables.xml`
-- `feature/alerts/src/main/res/drawable/alerts_filter.xml`
 - `feature/alerts/src/main/res/drawable/alerts_silence.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_annotations.xml`
 - `feature/dashboards/src/main/res/drawable/dashboards_info.xml`

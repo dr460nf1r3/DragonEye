@@ -11,4 +11,6 @@ public data class PanelTouch(
     public val onPoint: (DataPoint) -> Unit,
     /** A link in the details of a row. */
     public val onLink: (ResolvedLink) -> Unit,
+    /** Sorts and filters the rows of a table. Without it, the table keeps the order of the panel. */
+    public val table: TableControl? = null,
 )

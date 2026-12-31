@@ -14,6 +14,8 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.dr460nf1r3.dragoneye.core.chart.TableControl
+import org.dr460nf1r3.dragoneye.core.chart.rememberTableControl
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
@@ -156,6 +158,7 @@ internal fun FullScreenPanelScreen(
     modifier: Modifier = Modifier,
     files: PanelFiles = PanelFiles.None,
     desk: DeskState = DeskState(),
+    table: TableControl = rememberTableControl(),
 ) {
     val snackbars = remember { SnackbarHostState() }
     if (state is FullScreenPanelState.Content) {
@@ -179,13 +182,14 @@ internal fun FullScreenPanelScreen(
                     onBack = { onAction(FullScreenPanelAction.Back) },
                     aside = { if (isLow && content != null) ZoomActions(content, onAction) },
                 ) {
-                    content?.let { PanelBarActions(it, onAction) }
+                    content?.let { PanelBarActions(it, onFilter = table::openFilters, onAction = onAction) }
                 }
             },
         ) { insets ->
             PanelOrState(
                 state = state,
                 files = files,
+                table = table,
                 hasActionsBelow = !isLow,
                 onAction = onAction,
                 modifier = Modifier.padding(insets).fillMaxSize(),
@@ -198,6 +202,7 @@ internal fun FullScreenPanelScreen(
 private fun PanelOrState(
     state: FullScreenPanelState,
     files: PanelFiles,
+    table: TableControl,
     hasActionsBelow: Boolean,
     onAction: (FullScreenPanelAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -220,6 +225,7 @@ private fun PanelOrState(
             FullScreenPanel(
                 state = state,
                 files = files,
+                table = table,
                 hasActionsBelow = hasActionsBelow,
                 onAction = onAction,
                 modifier = modifier,

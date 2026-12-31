@@ -85,6 +85,25 @@
     <string name="chart_move_right">Nach rechts bewegen</string>
     <string name="chart_no_place">Kein Wert ausgewählt</string>
     <string name="chart_open_row">Zeile anzeigen</string>
+    <string name="chart_sorted_ascending">Aufsteigend sortiert</string>
+    <string name="chart_sorted_descending">Absteigend sortiert</string>
+    <string name="chart_not_sorted">Nicht sortiert</string>
+    <string name="chart_change_order">Reihenfolge ändern</string>
+    <string name="chart_filter">Filter</string>
+    <string name="chart_filter_search">In allen Spalten suchen</string>
+    <string name="chart_filter_search_name">Suche</string>
+    <string name="chart_filter_all">Alle</string>
+    <string name="chart_filter_empty">Leer</string>
+    <string name="chart_filter_reset">Zurücksetzen</string>
+    <string name="chart_filter_search_values">Werte suchen</string>
+    <string name="chart_filter_no_values">Keine Werte</string>
+    <string name="chart_filter_remove">Diesen Filter entfernen</string>
+    <string name="chart_filter_no_match">Keine Zeile passt zu den Filtern</string>
+    <string name="chart_filter_remove_all">Filter entfernen</string>
+    <plurals name="chart_filter_values">
+        <item quantity="one">%1$d Wert</item>
+        <item quantity="other">%1$d Werte</item>
+    </plurals>
     <plurals name="chart_too_many_samples">
         <item quantity="one">Zu viele Messwerte für die Anzeige. Die Abfrage hat %1$d Messwert pro Zeitreihe geliefert und sollte weniger liefern.</item>
         <item quantity="other">Zu viele Messwerte für die Anzeige. Die Abfrage hat %1$d Messwerte pro Zeitreihe geliefert und sollte weniger liefern.</item>

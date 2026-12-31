@@ -12,6 +12,8 @@ public data class CellStyle(
     val minWidth: Int? = null,
     val isHeaderHidden: Boolean? = null,
     val isWrapped: Boolean? = null,
+    /** The user can choose some of the values. */
+    val isFilterable: Boolean? = null,
     /** The calculations below the column. */
     val footer: List<Calculation>? = null,
 ) {

@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.chart.PanelChart
 import org.dr460nf1r3.dragoneye.core.chart.PanelTouch
+import org.dr460nf1r3.dragoneye.core.chart.TableControl
 import org.dr460nf1r3.dragoneye.core.chart.ZoomableChart
 import org.dr460nf1r3.dragoneye.core.chart.event.EventActions
 import org.dr460nf1r3.dragoneye.core.chart.isZoomable
@@ -52,6 +53,7 @@ import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 internal fun FullScreenPanel(
     state: FullScreenPanelState.Content,
     files: PanelFiles,
+    table: TableControl,
     hasActionsBelow: Boolean,
     onAction: (FullScreenPanelAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -72,7 +74,7 @@ internal fun FullScreenPanel(
             zone = state.zone,
             isLarge = true,
             onUseList = { onAction(it.toPanelAction()) },
-            chart = { PanelDrawing(state = state, result = it, files = files, onAction = onAction) },
+            chart = { PanelDrawing(state = state, result = it, files = files, table = table, onAction = onAction) },
             modifier =
                 Modifier.weight(1f).fillMaxWidth().onSpaceChanged(state.panel.content) { samples, width ->
                     onAction(FullScreenPanelAction.Measure(samples = samples, width = width))
@@ -132,11 +134,12 @@ private fun PanelDrawing(
     state: FullScreenPanelState.Content,
     result: PanelResult,
     files: PanelFiles,
+    table: TableControl,
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
     val tile = state.panel.content as? PanelContent.Unsupported
     if (tile == null) {
-        LargeChart(state = state, result = result, files = files, onAction = onAction)
+        LargeChart(state = state, result = result, files = files, table = table, onAction = onAction)
     } else {
         PanelTile(tile) {
             state.address?.let { address ->
@@ -156,6 +159,7 @@ private fun LargeChart(
     state: FullScreenPanelState.Content,
     result: PanelResult,
     files: PanelFiles,
+    table: TableControl,
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
     val onPoint = { point: DataPoint -> onAction(FullScreenPanelAction.ShowPoint(point)) }
@@ -184,7 +188,7 @@ private fun LargeChart(
             range = result.answer?.range,
             zone = state.zone,
             events = events,
-            touch = PanelTouch(onPoint) { link -> onAction(FullScreenPanelAction.OpenLink(link)) },
+            touch = PanelTouch(onPoint, onLink = { onAction(FullScreenPanelAction.OpenLink(it)) }, table = table),
         )
     }
 }

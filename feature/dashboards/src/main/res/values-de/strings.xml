@@ -66,6 +66,7 @@
 
     <string name="dashboards_description">Beschreibung des Panels</string>
     <string name="dashboards_console">In der Abfragekonsole öffnen</string>
+    <string name="dashboards_filter_table">Tabelle filtern</string>
     <string name="dashboards_show_logs">Logs anzeigen</string>
     <string name="dashboards_show_logs_of">Logs der Abfrage %1$s anzeigen</string>
     <string name="dashboards_apply_range">Für das Dashboard verwenden</string>

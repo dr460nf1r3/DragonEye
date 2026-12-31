@@ -88,6 +88,25 @@
     <string name="chart_move_right">Move right</string>
     <string name="chart_no_place">No value selected</string>
     <string name="chart_open_row">Show row</string>
+    <string name="chart_sorted_ascending">Sorted ascending</string>
+    <string name="chart_sorted_descending">Sorted descending</string>
+    <string name="chart_not_sorted">Not sorted</string>
+    <string name="chart_change_order">Change the order</string>
+    <string name="chart_filter">Filter</string>
+    <string name="chart_filter_search">Search in all columns</string>
+    <string name="chart_filter_search_name">Search</string>
+    <string name="chart_filter_all">All</string>
+    <string name="chart_filter_empty">Empty</string>
+    <string name="chart_filter_reset">Reset</string>
+    <string name="chart_filter_search_values">Search values</string>
+    <string name="chart_filter_no_values">No values</string>
+    <string name="chart_filter_remove">Remove this filter</string>
+    <string name="chart_filter_no_match">No row matches the filters</string>
+    <string name="chart_filter_remove_all">Remove filters</string>
+    <plurals name="chart_filter_values">
+        <item quantity="one">%1$d value</item>
+        <item quantity="other">%1$d values</item>
+    </plurals>
     <plurals name="chart_too_many_samples">
         <item quantity="one">Too many samples to show. The query returned %1$d sample for a series and should return fewer.</item>
         <item quantity="other">Too many samples to show. The query returned %1$d samples for a series and should return fewer.</item>

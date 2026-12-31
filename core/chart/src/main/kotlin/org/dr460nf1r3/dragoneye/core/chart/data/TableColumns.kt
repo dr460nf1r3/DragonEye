@@ -1,10 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.chart.data
 
-import org.dr460nf1r3.dragoneye.core.chart.math.TimedValue
-import org.dr460nf1r3.dragoneye.core.dashboard.fields.CellValue
+import org.dr460nf1r3.dragoneye.core.chart.data.TableColumn.Sorting.ASCENDING
+import org.dr460nf1r3.dragoneye.core.chart.data.TableColumn.Sorting.DESCENDING
 import org.dr460nf1r3.dragoneye.core.dashboard.fields.ROW_TABLES
-import org.dr460nf1r3.dragoneye.core.dashboard.fields.cellAt
-import org.dr460nf1r3.dragoneye.core.dashboard.links.resolvedLinks
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Alignment
 import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle.Look
@@ -23,20 +21,27 @@ internal fun tableColumns(
     sort: List<Sort>,
 ): List<TableColumn> {
     val all = fields.filter { it.frame === frame }
-    return tableColumns(all, rowOrder(all, sort))
+    return shownTable(all, sort).columns
 }
 
-/** The columns of the fields of one frame, with their rows in this [order]. */
+/** The fields with a column, in the order of the columns. */
+internal fun List<PanelField>.visible(): List<PanelField> = filter { !it.isHidden }.sortedByDescending { it.hasTables }
+
+/**
+ * The columns of the fields of one frame, with their rows in this [order], which the [sort] gave them. The [footers]
+ * are for the [visible] fields.
+ */
 internal fun tableColumns(
     fields: List<PanelField>,
     order: List<Int>,
+    sort: List<Sort>,
+    footers: List<List<FooterValue>>,
 ): List<TableColumn> {
-    val visible = fields.filter { !it.isHidden }.sortedByDescending { it.hasTables }
     val colored = fields.find { (it.options.cell?.look as? Look.ColoredBackground)?.isWholeRow == true }
-    return visible.zip(footersOf(visible)) { field, footer ->
+    return fields.visible().zip(footers) { field, footer ->
         val look = field.look()
         TableColumn(
-            title = field.name,
+            header = TableColumn.Header(title = field.name, sorting = field.sortingOf(sort)),
             style =
                 (field.options.cell ?: CellStyle()).copy(
                     look = if (colored == null) look else look.onColoredRow(),
@@ -44,14 +49,14 @@ internal fun tableColumns(
                 ),
             ranges = if (look is Look.Gauge) field.barRanges() else emptyList(),
             kind = field.kind,
-            cells =
-                LazyCells(order) { row ->
-                    field.tableCell(row, look, colored)
-                },
+            cells = LazyCells(order) { row -> field.tableCell(row, look, colored) },
             footer = footer,
         )
     }
 }
+
+private fun PanelField.sortingOf(sort: List<Sort>): TableColumn.Sorting? =
+    sort.find { isCalled(it.column) }?.run { if (isDescending) DESCENDING else ASCENDING }
 
 private class LazyCells(
     private val order: List<Int>,
@@ -70,7 +75,7 @@ private val PanelField.kind: TableColumn.Kind
             else -> TableColumn.Kind.VALUES
         }
 
-private val PanelField.hasTables: Boolean get() = field.name == ROW_TABLES && field.column is Column.Nested
+internal val PanelField.hasTables: Boolean get() = field.name == ROW_TABLES && field.column is Column.Nested
 
 private fun PanelField.look(): Look {
     val chosen = options.cell?.look ?: Look.Plain
@@ -83,50 +88,6 @@ private fun PanelField.alignment(look: Look): Alignment {
     return if (chosen == Alignment.AUTO) (if (isRight) Alignment.RIGHT else Alignment.LEFT) else chosen
 }
 
-private fun PanelField.colorAt(row: Int): ChartColor? = display.show(field.column.cellAt(row)).color
-
 private fun Look.hasText() = this == Look.Plain || this == Look.ColoredText || this is Look.ColoredBackground
 
-private fun Look.hasRowColor() = this == Look.Plain || this == Look.ColoredText || this == Look.Links
-
 private fun Look.onColoredRow() = if (hasRowColor() && this != Look.Links) Look.ColoredBackground() else this
-
-internal fun PanelField.tableCell(
-    row: Int,
-    look: Look,
-    colored: PanelField? = null,
-): TableCell {
-    val cell = field.column.cellAt(row)
-    val frames = (cell as? CellValue.Nested)?.frames.orEmpty()
-    val number = frames.singleOrNull()?.value?.let(CellValue::Number)
-    val text = display.show(if (cell is CellValue.Nested) number ?: CellValue.Missing else cell)
-    val isDrawn = look is Look.Gauge || look is Look.Sparkline
-    return TableCell(
-        display = text,
-        color =
-            when {
-                colored != null && look.hasRowColor() -> colored.colorAt(row)
-                isDrawn -> text.color ?: ownColor()
-                else -> text.color.takeIf { look != Look.Plain }
-            },
-        pills = if (look == Look.Pill) pillsOf(cell) else emptyList(),
-        tables = if (hasTables) frames else emptyList(),
-        course = if (look is Look.Sparkline) frames.firstOrNull() else null,
-        links = { pointAt(row, text)?.resolvedLinks().orEmpty() },
-    )
-}
-
-/**
- * The first times and numbers of the frame, or null if it is not a series.
- * Ported from packages/grafana-ui/src/components/Table/TableNG/utils.ts of Grafana 13.4.0 (Apache-2.0).
- */
-internal fun Frame.trend(): List<TimedValue<Double>>? {
-    val times = times().orEmpty()
-    val numbers = fields.firstNotNullOfOrNull { it.column as? Column.Numbers }?.values.orEmpty()
-    val samples =
-        times.asSequence().zip(numbers.asSequence()) { time, value ->
-            time?.let { TimedValue(it, value?.takeIf(Double::isFinite)) }
-        }
-    val course = samples.filterNotNull().sortedBy { it.time }.toList()
-    return course.ifEmpty { null }
-}

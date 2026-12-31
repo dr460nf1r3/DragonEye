@@ -37,6 +37,7 @@ internal fun cellStyle(custom: JsonObject): CellStyle? {
             minWidth = custom.whole("minWidth"),
             isHeaderHidden = custom.flag("hideHeader"),
             isWrapped = custom.flag("wrapText") ?: cell.flag("wrapText"),
+            isFilterable = custom.flag("filterable"),
             footer = custom.group("footer").takeIf { "reducers" in it }?.let(::footerOf),
         )
     return style.takeUnless { it == CellStyle() }
