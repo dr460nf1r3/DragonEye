@@ -30,6 +30,8 @@ blob() {
 publish() { "$scripts/publish-relay-image.sh" "$1" "$work/layout" "$repository"; }
 digest_of() { crane digest "$repository:$1"; }
 
+# The loop can read the file before the shell in the background creates it.
+: >"$work/registry"
 crane registry serve --address 127.0.0.1:0 >"$work/registry" 2>&1 &
 registry=$!
 trap 'kill "$registry"; rm -rf -- "${work:?}"' EXIT
