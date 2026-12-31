@@ -1070,7 +1070,7 @@ git-hooks.nix makes these hooks, and prek runs them:
 - `trufflehog`: secret scan.
 - `treefmt`: nixfmt, deadnix, statix, ktlint, prettier, shellcheck, shfmt, actionlint.
 - `file-size`: source files stay at or under 400 lines.
-- `jscpd`: duplicated code. The hook scans the complete tree and fails on each clone.
+- `jscpd`: duplicated code. The hook scans the complete tree as staged and fails on each clone, because a new file can repeat an old one. `scripts/on-staged-files.sh` gives it the files of the git index, so an untracked file or an unstaged edit does not change the result.
 - `branch-name`: a branch is a type of a conventional commit and a short description, for example `feat/chart-zoom`. This hook runs before a push. The branches of Renovate and of the revert button of GitHub keep their names.
 
 The shell hook of the development shell installs the hooks. direnv loads the shell through `.envrc`, so a contributor with direnv has the hooks after the first `cd` into the repository. A commit made without the hooks is not accepted in review.

@@ -28,10 +28,11 @@ gitHooksLib.${pkgs.stdenv.hostPlatform.system}.run {
       packageOverrides.treefmt = treefmt.config.build.wrapper;
     };
 
-    # A clone can be between a staged file and an old one, so the hook scans the whole tree.
+    # A clone can be between a staged file and an old one, so the hook scans the whole tree. It reads the tree from the
+    # index, because an untracked copy of a file in the working directory is not a part of the commit.
     jscpd = {
       enable = true;
-      entry = pkgs.lib.getExe duplication;
+      entry = "scripts/on-staged-files.sh ${pkgs.lib.getExe duplication}";
       always_run = true;
       pass_filenames = false;
     };
