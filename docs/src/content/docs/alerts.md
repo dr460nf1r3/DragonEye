@@ -58,10 +58,8 @@ all_ in the top bar adds all alerts that the list shows.
 ![Two selected alerts in the list, with their number in the top bar and the buttons Acknowledge and Silence at the bottom](images/alerts/selection.png)
 
 Tap _Acknowledge_ or _Silence_ at the bottom. Each selected alert gets a silence of its own with all of its labels, so the
-alerts do not need a label in common, and the other alerts that fire at this time stay active. If one of them has all labels
-of a selected alert and more, the silence gets a matcher with an empty value for one of the additional labels, for example
-`zone=""`. An alert that starts later with the same labels and more is silenced too, unless it has a label with such a
-matcher. _Acknowledge_ leaves out the alerts that are silenced already.
+alerts do not need a label in common, and the other alerts that fire at this time stay active. See
+[Alerts with more labels](#alerts-with-more-labels). _Acknowledge_ leaves out the alerts that are silenced already.
 
 The message has one _Undo_ for the whole action. If the action fails for some of the alerts, the message says for how many,
 and these alerts stay selected, so you can try again. An alert that ends or that a filter hides leaves the selection.
@@ -152,6 +150,19 @@ labels and the number of alerts that match.
 If the alerts have no label in common, the app creates nothing, because the silence
 would match every alert. [Select the alerts](#select-several-alerts), or group them by another
 label.
+
+### Alerts with more labels
+
+An alert can have all labels of another alert and one more, for example `zone`. If you silence or acknowledge
+the alert without `zone`, the silence gets the matcher `zone=""`, so the other alert stays active. Alertmanager
+treats a missing label as an empty one. The sheet for a silence shows the labels that are left out this way,
+and _Edit all fields_ shows the matcher. Delete it there if the silence should match both alerts.
+
+The app compares the alert with the alerts that fire when you tap the action. An alert that starts later with the
+same labels and more is silenced too, unless it has a label with such a matcher. A silence for a group has no such
+matcher.
+
+### Confirmation
 
 If a silence or an acknowledgement matches more than 10 alerts, the app asks before it
 creates it. For a selection it asks one time, with the number of alerts of all profiles. The number is in the [profile](profiles.md#rules-for-silences). If the [app lock](profiles.md#app-lock) is on, you must also unlock with

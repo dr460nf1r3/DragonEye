@@ -61,7 +61,9 @@ the profile that you used last.
 
 The app reads the alerts again before it creates the silence, and uses only the
 alerts of the notification that still fire. The silence has the labels that these
-alerts have in common, see [Shared labels](alerts.md#shared-labels). If no alert
+alerts have in common, see [Shared labels](alerts.md#shared-labels). If only one of them
+fires, [another alert with the same labels and more](alerts.md#alerts-with-more-labels) stays
+active. If no alert
 fires any more, the app creates nothing and removes the notification.
 
 After an action the notification says _Acknowledged_ or _Silenced_ for 10 seconds.
@@ -135,7 +137,7 @@ does not repeat an action by itself.
 - _Not acknowledged: Signed out_: the session has ended. Open the app and sign in.
 - _Nothing is changed. Open the app to confirm it._: the silence would match more
   than 10 alerts, or than the number in the [profile](profiles.md#rules-for-silences), or
-  the alerts have no label in common. Tap _Open_ and choose the alerts in the app. For an extension, open the list of [silences](silences.md) and
+  the alerts have no label in common, or another alert has the same labels. Tap _Open_ and choose the alerts in the app. For an extension, open the list of [silences](silences.md) and
   extend the silence there.
 - _Silence ended_ after _+1 hour_: the silence was over before your touch, so the
   app changed nothing. Create a new silence if you still need it.

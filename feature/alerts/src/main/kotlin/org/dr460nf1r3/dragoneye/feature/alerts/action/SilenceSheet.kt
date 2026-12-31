@@ -17,12 +17,16 @@ import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.visibleLabel
 import org.dr460nf1r3.dragoneye.core.ui.button.MainButton
 import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.dialog.TimeDialog
 import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 import org.dr460nf1r3.dragoneye.core.ui.label.LabelChips
 import org.dr460nf1r3.dragoneye.core.ui.label.Labels
+import org.dr460nf1r3.dragoneye.core.ui.label.Pill
+import org.dr460nf1r3.dragoneye.core.ui.label.PillText
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceSheet
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
@@ -86,6 +90,10 @@ internal fun SilenceForm(
             is SilenceChoice.Shared -> {
                 Hint(R.string.alerts_sheet_hint)
                 LabelChips(Labels(choice.labels))
+                if (choice.leftOut.isNotEmpty()) {
+                    Hint(R.string.alerts_left_out_hint)
+                    ChipRow { choice.leftOut.forEach { Pill(PillText(visibleLabel(it))) } }
+                }
             }
 
             is SilenceChoice.Each -> {

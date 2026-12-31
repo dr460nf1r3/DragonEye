@@ -10,11 +10,12 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceTarget
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
+import org.dr460nf1r3.dragoneye.core.alerts.matches
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
-import org.dr460nf1r3.dragoneye.core.model.then
 import java.time.Clock
 import java.time.Instant
 
@@ -35,14 +36,17 @@ public class NotificationActions(
         profile: Profile,
         action: NotificationAction,
         alerts: Set<Fingerprint>,
-    ): ActionResult {
-        val found =
-            source.alerts(profile).then { all -> Outcome.Success(all.filter { it.fingerprint in alerts }) }
-        return when (found) {
-            is Outcome.Success -> write(profile, action, found.value)
-            is Outcome.Failure -> ActionResult.Failed(found.error)
+    ): ActionResult =
+        when (val firing = source.alerts(profile)) {
+            is Outcome.Success -> {
+                val own = firing.value.filter { it.fingerprint in alerts }
+                write(profile = profile, action = action, own = own, firing = firing.value)
+            }
+
+            is Outcome.Failure -> {
+                ActionResult.Failed(firing.error)
+            }
         }
-    }
 
     public suspend fun undo(
         profile: Profile,
@@ -70,15 +74,17 @@ public class NotificationActions(
     private suspend fun write(
         profile: Profile,
         action: NotificationAction,
-        alerts: List<Alert>,
+        own: List<Alert>,
+        firing: List<Alert>,
     ): ActionResult {
-        val active = alerts.filter { it.state in ACTIVE_STATES }
-        if (active.isEmpty()) return ActionResult.NothingToDo(alerts.mapTo(mutableSetOf()) { it.state })
+        val active = own.filter { it.state in ACTIVE_STATES }
+        if (active.isEmpty()) return ActionResult.NothingToDo(own.mapTo(mutableSetOf()) { it.state })
+        val target = SilenceTarget(active, firing)
         return when (val user = creator(profile.id)) {
             is Outcome.Success -> {
-                draftOf(profile = profile, action = action, alerts = active, user = user.value)?.let {
-                    submit(profile, it)
-                }
+                draftOf(profile = profile, action = action, target = target, user = user.value)
+                    ?.takeUnless { it.isTooWideFor(target) }
+                    ?.let { submit(profile, it) }
                     ?: ActionResult.OpenApp
             }
 
@@ -91,19 +97,23 @@ public class NotificationActions(
     private fun draftOf(
         profile: Profile,
         action: NotificationAction,
-        alerts: List<Alert>,
+        target: SilenceTarget,
         user: String,
     ): SilenceDraft? =
         when (action) {
             NotificationAction.ACKNOWLEDGE -> {
-                drafts.acknowledge(alerts, user, profile.silenceRules)
+                drafts.acknowledge(target, user, profile.silenceRules)
             }
 
             NotificationAction.SILENCE_ONE_HOUR -> {
                 val end = clock.instant() + SilencePeriod.ONE_HOUR.duration
-                drafts.silence(alerts = alerts, end = end, creator = user, comment = "Silenced with DragonEye")
+                drafts.silence(target = target, end = end, creator = user, comment = "Silenced with DragonEye")
             }
         }
+
+    // A notification cannot show that the silence of its only alert would also match another one.
+    private fun SilenceDraft.isTooWideFor(target: SilenceTarget): Boolean =
+        target.alerts.size == 1 && target.firing.count(::matches) > 1
 
     private suspend fun submit(
         profile: Profile,

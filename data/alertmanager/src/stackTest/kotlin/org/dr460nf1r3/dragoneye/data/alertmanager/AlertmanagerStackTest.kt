@@ -12,8 +12,8 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceTarget
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
-import org.dr460nf1r3.dragoneye.core.alerts.onlyFor
 import org.dr460nf1r3.dragoneye.core.alerts.restore
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -66,8 +66,7 @@ class AlertmanagerStackTest {
                 val silences = ProxySilenceControl(StackHttp(user), ParserThreads())
                 val firing = eventually(read = { source.find() }) { it.state == AlertState.ACTIVE }
 
-                val draft =
-                    checkNotNull(drafts.acknowledge(listOf(firing), creator = "Dragön", rules = profile.silenceRules))
+                val draft = acknowledgementOf(firing, listOf(firing), creator = "Dragön")
                 val submission = RemoteControl(source, silences).submit(profile, draft, isConfirmed = false).value()
                 val id = (submission as Submission.Saved).id
 
@@ -174,18 +173,34 @@ class AlertmanagerStackTest {
             val firing = eventually(read = { source.findAll() }) { it.size == 2 }
             val selected = firing.single { "zone" !in it.labels }
 
-            val draft =
-                checkNotNull(drafts.acknowledge(listOf(selected), creator = "Dragon", rules = profile.silenceRules))
-                    .onlyFor(alert = selected, selected = listOf(selected), firing = firing)
-            val id = silences.save(profile, draft).value()
+            val draft = acknowledgementOf(selected, firing, creator = "Dragon")
+            val submission = RemoteControl(source, silences).submit(profile, draft, isConfirmed = false).value()
+            val id = (submission as Submission.Saved).id
 
-            val states =
-                eventually(read = { source.findAll() }) { found -> found.any { it.state == AlertState.SILENCED } }
-                    .associate { it.labels["zone"] to it.state }
-            assertEquals(mapOf(null to AlertState.SILENCED, "a" to AlertState.ACTIVE), states)
-            assertEquals(draft.matchers.toSet(), silences.get(id).matchers.toSet())
+            val onlySelected = mapOf(null to AlertState.SILENCED, "a" to AlertState.ACTIVE)
+            assertEquals(onlySelected, source.statesByZone { AlertState.SILENCED in it.values })
+            val created = silences.get(id)
+            assertEquals(draft.matchers.toSet(), created.matchers.toSet())
+            assertTrue(created.isAcknowledgement)
+
+            assertEquals(id, silences.save(profile, drafts.extend(created, by = Duration.ofHours(1))).value())
+            assertEquals(created.matchers.toSet(), silences.get(id).matchers.toSet())
+            assertEquals(id, silences.restore(profile, created).value())
+            assertEquals(created.end, silences.get(id).end)
+            assertEquals(onlySelected, source.statesByZone { AlertState.SILENCED in it.values })
+
             silences.expire(profile, id).value()
+            source.statesByZone { AlertState.SILENCED !in it.values }
         }
+
+    private fun acknowledgementOf(
+        alert: Alert,
+        firing: List<Alert>,
+        creator: String,
+    ) = checkNotNull(drafts.acknowledge(SilenceTarget(listOf(alert), firing), creator, profile.silenceRules))
+
+    private suspend fun ProxyAlertSource.statesByZone(isDone: (Map<String?, AlertState>) -> Boolean) =
+        eventually(read = { findAll().associate { it.labels["zone"] to it.state } }, condition = isDone)
 
     private fun draft(value: String) =
         SilenceDraft(

@@ -1,9 +1,9 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.action
 
-import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceTarget
 import org.dr460nf1r3.dragoneye.core.alerts.problemsAt
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.auth.userName
@@ -27,18 +27,18 @@ internal class UserDrafts
 
         fun draftOf(
             action: AlertAction.NewSilence,
-            alerts: List<Alert>,
+            target: SilenceTarget,
             profile: Profile,
             user: String,
         ): SilenceDraft? =
             when (action) {
                 is AlertAction.Acknowledge -> {
-                    drafts.acknowledge(alerts, user, profile.silenceRules)
+                    drafts.acknowledge(target, user, profile.silenceRules)
                 }
 
                 is AlertAction.SilenceAlerts -> {
                     drafts.silence(
-                        alerts = alerts,
+                        target = target,
                         end = action.end.from(now),
                         creator = user,
                         comment = action.comment,
@@ -48,9 +48,9 @@ internal class UserDrafts
 
         fun draftOf(action: AlertAction.Extend): SilenceDraft = drafts.extend(action.silence, action.period.duration)
 
-        /** Only to see what a silence for the [alerts] matches, before its end and its comment are known. */
-        fun preview(alerts: List<Alert>): SilenceDraft? =
-            drafts.silence(alerts = alerts, end = now, creator = "", comment = "")
+        /** Only to see what a silence for the [target] matches, before its end and its comment are known. */
+        fun preview(target: SilenceTarget): SilenceDraft? =
+            drafts.silence(target = target, end = now, creator = "", comment = "")
 
         fun isLate(draft: SilenceDraft): Boolean = SilenceProblem.ENDS_TOO_EARLY in draft.problemsAt(now)
     }

@@ -3,11 +3,13 @@ package org.dr460nf1r3.dragoneye.feature.silences.form
 import androidx.lifecycle.SavedStateHandle
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
+import org.dr460nf1r3.dragoneye.core.alerts.matches
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.UnlockResult
@@ -104,6 +106,23 @@ class SilenceFormViewModelTest {
 
         assertEquals(listOf(DISK, LabelMatcher(name = "instance", value = "node-1")), viewModel.editing().form.matchers)
         assertEquals(listOf("DiskFull/node-1"), viewModel.matched())
+    }
+
+    @Test
+    fun `the form for an alert leaves out one with more labels until the user deletes this matcher`() {
+        val alert = alert("DiskFull")
+        val wider = alert.copy(fingerprint = Fingerprint("wider"), labels = alert.labels + ("zone" to "a"))
+        screens.source.alerts += listOf(alert, wider)
+
+        val viewModel = screens.form(SilenceFormKey(fingerprint = "DiskFull/node-1"))
+        val first = viewModel.editing().form
+        assertEquals(LabelMatcher(name = "zone", value = ""), first.matchers.last())
+        assertEquals(listOf("DiskFull/node-1"), viewModel.matched())
+
+        viewModel.type { copy(matchers = matchers.dropLast(1), comment = "New disk") }
+        assertEquals(listOf("DiskFull/node-1", "wider"), viewModel.matched())
+        viewModel.save()
+        assertTrue(silences.saved.single().matches(wider))
     }
 
     @Test

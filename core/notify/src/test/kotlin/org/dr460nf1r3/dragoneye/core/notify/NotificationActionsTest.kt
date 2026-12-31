@@ -2,10 +2,12 @@ package org.dr460nf1r3.dragoneye.core.notify
 
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.alerts.ACTIVE_STATES
+import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
+import org.dr460nf1r3.dragoneye.core.alerts.matches
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.SilenceRules
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -112,6 +114,53 @@ class NotificationActionsTest {
             assertEquals(emptyList<SilenceDraft>(), silences.saved)
         }
 
+    /** The other alert is in no group of the notification, so only the list of the server has it. */
+    @Test
+    fun `leaves out an alert with the labels of the only one and more`() =
+        runTest {
+            val wider = listOf("pod" to "a", "zone" to "b").map { disk.with(it) }
+            source.alerts += wider + disk
+
+            NotificationAction.entries.forEach { run(it, "Disk") }
+
+            assertEquals(List(2) { listOf(disk) }, silences.saved.map { source.alerts.filter(it::matches) })
+        }
+
+    @Test
+    fun `the last alert of a group that still fires is compared with the silenced ones`() =
+        runTest {
+            val silenced = disk.with("zone" to "b").copy(state = AlertState.SILENCED)
+            source.alerts += listOf(disk, silenced)
+
+            run(NotificationAction.ACKNOWLEDGE, "Disk", silenced.fingerprint.value)
+
+            assertEquals(false, silences.saved.single().matches(silenced))
+        }
+
+    /** Only the app shows how many alerts a silence matches before it is saved. */
+    @Test
+    fun `opens the app when it cannot leave out another alert`() =
+        runTest {
+            source.alerts += listOf(disk, disk.copy(fingerprint = Fingerprint("Twin")))
+
+            assertEquals(ActionResult.OpenApp, run(NotificationAction.ACKNOWLEDGE, "Disk"))
+            assertEquals(emptyList<SilenceDraft>(), silences.saved)
+        }
+
+    @Test
+    fun `saves nothing without the list of the alerts, and a second touch compares again`() =
+        runTest {
+            val wider = disk.with("zone" to "b")
+            source.alerts += listOf(disk, wider)
+            source.error = StackError.Unreachable
+            assertEquals(ActionResult.Failed(StackError.Unreachable), run(NotificationAction.ACKNOWLEDGE, "Disk"))
+            assertEquals(emptyList<SilenceDraft>(), silences.saved)
+
+            source.error = null
+            run(NotificationAction.ACKNOWLEDGE, "Disk")
+            assertEquals(false, silences.saved.single().matches(wider))
+        }
+
     @Test
     fun `gives the reason when it cannot write`() =
         runTest {
@@ -128,6 +177,9 @@ class NotificationActionsTest {
             source.error = StackError.Unreachable
             assertEquals(ActionResult.Failed(StackError.Unreachable), run(NotificationAction.ACKNOWLEDGE, "Disk"))
         }
+
+    private fun Alert.with(label: Pair<String, String>) =
+        copy(fingerprint = Fingerprint("${fingerprint.value}-${label.first}"), labels = labels + label)
 
     private suspend fun run(
         action: NotificationAction,

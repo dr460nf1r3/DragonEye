@@ -252,6 +252,49 @@ class AlertSelectionTest {
             assertEquals(listOf(web[0].labels, wider.labels), bench.silences.saved.map { it.matchers.values() })
         }
 
+    @Test
+    fun `an alert that started after the last refresh is left out, and the question has the current number`() =
+        runTest {
+            val viewModel = open()
+            viewModel.select(keysOf(WORK, web[0], web[1]))
+            settle()
+            val wider = web[0].with("pod" to "a")
+            val twin = web[1].copy(fingerprint = Fingerprint("twin"))
+            work.source.alerts += listOf(wider, twin)
+
+            acknowledge(viewModel)
+            val question = checkNotNull(viewModel.actions.value.question)
+            assertEquals(3, question.submission.alerts)
+
+            viewModel.handle(question.confirm)
+            settle()
+            assertEquals(3, viewModel.ended().alerts)
+            val silenced = work.source.alerts.filter { alert -> work.silences.saved.any { it.matches(alert) } }
+            assertEquals(listOf(web[0], web[1], twin), silenced)
+        }
+
+    @Test
+    fun `without a list from one server only its alerts fail and stay selected, and the next try compares`() =
+        runTest {
+            val viewModel = open()
+            val failing = keysOf(WORK, web[0])
+            viewModel.select(keysOf(PROFILE, web[0]) + failing)
+            settle()
+            work.source.error = StackError.Unreachable
+
+            acknowledge(viewModel)
+
+            assertEquals(listOf(StackError.Unreachable), viewModel.ended().failed.map { it.error })
+            assertEquals(listOf(1, 0), listOf(bench.silences.saved.size, work.silences.saved.size))
+            assertEquals(failing, viewModel.content().selection)
+
+            work.source.error = null
+            val wider = web[0].with("pod" to "a")
+            work.source.alerts += wider
+            acknowledge(viewModel)
+            assertEquals(listOf(web[0]), listOf(web[0], wider).filter(work.silences.saved.single()::matches))
+        }
+
     private fun Alert.with(label: Pair<String, String>) =
         copy(fingerprint = Fingerprint("${fingerprint.value}-${label.first}"), labels = labels + label)
 

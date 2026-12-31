@@ -4,15 +4,16 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
+import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.BatchSubmission
 import org.dr460nf1r3.dragoneye.core.alerts.PlacedSilence
 import org.dr460nf1r3.dragoneye.core.alerts.RemoteControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceOrder
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceTarget
 import org.dr460nf1r3.dragoneye.core.alerts.expireAll
 import org.dr460nf1r3.dragoneye.core.alerts.matches
-import org.dr460nf1r3.dragoneye.core.alerts.onlyFor
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.finishWrite
@@ -32,6 +33,7 @@ import javax.inject.Inject
 internal class SelectionControl
     @Inject
     constructor(
+        private val source: AlertSource,
         private val remote: RemoteControl,
         private val silences: SilenceControl,
         private val drafts: UserDrafts,
@@ -78,7 +80,10 @@ internal class SelectionControl
             val matched =
                 selected.sumOf { (profile, alerts) ->
                     val firing = shown.alertsOf(profile)?.alerts.orEmpty()
-                    val own = alerts.mapNotNull { drafts.preview(listOf(it))?.onlyFor(it, alerts, firing) }
+                    val own =
+                        alerts.mapNotNull {
+                            drafts.preview(SilenceTarget(listOf(it), firing = firing, selected = alerts))
+                        }
                     firing.count { alert -> own.any { it.matches(alert) } }
                 }
             states.choose(SilenceChoice.Each(selected = selected, matched = matched, openedAt = drafts.now))
@@ -88,7 +93,8 @@ internal class SelectionControl
             action: SelectedAction,
             isConfirmed: Boolean = false,
         ) = states.run(action.parts.map { Running(it.profile.id, it.action) }) {
-            val planned = coroutineScope { action.parts.map { async { plan(it) } }.awaitAll() }.flatten()
+            val plans = coroutineScope { action.parts.map { async { plan(it) } }.awaitAll() }
+            val planned = plans.flatMap { it.second }
             val orders = planned.mapNotNull { (it.order as? Outcome.Success)?.value }
             if (orders.any { drafts.isLate(it.draft) }) {
                 states.show(ActionNotice.Refused(ActionNotice.Reason.ENDS_TOO_EARLY))
@@ -99,31 +105,38 @@ internal class SelectionControl
                     }
 
                     is BatchSubmission.Ended -> {
-                        states.show(action.noticeOf(planned, end.results))
+                        states.show(SelectedAction(plans.map { it.first }).noticeOf(planned, end.results))
                     }
                 }
             }
         }
 
-        private suspend fun plan(part: Part): List<Planned> {
-            val user = drafts.userOf(part.profile)
-            return part.action.alerts.map { alert ->
-                Planned(part.profile, alert, user.then { orderOf(part, alert, it) })
-            }
+        // The shown alerts can be old, and a silence that was not compared with the current ones can match others.
+        private suspend fun plan(part: Part): Pair<Part, List<Planned>> {
+            val profile = part.profile
+            val user = drafts.userOf(profile)
+            val firing = user.then { source.alerts(profile) }
+            val current = if (firing is Outcome.Success) part.copy(firing = firing.value) else part
+            val planned =
+                part.action.alerts.map { alert ->
+                    Planned(profile, alert, firing.then { user.then { name -> orderOf(current, alert, name) } })
+                }
+            return current to planned
         }
 
         private fun orderOf(
             part: Part,
             alert: Alert,
             user: String,
-        ): Outcome<SilenceOrder> =
-            drafts
-                .draftOf(action = part.action, alerts = listOf(alert), profile = part.profile, user = user)
-                ?.run {
-                    val own = onlyFor(alert = alert, selected = part.action.alerts, firing = part.firing)
-                    Outcome.Success(SilenceOrder(part.profile, own))
-                }
-                ?: Outcome.Failure(StackError.Malformed("An alert without labels"))
+        ): Outcome<SilenceOrder> {
+            val target = SilenceTarget(listOf(alert), firing = part.firing, selected = part.action.alerts)
+            val draft = drafts.draftOf(action = part.action, target = target, profile = part.profile, user = user)
+            return if (draft == null) {
+                Outcome.Failure(StackError.Malformed("An alert without labels"))
+            } else {
+                Outcome.Success(SilenceOrder(part.profile, draft))
+            }
+        }
     }
 
 internal fun SelectedAction.noticeOf(

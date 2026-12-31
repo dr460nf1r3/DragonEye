@@ -42,6 +42,9 @@ class SilenceSheetScreenshotTest {
     fun dark() = window("Sheet_dark", ActionState(choice = one))
 
     @Test
+    fun leftOut() = window("Sheet_left_out", ActionState(choice = one.copy(leftOut = listOf("zone"))))
+
+    @Test
     @Config(qualifiers = WIDE)
     fun wide() = window("Sheet_wide", ActionState(choice = one))
 
