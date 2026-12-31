@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -73,7 +72,7 @@ internal fun LogList(
                     Box(Modifier.fillParentMaxHeight(STATE_SHARE)) { NoLines(isLive = state.live.isOn) }
                 }
             } else {
-                lines(answer) { entry ->
+                lines(answer.lines, answer.paging.gaps) { entry ->
                     LogLineRow(
                         line = entry.line,
                         time = time,
@@ -138,27 +137,6 @@ private fun LazyListScope.problem(
             modifier = Modifier.padding(bottom = MaterialTheme.spacing.partGap),
         )
     }
-}
-
-// The list has up to 10,000 lines, so it is cut at the few gaps and not searched for each row.
-private fun LazyListScope.lines(
-    answer: LogResult.Answer,
-    row: @Composable (KeyedLine) -> Unit,
-) {
-    val gaps = answer.paging.gaps
-    var start = 0
-    gaps.forEachIndexed { index, gap ->
-        items(
-            answer.lines.subList(fromIndex = start, toIndex = gap.above),
-            key = { it.key },
-            contentType = { KeyedLine::class },
-        ) { row(it) }
-        item(key = "gap ${gaps.size - index}") {
-            GapNotice(gap.reason, Modifier.padding(vertical = MaterialTheme.spacing.itemGap))
-        }
-        start = gap.above
-    }
-    items(answer.lines.drop(start), key = { it.key }, contentType = { KeyedLine::class }) { row(it) }
 }
 
 @Composable

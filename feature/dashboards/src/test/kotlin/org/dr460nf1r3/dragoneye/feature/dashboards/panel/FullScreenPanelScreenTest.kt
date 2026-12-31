@@ -385,6 +385,7 @@ class FullScreenPanelScreenTest {
                             onOpenPanel = { panels += it },
                             onUseList = { used += it },
                             onOpenLogs = { logs += it },
+                            onShowSurrounding = {},
                             viewModel = viewModel,
                         )
                     }

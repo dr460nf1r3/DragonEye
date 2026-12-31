@@ -9,6 +9,7 @@
     <string name="logview_fields">Fields of the line</string>
     <string name="logview_log_line">Log line</string>
     <string name="logview_copy_line">Copy the line</string>
+    <string name="logview_surrounding">Show surrounding lines</string>
     <string name="logview_too_long">The line is too long to copy.</string>
     <string name="logview_line">Line</string>
     <string name="logview_actions">Actions for %1$s</string>

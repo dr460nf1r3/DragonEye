@@ -8,6 +8,7 @@ android {
 
 dependencies {
     api(project(":core:dashboard"))
+    api(project(":core:logs"))
     api(project(":core:model"))
     api(project(":core:look"))
     api(project(":core:ui"))
@@ -17,7 +18,6 @@ dependencies {
     api(libs.androidx.compose.ui)
     api(libs.kotlinx.coroutines.core)
 
-    implementation(project(":core:logs"))
     implementation(project(":core:logview"))
     implementation(project(":core:transform"))
     implementation(libs.androidx.activity.compose)

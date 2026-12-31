@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
+import org.dr460nf1r3.dragoneye.core.logs.surrounding.LinePlace
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.listing.ListingAction
@@ -59,6 +60,11 @@ internal sealed interface FullScreenPanelAction {
 
     data class ShowLogs(
         val logs: PanelLogs,
+    ) : FullScreenPanelAction
+
+    /** Opens the lines around a line of the panel. */
+    data class ShowSurrounding(
+        val place: LinePlace,
     ) : FullScreenPanelAction
 
     data class Annotate(

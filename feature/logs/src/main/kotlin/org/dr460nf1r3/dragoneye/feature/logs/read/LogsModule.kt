@@ -8,6 +8,7 @@ import dagger.hilt.android.scopes.ViewModelScoped
 import org.dr460nf1r3.dragoneye.core.logs.LogSource
 import org.dr460nf1r3.dragoneye.core.logs.run.LiveRuns
 import org.dr460nf1r3.dragoneye.core.logs.run.LogRuns
+import org.dr460nf1r3.dragoneye.core.logs.surrounding.SurroundingRuns
 import org.dr460nf1r3.dragoneye.core.model.DeviceNetwork
 import java.time.Clock
 
@@ -27,4 +28,11 @@ internal object LogsModule {
         network: DeviceNetwork,
         clock: Clock,
     ): LiveRuns = LiveRuns(source = source, runs = runs, network = network, clock = clock)
+
+    @Provides
+    @ViewModelScoped
+    fun surrounding(
+        source: LogSource,
+        clock: Clock,
+    ): SurroundingRuns = SurroundingRuns(source, clock)
 }

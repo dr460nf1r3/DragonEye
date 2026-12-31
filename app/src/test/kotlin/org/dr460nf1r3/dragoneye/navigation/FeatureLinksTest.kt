@@ -9,6 +9,9 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.logs.LogLine
+import org.dr460nf1r3.dragoneye.core.logs.LogStream
+import org.dr460nf1r3.dragoneye.core.logs.surrounding.LinePlace
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
@@ -22,6 +25,7 @@ import org.dr460nf1r3.dragoneye.feature.history.navigation.HistoryKey
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogSearch
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.LogsKey
 import org.dr460nf1r3.dragoneye.feature.logs.navigation.RelatedSearch
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.SurroundingKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.ConsoleKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.QueryLogKey
 import org.dr460nf1r3.dragoneye.feature.query.navigation.RulesKey
@@ -104,6 +108,17 @@ class FeatureLinksTest {
 
         assertEquals(ConsoleKey(logGraph(window)), opened { logsLinks(CommonLinks()).onOpenNumbers(search) })
         assertEquals(LogsKey(search), opened { openLogs(logGraph(window)) })
+    }
+
+    @Test
+    fun `a line of the logs and of a panel opens the lines around it, and these the logs`() {
+        val stream = LogStream(mapOf("job" to "node"))
+        val place = LinePlace("loki-2", LogLine(time = Instant.EPOCH, text = "started", stream = stream))
+        val search = LogSearch("""{job="node"}""", TimeWindow(from = "0", to = "1"), source = "loki-2")
+
+        assertEquals(SurroundingKey(place), opened { logsLinks(CommonLinks()).onShowSurrounding(place) })
+        assertEquals(SurroundingKey(place), opened { dashboardLinks(CommonLinks()).onShowSurrounding(place) })
+        assertEquals(LogsKey(search), opened { logsLinks(CommonLinks()).onOpenLogs(search) })
     }
 
     @Test

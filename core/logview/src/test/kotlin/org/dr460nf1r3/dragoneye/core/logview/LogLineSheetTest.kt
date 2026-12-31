@@ -126,6 +126,25 @@ class LogLineSheetTest {
         compose.onAllNodesWithText("Filter for this value").assertCountEquals(0)
     }
 
+    @Test
+    fun `the way to the lines around the line closes the sheet`() {
+        val opened = mutableListOf<LogLine>()
+        compose.setContent {
+            Themed {
+                LogLineSheet(
+                    line = DETAILED_LINE,
+                    zone = ZoneOffset.UTC,
+                    onDismiss = { closed++ },
+                    onShowSurrounding = { opened += it },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Show surrounding lines").performClick()
+
+        assertEquals(listOf(DETAILED_LINE) to 1, opened to closed)
+    }
+
     private fun copied() =
         RuntimeEnvironment
             .getApplication()

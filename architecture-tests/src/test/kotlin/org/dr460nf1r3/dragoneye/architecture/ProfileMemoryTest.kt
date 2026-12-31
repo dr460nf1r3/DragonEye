@@ -42,6 +42,7 @@ class ProfileMemoryTest {
             mapOf(
                 "GuardedProfile" to "It is the rule of the open screens, and gives nothing after another owner.",
                 "LogRuns" to "It is a part of a view model, which OwnedScreens closes for the next user.",
+                "SurroundingRuns" to "It is a part of a view model, which OwnedScreens closes for the next user.",
                 "KeptAttempt" to "Its memory has the owner, and another one gets nothing.",
                 "AlertFeed" to "It has the last state of its KeptFeed, which starts again for another owner.",
                 "OpenDashboard" to "OwnProfile ends for another owner, and forget drops all of it.",

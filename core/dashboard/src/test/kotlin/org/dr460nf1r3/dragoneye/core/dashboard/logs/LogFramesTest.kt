@@ -4,6 +4,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Field
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
+import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.dashboard.result
 import org.dr460nf1r3.dragoneye.core.logs.LogLine
 import org.dr460nf1r3.dragoneye.core.logs.LogStream
@@ -79,6 +81,27 @@ class LogFramesTest {
         assertEquals(emptyList<LogLine>(), result(1.0).logLines())
         assertEquals(emptyList<LogLine>(), dataOf(Frame("A", null, listOf(field("Line", texts("x"))))).logLines())
     }
+
+    @Test
+    fun `a line has the data source of its query`() {
+        val first = logFrame("same" to second * NANOSECONDS, "a" to second * NANOSECONDS + 1)
+        val other = logFrame("same" to second * NANOSECONDS + 1, refId = "B")
+        val data = dataOf(first, other)
+        val queries = listOf("A" to "loki", "B" to "loki-2").map { (refId, source) -> linesOf(refId, source) }
+
+        val sources = data.logLines().associate { "${it.text} ${it.time.nano}" to data.sourceOf(it, queries) }
+
+        assertEquals(mapOf("a 1" to "loki", "same 1" to "loki-2", "same 0" to "loki"), sources)
+        val unknown = data.logLines().first().copy(text = "gone")
+        assertEquals("loki-2", data.sourceOf(unknown, queries.drop(1)))
+        assertEquals(null, data.sourceOf(unknown, emptyList()))
+    }
+
+    private fun linesOf(
+        refId: String,
+        source: String,
+    ) = PanelLogs
+        .Lines(refId = refId, expression = "{}", source = source, window = TimeWindow(from = "now-1h", to = "now"))
 
     private fun dataOf(vararg frames: Frame) = PanelData(frames.toList(), errors = emptyMap())
 

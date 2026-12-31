@@ -92,6 +92,7 @@ class PanelLinkTest {
                         onSignIn = {},
                         onOpenQuery = {},
                         onOpenLogs = {},
+                        onShowSurrounding = {},
                         onOpenDashboard = { opened += it },
                         onOpenPanel = {},
                         onUseList = {},

@@ -91,7 +91,9 @@ private fun LogsTablePanel(
             modifier = modifier,
         )
     }
-    line.line?.let { LogLineSheet(line = it, zone = zone, onDismiss = line::close) }
+    line.line?.let {
+        LogLineSheet(line = it, zone = zone, onDismiss = line::close, onShowSurrounding = touch?.onShowSurrounding)
+    }
     row?.let { opened ->
         ChoiceSheet(onDismiss = { row = null }) { onClose ->
             RowDetails(row = opened, content = content.table, view = view, onClose = onClose)

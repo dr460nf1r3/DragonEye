@@ -104,6 +104,7 @@ class LogTextTest {
                 "SuggestionList: remember(entry) { entry.shownLabel() }" to "It uses visibleName or visibleQuery.",
                 "SuggestionList: explanation" to "It uses visibleStart.",
                 "SuggestionList: look.letter" to "It is the letter of a kind.",
+                "SurroundingEnd: lines.endText(isNewer)" to "It is a text of the app with a number of days.",
                 "ValueRow: shownName" to "It uses visibleName.",
             )
     }

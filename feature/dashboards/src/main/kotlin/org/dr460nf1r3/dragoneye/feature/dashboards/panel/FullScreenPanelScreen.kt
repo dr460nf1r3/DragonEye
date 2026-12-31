@@ -19,6 +19,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
+import org.dr460nf1r3.dragoneye.core.logs.surrounding.LinePlace
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.address.ServerAddress
 import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
@@ -49,6 +50,7 @@ internal fun FullScreenPanelRoute(
     onOpenPanel: (PanelKey) -> Unit,
     onUseList: (ListingAction.Leave) -> Unit,
     onOpenLogs: (PanelLogs) -> Unit,
+    onShowSurrounding: (LinePlace) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FullScreenPanelViewModel =
         hiltViewModel<FullScreenPanelViewModel, FullScreenPanelViewModel.Factory> {
@@ -81,6 +83,10 @@ internal fun FullScreenPanelRoute(
 
             is FullScreenPanelAction.ShowLogs -> {
                 onOpenLogs(action.logs)
+            }
+
+            is FullScreenPanelAction.ShowSurrounding -> {
+                onShowSurrounding(action.place)
             }
 
             is FullScreenPanelAction.OpenBrowser -> {
