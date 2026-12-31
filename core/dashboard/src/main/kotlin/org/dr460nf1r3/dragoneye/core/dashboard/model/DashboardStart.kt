@@ -7,4 +7,5 @@ import kotlinx.serialization.Serializable
 public data class DashboardStart(
     val window: TimeWindow? = null,
     val selection: VariableSelection = VariableSelection(),
+    val timeZone: DashboardZone? = null,
 )

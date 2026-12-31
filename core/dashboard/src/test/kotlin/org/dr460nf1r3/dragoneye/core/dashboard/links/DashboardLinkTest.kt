@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Address
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardLink.Target.Tagged
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardZone
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Browser
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink.Target.Dashboards
@@ -102,6 +103,7 @@ class DashboardLinkTest {
                         ),
                         fromLink = setOf("job", "site"),
                     ),
+                timeZone = DashboardZone.Device,
             )
         assertEquals(OneDashboard("disk", expected), resolve(link).single().target)
     }

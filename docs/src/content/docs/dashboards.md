@@ -141,6 +141,30 @@ If an address is not a web page, for example one that starts with `javascript:` 
 
 ![The value 50% of the host web-1 with the pages and dashboards that its links open](images/dashboards/links.png)
 
+### Links from other apps
+
+If somebody sends you a link to a dashboard in a chat or a mail, share it with DragonEye. Long
+press the link or select the text, tap _Share_ and choose DragonEye. The text can have other words
+around the link. If it has several links, the first one to a dashboard counts.
+
+The dashboard opens with the time range, the time zone and the values of the variables from the
+link. A link to one panel, which Grafana makes when you view a panel alone, opens this panel in
+full screen. The back button then leads to its dashboard. For a copy of a repeated panel, the
+dashboard opens instead.
+
+DragonEye compares the address with the Grafana URL of your profiles and switches to the profile
+that has this server. If several profiles have it, you can choose one. If the app lock is on, the
+dashboard opens after you unlock the app.
+
+![A sheet with the title Choose a profile and the profiles Office and Office as a guest](images/dashboards/shared-link.png)
+
+If no profile has the server, DragonEye does not contact it. You can add a profile for this Grafana
+and share the link again. The port has to be the same too, and a link with `http://` never matches,
+because a profile always uses `https://`.
+
+Short links, which contain `/goto/`, are not supported. Open such a link in the browser and share
+the address that the browser then shows.
+
 ### Addresses from the server
 
 Each user who can edit a dashboard, an alert rule or an annotation can write an address

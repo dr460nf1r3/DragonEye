@@ -47,7 +47,7 @@ internal class OpenDashboard(
     // The link that led to the dashboard, as long as the owner of the choices is not known.
     private var link: DashboardStart? = null
 
-    /** The number of screens of the dashboard itself. A link can lead to a dashboard that is already open. */
+    /** The number of screens of the dashboard and its panels. A link can lead to a dashboard that is already open. */
     var visits = 0
 
     fun show(notice: AnnotationNotice?) {
@@ -80,6 +80,7 @@ internal class OpenDashboard(
         change { before ->
             before.copy(
                 window = link.window ?: before.window,
+                timeZone = link.timeZone ?: before.timeZone,
                 selection = before.selection.joined(link.selection),
             )
         }

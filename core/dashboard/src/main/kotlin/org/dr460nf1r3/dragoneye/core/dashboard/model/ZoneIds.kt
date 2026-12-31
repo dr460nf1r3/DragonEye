@@ -10,6 +10,15 @@ public fun DashboardZone.toZoneId(device: ZoneId): ZoneId =
         is DashboardZone.Fixed -> knownZone(zoneId) ?: device
     }
 
+/** The zone that Grafana calls [name], or null if this phone does not know it. */
+public fun zoneNamed(name: String): DashboardZone? =
+    when (name) {
+        "browser" -> DashboardZone.Device
+        "utc" -> DashboardZone.Fixed("UTC")
+        in ZoneId.getAvailableZoneIds() -> DashboardZone.Fixed(name)
+        else -> null
+    }
+
 /** The panel can have its own zone, which wins over the zone of its dashboard. */
 public fun Dashboard.zoneOf(panel: Panel): DashboardZone = panel.timeZone ?: timeZone
 

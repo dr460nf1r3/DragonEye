@@ -6,12 +6,12 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.hasLineVariables
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import javax.inject.Inject
 
 internal class DashboardConnections
@@ -24,22 +24,17 @@ internal class DashboardConnections
         private val device: ScreenDevice,
         private val sources: DashboardSources,
     ) {
-        /** Connects the screen of the dashboard itself, which must call [close] at its end. */
+        /**
+         * Connects a screen of the dashboard or of one of its panels, which must call [close] at its end. The [start]
+         * is what the link to the screen says. Keeps the choices of the user in [saved].
+         */
         fun open(
-            key: DashboardKey,
-            saved: SavedStateHandle,
-            scope: CoroutineScope,
-        ): DashboardConnection {
-            open.enter(key, saved)
-            return connect(key.uid, saved, scope)
-        }
-
-        /** Keeps the choices of the user in [saved]. */
-        fun connect(
             uid: String,
+            start: DashboardStart,
             saved: SavedStateHandle,
             scope: CoroutineScope,
         ): DashboardConnection {
+            open.enter(uid, start, saved)
             val dashboard = open.find(uid, saved)
             dashboard.choices.onEach { saved.writeChoices(dashboard.storable(it)) }.launchIn(scope)
             return DashboardConnection(

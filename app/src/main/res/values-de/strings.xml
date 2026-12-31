@@ -11,4 +11,13 @@
     <string name="app_security_settings">Sicherheitseinstellungen öffnen</string>
     <string name="app_data_left">Noch nicht alles gelöscht</string>
     <string name="app_data_left_hint">Die App zeigt die übrigen Daten nicht mehr an und versucht jede Minute, sie zu löschen. Freier Speicherplatz kann helfen.</string>
+    <string name="app_shared_choose">Profil auswählen</string>
+    <string name="app_shared_choose_hint">Mehrere Profile haben den Server dieses Links.</string>
+    <string name="app_shared_no_profile">Kein Profil für diesen Link</string>
+    <string name="app_shared_no_profile_hint">Der Link führt zu einem Server, den kein Profil hat. Füge ein Profil für dieses Grafana hinzu und teile den Link dann noch einmal.</string>
+    <string name="app_shared_add">Profil hinzufügen</string>
+    <string name="app_shared_refused">Nichts zum Öffnen</string>
+    <string name="app_shared_short">DragonEye unterstützt keine Kurzlinks von Grafana. Öffne den Link im Browser und teile die Adresse des Dashboards.</string>
+    <string name="app_shared_other_page">In DragonEye öffnen sich nur Links zu Dashboards und Panels. Dieser Link führt zu einer anderen Seite von Grafana.</string>
+    <string name="app_shared_missing">Der geteilte Text hat keinen Link zu einem Dashboard.</string>
 </resources>
