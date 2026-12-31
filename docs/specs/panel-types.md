@@ -380,6 +380,37 @@ Table cells:
 - A row in full screen has a height of at least 48 dp, because it is a button. A dashboard keeps the height of Grafana.
 - A screen reader says a row at once, with the name of the column before each of the first 10 values.
 
+### Order and filters of a table
+
+Both exist only in full screen, for the table and the logs table. `TableControl` of `core:chart` has the choices, and
+the screen owns it, because its bar has the button.
+
+- A tap on a title sorts in ascending order, the next one in descending order, and the third one goes back to the order
+  of the panel. Only one column has an order of the user. The order of the panel can have several. The comparison is the
+  one of the panel, by the type of the value. A title means the column that shows it, also if another column had this name
+  in the result.
+- If the panel has an order of its own, its columns show the arrow too. The first tap on such a column still sorts in
+  ascending order, because the panel can have several columns in its order.
+- The sheet of the filters has a search over all visible columns, and a row for each column with the option
+  `filterable`. The option can be in the defaults and in an override. If no column has it, the sheet only has the search.
+- A filter compares the shown text of a value, as Grafana does. A row must have one of the chosen texts of each filtered
+  column. An empty value has the entry _Empty_. The search needs each of its words in some column of the row.
+- The order of the steps is filter, sort, footers. So a footer only counts the rows that are left. It reads them in the
+  order of the result, because a calculation such as _Last_ must not change with a tap.
+- If a refresh removes a column, its filter has no effect and the order of the panel applies. The choices are still
+  there when the column comes back. A chosen value that is not in the result any more can still be turned off.
+- Another frame of the same panel starts without choices, because its columns have nothing to do with the ones before.
+- The choices are in the saved state of the screen. They stay after a refresh, a rotation and a change of the time range.
+  They end when the panel closes, and a dashboard never shows them.
+- The calculation belongs to the model of the table, so it leaves the main thread. The old rows stay until the new ones
+  are there. Another order starts at the first row.
+- If no row is left, the panel says so and has a button that removes the search and the filters, but not the order.
+- The filter button is an icon in the bar if the bar has at most one other icon. Otherwise it is an entry of the menu.
+- TalkBack says the direction with the title of a column, and the action has the name _Change the order_. A table without
+  a header cannot be sorted by the user, and neither can the column with the nested tables or the table in a sheet.
+- Different from Grafana: the filter has no operators such as _Contains_ or _>_, and there is no order by more than one
+  column with the shift key.
+
 ### Space on a phone
 
 Number cards:
@@ -544,7 +575,7 @@ would stay after the user clears them.
 
 - The type has no second table and no second reader for log lines. `PanelData.logsTable()` of `core:dashboard` makes one
   frame with the chosen columns and the `LogLine` of each row. `core:chart` draws it with the code of a table, so the
-  overrides, the cell types and the footers work.
+  overrides, the cell types, the footers, the order and the filters of the user work.
 - `displayedFields` has the names of columns or labels. `___LOG_LINE_BODY___` is the text of the line, whatever its column
   is called. Without the option, the columns are the time, the level and the text. A name that the result does not have is
   left out.
@@ -558,10 +589,11 @@ would stay after the user clears them.
 - The queries, the reasons for a tile and the menu are those of a logs panel. The answer is always confidential, so
   nothing of it is kept ([offline.md](offline.md)).
 - Not supported: `___OTEL_LOG_ATTRIBUTES___`, `showControls`, `showCopyLogLink`, `allowDownload`, `fieldSelectorWidth`,
-  `logDetailsWidth`, `permalinkedLogId` and the filters. They need the pointer or the browser, or repeat what the detail
+  `logDetailsWidth`, `permalinkedLogId` and the filter by a value in the details. They need the pointer or the browser, or repeat what the detail
   has.
 - Different from Grafana: The app measures the width of the time and of the level, and Grafana has a fixed width for them.
-  A cell has the first 1,000 characters of a line. The option `sortOrder` also works if the time is not a column.
+  A cell has the first 1,000 characters of a line. A filter and the search read the same 1,000. The option `sortOrder` also works if the
+  time is not a column.
 
 ### News
 

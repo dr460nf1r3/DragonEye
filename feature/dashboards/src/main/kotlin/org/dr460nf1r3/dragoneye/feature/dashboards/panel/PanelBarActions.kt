@@ -17,6 +17,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
@@ -28,6 +30,9 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.isStatic
 import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelAction.ShowLogs
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
+
+// The bar must have space for one more action of the whole app.
+private const val MOST_ICONS = 2
 
 /** The buttons for the zoom next to each other, where each of them has its own width. */
 @Composable
@@ -52,24 +57,47 @@ internal fun ApplyRangeButton(onClick: () -> Unit) {
 @Composable
 internal fun RowScope.PanelBarActions(
     state: FullScreenPanelState.Content,
+    onFilter: () -> Unit,
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
-    state.panel.description
-        ?.takeIf { it.isNotBlank() }
-        ?.let { DescriptionButton(it) }
+    val description = state.panel.description?.takeIf { it.isNotBlank() }
+    val hasRefresh = !state.panel.isStatic
+    val icons = listOf(description != null, state.queries.isNotEmpty(), hasRefresh).count { it }
+    val isFilterInMenu = icons > MOST_ICONS - 1
+    description?.let { DescriptionButton(it) }
     ConsoleButton(state, onOpen = { onAction(FullScreenPanelAction.OpenQuery(it)) })
-    if (!state.panel.isStatic) RefreshButton(onRefresh = { onAction(FullScreenPanelAction.Refresh) })
-    if (state.logs.isNotEmpty()) {
-        OverflowMenu(
-            Menu(
-                state.logs.map { logs ->
-                    val label = logs.label(state.logs.size)
-                    Menu.Entry(label, onClick = { onAction(ShowLogs(logs)) }, icon = Icons.drawable.ui_log)
-                },
-            ),
-        )
+    if (hasRefresh) RefreshButton(onRefresh = { onAction(FullScreenPanelAction.Refresh) })
+    if (state.hasTable && !isFilterInMenu) FilterButton(onFilter)
+    val filter = if (state.hasTable && isFilterInMenu) listOf(filterEntry(onFilter)) else emptyList()
+    val entries = filter + logEntries(state, onAction)
+    if (entries.isNotEmpty()) OverflowMenu(Menu(entries))
+}
+
+private val FullScreenPanelState.Content.hasTable: Boolean
+    get() = result.answer != null && (panel.content is PanelContent.Table || panel.content is LogsTableContent)
+
+@Composable
+private fun FilterButton(onFilter: () -> Unit) {
+    IconButton(onClick = onFilter) {
+        Icon(painterResource(Icons.drawable.ui_filter), stringResource(R.string.dashboards_filter_table))
     }
 }
+
+@Composable
+@ReadOnlyComposable
+private fun filterEntry(onFilter: () -> Unit) =
+    Menu.Entry(stringResource(R.string.dashboards_filter_table), onFilter, icon = Icons.drawable.ui_filter)
+
+@Composable
+@ReadOnlyComposable
+private fun logEntries(
+    state: FullScreenPanelState.Content,
+    onAction: (FullScreenPanelAction) -> Unit,
+): List<Menu.Entry> =
+    state.logs.map { logs ->
+        val label = logs.label(state.logs.size)
+        Menu.Entry(label, onClick = { onAction(ShowLogs(logs)) }, icon = Icons.drawable.ui_log)
+    }
 
 @Composable
 @ReadOnlyComposable

@@ -1,20 +1,15 @@
 package org.dr460nf1r3.dragoneye.core.variableview
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -29,8 +24,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
 import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
+import org.dr460nf1r3.dragoneye.core.ui.choice.OpenArrow
+import org.dr460nf1r3.dragoneye.core.ui.choice.SelectRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
-import org.dr460nf1r3.dragoneye.core.ui.choice.rowColors
 import org.dr460nf1r3.dragoneye.core.ui.layout.gapAbove
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -109,7 +105,7 @@ private fun EntryRow(
                 value = variable.groupsText(),
                 onOpen = onOpen,
                 isEnabled = !isReadOnly,
-            ) { if (!isReadOnly) OpenArrow() }
+            )
         }
     }
 }
@@ -132,48 +128,6 @@ private fun ValueRow(
         ValueMark(variable)
         if (isEnabled) OpenArrow()
     }
-}
-
-@Composable
-private fun SelectRow(
-    name: String,
-    value: String,
-    onOpen: () -> Unit,
-    isEnabled: Boolean,
-    explanation: String? = null,
-    content: @Composable RowScope.() -> Unit,
-) {
-    ListRow(
-        onClick = onOpen,
-        isEnabled = isEnabled,
-        colors = readableColors(),
-        overlineContent = { Text(name) },
-        supportingContent = explanation?.let { { Text(it) } },
-        trailingContent = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap),
-                verticalAlignment = Alignment.CenterVertically,
-                content = content,
-            )
-        },
-    ) { Text(value) }
-}
-
-// A disabled row stays readable, because the user opens the list of a snapshot to read it.
-@Composable
-private fun readableColors(): ListItemColors =
-    rowColors().run {
-        copy(
-            disabledContentColor = contentColor,
-            disabledOverlineContentColor = overlineContentColor,
-            disabledSupportingContentColor = supportingContentColor,
-            disabledTrailingContentColor = trailingContentColor,
-        )
-    }
-
-@Composable
-private fun OpenArrow() {
-    Icon(painterResource(Icons.drawable.ui_expand), contentDescription = null)
 }
 
 @Composable

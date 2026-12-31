@@ -60,7 +60,7 @@ private fun FilterButton(
     onChoose: (ListChoice) -> Unit,
 ) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
-    BarButton(icon = R.drawable.alerts_filter, description = R.string.alerts_filter, onClick = { isOpen = true })
+    BarButton(icon = Icons.drawable.ui_filter, description = R.string.alerts_filter, onClick = { isOpen = true })
     if (isOpen) FilterSheet(state, onChoose, onDismiss = { isOpen = false })
 }
 

@@ -19,10 +19,6 @@ dependencies {
     api(libs.androidx.compose.ui)
     api(libs.kotlinx.serialization.core)
 
-    implementation(libs.androidx.activity)
-    implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.compose.animation)
-    implementation(libs.androidx.compose.animation.core)
     implementation(libs.androidx.compose.runtime.annotation)
     implementation(libs.androidx.compose.runtime.saveable)
     implementation(libs.androidx.compose.ui.tooling.preview)
@@ -35,7 +31,6 @@ dependencies {
     testImplementation(project(":testing:fakes"))
     testImplementation(project(":testing:screens"))
     testImplementation(libs.androidx.compose.ui.test.junit4)
-    testImplementation(libs.androidx.test.junit)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
 

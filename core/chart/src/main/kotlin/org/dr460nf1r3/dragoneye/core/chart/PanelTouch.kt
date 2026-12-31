@@ -14,4 +14,6 @@ public data class PanelTouch(
     public val onLink: (ResolvedLink) -> Unit,
     /** The lines around a log line. Null if the caller cannot show them. */
     public val onShowSurrounding: ((LogLine) -> Unit)? = null,
+    /** Sorts and filters the rows of a table. Without it, the table keeps the order of the panel. */
+    public val table: TableControl? = null,
 )

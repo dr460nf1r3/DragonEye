@@ -15,13 +15,21 @@ internal const val MEASURED_ROWS = 50
  * the same object, because a comparison would calculate each of the [cells].
  */
 internal class TableColumn(
-    val title: String,
+    header: Header,
     style: CellStyle,
     val ranges: List<GaugeRange>,
     val kind: Kind,
     val cells: List<TableCell>,
     val footer: List<FooterValue>,
 ) {
+    /** The [sorting] is null if another column gives the order of the rows. */
+    data class Header(
+        val title: String,
+        val sorting: Sorting?,
+    )
+
+    enum class Sorting { ASCENDING, DESCENDING }
+
     enum class Kind {
         /** Each cell has the tables of its row. */
         TABLES,
@@ -31,6 +39,8 @@ internal class TableColumn(
         VALUES,
     }
 
+    val title: String = header.title
+    val sorting: Sorting? = header.sorting
     val hasTables: Boolean get() = kind == Kind.TABLES
     val look: Look = style.look ?: Look.Plain
     val alignment: Alignment = style.alignment ?: Alignment.AUTO
