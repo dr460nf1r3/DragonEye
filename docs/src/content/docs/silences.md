@@ -96,6 +96,8 @@ an operator and a value:
 
 A regular expression must match the whole value, so `node` does not match `node-1`,
 but `node.*` does. A label that an alert does not have counts as an empty value.
+The matcher `zone=""` thus leaves out each alert that has the label `zone`. The form for an alert
+can have such a matcher, see [Alerts with more labels](alerts.md#alerts-with-more-labels).
 At least one matcher must not accept an empty value. Alertmanager refuses the
 silence otherwise, because it would match every alert.
 

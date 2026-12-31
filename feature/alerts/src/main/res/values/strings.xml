@@ -87,6 +87,7 @@
         <item quantity="other">Silence %1$d alerts</item>
     </plurals>
     <string name="alerts_sheet_hint">The silence matches each alert with these labels:</string>
+    <string name="alerts_left_out_hint">It leaves out each alert that also has one of these labels:</string>
     <string name="alerts_each_hint">Each selected alert gets a silence of its own with all its labels. An alert that starts later with the same labels and more can be silenced too.</string>
     <string name="alerts_until_time">Until %1$s</string>
     <string name="alerts_silence_until">Silence until %1$s</string>

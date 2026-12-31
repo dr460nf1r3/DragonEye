@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceTarget
 import org.dr460nf1r3.dragoneye.core.alerts.template.SilenceTemplate
 import org.dr460nf1r3.dragoneye.core.alerts.template.toDraft
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
@@ -86,7 +87,8 @@ internal class SilenceFormLoader
         ): Outcome<SilenceFormStart?> =
             source.alerts(profile).then { all ->
                 val alerts = all.filter { it.fingerprint == fingerprint }
-                val draft = drafts.silence(alerts = alerts, end = firstEnd(), creator = creator, comment = "")
+                val target = SilenceTarget(alerts, firing = all)
+                val draft = drafts.silence(target = target, end = firstEnd(), creator = creator, comment = "")
                 Outcome.Success(draft?.let { newSilence(profile, it) })
             }
 

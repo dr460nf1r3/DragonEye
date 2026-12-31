@@ -216,7 +216,7 @@ when the order of the list changes.
 | Alert is suppressed        | Another alert inhibits it, or a time interval mutes it. Look at the other alerts, or at the phone                                                                |
 | Nothing to do              | Somebody silenced the alert before you                                                                                                                           |
 | Too late to undo           | The silence stays. End it in the list of [silences](silences.md) on the phone                                                                                    |
-| Confirm on the phone       | The silence would match many alerts. Create it on the phone                                                                                                      |
+| Confirm on the phone       | The silence would match many alerts, or one that has the same labels. Create it on the phone                                                                     |
 | Not opened                 | No phone with the app is connected                                                                                                                               |
 | Not all alerts             | The watch has at most 50 alerts. Look at the phone for the others                                                                                                |
 | Another profile            | The watch does not have the alerts of one profile, or cannot read them. Tap _Refresh_, so that the phone sends them again                                        |

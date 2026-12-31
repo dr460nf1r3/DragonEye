@@ -87,6 +87,7 @@
         <item quantity="other">%1$d Alerts stummschalten</item>
     </plurals>
     <string name="alerts_sheet_hint">Die Stummschaltung trifft jeden Alert mit diesen Labels:</string>
+    <string name="alerts_left_out_hint">Sie lässt jeden Alert aus, der auch eines dieser Labels hat:</string>
     <string name="alerts_each_hint">Jeder ausgewählte Alert bekommt eine eigene Stummschaltung mit allen seinen Labels. Ein Alert, der später mit denselben und weiteren Labels beginnt, kann auch stumm werden.</string>
     <string name="alerts_until_time">Bis %1$s</string>
     <string name="alerts_silence_until">Stummschalten bis %1$s</string>

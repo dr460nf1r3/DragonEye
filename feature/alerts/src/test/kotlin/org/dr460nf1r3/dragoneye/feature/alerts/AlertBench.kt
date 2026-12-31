@@ -106,11 +106,19 @@ internal class AlertBench(
         val drafts = UserDrafts(sessions, SilenceDrafts(clock), clock)
         val states = ActionStates(changes)
         return AlertControl(
+            source = sourceOfAll(),
             remote = remote,
             silences = all,
             drafts = drafts,
             states = states,
-            selection = SelectionControl(remote = remote, silences = all, drafts = drafts, states = states),
+            selection =
+                SelectionControl(
+                    source = sourceOfAll(),
+                    remote = remote,
+                    silences = all,
+                    drafts = drafts,
+                    states = states,
+                ),
         )
     }
 

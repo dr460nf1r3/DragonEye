@@ -1,18 +1,16 @@
 package org.dr460nf1r3.dragoneye.core.alerts
 
 /**
- * Narrows the silence of one [alert], so it leaves out the [firing] alerts that have the same labels and more. For
- * Alertmanager a missing label is an empty one, so a matcher with an empty value leaves out each alert with this label.
- * An alert that is also [selected] stays in.
+ * Leaves out the firing alerts of the [target] that have all labels of its only [alert] and more. For Alertmanager a
+ * missing label is an empty one, so a matcher with an empty value leaves out each alert with this label.
  */
-public fun SilenceDraft.onlyFor(
+internal fun SilenceDraft.onlyFor(
     alert: Alert,
-    selected: List<Alert>,
-    firing: List<Alert>,
+    target: SilenceTarget,
 ): SilenceDraft {
-    val kept = selected.mapTo(mutableSetOf()) { it.fingerprint }
+    val kept = target.selected.mapTo(mutableSetOf()) { it.fingerprint }
     val additional =
-        firing
+        target.firing
             .asSequence()
             .filter { it.fingerprint !in kept && matches(it) }
             .map { it.labels.keys - alert.labels.keys }

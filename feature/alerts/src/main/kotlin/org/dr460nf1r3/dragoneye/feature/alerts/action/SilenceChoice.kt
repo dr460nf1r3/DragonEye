@@ -16,6 +16,8 @@ internal sealed interface SilenceChoice {
         val alerts: List<Alert>,
         /** The labels that all [alerts] share. The silence matches each alert that has them. */
         val labels: Map<String, String>,
+        /** An alert that has one of these labels too gets no silence. */
+        val leftOut: List<String>,
         override val matched: Int,
         override val openedAt: Instant,
     ) : SilenceChoice

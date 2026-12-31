@@ -46,11 +46,6 @@ class AlertActionTest {
     private val bench =
         AlertBench(web[0], web[1], alert(instance = "db-1"), alert(name = "Other", severity = null))
 
-    private val AlertListViewModel.notice: ActionNotice?
-        get() = actions.value.notice
-
-    private inline fun <reified T : ActionNotice> AlertListViewModel.noticeOf(): T = checkNotNull(notice as? T)
-
     @Test
     fun `an acknowledgement of a group has the shared labels, the user and an undo`() =
         runTest {

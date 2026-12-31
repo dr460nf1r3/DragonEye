@@ -2,15 +2,18 @@ package org.dr460nf1r3.dragoneye.feature.alerts.action
 
 import kotlinx.coroutines.flow.StateFlow
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
+import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.alerts.RemoteControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceTarget
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
 import org.dr460nf1r3.dragoneye.core.alerts.matches
 import org.dr460nf1r3.dragoneye.core.alerts.restore
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.finishWrite
+import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState.Running
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.ShownAlerts
 import javax.inject.Inject
@@ -19,6 +22,7 @@ import javax.inject.Inject
 internal class AlertControl
     @Inject
     constructor(
+        private val source: AlertSource,
         private val remote: RemoteControl,
         private val silences: SilenceControl,
         private val drafts: UserDrafts,
@@ -75,15 +79,17 @@ internal class AlertControl
             firing: List<Alert>,
         ) {
             val alerts = event.alerts
-            val draft = drafts.preview(alerts)
+            val draft = drafts.preview(SilenceTarget(alerts, firing))
             if (draft == null) {
                 states.show(ActionNotice.Refused(ActionNotice.Reason.NO_COMMON_LABEL))
             } else {
+                val (missing, present) = draft.matchers.partition { it.value.isEmpty() }
                 val choice =
                     SilenceChoice.Shared(
                         profile = event.profile,
                         alerts = alerts,
-                        labels = draft.matchers.associate { it.name to it.value },
+                        labels = present.associate { it.name to it.value },
+                        leftOut = missing.map { it.name },
                         matched = firing.count(draft::matches),
                         openedAt = drafts.now,
                     )
@@ -120,27 +126,30 @@ internal class AlertControl
                 }
 
                 is AlertAction.NewSilence -> {
-                    asUser(attempt) { user ->
-                        val draft =
-                            drafts.draftOf(
-                                action = action,
-                                alerts = action.alerts,
-                                profile = attempt.profile,
-                                user = user,
-                            )
-                        submit(attempt, draft, isConfirmed)
-                    }
+                    create(attempt, action, isConfirmed)
                 }
             }
 
-        private suspend fun asUser(
+        // The shown alerts can be old, and a silence that was not compared with the current ones can match others.
+        private suspend fun create(
             attempt: Attempt,
-            next: suspend (String) -> End,
-        ): End =
-            when (val user = drafts.userOf(attempt.profile)) {
-                is Outcome.Success -> next(user.value)
-                is Outcome.Failure -> End.Tell(ActionNotice.Failed(attempt, user.error))
+            action: AlertAction.NewSilence,
+            isConfirmed: Boolean,
+        ): End {
+            val profile = attempt.profile
+            val end =
+                drafts.userOf(profile).then { user ->
+                    source.alerts(profile).then { firing ->
+                        val target = SilenceTarget(action.alerts, firing)
+                        val draft = drafts.draftOf(action = action, target = target, profile = profile, user = user)
+                        Outcome.Success(submit(attempt.copy(firing = firing), draft, isConfirmed))
+                    }
+                }
+            return when (end) {
+                is Outcome.Success -> end.value
+                is Outcome.Failure -> End.Tell(ActionNotice.Failed(attempt, end.error))
             }
+        }
 
         private suspend fun submit(
             attempt: Attempt,

@@ -1,11 +1,13 @@
 package org.dr460nf1r3.dragoneye.core.alerts
 
+import org.dr460nf1r3.dragoneye.core.model.SilenceRules
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SilenceExclusionTest {
+    private val drafts = SilenceDrafts(CLOCK)
     private val down = arrayOf("alertname" to "Down", "job" to "node")
     private val alert = alert(*down)
     private val other = alert("alertname" to "Up", "job" to "node", "zone" to "a")
@@ -68,19 +70,53 @@ class SilenceExclusionTest {
         val draft = draftFor(alert(*down, "zone" to "a"))
         val saved = silence(SilenceState.ACTIVE, start = NOW, end = NOW.plusSeconds(60)).copy(matchers = draft.matchers)
 
-        val extended = SilenceDrafts(CLOCK).extend(saved, by = SilencePeriod.ONE_HOUR.duration)
+        val extended = drafts.extend(saved, by = SilencePeriod.ONE_HOUR.duration)
 
         assertEquals(draft.matchers, extended.matchers)
+    }
+
+    @Test
+    fun `an acknowledgement leaves out the same alerts and is still one`() {
+        val target = SilenceTarget(listOf(alert), firing = listOf(alert, alert(*down, "zone" to "a")))
+
+        val draft = checkNotNull(drafts.acknowledge(target, creator = "D", rules = SilenceRules()))
+
+        assertEquals(listOf(alert), target.firing.filter(draft::matches))
+        val saved =
+            silence(state = SilenceState.ACTIVE, start = NOW, end = draft.end, comment = draft.comment)
+                .copy(matchers = draft.matchers)
+        assertTrue(saved.isAcknowledgement)
+    }
+
+    /** The shared labels are all that a silence of a group says, so it is also for a later alert that has them. */
+    @Test
+    fun `a silence for several alerts leaves out nothing`() {
+        val group = listOf(alert, alert(*down, "zone" to "a"))
+        val target = SilenceTarget(group, firing = group + alert(*down, "pod" to "b"))
+
+        val draft =
+            checkNotNull(
+                drafts.silence(target = target, end = NOW.plusSeconds(60), creator = "D", comment = "W"),
+            )
+
+        assertEquals(alert.labels, draft.matchers.associate { it.name to it.value })
+    }
+
+    /** The number of the matched alerts is then higher than the one of the chosen alerts. */
+    @Test
+    fun `an alert with the same labels stays in, because no matcher can leave it out`() {
+        val twin = alert.copy(fingerprint = Fingerprint("twin"))
+
+        assertTrue(draftFor(twin).matches(twin))
     }
 
     private fun draftFor(
         vararg others: Alert,
         selected: List<Alert> = listOf(alert),
     ): SilenceDraft {
-        val draft =
-            SilenceDrafts(CLOCK)
-                .silence(alerts = listOf(alert), end = NOW.plusSeconds(60), creator = "D", comment = "W")
-        return checkNotNull(draft).onlyFor(alert = alert, selected = selected, firing = others.toList() + alert)
+        val target = SilenceTarget(listOf(alert), firing = others.toList() + alert, selected = selected)
+        val draft = drafts.silence(target = target, end = NOW.plusSeconds(60), creator = "D", comment = "W")
+        return checkNotNull(draft)
     }
 
     private fun SilenceDraft.excluded() = matchers.filter { it.value.isEmpty() }.map { it.name }

@@ -62,6 +62,7 @@ internal fun silenceChoice() =
         profile = PROFILE.id,
         alerts = ALERTS.take(1),
         labels = ALERTS[0].labels,
+        leftOut = emptyList(),
         matched = 1,
         openedAt = NOW,
     )

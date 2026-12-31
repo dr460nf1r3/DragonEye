@@ -15,7 +15,7 @@ class SilenceDraftsTest {
 
     @Test
     fun `acknowledges one alert for 30 minutes in the name of the user`() {
-        val draft = drafts.acknowledge(listOf(first), creator = "Dragon", rules = SilenceRules())
+        val draft = drafts.acknowledge(only(first), creator = "Dragon", rules = SilenceRules())
 
         val expected =
             SilenceDraft(
@@ -37,7 +37,7 @@ class SilenceDraftsTest {
     fun `the profile decides how long an acknowledgement is`() {
         val rules = SilenceRules(acknowledgementMinutes = 90)
 
-        val draft = drafts.acknowledge(listOf(first), creator = "Dragon", rules = rules)
+        val draft = drafts.acknowledge(only(first), creator = "Dragon", rules = rules)
 
         assertEquals(NOW + Duration.ofMinutes(90), draft?.end)
     }
@@ -46,7 +46,7 @@ class SilenceDraftsTest {
     fun `an acknowledgement keeps the note of the user`() {
         val draft =
             drafts.acknowledge(
-                alerts = listOf(first),
+                target = only(first),
                 creator = "Dragon",
                 rules = SilenceRules(),
                 note = " Disk is on the way ",
@@ -73,7 +73,7 @@ class SilenceDraftsTest {
     fun `silences a group with the labels that its alerts share`() {
         val end = NOW + SilencePeriod.FOUR_HOURS.duration
 
-        val draft = drafts.silence(alerts = listOf(first, second), end = end, creator = "Dragon", comment = "Work")
+        val draft = drafts.silence(target = only(first, second), end = end, creator = "Dragon", comment = "Work")
 
         assertEquals(listOf("alertname" equalTo "Down", "job" equalTo "node"), draft?.matchers)
         assertEquals(end, draft?.end)
@@ -84,9 +84,9 @@ class SilenceDraftsTest {
     @Test
     fun `gives no draft for alerts that share no label`() {
         assertNull(
-            drafts.acknowledge(listOf(first, alert("alertname" to "Up")), creator = "Dragon", rules = SilenceRules()),
+            drafts.acknowledge(only(first, alert("alertname" to "Up")), creator = "Dragon", rules = SilenceRules()),
         )
-        assertNull(drafts.acknowledge(emptyList(), creator = "Dragon", rules = SilenceRules()))
+        assertNull(drafts.acknowledge(only(), creator = "Dragon", rules = SilenceRules()))
     }
 
     @Test
@@ -116,4 +116,6 @@ class SilenceDraftsTest {
             assertEquals(NOW + Duration.ofHours(1), draft.end)
         }
     }
+
+    private fun only(vararg alerts: Alert) = SilenceTarget(alerts.toList(), firing = alerts.toList())
 }
