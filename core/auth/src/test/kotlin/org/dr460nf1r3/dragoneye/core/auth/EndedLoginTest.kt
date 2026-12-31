@@ -8,10 +8,8 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import org.dr460nf1r3.dragoneye.core.model.Outcome
-import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
-import org.dr460nf1r3.dragoneye.testing.fakes.profileDataOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -29,11 +27,7 @@ class EndedLoginTest {
     private val storage = FakeSealedStorage()
     private val app by lazy { TestApp(stack, storage = storage) }
 
-    private fun TestApp.data() = profileDataOf(pending) { setOf(loginData) }
-
-    private suspend fun TestApp.signOut(): Outcome<Unit> =
-        sessionsWith { profile, removal -> data().end(profile, ProfileEnd.SIGNED_OUT, removal) }
-            .signOut(stack.profile.id)
+    private suspend fun TestApp.signOut(): Outcome<Unit> = recordedSessions().signOut(stack.profile.id)
 
     @Test
     fun `a sign-out that cannot be written ends the session, also for the next process`() =

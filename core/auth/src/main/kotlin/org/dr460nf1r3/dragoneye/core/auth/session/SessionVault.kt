@@ -27,11 +27,13 @@ private val PAUSE = 5.seconds
  * The encrypted file with the logins. A device without free storage gives an error and does not crash the app.
  *
  * Nobody gets an [ended] login, because its sign-out is only not in the file yet. Each write also deletes these logins.
+ * It gives those of a sign-out to [onDrop], because only this write knows what has to end at the server.
  */
 internal class SessionVault(
     storage: SealedStorage,
     private val ended: EndedLogins,
     private val logger: Logger,
+    private val onDrop: (StoredSession) -> Unit = {},
 ) {
     private val file = storage.open("sessions", JsonDataSerializer(serializer<StoredLogins>(), StoredLogins()))
 
@@ -57,21 +59,41 @@ internal class SessionVault(
 
     /** Gives what is in the file after the change. */
     suspend fun update(change: (StoredLogins) -> StoredLogins): Outcome<StoredLogins> =
+        write(deleted = null, change).then { Outcome.Success(it.after) }
+
+    private suspend fun write(
+        deleted: ProfileId?,
+        change: (StoredLogins) -> StoredLogins,
+    ): Outcome<Write> =
         turn.withLock {
             try {
                 val left = ended.profiles.first()
-                val saved = file.updateData { change(it.without(left)) }
+                val signedOut = ended.signedOut.first()
+                var before = StoredLogins()
+                val after =
+                    file.updateData { logins ->
+                        before = logins
+                        change(logins.without(left))
+                    }
                 if (left.isNotEmpty()) ended.onDeleted(left)
-                Outcome.Success(saved)
+                left
+                    .intersect(signedOut)
+                    .minus(setOfNotNull(deleted))
+                    .mapNotNull(before.sessions::get)
+                    .forEach(onDrop)
+                Outcome.Success(Write(before, after))
             } catch (exception: IOException) {
                 logger.warn("The logins cannot be saved", exception)
                 Outcome.Failure(StackError.StorageFailed)
             }
         }
 
-    /** Deletes the login, a login that waits for the browser, and the token of the relay. */
-    suspend fun delete(profile: ProfileId): Outcome<Unit> =
-        update { it.without(setOf(profile)) }.then { Outcome.Success(Unit) }
+    /**
+     * Deletes the login, a login that waits for the browser, and the token of the relay. Gives the login that was in
+     * the file, which [onDrop] does not get.
+     */
+    suspend fun delete(profile: ProfileId): Outcome<StoredSession?> =
+        write(deleted = profile) { it.without(setOf(profile)) }.then { Outcome.Success(it.before.sessions[profile]) }
 
     /** Deletes each login that an earlier sign-out could not delete. */
     suspend fun deleteEnded(): Outcome<Unit> =
@@ -111,6 +133,11 @@ internal class SessionVault(
             }
         }
     }
+
+    private data class Write(
+        val before: StoredLogins,
+        val after: StoredLogins,
+    )
 }
 
 private fun StoredLogins.without(profiles: Set<ProfileId>): StoredLogins =

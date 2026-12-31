@@ -1,5 +1,8 @@
 package org.dr460nf1r3.dragoneye.core.auth
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.dr460nf1r3.dragoneye.core.auth.backup.RelayTokenPart
 import org.dr460nf1r3.dragoneye.core.auth.backup.SessionPart
 import org.dr460nf1r3.dragoneye.core.auth.http.GrafanaServer
@@ -9,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.auth.session.BrowserLogin
 import org.dr460nf1r3.dragoneye.core.auth.session.DirectLogin
 import org.dr460nf1r3.dragoneye.core.auth.session.LoginData
 import org.dr460nf1r3.dragoneye.core.auth.session.RelayConnection
+import org.dr460nf1r3.dragoneye.core.auth.session.Revocation
 import org.dr460nf1r3.dragoneye.core.auth.session.SessionCredentials
 import org.dr460nf1r3.dragoneye.core.auth.session.SessionHttp
 import org.dr460nf1r3.dragoneye.core.auth.session.SessionStream
@@ -20,16 +24,27 @@ import org.dr460nf1r3.dragoneye.core.model.EndedLogins
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import java.time.Clock
 
-/** The login and the HTTP client that uses it. Create one for each app, because a renewal must not run two times. */
+/**
+ * The login and the HTTP client that uses it. Create one for each app, because a renewal must not run two times. The
+ * [scope] has the work that nobody waits for.
+ */
 public class Authentication(
     transport: Transport,
     storage: SealedStorage,
     endedLogins: EndedLogins,
     clock: Clock,
-    private val logger: Logger,
+    logger: Logger,
+    scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
-    private val vault = SessionVault(storage, endedLogins, logger)
     private val server = OidcServer(transport)
+    private val revocation = Revocation(server, scope, logger)
+    private val vault =
+        SessionVault(
+            storage = storage,
+            ended = endedLogins,
+            logger = logger,
+            onDrop = revocation::revokeLater,
+        )
 
     private val grafana = GrafanaServer(transport)
     private val relay = RelayConnection(vault, transport)
@@ -54,10 +69,9 @@ public class Authentication(
     public fun sessions(ending: SessionEnding): Sessions =
         VaultSessions(
             vault = vault,
-            server = server,
+            revocation = revocation,
             browserLogin = browserLogin,
             directLogin = DirectLogin(vault, grafana),
             ending = ending,
-            logger = logger,
         )
 }

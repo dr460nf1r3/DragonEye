@@ -209,7 +209,9 @@ profile, because another Grafana has other dashboards.
 
 _Sign out_ in the profile deletes the stored tokens or the password from the phone, and
 also the token of the relay. With OIDC, the app also asks the provider to revoke the
-refresh token, if the provider supports this. Sign-out does not change the password and
+refresh token, if the provider supports this. If the phone cannot read the login at this
+moment, the app asks as soon as it can. It asks only once, so if the provider does not
+answer, end the session there yourself. Sign-out does not change the password and
 does not revoke the token of a service account in Grafana.
 
 Sign-out also deletes what the app got from the server or wrote for this profile:

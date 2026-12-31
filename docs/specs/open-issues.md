@@ -36,8 +36,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
   needs, the form of the active profile closes without the message _Not saved_.
 - **Medium** `core:device` `KeySetFile.kt`: if Android loses the master key of the Keystore, the app works again only after
   _Clear storage_ in the settings of Android.
-- **Low** `core:auth` `VaultSessions.kt`: a sign-out while the phone cannot read the login deletes the login later, but does
-  not revoke its token at the server.
 - **Low** `core:dashboard` `LiveDashboardRefresh.kt`: the refresh in the background reports an error for a dashboard that only
   has panels without a query that the app can run. It also does not read the annotations.
 

@@ -8,24 +8,21 @@ import org.dr460nf1r3.dragoneye.core.auth.LoginResult
 import org.dr460nf1r3.dragoneye.core.auth.SessionEnding
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
-import org.dr460nf1r3.dragoneye.core.auth.credential.OidcTokens
 import org.dr460nf1r3.dragoneye.core.auth.credential.PasswordCredential
 import org.dr460nf1r3.dragoneye.core.auth.credential.Secret
 import org.dr460nf1r3.dragoneye.core.auth.credential.ServiceAccountToken
-import org.dr460nf1r3.dragoneye.core.auth.oidc.OidcServer
-import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.model.then
 
 /** The sessions of all login methods, which are in one encrypted file. */
 internal class VaultSessions(
     private val vault: SessionVault,
-    private val server: OidcServer,
+    private val revocation: Revocation,
     private val browserLogin: BrowserLogin,
     private val directLogin: DirectLogin,
     private val ending: SessionEnding,
-    private val logger: Logger,
 ) : Sessions {
     override fun state(profile: ProfileId): Flow<SessionState> =
         vault.logins.map { it.stateOf(profile) }.distinctUntilChanged()
@@ -48,19 +45,26 @@ internal class VaultSessions(
     ): LoginResult =
         ServiceAccountToken.parse(token)?.let { directLogin.signIn(profile, it) } ?: LoginResult.WrongCredentials
 
-    override suspend fun signOut(profile: ProfileId): Outcome<Unit> {
-        val session = (vault.read() as? Outcome.Success)?.run { value.sessions[profile] }
-        val end = ending.end(profile) { vault.delete(profile) }
-        session?.let { revoke(it) }
-        return end
-    }
+    override suspend fun signOut(profile: ProfileId): Outcome<Unit> = end(profile, known = sessionOf(profile))
 
-    private suspend fun revoke(session: StoredSession) {
-        val tokens = session.credential as? OidcTokens
-        val revocation = tokens?.let { server.revoke(session.profile, it) }
-        if (revocation is Outcome.Failure) {
-            logger.warn("The server did not revoke the session: ${revocation.error}")
-        }
+    private suspend fun sessionOf(profile: ProfileId): StoredSession? =
+        (vault.read() as? Outcome.Success)?.run { value.sessions[profile] }
+
+    // The file can have a newer token than the known login. It has none if a request ended the login in the meantime.
+    private suspend fun end(
+        profile: ProfileId,
+        known: StoredSession?,
+    ): Outcome<Unit> {
+        var session = known
+        val end =
+            ending.end(profile) {
+                vault.delete(profile).then { deleted ->
+                    session = deleted ?: session
+                    Outcome.Success(Unit)
+                }
+            }
+        session?.let { revocation.revoke(it) }
+        return end
     }
 }
 
