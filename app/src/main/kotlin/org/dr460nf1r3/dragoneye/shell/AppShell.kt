@@ -8,6 +8,7 @@ import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.ui.Modifier
@@ -25,6 +26,7 @@ import androidx.window.core.layout.WindowSizeClass
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import org.dr460nf1r3.dragoneye.core.auth.owner.ScreenOwner
+import org.dr460nf1r3.dragoneye.core.ui.layout.LocalAssistant
 import org.dr460nf1r3.dragoneye.link.LinkedScreens
 import org.dr460nf1r3.dragoneye.navigation.BackStackNavigator
 import org.dr460nf1r3.dragoneye.navigation.DetailNextToList
@@ -39,6 +41,7 @@ internal typealias Screens = EntryProviderScope<NavKey>.(BackStackNavigator, Sha
  * The [gate] is between the back stack and the display. A locked app has thus no screen in the composition, but keeps
  * the back stack, the view models and the text that the user typed. The [links] open screens from outside of the app,
  * also below the lock. All screens belong to the [owner], and another one starts with the first screen.
+ * Each top bar has the icon of the assistant if [onOpenAssistant] is not null.
  */
 @Composable
 internal fun AppShell(
@@ -49,6 +52,7 @@ internal fun AppShell(
     destinations: Destinations = Destinations.DEFAULT,
     links: Flow<LinkedScreens> = emptyFlow(),
     owner: ScreenOwner? = null,
+    onOpenAssistant: ((BackStackNavigator) -> Unit)? = null,
     gate: @Composable (@Composable () -> Unit) -> Unit,
 ) {
     val backStack = rememberBackStack(state)
@@ -77,15 +81,18 @@ internal fun AppShell(
                     onSelect = navigator::switchTo,
                 ) {
                     val transitions = screenTransitions(isMotionRemoved)
-                    NavDisplay(
-                        entries = entries,
-                        sceneStrategies = listOf(DetailNextToList(rememberListDetail(window))),
-                        sharedTransitionScope = this,
-                        transitionSpec = { transitions.forward() },
-                        popTransitionSpec = { transitions.back() },
-                        predictivePopTransitionSpec = { transitions.predictiveBack() },
-                        onBack = navigator::back,
-                    )
+                    val openAssistant: (() -> Unit)? = onOpenAssistant?.let { { it(navigator) } }
+                    CompositionLocalProvider(LocalAssistant provides openAssistant) {
+                        NavDisplay(
+                            entries = entries,
+                            sceneStrategies = listOf(DetailNextToList(rememberListDetail(window))),
+                            sharedTransitionScope = this,
+                            transitionSpec = { transitions.forward() },
+                            popTransitionSpec = { transitions.back() },
+                            predictivePopTransitionSpec = { transitions.predictiveBack() },
+                            onBack = navigator::back,
+                        )
+                    }
                 }
             }
         }

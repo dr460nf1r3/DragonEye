@@ -21,6 +21,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelExpression
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
 import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.LocalAssistant
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.MenuButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
@@ -49,19 +50,26 @@ internal fun ApplyRangeButton(onClick: () -> Unit) {
     FirstButton(stringResource(R.string.dashboards_apply_range), onClick)
 }
 
+/** With the assistant, a bar that already has three icons has the refresh in its menu. */
 @Composable
 internal fun RowScope.PanelBarActions(
     state: FullScreenPanelState.Content,
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
-    state.panel.description
-        ?.takeIf { it.isNotBlank() }
-        ?.let { DescriptionButton(it) }
+    val description = state.panel.description?.takeIf { it.isNotBlank() }
+    val isRefreshable = !state.panel.isStatic
+    val isFull = description != null && state.queries.isNotEmpty() && isRefreshable
+    val isRefreshInMenu = isFull && LocalAssistant.current != null
+    val onRefresh = refreshWithHaptic(onRefresh = { onAction(FullScreenPanelAction.Refresh) })
+    val refresh =
+        Menu.Entry(stringResource(R.string.dashboards_refresh), onRefresh, icon = R.drawable.dashboards_refresh)
+    description?.let { DescriptionButton(it) }
     ConsoleButton(state, onOpen = { onAction(FullScreenPanelAction.OpenQuery(it)) })
-    if (!state.panel.isStatic) RefreshButton(onRefresh = { onAction(FullScreenPanelAction.Refresh) })
-    if (state.logs.isNotEmpty()) {
+    if (isRefreshable && !isRefreshInMenu) RefreshButton(onRefresh)
+    if (state.logs.isNotEmpty() || isRefreshInMenu) {
         OverflowMenu(
             Menu(
+                listOfNotNull(refresh.takeIf { isRefreshInMenu }),
                 state.logs.map { logs ->
                     val label = logs.label(state.logs.size)
                     Menu.Entry(label, onClick = { onAction(ShowLogs(logs)) }, icon = Icons.drawable.ui_log)
@@ -81,12 +89,18 @@ private fun PanelLogs.label(count: Int): String =
     }
 
 @Composable
-private fun RefreshButton(onRefresh: () -> Unit) {
+@ReadOnlyComposable
+private fun refreshWithHaptic(onRefresh: () -> Unit): () -> Unit {
     val haptics = LocalHapticFeedback.current
-    IconButton(onClick = {
+    return {
         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         onRefresh()
-    }) {
+    }
+}
+
+@Composable
+private fun RefreshButton(onRefresh: () -> Unit) {
+    IconButton(onRefresh) {
         Icon(
             painter = painterResource(R.drawable.dashboards_refresh),
             contentDescription = stringResource(R.string.dashboards_refresh),

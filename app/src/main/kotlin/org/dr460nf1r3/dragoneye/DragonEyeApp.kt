@@ -13,12 +13,17 @@ import org.dr460nf1r3.dragoneye.link.LinkViewModel
 import org.dr460nf1r3.dragoneye.lock.AppLockGate
 import org.dr460nf1r3.dragoneye.lock.AppLockViewModel
 import org.dr460nf1r3.dragoneye.lock.UnlockPromptHost
+import org.dr460nf1r3.dragoneye.navigation.BackStackNavigator
 import org.dr460nf1r3.dragoneye.shell.AppShell
 import org.dr460nf1r3.dragoneye.shell.DataLeftNotice
 import org.dr460nf1r3.dragoneye.shell.LateSilenceNotice
 import org.dr460nf1r3.dragoneye.shell.ShellState
 import org.dr460nf1r3.dragoneye.shell.ShellViewModel
 
+/**
+ * The [onOpenAssistant] opens the chat. While it is null, no screen has the icon of the assistant, because it
+ * would open nothing.
+ */
 @Composable
 internal fun DragonEyeApp(
     isMotionRemoved: Boolean,
@@ -28,11 +33,13 @@ internal fun DragonEyeApp(
     shell: ShellViewModel,
     unlock: PromptedUnlock,
     modifier: Modifier = Modifier,
+    onOpenAssistant: ((BackStackNavigator) -> Unit)? = null,
 ) {
     val state by shell.state.collectAsStateWithLifecycle()
     val owner by shell.owner.collectAsStateWithLifecycle()
     val isDataLeft by shell.dataLeft.collectAsStateWithLifecycle()
     val silenceProblem by shell.silenceProblem.collectAsStateWithLifecycle()
+    val isAssistantOn by shell.assistantOn.collectAsStateWithLifecycle()
     val lock by appLock.state.collectAsStateWithLifecycle()
     when (val current = state) {
         ShellState.Loading -> {
@@ -47,6 +54,7 @@ internal fun DragonEyeApp(
                 modifier = modifier,
                 links = links.screens,
                 owner = owner,
+                onOpenAssistant = onOpenAssistant.takeIf { isAssistantOn },
             ) { screens ->
                 AppLockGate(state = lock, onUnlock = appLock::unlock) {
                     UnlockPromptHost(unlock)

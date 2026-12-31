@@ -21,6 +21,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
+import org.dr460nf1r3.dragoneye.core.ui.layout.LocalAssistant
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
@@ -196,19 +197,21 @@ private fun FilterButton(
     if (isOpen) FilterSheet(state, onChoose, onDismiss = { isOpen = false })
 }
 
+// A bar has space for three icons, and the history is the one that the user needs least.
 @Composable
 private fun RowScope.LinkButtons(links: AlertLinks) {
+    val hasAssistant = LocalAssistant.current != null
+    val onOpenHistory = { links.onOpenHistory(null) }
+    val history = Menu.Entry(stringResource(R.string.alerts_history), onOpenHistory, icon = Icons.drawable.ui_history)
     BarButton(
         icon = R.drawable.alerts_silence,
         description = R.string.alerts_silences,
         onClick = links.onOpenSilences,
     )
-    BarButton(
-        icon = Icons.drawable.ui_history,
-        description = R.string.alerts_history,
-        onClick = { links.onOpenHistory(null) },
-    )
-    OverflowMenu(Menu(links.common.menuEntries()))
+    if (!hasAssistant) {
+        BarButton(icon = Icons.drawable.ui_history, description = R.string.alerts_history, onClick = onOpenHistory)
+    }
+    OverflowMenu(Menu(listOfNotNull(history.takeIf { hasAssistant }), links.common.menuEntries()))
 }
 
 @Composable

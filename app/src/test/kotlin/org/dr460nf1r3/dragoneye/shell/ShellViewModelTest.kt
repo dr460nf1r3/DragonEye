@@ -39,6 +39,7 @@ class ShellViewModelTest {
     @get:Rule
     val mainThread = MainDispatcher(UnconfinedTestDispatcher())
     private val sessions = FakeSessions()
+    private val assistant = ChosenAssistant()
 
     @Test
     fun `the first run opens the onboarding`() =
@@ -134,6 +135,24 @@ class ShellViewModelTest {
             assertEquals(false, model.dataLeft.value)
         }
 
+    @Test
+    fun `the assistant is on while the active profile has a connection that exists`() =
+        runTest {
+            val profiles = FakeProfileStore(SAMPLE_PROFILE, OTHER)
+            val model = model(profiles)
+            assertEquals(false, model.assistantOn.value)
+
+            assistant.chosen.value = SAMPLE_PROFILE.id
+            assertEquals(true, model.assistantOn.value)
+
+            profiles.activate(OTHER.id)
+            assertEquals(false, model.assistantOn.value)
+
+            profiles.activate(SAMPLE_PROFILE.id)
+            assistant.connectionLeft.value = false
+            assertEquals(false, model.assistantOn.value)
+        }
+
     private fun ownerOf(
         profile: Profile,
         user: String? = null,
@@ -147,6 +166,7 @@ class ShellViewModelTest {
         appearance = FakeAppearanceSettings(),
         sessions = sessions,
         data = data,
+        assistant = assistant,
         silences = SilenceProblems(FakeProfileOwners(sessions)),
     )
 }

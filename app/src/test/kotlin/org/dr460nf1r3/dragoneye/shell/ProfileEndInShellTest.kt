@@ -79,6 +79,7 @@ class ProfileEndInShellTest {
                 appearance = FakeAppearanceSettings(),
                 sessions = sessions,
                 data = data,
+                assistant = ChosenAssistant(),
                 silences = SilenceProblems(FakeProfileOwners(sessions)),
             )
         compose.setContent {

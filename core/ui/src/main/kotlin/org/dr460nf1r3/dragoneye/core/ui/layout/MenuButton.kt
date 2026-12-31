@@ -19,7 +19,7 @@ public fun OverflowMenu(
         icon = R.drawable.ui_more,
         description = stringResource(R.string.ui_more),
         menu = menu,
-        modifier = modifier,
+        modifier = modifier.asOverflowMenu(),
     )
 }
 

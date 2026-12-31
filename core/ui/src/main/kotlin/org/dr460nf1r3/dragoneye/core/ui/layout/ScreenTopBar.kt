@@ -40,8 +40,8 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /**
  * The bar of each screen. The title starts where the content does, and the pill with the icons of the [content] ends
- * there. The height does not depend on the subtitle, so nothing moves when the age of the data arrives. A screen whose
- * own content has the title gives null.
+ * there. The icon of the assistant is in the pill too, if [LocalAssistant] has one. The height does not depend on the
+ * subtitle, so nothing moves when the age of the data arrives. A screen whose own content has the title gives null.
  *
  * The name in the [menu] gives way to the title, and the icons always keep their size.
  *
@@ -76,7 +76,7 @@ public fun ScreenTopBar(
                 val space = titleSpace(title.orEmpty(), hasBack = onBack != null)
                 MenuPill(choice, end, Modifier.weight(1f, fill = false).leaving(space).withGapBefore(gap))
             }
-            ActionPill(with(end) { Modifier.withGapBefore(gap).asLast() }, content)
+            ActionPill(with(end) { Modifier.withGapBefore(gap).asLast() }) { WithAssistant(content) }
         },
         expandedHeight = barHeight(),
         colors = barColors(scroll),
