@@ -56,3 +56,17 @@ public fun sampleLogs(end: Instant): PanelData {
         }
     return PanelData(frames, errors = emptyMap())
 }
+
+/** The same lines in one frame, as Loki answers one query. */
+public fun sampleLogFrame(end: Instant): PanelData {
+    val answer = sampleLogs(end)
+    val first = answer.frames.first()
+    val fields =
+        first.fields.mapIndexed { index, field ->
+            val columns = answer.frames.map { it.fields[index].column }
+            val texts = columns.filterIsInstance<Column.Texts>().flatMap { it.values }
+            val times = columns.filterIsInstance<Column.Times>().flatMap { it.epochMilliseconds }
+            field.copy(column = if (times.isEmpty()) Column.Texts(texts) else Column.Times(times))
+        }
+    return answer.copy(frames = listOf(first.copy(fields = fields)))
+}

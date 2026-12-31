@@ -149,7 +149,7 @@ class PanelContentParserTest {
 
     /** The names are the ones of the files `public/app/plugins/panel/<name>/plugin.json` of Grafana 13.4.0. */
     @Test
-    fun `knows each type of the core of Grafana that has no drawing`() {
+    fun `knows each type of the core of Grafana`() {
         val charts =
             listOf(
                 "heatmap",
@@ -169,9 +169,6 @@ class PanelContentParserTest {
         assertEquals(charts, contents.filterValues { it is PanelContent.Plot }.keys.toList())
         assertEquals(lists, contents.filterValues { it is PanelContent.Listing }.keys.toList())
         assertEquals(diagrams, contents.filterValues { it is PanelContent.Diagram }.keys.toList())
-        contents.values.filterIsInstance<PanelContent.Tile>().forEach { tile ->
-            assertEquals(tile, contents.getValue(tile.typeName))
-        }
     }
 
     @Test

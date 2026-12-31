@@ -49,7 +49,7 @@ private fun LoadedDashboard.Ready.toContent(
         address =
             resolved
                 .addressOf(panel = panel.key, grafanaUrl = profile.grafanaUrl, window = window)
-                .takeIf { panel.content is PanelContent.Tile },
+                .takeIf { panel.content is PanelContent.Unsupported },
     )
 }
 

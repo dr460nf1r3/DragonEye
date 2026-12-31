@@ -134,7 +134,7 @@ private fun PanelDrawing(
     files: PanelFiles,
     onAction: (FullScreenPanelAction) -> Unit,
 ) {
-    val tile = state.panel.content as? PanelContent.Tile
+    val tile = state.panel.content as? PanelContent.Unsupported
     if (tile == null) {
         LargeChart(state = state, result = result, files = files, onAction = onAction)
     } else {

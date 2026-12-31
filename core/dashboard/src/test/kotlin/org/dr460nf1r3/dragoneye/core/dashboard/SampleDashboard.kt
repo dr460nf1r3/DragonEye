@@ -263,7 +263,7 @@ internal val EACH_PANEL: List<Panel> =
             origin = AlertListContent.Origin.Source(name = "Prometheus", uid = "p1"),
         ),
         NodeGraphContent(NodeGraphContent.Layout.GRID, arcColors = mapOf("arc__ok" to "green")),
-        LogsTableContent,
+        LogsTableContent(columns = listOf("job")),
         FlameGraphContent(),
         TracesContent,
     ).mapIndexed { index, content ->

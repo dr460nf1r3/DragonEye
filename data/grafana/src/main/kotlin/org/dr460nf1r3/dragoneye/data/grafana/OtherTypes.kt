@@ -1,13 +1,12 @@
 package org.dr460nf1r3.dragoneye.data.grafana
 
 import kotlinx.serialization.json.JsonObject
-import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 
 private const val OPTIONS = "options"
 
-/** The types of the core of Grafana that have their options in files of their own, or none. Null for any other type. */
-internal fun undrawnTypeOf(
+/** The types of the core of Grafana that have their options in files of their own. Null for any other type. */
+internal fun otherTypeOf(
     type: String,
     panel: JsonObject,
 ): PanelContent? = chartOf(type, panel.group(OPTIONS)) ?: listingOf(type, panel)
@@ -55,8 +54,8 @@ private fun listingOf(
             newsOf(panel.group(OPTIONS))
         }
 
-        "logstable" -> {
-            LogsTableContent
+        LOGS_TABLE -> {
+            logsTableOf(panel.group(OPTIONS))
         }
 
         else -> {

@@ -23,9 +23,16 @@ internal fun tableColumns(
     sort: List<Sort>,
 ): List<TableColumn> {
     val all = fields.filter { it.frame === frame }
-    val order = rowOrder(all, sort)
-    val visible = all.filter { !it.isHidden }.sortedByDescending { it.hasTables }
-    val colored = all.find { (it.options.cell?.look as? Look.ColoredBackground)?.isWholeRow == true }
+    return tableColumns(all, rowOrder(all, sort))
+}
+
+/** The columns of the fields of one frame, with their rows in this [order]. */
+internal fun tableColumns(
+    fields: List<PanelField>,
+    order: List<Int>,
+): List<TableColumn> {
+    val visible = fields.filter { !it.isHidden }.sortedByDescending { it.hasTables }
+    val colored = fields.find { (it.options.cell?.look as? Look.ColoredBackground)?.isWholeRow == true }
     return visible.zip(footersOf(visible)) { field, footer ->
         val look = field.look()
         TableColumn(

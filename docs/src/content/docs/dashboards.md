@@ -420,7 +420,8 @@ These panel types have a page of their own: [alert list](alert-list.md),
 [annotations list](annotations-list.md), [bar chart](bar-chart.md),
 [candlestick](candlestick.md), [canvas, geomap and node graph](diagrams.md),
 [dashboard list](dashboard-list.md), [flame graph and traces](flame-graphs-and-traces.md),
-[heatmap](heatmap.md), [histogram](histogram.md), [news](news.md), [pie chart](pie-chart.md),
+[heatmap](heatmap.md), [histogram](histogram.md), [logs table](logs-table.md), [news](news.md),
+[pie chart](pie-chart.md),
 [state timeline and status history](status-history.md), [table](table.md), and
 [trend and XY chart](value-charts.md).
 

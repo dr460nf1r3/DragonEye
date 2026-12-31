@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.ReduceOptions
 // Grafana marks them as alpha and does not offer them in its list of types.
 private val BROWSER_TYPES = setOf("live", "debug")
 internal const val LOGS = "logs"
+private val CELL_HEIGHTS = mapOf("md" to Table.CellHeight.MEDIUM, "lg" to Table.CellHeight.LARGE)
 
 /** Reads the type of a panel and its `options`. An option that is not set has the default of Grafana. */
 internal object PanelContentParser {
@@ -19,7 +20,6 @@ internal object PanelContentParser {
     private const val TYPE = "type"
     private const val CALCULATIONS = "calcs"
 
-    private val cellHeights = mapOf("md" to Table.CellHeight.MEDIUM, "lg" to Table.CellHeight.LARGE)
     private val textFormats = mapOf("html" to Text.Format.HTML, "code" to Text.Format.CODE)
 
     fun parse(panel: JsonObject): PanelContent {
@@ -36,7 +36,7 @@ internal object PanelContentParser {
             }
 
             else -> {
-                drawnTypeOf(type, panel) ?: undrawnTypeOf(type, panel)
+                drawnTypeOf(type, panel) ?: otherTypeOf(type, panel)
                     ?: PanelContent.Unsupported(
                         typeName = type,
                         reason = if (type in BROWSER_TYPES) Reason.BROWSER_ONLY else Reason.EXTERNAL_PLUGIN,
@@ -104,23 +104,13 @@ internal object PanelContentParser {
         )
     }
 
-    private fun tableOf(options: JsonObject) =
-        Table(
-            hasHeader = options.flag("showHeader") != false,
-            sort =
-                options.groups("sortBy").mapNotNull { sort ->
-                    sort.filledText("displayName")?.let { Table.Sort(it, isDescending = sort.flag("desc") == true) }
-                },
-            cellHeight = cellHeights[options.text("cellHeight")] ?: Table.CellHeight.SMALL,
-        )
-
     private fun logsOf(options: JsonObject) =
         PanelContent.Logs(
             hasTime = options.flag("showTime") == true,
             hasLevel = options.flag("showLevel") != false,
             isWrapped = options.flag("wrapLogMessage") == true,
-            isNewestFirst = options.text("sortOrder") != "Ascending",
-            hasDetails = options.flag("enableLogDetails") != false,
+            isNewestFirst = options.isNewestFirst(),
+            hasDetails = options.hasLogDetails(),
         )
 
     private fun textOf(options: JsonObject) =
@@ -139,3 +129,17 @@ internal object PanelContentParser {
         )
     }
 }
+
+internal fun tableOf(options: JsonObject): Table =
+    Table(
+        hasHeader = options.flag("showHeader") != false,
+        sort =
+            options.groups("sortBy").mapNotNull { sort ->
+                sort.filledText("displayName")?.let { Table.Sort(it, isDescending = sort.flag("desc") == true) }
+            },
+        cellHeight = CELL_HEIGHTS[options.text("cellHeight")] ?: Table.CellHeight.SMALL,
+    )
+
+internal fun JsonObject.isNewestFirst(): Boolean = text("sortOrder") != "Ascending"
+
+internal fun JsonObject.hasLogDetails(): Boolean = flag("enableLogDetails") != false

@@ -24,12 +24,6 @@ public sealed interface PanelContent {
     @Serializable
     public sealed interface Listing : PanelContent
 
-    /** The app shows a tile with the name of the type. */
-    public sealed interface Tile : PanelContent {
-        /** The ID that Grafana has, for example `geomap`. */
-        public val typeName: String
-    }
-
     @Serializable
     public data class TimeSeries(
         val legend: LegendOptions,
@@ -138,13 +132,14 @@ public sealed interface PanelContent {
         val hasDetails: Boolean = true,
     ) : Listing
 
-    /** A type that the app has no drawing for, and will not get one. */
+    /** A type that the app has no drawing for, and will not get one. It shows a tile with the name of the type. */
     @Serializable
     public data class Unsupported(
-        override val typeName: String,
+        /** The ID that Grafana has, for example `live`. */
+        val typeName: String,
         /** Null in a snapshot of a version that had fewer types. */
         val reason: Reason? = null,
-    ) : Tile {
+    ) : PanelContent {
         override val hasResult: Boolean get() = false
 
         public enum class Reason {

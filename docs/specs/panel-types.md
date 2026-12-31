@@ -1,7 +1,7 @@
 # Panel types
 
-The app draws the panel types of Grafana 13.4. The logs table, the live panel and the debug panel
-have a tile with the reason instead.
+The app draws the panel types of Grafana 13.4. The live panel and the debug panel have a tile with
+the reason instead.
 
 ## 1. Decisions
 
@@ -53,7 +53,7 @@ libraries that the app needs.
 | Annotations list (`annolist`)       | 8                         | full    |
 | News (`news`)                       | 8                         | full    |
 | Logs (`logs`)                       | [Loki logs](loki-logs.md) | full    |
-| Logs table (`logstable`)            | 8                         | tile    |
+| Logs table (`logstable`)            | 8                         | full    |
 | Node graph (`nodeGraph`)            | 9                         | reduced |
 | Geomap (`geomap`)                   | 9                         | reduced |
 | Canvas (`canvas`)                   | 9                         | reduced |
@@ -473,7 +473,7 @@ Zoom on a number axis changes only the view. It asks for no new data, and _Use f
 
 ## 8. Lists
 
-A list panel has no query. Its rows are native list items and not a drawing, so they need no separate description. Each
+A list panel has no query, except for the logs table. Its rows are native list items and not a drawing, so they need no separate description. Each
 row is at least 48 dp high. A dashboard shows as many rows as the panel has space for and the number of the others, and
 full screen shows all. A snapshot keeps the rows of a dashboard list and of an annotations list. The alerts screen keeps
 no alert on the phone, because an old one is misleading, and an alert list follows it. A feed is not data of the stack.
@@ -483,9 +483,9 @@ These two panels show _Not in the saved data_.
   time range and variables in the link. A tap opens the dashboard in the app. "Recently viewed" is the history of the
   browser, which the app cannot read, so that section has a notice.
 - The annotations list has the annotations that Grafana stores, the newest first. A tap opens the time of the annotation.
-- The logs table has a tile, although the app has a logs panel. Grafana 13.4 marks the type as `beta`, its schema as
-  `experimental`, and hides it from the list of panels (`hideFromList` in `plugin.json`), so a user cannot choose it.
-  Its options still change.
+- The logs table has the lines of one Loki query in the table of section 6. Grafana 13.4 marks the type as `beta`, its
+  schema as `experimental`, and hides it from the list of panels (`hideFromList` in `plugin.json`), so its options can
+  still change.
 
 ### Alert list
 
@@ -537,6 +537,29 @@ These two panels show _Not in the saved data_.
   time that Grafana does not know gives 5 minutes, and Grafana starts at the year 1970 then. A new annotation is in the
   list after the next refresh. The app does not use the newer annotation API and its scopes, which are behind a feature
   flag.
+
+### Logs table
+
+- The type has no second table and no second reader for log lines. `PanelData.logsTable()` of `core:dashboard` makes one
+  frame with the chosen columns and the `LogLine` of each row. `core:chart` draws it with the code of a table, so the
+  overrides, the cell types and the footers work.
+- `displayedFields` has the names of columns or labels. `___LOG_LINE_BODY___` is the text of the line, whatever its column
+  is called. Without the option, the columns are the time, the level and the text. A name that the result does not have is
+  left out.
+- The level is the label `detected_level`, or else `level`. Without a mapping of the panel, each level has the colour that
+  it has in a logs panel, and without a cell type it is a pill.
+- `sortBy` of the table gives the order, or else the time and `sortOrder`. The time is a hidden column if it is not chosen.
+- A row in full screen opens the detail of its line, as in a [logs panel](loki-logs.md#61-the-logs-panel). If
+  `enableLogDetails` is off, it opens the values of the row. The links of a value are only there.
+- `wrapText` applies if the fields have no such setting. `frameIndex` chooses the frame, or the first one if it does not
+  exist.
+- The queries, the reasons for a tile and the menu are those of a logs panel. The answer is always confidential, so
+  nothing of it is kept ([offline.md](offline.md)).
+- Not supported: `___OTEL_LOG_ATTRIBUTES___`, `showControls`, `showCopyLogLink`, `allowDownload`, `fieldSelectorWidth`,
+  `logDetailsWidth`, `permalinkedLogId` and the filters. They need the pointer or the browser, or repeat what the detail
+  has.
+- Different from Grafana: The app measures the width of the time and of the level, and Grafana has a fixed width for them.
+  A cell has the first 1,000 characters of a line. The option `sortOrder` also works if the time is not a column.
 
 ### News
 
@@ -749,8 +772,8 @@ elements as text. TalkBack reads this list, because a plane has no natural order
 
 Section 4.3 of the base specification has the graph of the modules.
 
-- `PanelContent` has the sealed groups `Chart`, `Plot`, `Diagram` and `Listing`. A type without a drawing is also a
-  `Tile`. Each `when` stays exhaustive.
+- `PanelContent` has the sealed groups `Chart`, `Plot`, `Diagram` and `Listing`. A type without a drawing is
+  `Unsupported`. Each `when` stays exhaustive.
 - `PanelData` has a list of items for the list panels.
 
 ## 12. Not included

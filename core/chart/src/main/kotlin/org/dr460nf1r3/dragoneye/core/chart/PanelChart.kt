@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.chart.format.Region
 import org.dr460nf1r3.dragoneye.core.chart.math.toWindow
 import org.dr460nf1r3.dragoneye.core.chart.panel.CalculatingPanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.LogsPanel
+import org.dr460nf1r3.dragoneye.core.chart.panel.LogsTablePanel
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelBoundary
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelTile
 import org.dr460nf1r3.dragoneye.core.chart.panel.SameObject
@@ -25,6 +26,7 @@ import org.dr460nf1r3.dragoneye.core.chart.plot.PlotInput
 import org.dr460nf1r3.dragoneye.core.chart.plot.description
 import org.dr460nf1r3.dragoneye.core.chart.plot.drawing
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
@@ -105,6 +107,18 @@ private fun PanelBody(
             }
         }
 
+        is LogsTableContent -> {
+            LogsTablePanel(
+                panel = panel,
+                content = content,
+                data = data,
+                refused = refused,
+                region = rememberRegion(zone),
+                touch = touch,
+                modifier = modifier,
+            )
+        }
+
         is PanelContent.Text, is PanelContent.Listing, is PanelContent.Diagram, is PanelContent.Unsupported -> {
             OtherBody(
                 content = content,
@@ -179,7 +193,7 @@ private fun OtherBody(
             hasDetails = hasDetails,
             modifier = modifier,
         )
-    } else if (content is PanelContent.Tile) {
+    } else if (content is PanelContent.Unsupported) {
         PanelTile(content, modifier)
     }
 }

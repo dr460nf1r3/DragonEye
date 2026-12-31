@@ -26,6 +26,7 @@ export const sidebar = [
           "alert-list",
           "annotations-list",
           "dashboard-list",
+          "logs-table",
           "news",
           "diagrams",
           "flame-graphs-and-traces",

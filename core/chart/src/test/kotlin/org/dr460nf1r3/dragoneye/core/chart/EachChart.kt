@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.CandlestickContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardListContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HeatmapContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.HistogramContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.NewsContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.DisplayMode
@@ -32,6 +33,7 @@ internal val EACH_CHART: List<PanelContent> =
         sampleBarGauge(DisplayMode.BASIC),
         PanelContent.Table(hasHeader = true, sort = emptyList()),
         PanelContent.Logs(),
+        LogsTableContent(),
         PieChartContent(reduce = SAMPLE_REDUCE),
         BarChartContent(SAMPLE_LEGEND),
         HeatmapContent(calculation = HeatmapContent.Calculation()),
@@ -45,7 +47,7 @@ internal val EACH_CHART: List<PanelContent> =
 // `core:diagram` draws the diagrams and has a test of its own for them. The module of the dashboards draws the
 // lists, and their rows do not come from the columns of a result.
 private val OTHERS =
-    listOf(PanelContent.Tile::class.java, PanelContent.Text::class.java, PanelContent.Diagram::class.java) +
+    listOf(PanelContent.Unsupported::class.java, PanelContent.Text::class.java, PanelContent.Diagram::class.java) +
         listOf(AlertListContent::class.java, AnnotationListContent::class.java) +
         listOf(DashboardListContent::class.java, NewsContent::class.java)
 

@@ -109,7 +109,7 @@ private val Panel.lowestHeight: Int
         when (content) {
             is PanelContent.Stat,
             is PanelContent.Gauge,
-            is PanelContent.Tile,
+            is PanelContent.Unsupported,
             -> {
                 LOWEST_VALUE
             }

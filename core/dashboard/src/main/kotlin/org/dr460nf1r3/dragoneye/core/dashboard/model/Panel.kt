@@ -36,6 +36,6 @@ public data class Panel(
         get() = sentTargets.isNotEmpty() || content.isList
 }
 
-/** Rows that no query gives. The app does not read anything for a type that it does not show. */
+/** Rows that no query gives. They need a source of their own. */
 public val PanelContent.isList: Boolean
-    get() = this is PanelContent.Listing && this !is PanelContent.Tile && !hasResult
+    get() = this is PanelContent.Listing && !hasResult

@@ -429,6 +429,8 @@ The way to the log screen:
 - The list starts at the newest line. This is the top, or the bottom when the oldest line is first. After a refresh it shows
   the new lines, unless the user scrolled away.
 - The detail follows the rule of the log screen (section 4.8).
+- A panel of type `logstable` has the same queries and the same detail, and its lines are in a table
+  ([Panel types](panel-types.md#logs-table)).
 
 These options of `public/app/plugins/panel/logs` change the panel:
 

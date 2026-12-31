@@ -99,7 +99,10 @@ which has its own repository. The text of the licence is at
 | `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/geo/Geohash.kt` | `public/app/features/geo/format/geohash.ts` | `GeohashTest` |
 | `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/interpolation/LokiEscape.kt` | `src/datasource.ts` ² | `LokiInterpolationTest` |
 | `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/interpolation/PrometheusEscape.kt` | `packages/grafana-prometheus/src/escaping.ts` ¹ | `InterpolationTest`, no upstream case fits, because the app escapes more signs |
+| `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/logs/LevelColumn.kt` | `public/app/plugins/panel/logstable/fields/defaultLogLevelColumnConfig.ts` | `LogsTableTest` |
+| `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/logs/LogColumns.kt` | `public/app/plugins/panel/logstable/hooks/useOrganizeFields.tsx`, `public/app/plugins/panel/logstable/options/getDisplayedFields.ts`, `public/app/plugins/panel/logstable/fields/logs.ts` | `LogsTableTest` |
 | `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/logs/LogFrames.kt` | `public/app/features/logs/legacyLogsFrame.ts`, `public/app/features/logs/logsFrame.ts` | The tests of Grafana compare its own frame type. `LogFramesTest` has the same frames. |
+| `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/logs/LogsTable.kt` | `public/app/plugins/panel/logstable/LogsTable.tsx` | `LogsTableTest` |
 | `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/model/SeriesText.kt` | `packages/grafana-prometheus/src/result_transformer.ts` ¹ | `ProxyLabelQueriesTest`, the upstream test `result_transformer.test.ts` is not ported |
 | `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/variables/ConditionCheck.kt` | `public/app/features/dashboard-scene/conditional-rendering/conditions/ConditionalRenderingVariable.tsx` | `ConditionTest` |
 | `core/dashboard/src/main/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/variables/OptionFilter.kt` | `public/app/features/variables/query/reducer.ts` | `VariableOptionsTest` |
@@ -109,6 +112,7 @@ which has its own repository. The text of the licence is at
 | `core/dashboard/src/test/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/geo/GazetteerTest.kt` | `public/app/features/geo/gazetteer/gazetteer.test.ts`, `public/app/features/geo/gazetteer/worldmap.test.ts` | - |
 | `core/dashboard/src/test/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/geo/GeohashTest.kt` | `public/app/features/geo/format/geohash.test.ts` | - |
 | `core/dashboard/src/test/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/interpolation/DateFormatTest.kt` | `public/app/features/templating/template_srv.test.ts` | |
+| `core/dashboard/src/test/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/logs/LogsTableTest.kt` | `public/app/plugins/panel/logstable/fields/logs.test.ts`, `public/app/plugins/panel/logstable/fields/defaultLogLevelColumnConfig.test.ts`, `public/app/plugins/panel/logstable/hooks/useOrganizeFields.test.tsx` | |
 | `core/dashboard/src/test/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/interpolation/FormatVariableValueTest.kt` | `public/app/features/templating/formatVariableValue.test.ts` | |
 | `core/dashboard/src/test/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/interpolation/LokiInterpolationTest.kt` | `src/datasource.test.ts` ² | |
 | `core/dashboard/src/test/kotlin/org/dr460nf1r3/dragoneye/core/dashboard/variables/ConditionTest.kt` | `public/app/features/dashboard-scene/conditional-rendering/conditions/ConditionalRenderingVariable.test.tsx` | |

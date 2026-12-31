@@ -15,10 +15,11 @@ private const val LEVEL = "level"
 public val LogLine.level: LogLevel?
     get() = (label(DETECTED_LEVEL) ?: label(LEVEL))?.let(::logLevelOf)
 
-private fun LogLine.label(name: String): String? = parsed[name] ?: metadata[name] ?: stream.labels[name]
+/** The value from the three groups of labels, the ones of a parser first. */
+public fun LogLine.label(name: String): String? = parsed[name] ?: metadata[name] ?: stream.labels[name]
 
 /** Ported from public/app/features/logs/utils.ts of Grafana 13.4.0 (AGPL-3.0-only). */
-internal fun logLevelOf(name: String): LogLevel? = LEVEL_NAMES[name.lowercase(Locale.ROOT)]
+public fun logLevelOf(name: String): LogLevel? = LEVEL_NAMES[name.lowercase(Locale.ROOT)]
 
 /** Ported from packages/grafana-data/src/types/logs.ts of Grafana 13.4.0 (Apache-2.0). */
 internal val LEVEL_NAMES =

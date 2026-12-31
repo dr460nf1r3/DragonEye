@@ -33,7 +33,6 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.CellStyle
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Column.Texts
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
-import org.dr460nf1r3.dragoneye.core.dashboard.model.LogsTableContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.BarGauge.DisplayMode
@@ -132,19 +131,8 @@ class PanelChartTest {
     fun `a panel names a type that it cannot show`() {
         show(samplePanel(UNSUPPORTED), sampleData())
 
-        compose.onNodeWithText("acme-map", substring = true).assertIsDisplayed()
-    }
-
-    @Test
-    fun `each type without a drawing has a tile, in a list and in full screen`() {
-        var content by mutableStateOf<PanelContent>(UNSUPPORTED)
-        compose.setContent { Themed { PanelChart(samplePanel(content), sampleData()) } }
-
-        UNDRAWN.forEach { type ->
-            content = type
-            compose.onNodeWithText("Cannot show ${type.typeName}").assertIsDisplayed()
-            assertFalse(type.typeName, type.isZoomable)
-        }
+        compose.onNodeWithText("Cannot show acme-map").assertIsDisplayed()
+        assertFalse(UNSUPPORTED.isZoomable)
     }
 
     @Test
@@ -264,8 +252,4 @@ class PanelChartTest {
         refId: String,
         text: String,
     ) = Frame(refId = refId, name = null, fields = listOf(sampleField("name", Texts(listOf(text)))))
-
-    private companion object {
-        val UNDRAWN: List<PanelContent.Tile> = listOf(LogsTableContent)
-    }
 }
