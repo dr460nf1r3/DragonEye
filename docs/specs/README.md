@@ -20,6 +20,7 @@ The follow-ups 1 to 8 and 10 to 12 are implemented. The last file has the items 
 | 11  | Live tail of logs                                     | [log-live-tail.md](log-live-tail.md)   |
 | 12  | LogQL charts in the query console                     | [logql-charts.md](logql-charts.md)     |
 | 13  | Wear Widget                                           | [wear-widget.md](wear-widget.md)       |
+| 14  | AI assistant                                          | [ai-assistant.md](ai-assistant.md)     |
 
 [open-issues.md](open-issues.md) has the known issues, and what no test has verified.
 

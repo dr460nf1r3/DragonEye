@@ -15,6 +15,7 @@ DragonEye is an Android app that shows and operates a self-hosted Prometheus, Gr
 - Prometheus query console, targets and rules.
 - Loki log screen ([Loki logs](specs/loki-logs.md)) with a live tail ([Live tail](specs/log-live-tail.md)).
 - Login through an OpenID Connect provider, or with a Grafana user or a service account token (section 4.1).
+- An assistant that analyses the data of the stack with a model of the user and suggests actions ([AI assistant](specs/ai-assistant.md)).
 - Push notifications through Firebase Cloud Messaging (FCM) or UnifiedPush.
 - A relay service that connects Alertmanager to the push services.
 - An app, a tile and a complication for a watch with Wear OS, which get the alerts from the phone ([Wear OS tile and app](specs/wear-os.md)). Only the flavor `full` has the link to it.
@@ -153,6 +154,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `app`                     | Android | Navigation, theme, dependency wiring, flavors                                                                                                                                                    |
 | `core:model`              | JVM     | Profile, time range, errors, the age of a value, the owner of the data of a profile, the ports for settings, the unlock and the log                                                              |
+| `core:assistant`          | JVM     | The chat with a model, its tools, the suggestions, the prompt, the ports for the model server and the storage                                                                                    |
 | `core:auth`               | JVM     | The three login methods, tokens, authenticated HTTP clients and WebSockets, hosts of the local network, parser threads, name of the user, owner of a screen, ports that `core:device` implements |
 | `core:backup`             | JVM     | The format and the encryption of a backup, the order of a restore, the contracts for what a store has in it                                                                                      |
 | `core:device`             | Android | Keystore, encrypted files, profiles, kept data, kept choices, settings, certificate trust, permission for the local network, unlock, appearance, Android log                                     |
@@ -273,6 +275,7 @@ core:kept          ──▶ core:model
 core:alerts        ──▶ core:kept, core:model
 core:lezer
 core:logs          ──▶ core:alerts, core:lezer, core:model
+core:assistant     ──▶ core:model
 core:auth          ──▶ core:backup, core:model
 core:backup        ──▶ core:model
 core:dashboard     ──▶ core:kept, core:logs, core:model

@@ -21,6 +21,7 @@ include(
     ":app",
     ":architecture-tests",
     ":core:alerts",
+    ":core:assistant",
     ":core:auth",
     ":core:backup",
     ":core:chart",
