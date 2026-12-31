@@ -26,6 +26,7 @@ internal fun ButtonSample(modifier: Modifier = Modifier) {
     ) {
         MainButton("Silence until 1:00 PM", onClick = {})
         MainButton("Save", onClick = {}, isEnabled = false)
+        MainButton("Empty silence", onClick = {}, icon = R.drawable.ui_add)
         ChipRow {
             FirstButton("Run", onClick = {}, icon = R.drawable.ui_query)
             SecondButton("Show alerts", onClick = {})

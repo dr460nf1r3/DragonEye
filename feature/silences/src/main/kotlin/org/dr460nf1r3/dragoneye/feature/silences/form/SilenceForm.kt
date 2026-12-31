@@ -4,8 +4,10 @@ import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
-import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
+import org.dr460nf1r3.dragoneye.core.alerts.template.SilenceTemplate
+import org.dr460nf1r3.dragoneye.core.alerts.template.toTemplate
 import org.dr460nf1r3.dragoneye.core.model.InstantSerializer
+import java.time.Duration
 import java.time.Instant
 
 /** What the user can change. */
@@ -21,10 +23,10 @@ internal data class SilenceForm(
     val creator: String,
     val comment: String,
     /**
-     * The time from the start to the [end], which [countedFrom] keeps up to date. Null if the end is a chosen time, or
-     * the one of a silence that exists.
+     * The time from the start to the [end] if the user chose one, and then [countedFrom] keeps the end up to
+     * date. Null if the end is a chosen time, or the one of a silence that exists.
      */
-    val period: SilencePeriod? = null,
+    val minutes: Int? = null,
 )
 
 internal fun SilenceFormStart.toForm(): SilenceForm =
@@ -34,12 +36,12 @@ internal fun SilenceFormStart.toForm(): SilenceForm =
         end = draft.end,
         creator = draft.creator,
         comment = draft.comment,
-        period = period,
+        minutes = minutes,
     )
 
-/** The period of a silence that starts later counts from its start, and each other one from [now]. */
+/** The duration of a silence that starts later counts from its start, and each other one from [now]. */
 internal fun SilenceForm.countedFrom(now: Instant): SilenceForm =
-    period?.let { copy(end = (start ?: now) + it.duration) } ?: this
+    minutes?.let { copy(end = (start ?: now) + Duration.ofMinutes(it.toLong())) } ?: this
 
 /** Keeps the parts of the [opened] form that the user cannot change. A space in the value of a label has a meaning. */
 internal fun SilenceForm.toDraft(opened: SilenceFormStart): SilenceDraft =
@@ -50,3 +52,12 @@ internal fun SilenceForm.toDraft(opened: SilenceFormStart): SilenceDraft =
         creator = creator.trim(),
         comment = comment.trim(),
     )
+
+/** The template for more silences like this one. It keeps the chosen duration, because the time of the form goes on. */
+internal fun SilenceForm.toTemplate(
+    opened: SilenceFormStart,
+    now: Instant,
+): SilenceTemplate {
+    val template = toDraft(opened).toTemplate(now)
+    return minutes?.let { template.copy(minutes = it) } ?: template
+}

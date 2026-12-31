@@ -20,6 +20,7 @@ private const val MILLI_DIGITS = 3
 /** The words of [TimeText.duration]. */
 internal class DurationText(
     private val resources: Resources,
+    private val width: MeasureFormat.FormatWidth,
 ) {
     private val locale: Locale get() = resources.configuration.locales[0]
 
@@ -42,7 +43,7 @@ internal class DurationText(
                 else -> Measure(milliseconds.cut(digits = 2), MeasureUnit.MILLISECOND)
             }
         return MeasureFormat
-            .getInstance(locale, MeasureFormat.FormatWidth.SHORT)
+            .getInstance(locale, width)
             .format(measure)
             .replace(oldChar = ' ', newChar = NO_BREAK)
     }
@@ -68,7 +69,7 @@ internal class DurationText(
                 .take(2)
                 .filterNot(::isZero)
                 .toList()
-        val format = MeasureFormat.getInstance(locale, MeasureFormat.FormatWidth.SHORT)
+        val format = MeasureFormat.getInstance(locale, width)
         return when {
             parts.size == 2 -> format.formatMeasures(parts.first(), parts.last())
             parts.size == 1 -> format.format(parts.single())

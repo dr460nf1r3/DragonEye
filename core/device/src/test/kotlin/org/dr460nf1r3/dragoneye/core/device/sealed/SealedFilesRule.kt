@@ -44,6 +44,11 @@ internal class SealedFilesRule(
 
     suspend fun load(name: String = "sessions"): String = open(name).data.first()
 
+    /** A directory in the place of the file that is written first has the same effect as a full disk. */
+    fun blockWrites(name: String) = File(root, "sealed/$name.tmp").mkdirs()
+
+    fun permitWrites(name: String) = File(root, "sealed/$name.tmp").delete()
+
     fun storage(): EncryptedStorage {
         val opened = storage ?: openStorage()
         storage = opened

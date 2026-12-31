@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.device.settings.FileNotificationStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
+import org.dr460nf1r3.dragoneye.core.device.settings.FileSilenceTemplateStore
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.AllProfileData
 import org.dr460nf1r3.dragoneye.core.model.EndedLogins
@@ -30,6 +31,10 @@ internal interface ProfileDataModule {
     @Binds
     @IntoSet
     fun queryLogs(store: FileQueryLogStore): ProfileData
+
+    @Binds
+    @IntoSet
+    fun templates(store: FileSilenceTemplateStore): ProfileData
 
     @Binds
     @IntoSet
@@ -77,6 +82,9 @@ internal interface ProfileDataModule {
 
         @Provides
         fun queryLogStore(files: DeviceFiles): FileQueryLogStore = files.queryLogs
+
+        @Provides
+        fun templateStore(files: DeviceFiles): FileSilenceTemplateStore = files.templates
 
         @Provides
         fun choiceStore(files: DeviceFiles): EncryptedChoiceStore = files.choices

@@ -15,7 +15,10 @@ import org.dr460nf1r3.dragoneye.feature.silences.form.SilenceFormViewModel
 import org.dr460nf1r3.dragoneye.feature.silences.list.SilenceFeed
 import org.dr460nf1r3.dragoneye.feature.silences.list.SilenceListViewModel
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
+import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceTemplateKey
 import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblems
+import org.dr460nf1r3.dragoneye.feature.silences.template.SilenceTemplateViewModel
+import org.dr460nf1r3.dragoneye.feature.silences.template.TemplateListViewModel
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
@@ -25,6 +28,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceControl
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeSilenceTemplateStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.feedConditions
 import org.dr460nf1r3.dragoneye.testing.fakes.own
@@ -43,6 +47,7 @@ internal class ScreenEnvironment(
 ) {
     val source = FakeAlertSource()
     val store = FakeKeptStore()
+    val templates = FakeSilenceTemplateStore()
     val network = FakeDeviceNetwork()
     val appLock = FakeAppLockSettings()
     val unlock = FakeDeviceUnlock()
@@ -71,6 +76,13 @@ internal class ScreenEnvironment(
             actions = actions,
             drafts = drafts,
         )
+
+    fun templateList() = TemplateListViewModel(own = profiles.own(sessions), store = templates)
+
+    fun template(
+        key: SilenceTemplateKey,
+        saved: SavedStateHandle = SavedStateHandle(),
+    ) = SilenceTemplateViewModel(key = key, own = profiles.own(sessions), store = templates, savedState = saved)
 
     fun form(
         key: SilenceFormKey = SilenceFormKey(),

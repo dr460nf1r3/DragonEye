@@ -8,18 +8,17 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.ui.button.OtherButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedButtonHeight
-import org.dr460nf1r3.dragoneye.core.ui.layout.ConnectedChoice
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.silences.R
-import org.dr460nf1r3.dragoneye.feature.silences.component.label
+import org.dr460nf1r3.dragoneye.feature.silences.component.PeriodChoice
 import java.time.Instant
 import java.time.ZoneId
 
-/** The [period] is null if the end is another time. */
+/** The [minutes] are the chosen duration, or null if the end is another time. */
 @Composable
 internal fun EndFields(
     end: Instant,
-    period: SilencePeriod?,
+    minutes: Int?,
     zone: ZoneId,
     isTooEarly: Boolean,
     onChange: (Instant) -> Unit,
@@ -35,9 +34,7 @@ internal fun EndFields(
         modifier = modifier,
     ) { openPicker ->
         ChipRow {
-            ConnectedChoice(options = SilencePeriod.entries, chosen = period, onChoose = onEndAfter) {
-                stringResource(it.label)
-            }
+            PeriodChoice(minutes, onChoose = onEndAfter)
             OtherButton(
                 text = stringResource(R.string.silences_other_time),
                 onClick = openPicker,

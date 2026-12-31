@@ -12,15 +12,20 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import kotlinx.coroutines.runBlocking
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
+import org.dr460nf1r3.dragoneye.core.alerts.template.SilenceTemplate
+import org.dr460nf1r3.dragoneye.core.alerts.template.with
 import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
+import org.dr460nf1r3.dragoneye.feature.silences.DISK
 import org.dr460nf1r3.dragoneye.feature.silences.EXPIRED
 import org.dr460nf1r3.dragoneye.feature.silences.NOW
 import org.dr460nf1r3.dragoneye.feature.silences.PROFILE
+import org.dr460nf1r3.dragoneye.feature.silences.REBOOT
 import org.dr460nf1r3.dragoneye.feature.silences.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.silences.alert
 import org.dr460nf1r3.dragoneye.feature.silences.silence
@@ -47,6 +52,7 @@ class SilenceListScreenTest {
 
     private var screens = ScreenEnvironment()
     private val opened = mutableListOf<String>()
+    private val saved = mutableListOf<SilenceTemplate>()
     private val haptics = FeltHaptics()
     private var signIns = 0
 
@@ -186,6 +192,42 @@ class SilenceListScreenTest {
         assertEquals(listOf("settings"), opened)
     }
 
+    @Test
+    fun `a new silence has no question without a template`() {
+        show()
+
+        compose.onNodeWithContentDescription("New silence").performClick()
+
+        assertEquals(listOf("new"), opened)
+    }
+
+    @Test
+    fun `a new silence offers the templates and the empty form`() {
+        runBlocking { screens.templates.update(PROFILE.id) { it.with(REBOOT) } }
+        show()
+
+        compose.onNodeWithContentDescription("New silence").performClick()
+        text("30 minutes · instance = web-1").performClick()
+        compose.onNodeWithContentDescription("New silence").performClick()
+        text("Empty silence").performClick()
+
+        assertEquals(listOf("Reboot web-1", "new"), opened)
+        text("Empty silence").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a silence of the list becomes a template with its duration`() {
+        screens.silences.silences += silence("one")
+        show()
+
+        compose.onNodeWithContentDescription("More").performClick()
+        text("Save as template").performClick()
+
+        val expected = SilenceTemplate(name = "", matchers = listOf(DISK), minutes = 120, comment = "Maintenance one")
+        assertEquals(listOf(expected), saved)
+        assertEquals(emptyList<String>(), opened)
+    }
+
     private fun assertRefused(
         silence: Silence,
         action: String,
@@ -203,14 +245,18 @@ class SilenceListScreenTest {
 
     private fun show() {
         val viewModel = screens.list()
+        val templates = screens.templateList()
         compose.setContent {
             Themed(haptics = haptics) {
                 SilenceListRoute(
                     onOpen = { opened += it.value },
-                    onCreate = { opened += "new" },
+                    onCreate = { opened += it?.name ?: "new" },
+                    onSaveTemplate = { saved += it },
+                    onEditTemplate = { opened += "edit ${it.name}" },
                     common = CommonLinks(onSignIn = { signIns++ }, onOpenSettings = { opened += "settings" }),
                     onBack = {},
                     viewModel = viewModel,
+                    templateViewModel = templates,
                 )
             }
         }

@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.feature.silences.form
 
-import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceProblem
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
 import org.dr460nf1r3.dragoneye.core.model.NetworkState
@@ -41,7 +40,7 @@ private val COUNTED =
                 end = NOW + HOUR,
                 creator = "Dragon",
                 comment = "New disks",
-                period = SilencePeriod.ONE_HOUR,
+                minutes = 60,
             ),
         isNew = true,
         matched = MatchedAlerts.Found(List(7) { alert("DiskFull", instance = "node-$it") }),

@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.ui.time
 
 import android.content.res.Resources
+import android.icu.text.MeasureFormat
 import android.text.format.DateFormat
 import android.text.format.DateUtils
 import androidx.compose.runtime.Composable
@@ -93,12 +94,17 @@ public class TimeText(
     /**
      * For example "2 hr, 5 min". It has at most two units, because nobody needs the minutes of something that lasts for
      * days. The [smallest] unit is minutes, seconds or milliseconds. With milliseconds, a length below ten seconds has
-     * the digits that a measured time needs, for example "1.2 ms" or "3 sec".
+     * the digits that a measured time needs, for example "1.2 ms" or "3 sec". One that is not [isShort] has whole
+     * words, for example "2 hours, 5 minutes", for a time that the user chose.
      */
     public fun duration(
         length: Duration,
         smallest: ChronoUnit = ChronoUnit.MINUTES,
-    ): String = DurationText(resources).text(length, smallest)
+        isShort: Boolean = true,
+    ): String {
+        val width = if (isShort) MeasureFormat.FormatWidth.SHORT else MeasureFormat.FormatWidth.WIDE
+        return DurationText(resources, width).text(length, smallest)
+    }
 
     private fun nearDate(
         time: Instant,

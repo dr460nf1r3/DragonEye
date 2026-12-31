@@ -708,7 +708,6 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `core/look/src/main/res/drawable/look_ok.xml`
 - `core/look/src/main/res/drawable/look_warning.xml`
 - `core/queryview/src/main/res/drawable/queryview_run.xml`
-- `core/queryview/src/main/res/drawable/queryview_save.xml`
 - `core/queryview/src/main/res/drawable/queryview_stop.xml`
 - `core/ui/src/main/res/drawable/ui_add.xml`
 - `core/ui/src/main/res/drawable/ui_alert.xml`
@@ -726,6 +725,7 @@ of the licence is at <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 - `core/ui/src/main/res/drawable/ui_log.xml`
 - `core/ui/src/main/res/drawable/ui_more.xml`
 - `core/ui/src/main/res/drawable/ui_query.xml`
+- `core/ui/src/main/res/drawable/ui_save.xml`
 - `core/ui/src/main/res/drawable/ui_search.xml`
 - `core/ui/src/main/res/drawable/ui_settings.xml`
 - `core/variableview/src/main/res/drawable/variableview_variables.xml`

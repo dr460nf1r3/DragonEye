@@ -9,6 +9,7 @@ android {
 }
 
 dependencies {
+    api(project(":core:alerts"))
     api(project(":core:auth"))
     api(project(":core:backup"))
     api(project(":core:dashboard"))
@@ -20,7 +21,6 @@ dependencies {
     api(project(":core:surface"))
     api(project(":core:update"))
 
-    implementation(project(":core:alerts"))
     implementation(libs.androidx.datastore.core)
     implementation(libs.androidx.datastore.tink)
     implementation(libs.kotlinx.coroutines.core)

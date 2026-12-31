@@ -21,8 +21,8 @@ public fun BarTextButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isEnabled: Boolean = true,
     @DrawableRes icon: Int? = null,
+    isEnabled: Boolean = true,
 ) {
     LookButton(
         look = ButtonLook(ButtonDefaults.textButtonColors()),

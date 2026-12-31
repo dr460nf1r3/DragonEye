@@ -7,7 +7,6 @@ import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedStorage
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeySetFile
 import org.dr460nf1r3.dragoneye.core.device.sealed.MemoryMasterKey
 import org.dr460nf1r3.dragoneye.core.model.Profile
-import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.core.query.log.withSaved
@@ -17,7 +16,7 @@ import java.io.File
 
 /** After a change of the address, the store only has what the user types at the new one. */
 @RunWith(RobolectricTestRunner::class)
-internal class QueryLogProfileDataTest : SettingsProfileDataTest(ProfileEnd.entries.toSet() - ProfileEnd.MOVED) {
+internal class QueryLogProfileDataTest : SettingsProfileDataTest(ENDS_OF_AN_ADDRESS) {
     private val storage by lazy {
         EncryptedStorage(
             directory = File(folder.root, "sealed"),

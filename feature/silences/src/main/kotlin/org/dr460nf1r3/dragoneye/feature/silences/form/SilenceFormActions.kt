@@ -7,6 +7,7 @@ internal data class SilenceFormActions(
     val onChange: (SilenceForm) -> Unit = {},
     val onEndAfter: (SilencePeriod) -> Unit = {},
     val onSave: () -> Unit = {},
+    val onSaveTemplate: () -> Unit = {},
     val onConfirm: () -> Unit = {},
     val onCancel: () -> Unit = {},
     val onRetry: () -> Unit = {},

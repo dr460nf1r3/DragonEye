@@ -34,6 +34,21 @@ internal object ProfilePartModule {
 
     @Provides
     @IntoSet
+    fun templates(files: DeviceFiles): ProfilePart<*> =
+        SavedOfProfile(
+            name = "silence-templates",
+            format = SavedTemplates.serializer(),
+            saved = { profile ->
+                files.templates
+                    .users(profile, files.endsOf(profile))
+                    .then { Outcome.Success(it?.let(::SavedTemplates)) }
+            },
+            save = { profile, templates -> files.templates.addUsers(profile, templates.users) },
+            accepts = { it.isValid },
+        )
+
+    @Provides
+    @IntoSet
     fun choices(files: DeviceFiles): ProfilePart<*> =
         SavedOfProfile(
             name = "choices",

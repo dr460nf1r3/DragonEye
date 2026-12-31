@@ -3,6 +3,8 @@ package org.dr460nf1r3.dragoneye.core.device.backup
 import kotlinx.coroutines.flow.first
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
+import org.dr460nf1r3.dragoneye.core.alerts.template.SilenceTemplate
+import org.dr460nf1r3.dragoneye.core.alerts.template.with
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableOption
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableValue
@@ -38,6 +40,14 @@ internal val WORK: Profile =
     SAMPLE_PROFILE.copy(id = ProfileId("work"), name = "Work", login = LoginMethod.Password, alertmanagerUid = "am")
 internal val LAB: Profile =
     SAMPLE_PROFILE.copy(id = ProfileId("lab"), name = "Lab", login = LoginMethod.ServiceAccount)
+
+private val REBOOT =
+    SilenceTemplate(
+        name = "Reboot web-1",
+        matchers = listOf(LabelMatcher(name = "instance", value = "web-1")),
+        minutes = 30,
+        comment = "New kernel",
+    )
 
 private fun session(
     id: String,
@@ -76,6 +86,13 @@ internal val LOGINS_OF_ALL: String =
 
 /** Each setting and each store has another value than the default. */
 internal suspend fun BackupPhone.fill(): BackupPhone {
+    fillFirstFormat()
+    files.templates.update(HOME.id) { it.with(REBOOT) }.expectSuccess()
+    return this
+}
+
+/** Without what later versions of the app added to the backup. */
+internal suspend fun BackupPhone.fillFirstFormat(): BackupPhone {
     saveLogins(LOGINS_OF_ALL)
     listOf(HOME, WORK, LAB).forEach { files.profiles.save(it).expectSuccess() }
     files.profiles.activate(WORK.id).expectSuccess()
@@ -155,6 +172,7 @@ private suspend fun BackupPhone.visibleOf(profile: Profile): List<Any?> =
         authentication.sessions.state(profile.id).first(),
         authentication.relayTokens.isSaved(profile).first(),
         files.queryLogs.log(profile.id).first(),
+        files.templates.templates(profile.id).first(),
         files.choices.read(profile, "node"),
         files.notifications
             .state(profile.id)
