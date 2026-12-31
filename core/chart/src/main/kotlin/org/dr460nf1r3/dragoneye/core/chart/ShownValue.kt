@@ -30,14 +30,20 @@ public data class ShownValue(
  * The values of a stat panel for a place that cannot draw it. Another panel has none. Such a place has no notices, so a
  * missing transformation and a regular expression without an effect are errors.
  */
-public fun PanelReading.shownValues(locale: Locale = Locale.getDefault()): Outcome<List<ShownValue>> {
+public fun PanelReading.shownValues(locale: Locale = Locale.getDefault()): Outcome<List<ShownValue>> =
+    checked { refused ->
+        (panel.content as? PanelContent.Stat)?.let { valuesOf(it, Region(locale, zone), refused) }.orEmpty()
+    }
+
+/** The [result], unless the panel has a problem that the app shows as a notice. */
+internal fun <T> PanelReading.checked(result: (RefusedExpressions) -> T): Outcome<T> {
     val missing = data.unsupportedTransformations
     if (missing.isNotEmpty()) return Outcome.Failure(StackError.TransformationsMissing(missing))
     val refused = RefusedExpressions(data.refusedRegexes)
-    val values = (panel.content as? PanelContent.Stat)?.let { valuesOf(it, Region(locale, zone), refused) }.orEmpty()
+    val shown = result(refused)
     val problem = refused.all.firstOrNull()
     return if (problem == null) {
-        Outcome.Success(values)
+        Outcome.Success(shown)
     } else {
         Outcome.Failure(StackError.RegexRefused(problem.expression, problem.isSlow))
     }

@@ -9,14 +9,14 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertObserver
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardObserver
 import org.dr460nf1r3.dragoneye.core.model.ProfileData
 import org.dr460nf1r3.dragoneye.core.surface.KnownDashboards
+import org.dr460nf1r3.dragoneye.core.surface.PanelSource
 import org.dr460nf1r3.dragoneye.core.surface.ShortcutShelf
-import org.dr460nf1r3.dragoneye.core.surface.StatSource
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceDisplay
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceReadings
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceWork
 import org.dr460nf1r3.dragoneye.surface.shortcut.AndroidShortcutShelf
-import org.dr460nf1r3.dragoneye.surface.widget.PanelStatSource
 import org.dr460nf1r3.dragoneye.surface.widget.WidgetDisplay
+import org.dr460nf1r3.dragoneye.surface.widget.WidgetPanelSource
 import org.dr460nf1r3.dragoneye.surface.work.WorkSurfaceQueue
 
 @Module
@@ -26,7 +26,7 @@ internal interface SurfaceModule {
     fun display(display: WidgetDisplay): SurfaceDisplay
 
     @Binds
-    fun stats(source: PanelStatSource): StatSource
+    fun panels(source: WidgetPanelSource): PanelSource
 
     @Binds
     fun work(queue: WorkSurfaceQueue): SurfaceWork

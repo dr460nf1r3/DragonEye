@@ -3,12 +3,8 @@ package org.dr460nf1r3.dragoneye.surface.widget
 import android.R.dimen
 import android.content.Intent
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
-import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
-import androidx.glance.Image
-import androidx.glance.ImageProvider
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.appWidgetBackground
@@ -27,7 +23,6 @@ import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.text.Text
-import org.dr460nf1r3.dragoneye.core.look.Severity
 
 /** The area of a widget. The whole area is one target, and TalkBack reads the [description] in place of its parts. */
 @Composable
@@ -72,7 +67,7 @@ internal fun WidgetParts(
 
 // Only an old value has the clock, so the difference does not depend on the colour alone.
 @Composable
-private fun AgeLine(
+internal fun AgeLine(
     age: String,
     isOld: Boolean,
     tone: WidgetTone,
@@ -87,7 +82,7 @@ private fun AgeLine(
 }
 
 /**
- * One [value] with its mark in front of it. The clock takes the place of the mark of the [severity] if no other part
+ * One [value] with its mark in front of it. The clock takes the place of the [mark] if no other part
  * says that the value is old. The [aside] is behind the value, and [more] is at the end of the line.
  */
 @Composable
@@ -95,7 +90,7 @@ internal fun ValueLine(
     value: String,
     step: WidgetText,
     tone: WidgetTone,
-    severity: Severity?,
+    mark: ValueMark?,
     hasClock: Boolean,
     aside: String? = null,
     more: String? = null,
@@ -103,13 +98,13 @@ internal fun ValueLine(
 ) {
     val width = if (more == null) GlanceModifier else GlanceModifier.fillMaxWidth()
     Row(width, verticalAlignment = Alignment.CenterVertically) {
-        val mark = GlanceModifier.size(markSize)
+        val size = GlanceModifier.size(markSize)
         if (hasClock) {
-            OldMark(tone, mark)
-        } else if (severity != null) {
-            SeverityMark(severity, tone, mark)
+            OldMark(tone, size)
+        } else if (mark != null) {
+            Mark(mark, size)
         }
-        if (hasClock || severity != null) Spacer(GlanceModifier.width(markGap(step)))
+        if (hasClock || mark != null) Spacer(GlanceModifier.width(markGap(step)))
         Text(value, style = step.style(tone.content), maxLines = 1)
         val space = if (more == null) GlanceModifier else GlanceModifier.defaultWeight()
         if (aside != null) Aside(aside, tone, space)
@@ -139,18 +134,3 @@ internal fun WidgetRuler.lineWidth(
 // A value as small as the text around it also has the gap of that text.
 private fun markGap(step: WidgetText): Dp =
     if (step < WidgetText.SMALL) WidgetScale.spacing.iconGap else WidgetScale.spacing.lineGap
-
-@Composable
-internal fun SeverityMark(
-    severity: Severity,
-    tone: WidgetTone,
-    modifier: GlanceModifier = GlanceModifier,
-) {
-    val mark = remember(severity) { ImageProvider(severity.toMark()) }
-    Image(
-        provider = mark,
-        contentDescription = null,
-        colorFilter = ColorFilter.tint(tone.marks.mark(severity)),
-        modifier = modifier,
-    )
-}

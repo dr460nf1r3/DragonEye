@@ -26,6 +26,18 @@
                 android:resource="@xml/surface_stat_widget" />
         </receiver>
 
+        <receiver
+            android:name=".widget.ChartWidgetReceiver"
+            android:exported="false"
+            android:label="@string/surface_chart">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/surface_chart_widget" />
+        </receiver>
+
         <!-- Only Android starts it, for the launcher that adds or changes a widget. -->
         <activity
             android:name=".setup.WidgetSetupActivity"

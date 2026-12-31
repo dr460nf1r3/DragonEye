@@ -396,9 +396,9 @@ The built-in variables are:
   into titles, queries and labels, so nothing of a dashboard with such a variable is stored: it has no snapshot and no
   kept choices, and a widget does not offer its panels.
 - Shortcut: A shortcut opens the dashboard with the kept choices. Its ID does not change, because Android keeps it.
-- Stat widget: The last step of the setup shows the variables of the panel, with the kept choices as the start values.
-  These are the ones in its queries, its title, the names of its values and its conditions, and the ones behind them.
-  The step does not appear if the user can change none of them.
+- Stat widget and chart widget: The last step of the setup shows the variables of the panel, with the kept choices as
+  the start values. These are the ones in its queries, its title, the names of its values and its conditions, and the
+  ones behind them. The step does not appear if the user can change none of them.
 - The widget stores only the choices that differ from the dashboard, and only for these variables. A copy of a repeated
   panel keeps the value of the repeat in its key, so the setup does not offer this variable.
 - Each change asks for the dashboard again, because another value can change the options and the panels. "Save" is off
@@ -421,7 +421,7 @@ widget shows them too (section 12). The other parts are in these modules:
 - `data:prometheus`: `SourceVariables` with the filter for PromQL. It uses the parser of `core:query`.
 - `data:loki`: `SourceVariables` with the filter for LogQL.
 - `core:device`: `ChoiceStore` in the encrypted storage.
-- `core:surface`, `surface`: the values of a stat widget and their setup step.
+- `core:surface`, `surface`: the values of a stat widget or a chart widget and their setup step.
 - `feature:dashboards`: the tabs, the menu of links and the changes that a sheet makes to the dashboard.
 
 `SourceVariables` gives the options of a query, the labels, values and operators of a filter, and a query with its

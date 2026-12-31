@@ -5,5 +5,7 @@ internal data class SetupRequest(
     val widget: Int,
     val kind: Kind,
 ) {
-    enum class Kind { ALERTS, STAT }
+    val hasPanel: Boolean get() = kind != Kind.ALERTS
+
+    enum class Kind { ALERTS, STAT, CHART }
 }

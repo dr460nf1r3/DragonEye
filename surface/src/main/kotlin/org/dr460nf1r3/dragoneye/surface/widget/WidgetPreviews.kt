@@ -20,6 +20,7 @@ internal suspend fun Context.publishPreviews() {
         AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN or AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD,
     )
     publishPreview(StatWidgetReceiver::class, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
+    publishPreview(ChartWidgetReceiver::class, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
 }
 
 private suspend fun Context.publishPreview(

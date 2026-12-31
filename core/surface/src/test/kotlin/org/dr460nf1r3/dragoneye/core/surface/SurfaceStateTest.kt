@@ -71,6 +71,30 @@ class SurfaceStateTest {
         assertEquals(CPU_OF_WEB, Json.decodeFromString<WidgetChoice>(stored))
     }
 
+    @Test
+    fun `a chart leaves with its widget, its choice and its profile`() {
+        val charts = SurfaceState(widgets = mapOf(3 to HOME_CHART), charts = mapOf(3 to readAt(CPU_CHART)))
+        val other = HOME_CHART.copy(panel = PanelKey("8"))
+
+        assertEquals(SurfaceState(widgets = mapOf(3 to other)), charts.choose(3, other))
+        assertEquals(SurfaceState(), charts.remove(3))
+        assertEquals(SurfaceState(widgets = mapOf(3 to HOME_CHART)), charts.forget(HOME.id))
+        assertEquals(charts, charts.forget(OFFICE.id))
+    }
+
+    @Test
+    fun `the stored format of a chart does not change`() {
+        val charts = SurfaceState(widgets = mapOf(3 to HOME_CHART), charts = mapOf(3 to readAt(CPU_CHART)))
+        val stored =
+            """
+            {"widgets":{"3":{"type":"chart","profile":"home","dashboard":"nodes","panel":"7"}},
+            "charts":{"3":{"last":{"value":"42%","readAt":"2026-12-27T14:00:00Z"}}}}
+            """.trimIndent().replace(oldValue = "\n", newValue = "")
+
+        assertEquals(stored, Json.encodeToString(charts))
+        assertEquals(charts, Json.decodeFromString<SurfaceState>(stored))
+    }
+
     /** An update of the app must still read the file, or each widget asks for its choice again. */
     @Test
     fun `the stored format does not change`() {

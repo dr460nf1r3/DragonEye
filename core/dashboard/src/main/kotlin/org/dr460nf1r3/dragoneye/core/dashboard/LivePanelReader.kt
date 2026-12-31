@@ -91,7 +91,8 @@ internal class LivePanelReader
             val dashboard = resolved.dashboard
             val answer = answers.answer(panel, viewOf(profile, resolved), periods.periodOf(dashboard))
             return answer.then { found ->
-                val reading = PanelReading(panel, found.data, periods.zoneOf(dashboard, panel))
+                val zone = periods.zoneOf(dashboard, panel)
+                val reading = PanelReading(panel = panel, data = found.data, zone = zone, range = found.range)
                 Outcome.Success(reading.takeUnless { found.isConfidential })
             }
         }

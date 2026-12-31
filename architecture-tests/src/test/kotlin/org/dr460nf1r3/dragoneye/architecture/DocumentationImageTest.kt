@@ -72,6 +72,6 @@ class DocumentationImageTest {
     private companion object {
         /** The launcher draws a widget with the colours of the wallpaper, and the watch has its own black theme. */
         val OTHER_SURFACES =
-            listOf(Regex("home-screen/(alerts|old|stat)\\.png"), Regex("watch/.*-round\\.png"))
+            listOf(Regex("home-screen/(alerts|chart|old|stat)\\.png"), Regex("watch/.*-round\\.png"))
     }
 }

@@ -58,7 +58,7 @@ private fun CountRow(
             value = total,
             step = arrangement.step,
             tone = tone,
-            severity = counts.worst().takeUnless { isOld },
+            mark = severityMark(counts.worst(), tone).takeUnless { isOld },
             hasClock = isOld && arrangement.around.age == null,
             aside = label.takeIf { isBeside },
             markSize = markSize,
@@ -95,7 +95,7 @@ private fun CountCard(
                 value = total,
                 step = arrangement.step,
                 tone = tone,
-                severity = counts.worst().takeUnless { hasSide || isOld },
+                mark = severityMark(counts.worst(), tone).takeUnless { hasSide || isOld },
                 hasClock = isOld && arrangement.around.age == null,
             )
             if (hasSide) {
@@ -118,7 +118,7 @@ private fun SeverityLine(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (isColored && line.severity != null) {
-            SeverityMark(line.severity, tone, GlanceModifier.size(WidgetScale.smallMarkSize))
+            Mark(severityMark(line.severity, tone), GlanceModifier.size(WidgetScale.smallMarkSize))
             Spacer(GlanceModifier.width(WidgetScale.spacing.lineGap))
         }
         Text(line.text, style = WidgetText.LABEL.style(tone.content), maxLines = 1)

@@ -138,6 +138,15 @@ class WidgetSetupScreenScreenshotTest {
     fun noPanel() = screen("Setup_noPanel", SetupState(Step.PANEL, Content.Choices(emptyList()), isBackPossible = true))
 
     @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun charts() = screen("Setup_charts_dark", PANELS.copy(hasCharts = true))
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun noChart() =
+        screen("Setup_noChart_german", SetupState(Step.PANEL, Content.Choices(emptyList()), hasCharts = true))
+
+    @Test
     fun signedOut() = screen("Setup_signedOut", DASHBOARDS.copy(content = Content.Failed(StackError.SignedOut)))
 
     private fun screen(

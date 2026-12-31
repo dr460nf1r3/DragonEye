@@ -11,6 +11,8 @@ internal data class SetupState(
     val isBackPossible: Boolean = false,
     /** The app lock is on, so the widget that the user sets up now will hide its value. */
     val isValueHidden: Boolean = false,
+    /** The panels of this widget are charts and not values. */
+    val hasCharts: Boolean = false,
 ) {
     enum class Step { PROFILE, DASHBOARD, PANEL, VARIABLES }
 

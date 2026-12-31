@@ -1,11 +1,12 @@
 package org.dr460nf1r3.dragoneye.core.surface
 
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.Reading
 import java.time.Instant
 
 /**
  * What the app knows when it draws a surface. The counts of the alerts are visible in each case, because a number does
- * not say what is broken. The app lock and the lock screen hide the names, and the app lock also hides a stat panel.
+ * not say what is broken. The app lock and the lock screen hide the names, and the app lock also hides a panel.
  */
 internal class SurfaceFacts(
     private val state: SurfaceState,
@@ -27,12 +28,28 @@ internal class SurfaceFacts(
         now: Instant,
     ): SurfaceScene<StatValues> =
         chosen<WidgetChoice.Stat, StatValues>(widget) { choice, profile ->
-            val destination = SurfaceDestination.Dashboard(profile.id, choice.dashboard)
-            if (isAppLocked) {
-                SurfaceScene(null, SurfaceContent.Missing(SurfaceContent.Reason.LOCKED), destination)
-            } else {
-                SurfaceScene(profile.name, state.stats[widget].contentAt(now), destination)
-            }
+            SurfaceDestination.Dashboard(profile.id, choice.dashboard).with(profile, state.stats[widget], now)
+        }
+
+    fun chart(
+        widget: Int,
+        now: Instant,
+    ): SurfaceScene<StoredChart> =
+        chosen<WidgetChoice.Chart, StoredChart>(widget) { choice, profile ->
+            SurfaceDestination
+                .PanelPage(profile.id, choice.dashboard, choice.panel)
+                .with(profile, state.charts[widget], now)
+        }
+
+    private fun <T> SurfaceDestination.with(
+        profile: Profile,
+        reading: Reading<T>?,
+        now: Instant,
+    ): SurfaceScene<T> =
+        if (isAppLocked) {
+            SurfaceScene(null, SurfaceContent.Missing(SurfaceContent.Reason.LOCKED), this)
+        } else {
+            SurfaceScene(profile.name, reading.contentAt(now), this)
         }
 
     /** The tile never has a name, because Android shows it on the lock screen too. */

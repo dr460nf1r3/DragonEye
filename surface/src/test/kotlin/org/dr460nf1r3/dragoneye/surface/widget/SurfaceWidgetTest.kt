@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
 import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
 import org.dr460nf1r3.dragoneye.core.surface.choose
 import org.dr460nf1r3.dragoneye.surface.HOME
+import org.dr460nf1r3.dragoneye.surface.HOME_CHART
 import org.dr460nf1r3.dragoneye.surface.HOME_CPU
 import org.dr460nf1r3.dragoneye.surface.SurfaceApplication
 import org.dr460nf1r3.dragoneye.surface.application
@@ -46,6 +47,10 @@ class SurfaceWidgetTest {
                 .choose(WIDGET, HOME_CPU)
         }
         assertEquals(SurfaceDestination.Dashboard(HOME.id, "nodes").toString(), openedBy(StatWidget()).destination)
+
+        store { it.choose(WIDGET, HOME_CHART) }
+        val panel = SurfaceDestination.PanelPage(HOME.id, "nodes", HOME_CHART.panel)
+        assertEquals(panel.toString(), openedBy(ChartWidget()).destination)
     }
 
     @Test

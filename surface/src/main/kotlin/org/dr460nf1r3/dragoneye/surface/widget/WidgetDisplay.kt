@@ -14,5 +14,6 @@ internal class WidgetDisplay
         override suspend fun redraw() {
             AlertWidget().updateAll(context)
             StatWidget().updateAll(context)
+            ChartWidget().updateAll(context)
         }
     }

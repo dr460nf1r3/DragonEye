@@ -4,6 +4,8 @@
     <string name="surface_alerts_description">Shows how many alerts of a profile fire, by severity.</string>
     <string name="surface_stat">Stat panel</string>
     <string name="surface_stat_description">Shows the values of one stat panel of a dashboard.</string>
+    <string name="surface_chart">Chart panel</string>
+    <string name="surface_chart_description">Shows the chart and the last values of one time series panel of a dashboard.</string>
 
     <string name="surface_firing">firing</string>
     <plurals name="surface_firing_count">
@@ -43,6 +45,7 @@
     <string name="surface_choose_profile">Choose a profile</string>
     <string name="surface_choose_dashboard">Choose a dashboard</string>
     <string name="surface_choose_panel">Choose a stat panel</string>
+    <string name="surface_choose_chart">Choose a chart</string>
     <string name="surface_choose_values">Choose the values</string>
     <string name="surface_save">Save</string>
     <string name="surface_panel_missing">%1$s is not visible</string>
@@ -59,6 +62,8 @@
     <string name="surface_empty_dashboard_hint">Grafana shows no dashboard to this account.</string>
     <string name="surface_empty_panel">No stat panel</string>
     <string name="surface_empty_panel_hint">This dashboard has no panel of the type Stat. Go back and choose another one.</string>
+    <string name="surface_empty_chart">No chart</string>
+    <string name="surface_empty_chart_hint">This dashboard has no panel of the type Time series. Go back and choose another one.</string>
     <string name="surface_lock_notice">The app lock is on</string>
     <string name="surface_lock_notice_hint">The widget shows no value until you turn the app lock off. It still opens the dashboard.</string>
 

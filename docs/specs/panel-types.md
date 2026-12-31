@@ -900,7 +900,7 @@ only in the engine of Java, because Android copies the text and searches it in n
 - A widget never shows a value that the app cannot calculate, because it has no space for a notice. This applies to a
   missing transformation, also in a panel whose result the panel shows, to a refused expression, and to a variable with
   several values. The widget shows _Cannot show this panel_, and the app deletes the value from before. The setup
-  of the widget lists a panel with a missing transformation with the reason, and the user cannot choose it.
+  of the widget lists a panel of its type with a missing transformation with the reason, and the user cannot choose it.
 - The snapshot of a dashboard keeps the names of the missing transformations with the data, so the panel has its notice
   without a connection too.
 - One difference to Grafana is on purpose. With the flag `g`, Grafana continues the search for the next field at the

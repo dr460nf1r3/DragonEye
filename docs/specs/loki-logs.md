@@ -552,8 +552,8 @@ The [live tail](log-live-tail.md) and the [LogQL charts](logql-charts.md) have t
   shows _Only metrics are saved_. The fill of the kept data and the refresh in the background do not query it.
 - A surface has the same rule, because its file is not encrypted. `PanelReader` of `core:dashboard` gives no values for a
   panel whose answer can have a part of a line, and the surface then has nothing to store. The app deletes a value from
-  before, for example if the query of the panel changed. The stat widget is the only surface that stores a value of a
-  panel. The alerts widget and the tile store counts, and the shortcuts store titles.
+  before, for example if the query of the panel changed. The stat widget and the chart widget are the only surfaces that
+  store values of a panel. The alerts widget and the tile store counts, and the shortcuts store titles.
 - The widget says that it can only show metrics. In its setup, such a panel is in the list with the reason, and the user
   cannot choose it.
 - `Panel.isConfidential` in `core:dashboard` is the only function for this rule, which also covers the spans of a trace.
