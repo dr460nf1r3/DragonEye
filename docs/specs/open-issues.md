@@ -8,12 +8,6 @@ This is the list of the known issues of the app and its [follow-ups](README.md).
 
 The section [Not verified](#not-verified) has what no test on the JVM can show.
 
-## Loki logs
-
-- **Low** `core:model` `VisibleText.kt`: two names can still look equal if they have letters of different scripts with the
-  same picture, a joiner or a variation selector where an emoji or a script needs it, or if they only differ behind the
-  cut and have the same length.
-
 ## Annotations
 
 - **Medium** `data:prometheus` `ProxyAlertStates.kt`: if more than 500 alerts were active in the time range, one that is

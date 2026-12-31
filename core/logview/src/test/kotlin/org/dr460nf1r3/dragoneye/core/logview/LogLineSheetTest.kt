@@ -77,8 +77,9 @@ class LogLineSheetTest {
             compose.onAllNodesWithText("payload", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
 
-        listOf("job", "payload").forEach {
-            assertShown(hasText(it) and hasText("x".repeat(SHOWN_CHARACTERS) + "… [${value.length}]"))
+        val start = "x".repeat(SHOWN_CHARACTERS) + "… [${value.length} "
+        listOf("job", "payload").forEach { name ->
+            assertShown(hasText(name) and hasText(start, substring = true))
         }
         choose("payload", action = "Copy the value")
 

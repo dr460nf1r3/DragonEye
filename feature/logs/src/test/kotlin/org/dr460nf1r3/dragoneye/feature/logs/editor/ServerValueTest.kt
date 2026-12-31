@@ -41,7 +41,7 @@ class ServerValueTest {
         }
 
         compose.onNodeWithText("""safe\u202Egpj.exe""").performClick()
-        compose.onNodeWithText("x".repeat(1_000) + "… [200000]").performClick()
+        compose.onNodeWithText("x".repeat(1_000) + "… [200000 ", substring = true).performClick()
 
         assertEquals(listOf(turned, long), chosen)
     }
@@ -76,7 +76,7 @@ class ServerValueTest {
         show(BuilderQuery(listOf(matcher), lineFilters = listOf(LineFilter(long))))
 
         compose.onNodeWithText("""host="safe\u202Egpj.exe"""").assertExists()
-        compose.onNodeWithText("""|= "${"x".repeat(996)}… [200005]""").performClick()
+        compose.onNodeWithText("""|= "${"x".repeat(996)}… [200005 """, substring = true).performClick()
 
         assertEquals(listOf(BuilderQuery(listOf(matcher))), changes)
     }
