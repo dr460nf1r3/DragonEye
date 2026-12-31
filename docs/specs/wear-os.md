@@ -514,8 +514,8 @@ case does not compile without a text. The list, the screen of an alert, the dimm
   so the timeline of the tile has one more entry for each of these times.
 - The complication has no timeline. The watch face of a Pixel Watch 4 crashed after an update to a version that sent one with an
   entry for each profile (`View#loadTimedTexture: startTime is later than endTime`). The library cuts the times to full seconds,
-  so two profiles that the phone read in the same second gave an entry with the same start and end. That this entry caused the
-  crash is likely, but not proven. Without a timeline, the watch face gets no time at all.
+  so two profiles that the phone read in the same second gave an entry with the same start and end. Without a timeline,
+  the watch face gets no time at all, and it does not crash any more. That this entry caused the crash is likely, but not proven.
 - If the watch does not know the current alerts of a profile, for example because it is signed out, the counts have a doubt.
   The complication then has a question mark after each number and says the reason in its description.
 - An old tile says "Old data" and has the date and the time of the last answer. It has no name of an alert, and without an
