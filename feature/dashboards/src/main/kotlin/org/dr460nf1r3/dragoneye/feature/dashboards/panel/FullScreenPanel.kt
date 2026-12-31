@@ -19,13 +19,18 @@ import org.dr460nf1r3.dragoneye.core.chart.isZoomable
 import org.dr460nf1r3.dragoneye.core.chart.panel.PanelTile
 import org.dr460nf1r3.dragoneye.core.chart.time.text
 import org.dr460nf1r3.dragoneye.core.dashboard.isStackWide
+import org.dr460nf1r3.dragoneye.core.dashboard.logs.sourceOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DataPoint
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
+import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelLogs
 import org.dr460nf1r3.dragoneye.core.dashboard.model.isList
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toWindow
 import org.dr460nf1r3.dragoneye.core.diagram.DiagramInput
 import org.dr460nf1r3.dragoneye.core.diagram.LargePanelDiagram
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
+import org.dr460nf1r3.dragoneye.core.logs.LogLine
+import org.dr460nf1r3.dragoneye.core.logs.surrounding.LinePlace
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.layout.EqualButtons
@@ -184,9 +189,27 @@ private fun LargeChart(
             range = result.answer?.range,
             zone = state.zone,
             events = events,
-            touch = PanelTouch(onPoint) { link -> onAction(FullScreenPanelAction.OpenLink(link)) },
+            touch =
+                PanelTouch(
+                    onPoint = onPoint,
+                    onLink = { onAction(FullScreenPanelAction.OpenLink(it)) },
+                    onShowSurrounding = state.logs.showSurrounding(data, onAction),
+                ),
         )
     }
+}
+
+// Null until the panel knows its queries, whose data source has the other lines.
+private fun List<PanelLogs>.showSurrounding(
+    data: PanelData,
+    onAction: (FullScreenPanelAction) -> Unit,
+): ((LogLine) -> Unit)? {
+    val queries = filterIsInstance<PanelLogs.Lines>()
+    val show = { line: LogLine ->
+        val source = data.sourceOf(line, queries)
+        if (source != null) onAction(FullScreenPanelAction.ShowSurrounding(LinePlace(source, line)))
+    }
+    return show.takeIf { queries.isNotEmpty() }
 }
 
 private fun eventActions(

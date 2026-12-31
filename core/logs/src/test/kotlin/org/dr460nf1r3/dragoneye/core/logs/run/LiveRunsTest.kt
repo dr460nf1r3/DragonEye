@@ -3,8 +3,8 @@ package org.dr460nf1r3.dragoneye.core.logs.run
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import org.dr460nf1r3.dragoneye.core.logs.DroppedLines
+import org.dr460nf1r3.dragoneye.core.logs.LogCapacity
 import org.dr460nf1r3.dragoneye.core.logs.LogGap
-import org.dr460nf1r3.dragoneye.core.logs.LogPaging
 import org.dr460nf1r3.dragoneye.core.logs.LogTail
 import org.dr460nf1r3.dragoneye.core.logs.run.LiveState.Phase
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -115,11 +115,11 @@ class LiveRunsTest : LiveScene() {
         test {
             begin()
             live.follow(false)
-            repeat(LogPaging.MAX_LINES / 100 + 1) { message ->
+            repeat(LogCapacity.WHOLE.lines / 100 + 1) { message ->
                 source.receive(*Array(100) { line("$message-$it", at = message * 100 + it) })
                 pass(250.milliseconds)
             }
-            assertEquals(LogPaging.MAX_LINES, state.waiting)
+            assertEquals(LogCapacity.WHOLE.lines, state.waiting)
 
             live.follow(true)
             runCurrent()

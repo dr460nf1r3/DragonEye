@@ -48,6 +48,23 @@ class ProxyLogSourceTest {
         }
 
     @Test
+    fun `asks for the oldest lines of the range, and gives the newest of them first`() =
+        runTest {
+            val newest = page(limit = 500).expectSuccess()
+
+            val oldest = page(limit = 500, LogQuery.Direction.FORWARD).expectSuccess()
+
+            assertEquals(newest.lines.map { it.time }, oldest.lines.map { it.time })
+            assertEquals(
+                "forward",
+                http.requests
+                    .last()
+                    .query
+                    .toMap()["direction"],
+            )
+        }
+
+    @Test
     fun `asks for the names and the values of the labels, with and without a selector`() =
         runTest {
             http.answer = { answer("label-names.json") }
@@ -144,7 +161,10 @@ class ProxyLogSourceTest {
         }
     }
 
-    private suspend fun page(limit: Int): Outcome<LogPage> = source.lines(SAMPLE_PROFILE, query(limit)).single()
+    private suspend fun page(
+        limit: Int,
+        direction: LogQuery.Direction = LogQuery.Direction.BACKWARD,
+    ): Outcome<LogPage> = source.lines(SAMPLE_PROFILE, query(limit).copy(direction = direction)).single()
 
     private fun tail() =
         source.tail(profile = SAMPLE_PROFILE, source = "loki/1", expression = SELECTOR, since = range.start)

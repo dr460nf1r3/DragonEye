@@ -2,6 +2,8 @@ package org.dr460nf1r3.dragoneye.core.logview
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,6 +28,8 @@ import org.dr460nf1r3.dragoneye.core.logs.line.level
 import org.dr460nf1r3.dragoneye.core.logs.logql.FilterPlace
 import org.dr460nf1r3.dragoneye.core.logs.logql.LineFilterRequest
 import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
+import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoicePage
 import org.dr460nf1r3.dragoneye.core.ui.layout.SectionHeading
 import org.dr460nf1r3.dragoneye.core.ui.layout.headingItem
@@ -39,7 +43,7 @@ private val MARK = 56.dp
 
 /**
  * Everything about one line. It can have thousands of fields, so the list is lazy. Without [onFilter], the user can
- * only copy a label. A null [onClose] is for a pane.
+ * only copy a label. A null [onClose] is for a pane. The [onShowSurrounding] opens the lines before and after the line.
  */
 @Composable
 public fun LogLineDetail(
@@ -47,6 +51,7 @@ public fun LogLineDetail(
     zone: ZoneId,
     onClose: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onShowSurrounding: ((LogLine) -> Unit)? = null,
     onFilter: ((LineFilterRequest) -> Unit)? = null,
 ) {
     val level = remember(line) { line.level }
@@ -61,7 +66,7 @@ public fun LogLineDetail(
         mark = level?.let { { StatusMark(it.look, contentDescription = null, size = MARK) } },
     ) {
         LazyColumn(Modifier.weight(1f, fill = false)) {
-            item { CopyLine(line.text, copy) }
+            item { LineButtons(line = line, onCopy = copy, onShowSurrounding = onShowSurrounding) }
             heading(R.string.logview_line)
             itemsIndexed(parts) { index, part ->
                 TextPart(part, isFirst = index == 0, isLast = index == parts.lastIndex)
@@ -93,15 +98,21 @@ public fun LogLineDetail(
 }
 
 @Composable
-private fun CopyLine(
-    text: String,
+private fun LineButtons(
+    line: LogLine,
     onCopy: (String) -> Unit,
+    onShowSurrounding: ((LogLine) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    if (text.canBeCopied()) {
-        FirstButton(stringResource(R.string.logview_copy_line), onClick = { onCopy(text) }, modifier = modifier)
-    } else {
-        Text(stringResource(R.string.logview_too_long), modifier)
+    val isCopyable = line.text.canBeCopied()
+    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
+        if (!isCopyable) Text(stringResource(R.string.logview_too_long))
+        ChipRow {
+            if (isCopyable) FirstButton(stringResource(R.string.logview_copy_line), onClick = { onCopy(line.text) })
+            if (onShowSurrounding != null) {
+                SecondButton(stringResource(R.string.logview_surrounding), onClick = { onShowSurrounding(line) })
+            }
+        }
     }
 }
 

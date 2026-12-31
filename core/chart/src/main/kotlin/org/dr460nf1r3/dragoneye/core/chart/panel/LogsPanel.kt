@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.chart.PanelTouch
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.dashboard.logs.logLines
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
@@ -31,7 +32,7 @@ internal fun LogsPanel(
     content: PanelContent.Logs,
     range: TimeRange?,
     zone: ZoneId,
-    hasDetails: Boolean,
+    touch: PanelTouch?,
     modifier: Modifier = Modifier,
 ) {
     Calculated(
@@ -44,7 +45,7 @@ internal fun LogsPanel(
             content = content,
             range = range,
             zone = zone,
-            hasDetails = hasDetails,
+            touch = touch,
         )
     }
 }
@@ -55,7 +56,7 @@ private fun LogsPanel(
     content: PanelContent.Logs,
     range: TimeRange?,
     zone: ZoneId,
-    hasDetails: Boolean,
+    touch: PanelTouch?,
     modifier: Modifier = Modifier,
 ) {
     val time = ShownTime(now = range?.end ?: lines.firstOrNull()?.run { line.time } ?: Instant.EPOCH, zone = zone)
@@ -67,11 +68,13 @@ private fun LogsPanel(
             lines = lines,
             content = content,
             time = time,
-            onOpen = open::show.takeIf { hasDetails && content.hasDetails },
+            onOpen = open::show.takeIf { touch != null && content.hasDetails },
             modifier = modifier,
         )
     }
-    open.line?.let { LogLineSheet(line = it, zone = zone, onDismiss = open::close) }
+    open.line?.let {
+        LogLineSheet(line = it, zone = zone, onDismiss = open::close, onShowSurrounding = touch?.onShowSurrounding)
+    }
 }
 
 @Composable
