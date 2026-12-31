@@ -27,6 +27,9 @@ val phoneManifest = configurations.consumable(PHONE_MANIFEST)
 androidComponents {
     // The plugin adds this build type for benchmarks, and the project has none.
     beforeVariants(selector().withBuildType("benchmarkRelease")) { it.enable = false }
+    // The plugin copies this build type from release and turns off only isMinifyEnabled, which optimization.enable
+    // overrides. The recording would have the names that R8 gives, and they are different in the next build.
+    finalizeDsl { it.buildTypes.named("nonMinifiedRelease") { optimization.enable = false } }
     onVariants { variant ->
         val name = variant.name.replaceFirstChar(Char::uppercase)
         val shortcuts =

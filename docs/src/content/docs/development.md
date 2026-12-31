@@ -222,6 +222,10 @@ The script installs the CA of the test stack on the device and writes the profil
 `BaselineProfileTest.kt` to `null` and commit both. The architecture tests fail
 afterwards if the profile is missing.
 
+The recording uses a build without R8, because R8 gives short names such as `Lb45;` to the
+classes and these names change with each build. If the profile has such names, the
+architecture tests refuse it.
+
 The repository has no recorded profile, so the app only has the profiles of its libraries.
 `ScriptedSetupTest` finds the elements of its steps until the
 login on the real screens. The recording itself may still need a correction. It sets the

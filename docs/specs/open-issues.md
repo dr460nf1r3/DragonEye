@@ -40,7 +40,7 @@ These items have no proof, because they need a device or a service that the test
 - The F-Droid repository on GitHub Pages.
 - The installation and the update with an F-Droid client and with Obtainium, and the login while both flavors are installed.
 - The memory of the relay (`-Xmx128m`) with 1,000 devices that have matchers.
-- The baseline profile, which needs a recording on a device.
+- The baseline profile, which needs a recording on a device from a build without R8.
 
 ## Verified on devices
 
