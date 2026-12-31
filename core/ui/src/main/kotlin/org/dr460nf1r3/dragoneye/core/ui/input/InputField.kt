@@ -63,6 +63,7 @@ public fun InputField(
     hint: String? = null,
     problem: String? = null,
     hasRoomForProblem: Boolean = true,
+    action: InputAction? = null,
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ) {
@@ -75,6 +76,7 @@ public fun InputField(
                 hint = hint,
                 problem = problem,
                 hasRoomForProblem = hasRoomForProblem,
+                action = action,
             ),
         modifier = modifier,
         keyboardOptions = keyboardOptions,

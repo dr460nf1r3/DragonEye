@@ -1,7 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.settings.form
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,22 +9,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import org.dr460nf1r3.dragoneye.core.model.BearerToken
 import org.dr460nf1r3.dragoneye.core.model.RedirectUri
 import org.dr460nf1r3.dragoneye.core.ui.button.EdgeTextButton
 import org.dr460nf1r3.dragoneye.core.ui.choice.Choice
 import org.dr460nf1r3.dragoneye.core.ui.choice.Choices
 import org.dr460nf1r3.dragoneye.core.ui.choice.Options
+import org.dr460nf1r3.dragoneye.core.ui.layout.AdvancedSection
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
 import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
@@ -74,26 +68,6 @@ internal fun OidcFields(
                 onChange = { onChange(form.copy(parameters = it)) },
             )
         }
-    }
-}
-
-// A problem inside keeps the section open, because the user must see it.
-@Composable
-private fun AdvancedSection(
-    hasProblem: Boolean,
-    content: @Composable () -> Unit,
-) {
-    var isOpened by rememberSaveable { mutableStateOf(false) }
-    val isOpen = isOpened || hasProblem
-    val state = stringResource(if (isOpen) R.string.settings_open else R.string.settings_closed)
-    EdgeTextButton(
-        text = stringResource(R.string.settings_advanced),
-        onClick = { isOpened = !isOpen },
-        modifier = Modifier.semantics { stateDescription = state },
-        icon = if (isOpen) Icons.drawable.ui_collapse else Icons.drawable.ui_expand,
-    )
-    AnimatedVisibility(visible = isOpen) {
-        Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.sectionGap)) { content() }
     }
 }
 

@@ -195,6 +195,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | `feature:health`          | Android | Stack health                                                                                                                                                                                     |
 | `feature:settings`        | Android | Profiles, login, app lock, the onboarding, the updates, backup and restore                                                                                                                       |
 | `feature:notifications`   | Android | Notification settings of a profile, quiet hours, severity rules                                                                                                                                  |
+| `feature:assistant`       | Android | The chat, the setup and the settings of the assistant, the editor of the prompt                                                                                                                  |
 | `offline`                 | Android | The work that refreshes the starred dashboards, the alerts and the silences while the app is closed                                                                                              |
 | `push:notifications`      | Android | Notification channels, the notifications and their actions                                                                                                                                       |
 | `push:work`               | Android | The work that refreshes after a push, polls without a relay and repeats the registration                                                                                                         |
@@ -218,7 +219,7 @@ The modules may only have these dependencies on each other. An architecture test
 
 ```
 app                ──▶ feature:dashboards, feature:settings, feature:alerts, feature:silences, feature:history,
-                       feature:query, feature:logs, feature:health, feature:notifications,
+                       feature:query, feature:logs, feature:health, feature:notifications, feature:assistant,
                        offline, surface, update, push:notifications, push:work, push:unifiedpush, push:fcm, wear:phone,
                        data:assistant, data:grafana, data:github, data:prometheus, data:loki, data:news, data:alertmanager,
                        data:relay, data:health,
@@ -239,6 +240,8 @@ feature:logs       ──▶ core:logs, core:logview, core:query, core:queryview
                        core:ui, core:model
 feature:health     ──▶ core:health, core:alerts, core:kept, core:look, core:ui, core:model
 feature:notifications ──▶ core:notify, core:surface, core:alerts, core:look, core:ui, core:model
+feature:assistant  ──▶ core:assistant, core:alerts, core:auth, core:dashboard, core:look, core:notify, core:query,
+                       core:ui, core:model
 surface            ──▶ core:surface, core:alerts, core:chart, core:dashboard, core:variableview, core:look, core:ui,
                        core:model
 offline            ──▶ core:alerts, core:auth, core:dashboard, core:kept, core:model

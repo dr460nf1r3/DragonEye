@@ -21,11 +21,11 @@ import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.button.mainButtonSize
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
+import org.dr460nf1r3.dragoneye.core.ui.input.SecretField
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.state.ProblemText
 import org.dr460nf1r3.dragoneye.feature.settings.R
-import org.dr460nf1r3.dragoneye.feature.settings.login.SecretField
 
 /** The [onCreate] gets null for a backup without a password. The user has confirmed this on a page of its own then. */
 @Composable

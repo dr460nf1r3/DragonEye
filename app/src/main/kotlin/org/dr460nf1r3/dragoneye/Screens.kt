@@ -7,6 +7,9 @@ import androidx.navigation3.runtime.NavKey
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.alertEntries
+import org.dr460nf1r3.dragoneye.feature.assistant.entry.AssistantSection
+import org.dr460nf1r3.dragoneye.feature.assistant.navigation.AssistantKey
+import org.dr460nf1r3.dragoneye.feature.assistant.navigation.assistantEntries
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.dashboardEntries
 import org.dr460nf1r3.dragoneye.feature.health.navigation.stackHealthEntries
 import org.dr460nf1r3.dragoneye.feature.history.navigation.historyEntries
@@ -65,7 +68,11 @@ internal fun screensOf(
             links = navigator.alertLinks(common, onOpenIn = openIn),
             menu = { alertProfileSelector(onOpen = { links.openAbove(it, AlertListKey()) }) },
         )
-        silenceEntries(navigator, common, onOpenAlert = navigator::openAlert)
+        silenceEntries(
+            navigator = navigator,
+            common = common,
+            onOpenAlert = navigator::openAlert,
+        )
         historyEntries(navigator, common, onOpenAlert = navigator::openAlert)
         consoleEntries(
             navigator = navigator,
@@ -88,6 +95,12 @@ internal fun screensOf(
             onOpenTargets = navigator::openTargetsThatAreDown,
             onOpenRules = navigator::openRulesThatFail,
         )
-        settingsEntries(navigator, login, onOpenNotifications = { navigator.open(NotificationSettingsKey) })
+        settingsEntries(
+            navigator = navigator,
+            login = login,
+            onOpenNotifications = { navigator.open(NotificationSettingsKey) },
+            assistant = { AssistantSection(onOpen = { navigator.open(AssistantKey) }) },
+        )
+        assistantEntries(navigator)
         notificationEntries(navigator, onEditProfile = signIn)
     }

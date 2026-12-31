@@ -11,13 +11,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import org.dr460nf1r3.dragoneye.core.look.Severity
 import org.dr460nf1r3.dragoneye.core.ui.choice.Choice
 import org.dr460nf1r3.dragoneye.core.ui.choice.Choices
 import org.dr460nf1r3.dragoneye.core.ui.choice.Options
-import org.dr460nf1r3.dragoneye.core.ui.choice.SwitchRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Section
-import org.dr460nf1r3.dragoneye.core.ui.state.NoticeCard
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.settings.R
 import org.dr460nf1r3.dragoneye.feature.settings.SetupTags
@@ -99,28 +96,3 @@ private val FormMethod.explanation: Int
             FormMethod.PASSWORD -> R.string.settings_method_password_hint
             FormMethod.SERVICE_ACCOUNT -> R.string.settings_method_token_hint
         }
-
-/** The warning only appears with the switch, so it stays noticeable. */
-@Composable
-internal fun CertificateSwitch(
-    isTrusted: Boolean,
-    onChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.cardGap), modifier = modifier) {
-        SwitchRow(
-            name = stringResource(R.string.settings_certificates),
-            hint = stringResource(R.string.settings_certificates_hint),
-            isOn = isTrusted,
-            onChange = onChange,
-            modifier = Modifier.testTag(SetupTags.PROFILE_USER_CERTIFICATES),
-        )
-        if (isTrusted) {
-            NoticeCard(
-                severity = Severity.WARNING,
-                title = stringResource(R.string.settings_certificates_warning),
-                explanation = stringResource(R.string.settings_certificates_warning_text),
-            )
-        }
-    }
-}

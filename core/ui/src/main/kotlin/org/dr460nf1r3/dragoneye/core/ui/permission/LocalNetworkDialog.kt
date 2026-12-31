@@ -1,30 +1,29 @@
-package org.dr460nf1r3.dragoneye.feature.settings.form
+package org.dr460nf1r3.dragoneye.core.ui.permission
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import org.dr460nf1r3.dragoneye.core.ui.R
 import org.dr460nf1r3.dragoneye.core.ui.dialog.QuestionDialog
-import org.dr460nf1r3.dragoneye.core.ui.permission.rememberLocalNetworkRequest
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
-import org.dr460nf1r3.dragoneye.feature.settings.R
 
 /** Explains the permission before Android asks for it, because Android shows its own question at most two times. */
 @Composable
-internal fun LocalNetworkDialog(
+public fun LocalNetworkDialog(
     host: String,
     onAnswer: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val request = rememberLocalNetworkRequest { onAnswer() }
     QuestionDialog(
-        title = stringResource(R.string.settings_local_network),
-        text = stringResource(R.string.settings_local_network_text, host),
-        confirmLabel = stringResource(R.string.settings_local_network_continue),
+        title = stringResource(R.string.ui_local_server),
+        text = stringResource(R.string.ui_local_server_hint, host),
+        confirmLabel = stringResource(R.string.ui_continue),
         onConfirm = request,
         onDismiss = onAnswer,
         modifier = modifier,
-        dismissLabel = stringResource(R.string.settings_not_now),
+        dismissLabel = stringResource(R.string.ui_not_now),
     )
 }
 

@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.settings.form
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import org.dr460nf1r3.dragoneye.core.ui.permission.LocalNetworkDialog
 import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE
