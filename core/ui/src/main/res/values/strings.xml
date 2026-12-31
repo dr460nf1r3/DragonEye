@@ -32,6 +32,8 @@
     <string name="ui_nothing_changed">%1$s. Nothing was changed. %2$s</string>
     <string name="ui_answer_lost">No answer</string>
     <string name="ui_answer_lost_hint">The change may be saved or not. Check the current state before you repeat it.</string>
+    <string name="ui_already_requested">Change already sent</string>
+    <string name="ui_already_requested_hint">This change is on its way or was sent before, so the app did not send it again. Check the current state before you repeat it.</string>
     <string name="ui_local_network">Local network blocked</string>
     <string name="ui_local_network_hint">The server is in your local network. Android only connects the app to it with your permission.</string>
     <string name="ui_local_network_allow">Allow access</string>

@@ -7,15 +7,11 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedChoiceStore
-import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedKeptStore
-import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedRecentStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileNotificationStore
-import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileSilenceTemplateStore
 import org.dr460nf1r3.dragoneye.core.device.share.CachedShares
-import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.AllProfileData
 import org.dr460nf1r3.dragoneye.core.model.EndedLogins
 import org.dr460nf1r3.dragoneye.core.model.PendingEnds
@@ -44,23 +40,7 @@ internal interface ProfileDataModule {
 
     @Binds
     @IntoSet
-    fun recentDashboards(store: EncryptedRecentStore): ProfileData
-
-    @Binds
-    @IntoSet
     fun notifications(store: FileNotificationStore): ProfileData
-
-    @Binds
-    @IntoSet
-    fun kept(store: EncryptedKeptStore): ProfileData
-
-    @Binds
-    @IntoSet
-    fun keptWrites(writer: KeptWriter): ProfileData
-
-    @Binds
-    @IntoSet
-    fun offline(store: FileOfflineStore): ProfileData
 
     @Binds
     @IntoSet

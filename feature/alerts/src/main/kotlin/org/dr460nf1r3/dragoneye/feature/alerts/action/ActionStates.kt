@@ -5,9 +5,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import org.dr460nf1r3.dragoneye.core.alerts.SilenceChanges
 import org.dr460nf1r3.dragoneye.core.model.finishWrite
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState.Running
-import org.dr460nf1r3.dragoneye.feature.alerts.feed.SilenceChanges
 import javax.inject.Inject
 
 /** What one screen shows about its actions, for one silence and for a selection. */

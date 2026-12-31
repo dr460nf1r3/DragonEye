@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.AnnotationEditor
 import org.dr460nf1r3.dragoneye.core.dashboard.AnnotationSource
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardObserver
+import org.dr460nf1r3.dragoneye.core.dashboard.FreeQueries
 import org.dr460nf1r3.dragoneye.core.dashboard.GrafanaFiles
 import org.dr460nf1r3.dragoneye.core.dashboard.ObservedDashboardCatalog
 import org.dr460nf1r3.dragoneye.core.dashboard.PanelQueries
@@ -36,6 +37,9 @@ internal interface GrafanaModule {
 
     @Binds
     fun bindEditor(editor: GrafanaAnnotationEditor): AnnotationEditor
+
+    @Binds
+    fun bindFreeQueries(queries: GrafanaFreeQueries): FreeQueries
 
     companion object {
         @Provides

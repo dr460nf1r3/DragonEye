@@ -181,5 +181,3 @@ internal fun EventSheet.failed(error: StackError): EventSheet =
     }
 
 internal fun AnnotationAction.Add.toDraft() = AnnotationDraft(text = "", tags = emptyList(), start = start, end = end)
-
-internal fun ChartEvent.Annotation.toDraft() = AnnotationDraft(text = text, tags = tags, start = start, end = end)

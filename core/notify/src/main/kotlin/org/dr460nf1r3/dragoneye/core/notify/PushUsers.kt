@@ -44,6 +44,7 @@ internal fun StackError.toPushProblem(): PushProblem =
 
         is StackError.Server -> if (isTemporary(status)) PushProblem.RELAY_BUSY else PushProblem.RELAY_REFUSED
 
+        StackError.AlreadyRequested,
         StackError.UntrustedCertificate,
         StackError.SignedOut,
         is StackError.RedirectedToLogin,

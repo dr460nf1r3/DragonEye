@@ -16,6 +16,7 @@ class ErrorKindTest {
     private val others =
         listOf(
             StackError.AnswerLost,
+            StackError.AlreadyRequested,
             StackError.LocalNetworkBlocked,
             StackError.UntrustedCertificate,
             StackError.RedirectedToLogin("login.example"),
@@ -44,6 +45,7 @@ class ErrorKindTest {
             listOf(
                 StackError.Forbidden(null),
                 StackError.NotFound,
+                StackError.AlreadyRequested,
                 StackError.QueryFailed("parse error"),
                 StackError.AnswerTooLarge,
                 StackError.Malformed("no fields"),

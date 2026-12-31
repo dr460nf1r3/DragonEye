@@ -21,10 +21,13 @@ import org.dr460nf1r3.dragoneye.core.device.sealed.KeptFolders
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeySetFile
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeySetStorageKey
 import org.dr460nf1r3.dragoneye.core.device.sealed.MasterKey
+import org.dr460nf1r3.dragoneye.core.device.sealed.OwnedFolders
 import org.dr460nf1r3.dragoneye.core.device.settings.CascadingProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAlertListSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppLockSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppearanceSettings
+import org.dr460nf1r3.dragoneye.core.device.settings.FileAssistantSettings
+import org.dr460nf1r3.dragoneye.core.device.settings.FileChatStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileLogSettingsStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileNotificationStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
@@ -38,10 +41,12 @@ import org.dr460nf1r3.dragoneye.core.device.settings.SavedProfileList
 import org.dr460nf1r3.dragoneye.core.device.settings.SettingsFiles
 import org.dr460nf1r3.dragoneye.core.device.settings.StoredProfileOwners
 import org.dr460nf1r3.dragoneye.core.device.settings.applyNightMode
+import org.dr460nf1r3.dragoneye.core.device.settings.hasEndOf
 import org.dr460nf1r3.dragoneye.core.device.share.CachedShares
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.logs.LogSettingsStore
 import org.dr460nf1r3.dragoneye.core.model.Logger
+import org.dr460nf1r3.dragoneye.core.model.PendingEnd
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.ownerOf
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
@@ -120,6 +125,28 @@ internal class DeviceFiles(
             pending = pendingEnds.ends,
             logger = logger,
         )
+    val assistant =
+        FileAssistantSettings(
+            storage = encrypted,
+            profiles = savedProfiles,
+            pending = pendingEnds.ends,
+            logger = logger,
+        )
+    val chats =
+        FileChatStore(
+            folders = OwnedFolders(File(sealed, "chats"), logger),
+            key = key,
+            owners =
+                StoredProfileOwners(
+                    profiles = savedProfiles,
+                    userOf = life.userOf,
+                    pending = pendingEnds.ends,
+                    isHidden = Set<PendingEnd>::hasEndOf,
+                ),
+            clock = clock,
+            logger = logger,
+            disk = disk,
+        )
     val surfaces: SurfaceStore = FileSurfaceStore(settings.surfaces(), pendingEnds.ends)
     val shares =
         CachedShares(
@@ -139,7 +166,7 @@ internal class DeviceFiles(
     val updates: UpdateSettings = FileUpdateSettings(settings.updates(), logger)
     val appearance = FileAppearanceSettings(settings.appearance(), logger, context::applyNightMode)
     val profileList: ProfileListStore = SavedProfileList(shown = profiles, saved = savedProfiles, logger = logger)
-    val restoreJournal: JournalFile = settings.restoreJournal()
+    val restoreJournal: JournalFile = settings.restoreJournal(key)
 
     init {
         scope.launch { deleteUnwanted() }

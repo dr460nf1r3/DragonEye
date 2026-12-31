@@ -27,6 +27,13 @@ class SyntaxNodeTest {
     }
 
     @Test
+    fun `gives the parts of a deep tree`() {
+        val deep = sumsGrammar().parse("(".repeat(20_000) + "1" + ")".repeat(20_000))
+
+        assertEquals(20_000, deep.preorder().count { it.name == "Group" })
+    }
+
+    @Test
     fun `finds the smallest node around a position`() {
         assertEquals("Comment", tree.deepestAt(6).name)
         assertEquals("Identifier", tree.deepestAt(14).name)

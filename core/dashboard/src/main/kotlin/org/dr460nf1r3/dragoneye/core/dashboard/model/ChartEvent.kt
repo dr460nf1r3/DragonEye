@@ -39,7 +39,10 @@ public sealed interface ChartEvent {
         /** The login of the user that wrote the annotation. */
         @Transient
         val author: String? = null,
-    ) : ChartEvent
+    ) : ChartEvent {
+        /** What a user can change of it. */
+        public fun toDraft(): AnnotationDraft = AnnotationDraft(text = text, tags = tags, start = start, end = end)
+    }
 
     @Serializable
     public data class AlertState(

@@ -121,4 +121,8 @@ internal object SettingPartModule {
             save = { answer -> files.updates.update { it.copy(choice = answer.choice) } },
             logger = logger,
         )
+
+    @Provides
+    @IntoSet
+    fun connections(files: DeviceFiles): SettingPart<*> = ConnectionPart(files.assistant)
 }

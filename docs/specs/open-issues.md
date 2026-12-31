@@ -35,6 +35,8 @@ These items have no proof, because they need a device or a service that the test
   known if push services other than ntfy accept a VAPID signature without a contact address.
 - The look of the Live Update of a silence, and how late WorkManager starts it in Doze.
 - The installation and the update with an F-Droid client and with Obtainium, and the login while both flavors are installed.
+- The assistant with a real model of Anthropic and OpenAI and with a local model server. All tests use a scripted model or
+  recorded streams. The limits of the [chat](ai-assistant.md#limits) are start values.
 - The memory of the relay (`-Xmx128m`) with 1,000 devices that have matchers.
 - The effect of the baseline profile on the time of the first start. No benchmark measures it.
 

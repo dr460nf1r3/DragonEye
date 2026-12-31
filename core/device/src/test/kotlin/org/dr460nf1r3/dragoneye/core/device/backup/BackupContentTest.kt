@@ -54,7 +54,7 @@ class BackupContentTest {
     @Test
     fun `a value that no screen lets the user choose makes the file unreadable`() =
         runTest {
-            val phone = phone("one").fill()
+            val phone = phone("one").fill().fillAssistant()
             val file = phone.readableFile()
             val changes =
                 listOf(
@@ -68,6 +68,10 @@ class BackupContentTest {
                     """"minutes":30""" to """"minutes":0""",
                     """"start":"22:00"""" to """"start":"25:00"""",
                     """"ranAt":"2026""" to """"ranAt":"26""",
+                    """"address":"https://models""" to """"address":"http://models""",
+                    """"model":"small"""" to """"model":" """",
+                    """"key":"$MODEL_KEY"""" to """"key":"model\nsecret"""",
+                    """"id":"local"""" to """"id":"cloud"""",
                     """"mode":"dark"""" to """"mode":"later"""",
                 )
 

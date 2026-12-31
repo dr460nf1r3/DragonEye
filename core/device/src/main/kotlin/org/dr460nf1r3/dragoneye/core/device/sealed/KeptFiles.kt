@@ -14,11 +14,21 @@ import java.time.Instant
  * is an `IOException`, and the entry then stays for a later attempt.
  */
 internal class KeptFiles(
-    private val folders: KeptFolders,
+    private val folders: OwnedFolders,
     private val key: Aead,
     private val logger: Logger,
 ) {
     fun header(file: File): KeptHeader? = unlessInvalid(file) { entry(file).header() }
+
+    /** The newest entry is the first one. A read can delete the rest of a write that is in the list of the files. */
+    fun headersIn(folder: File): Map<File, KeptHeader> =
+        folder
+            .listFiles()
+            .orEmpty()
+            .asSequence()
+            .mapNotNull { file -> file.takeIf(File::exists)?.let(::header)?.let { file to it } }
+            .sortedByDescending { (_, header) -> header.readAt }
+            .toMap()
 
     /** The header and the content, or null if the entry is missing or of another version. */
     fun <T> read(
