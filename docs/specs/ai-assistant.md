@@ -66,7 +66,8 @@ The way into the chat is an icon in the top bar of every screen, also of a detai
 - Without a connection there is no icon. The entry in the settings stays and explains the setup, so the feature can be found
   and does not take space from somebody who does not want it.
 - What the screen shows is a chip above the field, for example _Alerts: 5 active_. The user can remove it. It goes to the
-  model with the first question and not before.
+  model with the first question and not before. A later question sends it again only if it is another one than the model
+  has.
 - An empty chat has three questions that fit the screen. They are fixed texts of the app and cost no request.
 - The line above the field names the model, its server and the access.
 - _Stop_ replaces _Send_ while an answer runs. What has arrived stays.
@@ -87,19 +88,24 @@ request opens it in the console, the logs or the alerts.
   without a change, because some models refuse a changed history or lose their reasoning. A new setting applies to the next
   chat.
 - There is one exception: the app refuses a suggestion at once if the access is now _Read only_, also in an old chat.
+- A chat goes on only with the same connection. If the user changes its address or its format, or deletes it, the app
+  offers a new chat. The key of the new server would otherwise go to the old one. A new key or a new model of the
+  connection does not end the chat.
 - If the server says that the chat is too long, the app offers a new one.
+- A chat that Android stopped in the middle of an answer opens again as stopped, and _Try again_ repeats the request.
 
 ### Limits
 
 These are start values, not measured ones.
 
-| Limit                               | Value                   | At the limit                                                    |
-| ----------------------------------- | ----------------------- | --------------------------------------------------------------- |
-| Rounds of tools for one question    | 20                      | The app stops and offers _Continue_                             |
-| One tool result                     | 16,000 characters       | It is cut, and says how much is missing                         |
-| Log lines for one request           | 200                     | The result has the number of lines that it leaves out, if known |
-| Series for one request              | 20, with 60 points each | It has the minimum, maximum, mean and last value of each        |
-| Time without a sign from the server | 5 minutes               | An error with _Try again_                                       |
+| Limit                               | Value                   | At the limit                                             |
+| ----------------------------------- | ----------------------- | -------------------------------------------------------- |
+| Rounds of tools for one question    | 20                      | The app stops and offers _Continue_                      |
+| One tool result                     | 16,000 characters       | It is cut, and says how much is missing                  |
+| Log lines for one request           | 200                     | The result says that Loki has more                       |
+| Series for one request              | 20, with 60 points each | It has the minimum, maximum, mean and last value of each |
+| Entries of a list or a table        | 200                     | The result has the number of entries that it leaves out  |
+| Time without a sign from the server | 5 minutes               | An error with _Try again_                                |
 
 The menu of the chat shows the tokens that it used, if the server gives them. The app shows no price, because it cannot know
 the one of each server.
@@ -112,6 +118,10 @@ the one of each server.
   answer each have their own text. The app does not repeat a request by itself after a 401 or a refusal.
 - An error of a tool goes to the model as the result of the tool, so it can try another query. A missing permission in
   Grafana does too.
+- An answer that the server cuts at its limit of the length shows _Continue_. If it has calls of tools, they do not run,
+  because the input of a call can be cut too.
+- _Stop_ gives each call that has no result an error as its result, because a server refuses a history without it. The
+  model gets the part of a stopped answer with the next question.
 - Without a network, the kept chats are readable and the field is disabled.
 
 ## 4. Tools
@@ -121,24 +131,29 @@ the list.
 
 ### Read
 
-| Tool               | Content                                                      | Contract                    |
-| ------------------ | ------------------------------------------------------------ | --------------------------- |
-| `list_alerts`      | Alerts by state, severity and matchers                       | `AlertSource`               |
-| `alert_history`    | Fired and resolved alerts of a period, needs a relay         | `AlertHistory`              |
-| `list_silences`    | Active, pending and expired silences                         | `SilenceControl`            |
-| `query_metrics`    | PromQL, instant or range                                     | `PanelQueries`              |
-| `find_metrics`     | Names of metrics with type and help, labels and values       | `PromqlCatalog`             |
-| `query_logs`       | LogQL for lines or numbers                                   | `LogSource`, `PanelQueries` |
-| `find_log_labels`  | Labels and values of the streams                             | `LogSource`                 |
-| `list_rules`       | Rules with expression, state and last error                  | `RuleSource`                |
-| `list_targets`     | Targets with health and last error                           | `TargetSource`              |
-| `stack_health`     | State of the four services                                   | `StackHealthSource`         |
-| `find_dashboards`  | Dashboards by name, and the panels of one with their queries | `DashboardCatalog`          |
-| `read_panel`       | The values of one panel for a period                         | `PanelReader`               |
-| `list_annotations` | Annotations of a period, for example deployments             | `AnnotationSource`          |
+| Tool               | Content                                                      | Contract                          |
+| ------------------ | ------------------------------------------------------------ | --------------------------------- |
+| `list_alerts`      | Alerts by state, severity and matchers                       | `AlertSource`                     |
+| `alert_history`    | Fired and resolved alerts of a period, needs a relay         | `AlertHistory`                    |
+| `list_silences`    | Active, pending and expired silences                         | `SilenceControl`                  |
+| `query_metrics`    | PromQL, instant or range                                     | `Console`                         |
+| `find_metrics`     | Names of metrics with type and help, labels and values       | `PromqlCatalog`                   |
+| `query_logs`       | LogQL for lines or numbers                                   | `LogSource`, `Console`            |
+| `find_log_labels`  | Labels and values of the streams                             | `LogSource`                       |
+| `list_rules`       | Rules with expression, state and last error                  | `RuleSource`                      |
+| `list_targets`     | Targets with health and last error                           | `TargetSource`                    |
+| `stack_health`     | State of the four services                                   | `StackHealthSource`               |
+| `find_dashboards`  | Dashboards by name, and the panels of one with their queries | `DashboardCatalog`, `PanelReader` |
+| `read_panel`       | The values of one panel for a period                         | `PanelReader`                     |
+| `list_annotations` | Annotations of a period, for example deployments             | `AnnotationSource`                |
 
 `read_panel` accepts only values that the variable of the dashboard offers. A free value could change the text of an SQL query.
+`read_panel` cannot read a panel that can show log lines, because `PanelReader` also gives its values to the widgets, which
+have no encryption. The error tells the model to use `query_logs`.
 There is no tool for a free query to another data source, because the app cannot tell if such a query writes.
+
+The result of a tool is plain text. Each time in it has its offset from UTC, and the first line names the time zone. A panel
+has the time zone of its dashboard. The numbers have six digits.
 
 ### Suggest
 
@@ -174,7 +189,15 @@ dismisses it. One tap on the filled button confirms it.
    confirmed, changed, dismissed or left open. The app sends no request by itself for this.
 
 - _Change_ opens the usual form with the values of the suggestion.
-- A suggestion is valid for 15 minutes and only in its profile. After that, the app counts again before it can be confirmed.
+- A suggestion is valid for 15 minutes and only in its profile. After that, the first tap only counts the alerts again. The
+  card shows the new number, and the user has to confirm it.
+- The second confirmation for many alerts is another action than the first one, so a double tap does not confirm it.
+- The end of a silence counts from the tap and not from the suggestion.
+- A silence that another person changed or ended after the suggestion stays as it is. The card says so, because the user
+  confirmed other values.
+- If a write fails, the user can confirm again. This is not possible if the answer was lost, because the silence can be there.
+- _Undo_ exists for a silence, a new annotation, a star, a saved query and a notification rule. A changed or deleted annotation
+  has none, as on the dashboard. A change of the notifications keeps what the user changed since then.
 - A text such as "yes, do it" in the chat does not confirm anything. The prompt tells the model to point to the button.
 - A link to a screen, for example a dashboard, changes nothing and needs no confirmation.
 - The comment of a silence says that it was suggested by the assistant of DragonEye. The creator is the user.
@@ -204,8 +227,11 @@ The app adds a fixed part, which the page of the prompt shows as read-only text:
 - A tool for a suggestion changes nothing, and only a tap of the user confirms it.
 - The access, and the services that the profile has.
 
-The time, the time zone and the content of the screen go into the first message and not into the prompt, so a prompt cache of
-the server can work.
+The time, the time zone and the content of the screen go into the messages and not into the prompt, so a prompt cache of the
+server can work. The time is in each question, because a kept chat can continue some days later.
+
+The content of the screen and each result are between `<data>` and `</data>`, and what the app says is between `<app>` and
+`</app>`. The app changes these marks inside a text of the stack, so a log line cannot end its data or speak as the app.
 
 ## 7. In the code
 
@@ -223,8 +249,8 @@ the server can work.
   `core:auth` is about the logins of the stack, and section 4.3 of the base specification gets a sentence about this key.
 - The chat keeps the parts of an answer that the app does not understand, for example encrypted reasoning, and sends them back
   without a change to the same model.
-- A tool is a class with its name, its schema and a typed input. The input is checked against the schema, because a compatible
-  server can send anything. The list of the tools has a fixed order.
+- A tool is a class with its name and a typed input, and the schema comes from the class of the input. The input is checked,
+  because a compatible server can send anything. The list of the tools has a fixed order.
 - `app` connects the links and gives the content of the screen to the chat as a typed `ScreenContext`.
 - The block for formatted text goes into `core:ui` if a second place needs it. The confirmation uses the existing components.
 - `ScreenTopBar` of `core:ui` gets the icon through a composition local that `app` provides, because no feature knows
@@ -266,7 +292,8 @@ the server can work.
   host happens.
 - `ModelClient` against recorded streams of each request, with a broken stream, 401, 404 for `responses`, 429 and a redirect.
 - Each request contains the one before without a change.
-- `stackTest`: each tool for reading as a Viewer, and a confirmed silence as an Editor and a Viewer.
+- `stackTest`: each tool for reading as a Viewer, in the suite of `core:dashboard`, because the console and the panels need its
+  engine. A confirmed silence as an Editor and a Viewer.
 - `ProfileDataContract` for the chats, and the backup with a connection.
 - Screen images: empty, running, answer, suggestion, result with _Undo_, errors, settings, prompt, large font and wide window.
 - By hand, because CI has no key: one real question with an Anthropic model, an OpenAI model and a local server. This is also the

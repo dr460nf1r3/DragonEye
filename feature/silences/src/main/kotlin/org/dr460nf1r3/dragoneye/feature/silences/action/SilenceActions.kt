@@ -9,9 +9,8 @@ import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceControl
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDraft
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
-import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
-import org.dr460nf1r3.dragoneye.core.alerts.restore
+import org.dr460nf1r3.dragoneye.core.alerts.takeBack
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -30,11 +29,24 @@ internal class SilenceActions
     @Inject
     constructor(
         private val remote: RemoteControl,
-        private val silences: SilenceControl,
+        silences: SilenceControl,
         private val writes: SilenceWrites,
         private val clock: Clock,
     ) {
         private val count = MutableStateFlow(0)
+
+        private val counted =
+            object : SilenceControl by silences {
+                override suspend fun save(
+                    profile: Profile,
+                    draft: SilenceDraft,
+                ): Outcome<SilenceId> = silences.save(profile, draft).counted()
+
+                override suspend fun expire(
+                    profile: Profile,
+                    id: SilenceId,
+                ): Outcome<Unit> = silences.expire(profile, id).counted()
+            }
 
         /** Counts the writes that the server has or can have. The list loads again after each one. */
         val changes: StateFlow<Int> = count.asStateFlow()
@@ -52,34 +64,20 @@ internal class SilenceActions
             silence: Silence,
         ): Outcome<SilenceChange> =
             writes.finish(profile, SilenceProblem.Write.END) {
-                silences.expire(profile, silence.id).counted().then {
+                counted.expire(profile, silence.id).then {
                     Outcome.Success(SilenceChange(profile, saved = null, before = silence))
                 }
             }
 
-        /** Restores the earlier silence before it ends the new one, so a failure leaves no alert without a silence. */
         suspend fun undo(change: SilenceChange): Outcome<Unit> =
-            writes.finish(change.profile, SilenceProblem.Write.UNDO) { takeBack(change) }
-
-        private suspend fun takeBack(change: SilenceChange): Outcome<Unit> {
-            val before =
-                change.before?.takeIf { silence ->
-                    silence.state != SilenceState.EXPIRED && silence.end > clock.instant()
-                }
-            val added = change.saved.takeUnless { it == before?.id }
-            return restore(change.profile, before, added).then {
-                added?.let { id -> silences.expire(change.profile, id).counted() } ?: Outcome.Success(Unit)
+            writes.finish(change.profile, SilenceProblem.Write.UNDO) {
+                counted.takeBack(
+                    profile = change.profile,
+                    saved = change.saved,
+                    before = change.before,
+                    now = clock.instant(),
+                )
             }
-        }
-
-        // It covers what it covered before the action, so this does not count the alerts and needs no confirmation.
-        private suspend fun restore(
-            profile: Profile,
-            before: Silence?,
-            added: SilenceId?,
-        ): Outcome<Unit> =
-            before?.let { silences.restore(profile, it, added).counted().then { Outcome.Success(Unit) } }
-                ?: Outcome.Success(Unit)
 
         private fun <T> Outcome<T>.counted(): Outcome<T> {
             val isPossible = this is Outcome.Success || this == Outcome.Failure(StackError.AnswerLost)

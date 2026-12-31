@@ -154,7 +154,7 @@ The app supports more than one profile. The way to a feature is always there, al
 | ------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `app`                     | Android | Navigation, theme, dependency wiring, flavors                                                                                                                                                    |
 | `core:model`              | JVM     | Profile, time range, errors, the age of a value, the owner of the data of a profile, the ports for settings, the unlock and the log                                                              |
-| `core:assistant`          | JVM     | The chat with a model, its tools, the suggestions, the prompt, the ports for the model server and the storage                                                                                    |
+| `core:assistant`          | JVM     | The chat with a model, its engine and tools, the suggestions, the prompt, the ports for the model server and the storage                                                                         |
 | `core:auth`               | JVM     | The three login methods, tokens, authenticated HTTP clients and WebSockets, hosts of the local network, parser threads, name of the user, owner of a screen, ports that `core:device` implements |
 | `core:backup`             | JVM     | The format and the encryption of a backup, the order of a restore, the contracts for what a store has in it                                                                                      |
 | `core:device`             | Android | Keystore, encrypted files, profiles, kept data, kept choices, settings, certificate trust, permission for the local network, unlock, appearance, Android log                                     |
@@ -278,7 +278,7 @@ core:kept          ──▶ core:model
 core:alerts        ──▶ core:kept, core:model
 core:lezer
 core:logs          ──▶ core:alerts, core:lezer, core:model
-core:assistant     ──▶ core:model
+core:assistant     ──▶ core:alerts, core:dashboard, core:health, core:logs, core:notify, core:query, core:model
 core:auth          ──▶ core:backup, core:model
 core:backup        ──▶ core:model
 core:dashboard     ──▶ core:kept, core:logs, core:model
@@ -288,6 +288,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 
 - A contract is an interface in a JVM module, and the implementation can be in another module. The screens thus use `ProfileStore` and `AppLockSettings` from `core:model`, and only `app` depends on `core:device`.
 - A line without an arrow is a module that needs no other one.
+- `core:assistant` has no client of its own for the stack. Its tools read through the contracts of the screens with the login of the user, and only `SuggestedActions` writes. A tool cannot call it, because the tap of the user is the only way to it ([specs/ai-assistant.md](specs/ai-assistant.md)).
 - `core:lezer` is not a part of `core:query`, so that `core:logs` does not depend on the query console. It has no grammar. The tables and the words of a language are in the module that uses them.
 - `core:queryview` exists for the same reason: `feature:query` and `feature:logs` share the parts around a query. It has no grammar and no completion.
 - `core:logview` is a module of its own, because `feature:logs` and `core:chart` both show the row and the detail of a log line. In `core:ui`, each feature module and `push:notifications` would get `core:logs` with the LogQL parser.
@@ -320,7 +321,7 @@ relay              ──▶ core:alerts, core:health, core:notify, core:model
 - The application configures WorkManager, and WorkManager starts at its first use. The push, `surface`, `offline` and `update` use this one. The manifest of `app` removes `WorkManagerInitializer`, and no other initializer can depend on it, because WorkManager would then start two times and throw an exception.
 - The alerts, the silences and the history are three feature modules, because they have no code in common apart from `core:alerts` and `core:ui`. A screen opens a screen of another module through a callback that `app` connects.
 - `wear:app` is an application of its own and has no flavor. It does not use `core:ui`, because Compose for Wear OS has its own Material library and one APK must not have both. What the two applications share is in `core:look`. [specs/wear-os.md](specs/wear-os.md) has the reasons for the modules of the watch.
-- `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. `testing:baselineprofile` is a test application of its own, which installs `app` and operates it. The suites `stackTest` of `core:dashboard`, `core:alerts`, `core:logs` and `core:notify` also use `core:auth`, `core:transform` and the `data` modules, because they wire the real classes of the app.
+- `testing:fakes`, `testing:screens` and `testing:stack` are only permitted in tests. `testing:baselineprofile` is a test application of its own, which installs `app` and operates it. The suites `stackTest` of `core:dashboard`, `core:alerts`, `core:logs` and `core:notify` also use `core:auth`, `core:transform` and the `data` modules, because they wire the real classes of the app. The suite of `core:dashboard` also uses `core:assistant`, because the tools of the assistant need the dashboard engine.
 
 ### 4.4 Technology
 
