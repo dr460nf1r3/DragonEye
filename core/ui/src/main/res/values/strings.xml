@@ -148,4 +148,20 @@
     <string name="ui_empty_rules_old">No rules at %1$s</string>
     <string name="ui_empty_rules_hint">Prometheus has no rule files, or they have no rules.</string>
     <string name="ui_empty_old_hint">The app does not know if this is still true.</string>
+    <plurals name="ui_text_lines_missing">
+        <item quantity="one">%1$d more line is not shown</item>
+        <item quantity="other">%1$d more lines are not shown</item>
+    </plurals>
+    <plurals name="ui_text_items_missing">
+        <item quantity="one">%1$d more item of the list is not shown</item>
+        <item quantity="other">%1$d more items of the list are not shown</item>
+    </plurals>
+    <plurals name="ui_text_rows_missing">
+        <item quantity="one">%1$d more row of the table is not shown</item>
+        <item quantity="other">%1$d more rows of the table are not shown</item>
+    </plurals>
+    <plurals name="ui_text_columns_missing">
+        <item quantity="one">%1$d more column of the table is not shown</item>
+        <item quantity="other">%1$d more columns of the table are not shown</item>
+    </plurals>
 </resources>

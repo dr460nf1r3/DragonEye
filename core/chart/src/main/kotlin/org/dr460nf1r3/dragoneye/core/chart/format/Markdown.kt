@@ -1,14 +1,9 @@
 package org.dr460nf1r3.dragoneye.core.chart.format
 
-private val CODE = Regex("""`([^`]+)`""")
-private val LINK = Regex("""\[([^\]]+)\]\(([^) \t]+)\)""")
-private const val MARKED = """([^ \t](?:.*?[^ \t])?)"""
-
-// An underscore inside a name is not a mark.
-private const val NO_NAME_BEFORE = """(?<![\p{L}\p{N}_])"""
-private const val NO_NAME_AFTER = """(?![\p{L}\p{N}_])"""
-private val BOLD = Regex("""\*\*$MARKED\*\*|${NO_NAME_BEFORE}__${MARKED}__$NO_NAME_AFTER""")
-private val ITALIC = Regex("""\*$MARKED\*|${NO_NAME_BEFORE}_${MARKED}_$NO_NAME_AFTER""")
+import org.dr460nf1r3.dragoneye.core.ui.markdown.MarkdownBlock
+import org.dr460nf1r3.dragoneye.core.ui.markdown.MarkdownMark.Kind
+import org.dr460nf1r3.dragoneye.core.ui.markdown.markdownBlocks
+import org.dr460nf1r3.dragoneye.core.ui.markdown.replaceMarks
 
 /**
  * The common part of Markdown as HTML: headings, paragraphs, lists, code, emphasis and links. HTML in the text stays,
@@ -24,13 +19,15 @@ private fun MarkdownBlock.toHtml(): String =
         }
 
         is MarkdownBlock.Paragraph -> {
-            lines.joinToString("<br>", prefix = "<p>", postfix = "</p>") { inline(it.trim()) }
+            paragraph(lines)
         }
 
-        is MarkdownBlock.Bullets -> {
-            items.joinToString("", prefix = "<ul>", postfix = "</ul>") {
-                "<li>${inline(it)}</li>"
-            }
+        is MarkdownBlock.Table -> {
+            paragraph(source)
+        }
+
+        is MarkdownBlock.Listing -> {
+            items.toHtml()
         }
 
         is MarkdownBlock.Code -> {
@@ -38,29 +35,28 @@ private fun MarkdownBlock.toHtml(): String =
         }
     }
 
+private fun paragraph(lines: List<String>): String =
+    lines.joinToString("<br>", prefix = "<p>", postfix = "</p>") { inline(it.trim()) }
+
+// The text of a panel has no numbers of its own, so an item with a number is a paragraph.
+private fun List<MarkdownBlock.Item>.toHtml(): String =
+    joinToString("") { item ->
+        item.number?.let { "<p>$it. ${inline(item.text)}</p>" } ?: "<ul><li>${inline(item.text)}</li></ul>"
+    }.replace(oldValue = "</ul><ul>", newValue = "")
+
 // The code itself and the address of a link have no emphasis.
-private fun inline(text: String): String {
-    val code = CODE.findAll(text).map { "<tt>${codeText(it.groupValues.last())}</tt>" }.toList()
-    return text
-        .split(CODE)
-        .mapIndexed { index, part -> emphasized(part) + code.getOrElse(index) { "" } }
-        .joinToString("")
-}
+private fun inline(text: String): String =
+    replaceMarks(text, Kind.CODE, others = ::emphasized) { "<tt>${codeText(it.text)}</tt>" }
 
-private fun emphasized(text: String): String {
-    val pieces = text.split(LINK).map { part -> part.replaceWith(BOLD, "b").replaceWith(ITALIC, "i") }
-    val links =
-        LINK.findAll(text).map { match ->
-            val (label, address) = match.destructured
-            """<a href="${address.escaped()}">$label</a>"""
-        }
-    return pieces.zip(links.toList() + "") { piece, link -> piece + link }.joinToString("")
-}
+private fun emphasized(text: String): String =
+    replaceMarks(text, Kind.LINK, others = { it.withTag(Kind.BOLD, "b").withTag(Kind.ITALIC, "i") }) { link ->
+        """<a href="${link.address.escaped()}">${link.text}</a>"""
+    }
 
-private fun String.replaceWith(
-    pattern: Regex,
+private fun String.withTag(
+    kind: Kind,
     tag: String,
-): String = replace(pattern) { match -> "<$tag>${match.groupValues.drop(1).joinToString("")}</$tag>" }
+): String = replaceMarks(this, kind) { "<$tag>${it.text}</$tag>" }
 
 // Only the spaces at the start of a line have a meaning, and the others let the text wrap.
 private fun codeText(code: String): String {
