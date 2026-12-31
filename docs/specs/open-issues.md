@@ -12,13 +12,11 @@ There is no known issue at the moment. The section [Not verified](#not-verified)
 
 These items have no proof, because they need a device or a service that the test stack does not have:
 
-- The single steps of [the watch test](../src/content/docs/watch-test.md), for example the actions from the watch, the tile and the
-  complication. What Google Play services do with the items after the phone app is removed is not documented. No automatic
-  test starts the release build of the watch app after R8.
+- The wide field and the dimmed icon of the complication on a real watch, which are in the steps 17 and 18 of
+  [the watch test](../src/content/docs/watch-test.md). What Google Play services do with the items after the phone app is
+  removed is not documented. No automatic test starts the release build of the watch app after R8.
 - The look of the complication on the watch faces of Google, Samsung and other manufacturers. The reference images come from
   the renderer of the library, and a watch face can change the font, the size, the order of the lines and the colours.
-- The crash of the watch face of a Pixel Watch 4 with the complication of 0.3.0. The cause is likely, but not proven
-  ([Wear OS tile and app](wear-os.md#tile-and-complication)).
 - TalkBack, the haptics and the gestures are only tested as semantics on the JVM.
 - The regular expressions for hidden signs, dashes and accents ran on the JVM. Android compiles them with ICU, which can
   read a class of characters in another way.
@@ -32,22 +30,24 @@ These items have no proof, because they need a device or a service that the test
 - The live tail on a phone: a log with 100 lines per second, the change between Wi-Fi and mobile data, the battery for 10
   minutes, the screen that stays on, and TalkBack. A nginx without the headers for WebSockets, and a connection that stays
   open until the time limit of Loki, are only tested with the answers that Loki and Grafana give.
-- A login with another OIDC provider than Authelia, also with GitLab and the redirect URI with two slashes (section 4.1 of
-  the [specification](../spec.md)).
+- A login with another OIDC provider than Authelia and GitLab.
 - A push through a real UnifiedPush distributor, and the notification actions on the lock screen of a phone. It is not
   known if push services other than ntfy accept a VAPID signature without a contact address.
 - The look of the Live Update of a silence, and how late WorkManager starts it in Doze.
-- The F-Droid repository on GitHub Pages.
 - The installation and the update with an F-Droid client and with Obtainium, and the login while both flavors are installed.
 - The memory of the relay (`-Xmx128m`) with 1,000 devices that have matchers.
 - The baseline profile, which needs a recording on a device.
 
 ## Verified on devices
 
-These items work on a real phone, tested by hand on 2026-12-29. No automatic test covers them:
+These items work on real devices, tested by hand from 2026-12-29 to 2026-12-31. No automatic test covers them:
 
 - The app runs.
-- The watch app runs, and data goes through the real Data Layer.
-- The OIDC login with Authelia.
+- The watch app runs, and data goes through the real Data Layer. The steps 1 to 16 of
+  [the watch test](../src/content/docs/watch-test.md) passed on a real watch, and the complication
+  works there with the ring. The watch face that crashed with 0.3.0 does not crash with 0.3.1.
+- The OIDC login with Authelia, and with GitLab, which needs the redirect URI with two slashes (section 4.1 of the
+  [specification](../spec.md)).
+- The F-Droid repository on GitHub Pages.
 - A push through Firebase.
 - The release.
