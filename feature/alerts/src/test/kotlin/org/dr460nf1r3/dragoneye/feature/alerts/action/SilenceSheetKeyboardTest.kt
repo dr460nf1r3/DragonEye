@@ -27,7 +27,13 @@ class SilenceSheetKeyboardTest {
         val choice = silenceChoice()
         compose.setContent {
             WithKeyboard {
-                SilenceForm(choice = choice, zone = ZoneOffset.UTC, onSilence = { _, _ -> }, onEdit = {}, onClose = {})
+                SilenceForm(
+                    choice = choice,
+                    zone = ZoneOffset.UTC,
+                    onSilence = { _, _ -> },
+                    onEdit = { _, _ -> },
+                    onClose = {},
+                )
             }
         }
 

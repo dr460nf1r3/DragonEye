@@ -58,7 +58,7 @@ internal fun listState(
 
 /** The sheet for the first alert. */
 internal fun silenceChoice() =
-    SilenceChoice(
+    SilenceChoice.Shared(
         profile = PROFILE.id,
         alerts = ALERTS.take(1),
         labels = ALERTS[0].labels,

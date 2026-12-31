@@ -31,6 +31,11 @@ internal data class AlertRows(
     val shared: SharedElements?,
 )
 
+private fun AlertRows.isSelectedOrNull(row: String): Boolean? =
+    if (state.selection.isEmpty()) null else row in state.selection
+
+private fun AlertRows.toggle(rows: Set<String>) = actions.onSelect(state.selection.toggled(rows))
+
 /** The name of the profile, why its alerts are missing or old, and its groups. */
 internal fun LazyListScope.profile(
     part: AlertPart,
@@ -76,11 +81,15 @@ private fun LazyListScope.group(
 ) {
     val profile = loaded.profile.id
     val onEvent = rows.actions.onEvent
+    val keys = group.alerts.mapTo(mutableSetOf(), loaded::rowKey)
+    val selection = rows.state.selection
     item(key = "group/${profile.value}/${group.labels}", contentType = "group") {
         GroupHeading(
             group = group,
             choice = rows.state.choice,
             isFirst = isFirst,
+            selection = if (selection.isEmpty()) null else selection.stateOf(keys),
+            onSelect = { rows.toggle(keys) },
             onAcknowledge = { onEvent(ActionEvent.Start(profile, AlertAction.Acknowledge(it))) },
             onSilence = { onEvent(ActionEvent.ChooseSilence(profile, it)) },
             modifier = Modifier.itemMotion(this),
@@ -101,9 +110,11 @@ private fun LazyListScope.group(
                     count = group.alerts.size,
                     isRunning = rows.running.isRunning(profile, alert),
                     isStale = loaded.time.isStale,
+                    isSelected = rows.isSelectedOrNull(loaded.rowKey(alert)),
                 ),
             time = rows.time,
             onOpen = { rows.actions.links.onOpenAlert(profile, alert.fingerprint) },
+            onSelect = { rows.toggle(setOf(loaded.rowKey(alert))) },
             onAcknowledge = { onEvent(ActionEvent.Start(profile, AlertAction.Acknowledge(listOf(alert)))) },
             onSilence = { onEvent(ActionEvent.ChooseSilence(profile, listOf(alert))) },
             modifier =

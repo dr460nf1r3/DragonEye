@@ -9,8 +9,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
+import org.dr460nf1r3.dragoneye.core.ui.layout.FLOATING_BAR_HEIGHT
 import org.dr460nf1r3.dragoneye.core.ui.layout.MultiChoice
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshList
 import org.dr460nf1r3.dragoneye.core.ui.layout.StayAtTop
@@ -27,6 +29,8 @@ import org.dr460nf1r3.dragoneye.feature.alerts.component.AlertNotice
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
 
 private val EMPTY_HEIGHT = 360.dp
+
+private val AlertListState.Content.toolbarHeight: Dp get() = if (selection.isEmpty()) 0.dp else FLOATING_BAR_HEIGHT
 
 @Composable
 internal fun AlertList(
@@ -49,6 +53,7 @@ internal fun AlertList(
         isRefreshing = state.loaded.any { it.isRefreshing },
         onRefresh = actions.onRefresh,
         insets = insets,
+        buttonHeight = state.toolbarHeight,
         modifier = modifier,
         state = list,
     ) {

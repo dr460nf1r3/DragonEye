@@ -5,9 +5,11 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -97,6 +99,18 @@ class AlertsOfAllProfilesTest : LocalGrafanaRules() {
             app.waitFor(DETAIL_LIST, "back does not lead to the alert")
         }
         assertEquals(true, isAsked("alertmanager-Work/api/v2/silences"))
+    }
+
+    @Test
+    fun `back first ends a selection of alerts and stays in the list`() {
+        showsInList("work has it")
+        compose.onNode(hasText("work has it")).performTouchInput { longClick() }
+        app.waitFor(hasText("1 selected"), "touch and hold selects nothing")
+
+        app.goBack()
+
+        app.waitFor(hasText("3 profiles"), "back leaves the list")
+        compose.onNode(hasText("1 selected")).assertDoesNotExist()
     }
 
     private fun isAsked(source: String) = grafana.asked.any { source in it }

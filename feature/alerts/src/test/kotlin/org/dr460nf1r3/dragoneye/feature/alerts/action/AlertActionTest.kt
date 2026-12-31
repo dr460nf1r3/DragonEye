@@ -139,7 +139,7 @@ class AlertActionTest {
             assertNull(viewModel.actions.value.question)
             assertEquals(emptyList<SilenceDraft>(), bench.silences.saved)
 
-            viewModel.handle(ActionEvent.Confirm(question.attempt))
+            viewModel.handle(question.confirm)
             settle()
             assertEquals(11, viewModel.noticeOf<ActionNotice.Done>().alerts)
             assertEquals("the app lock is off", 0, bench.unlock.requests)
@@ -155,7 +155,7 @@ class AlertActionTest {
             val question = ask(viewModel, many)
             assertNull(question.submission.refusal)
 
-            viewModel.handle(ActionEvent.Confirm(question.attempt))
+            viewModel.handle(question.confirm)
             settle()
             assertEquals(
                 question.copy(submission = question.submission.copy(refusal = UnlockResult.Dismissed)),
@@ -164,7 +164,7 @@ class AlertActionTest {
             assertEquals(emptyList<SilenceDraft>(), bench.silences.saved)
 
             bench.unlock.result = UnlockResult.Unlocked
-            viewModel.handle(ActionEvent.Confirm(question.attempt))
+            viewModel.handle(question.confirm)
             settle()
             assertEquals(11, viewModel.noticeOf<ActionNotice.Done>().alerts)
         }
@@ -206,7 +206,7 @@ class AlertActionTest {
             val viewModel = open()
             viewModel.handle(ActionEvent.ChooseSilence(PROFILE.id, web))
             settle()
-            val choice = checkNotNull(viewModel.actions.value.choice)
+            val choice = checkNotNull(viewModel.actions.value.choice as? SilenceChoice.Shared)
             assertEquals(mapOf("alertname" to "InstanceDown", "job" to "node", "severity" to "critical"), choice.labels)
             assertEquals(3, choice.matched)
 

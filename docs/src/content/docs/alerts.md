@@ -49,6 +49,26 @@ dashboards and the logs also show its data. The back gesture leads to the same p
 The silences, the history and the stack health in the menu are the ones of the active profile. To see the alerts of one
 profile again, choose it in the menu of the button.
 
+### Select several alerts
+
+To silence or acknowledge several alerts at once, touch and hold one of them. Then tap each other alert that you want to
+add, or tap the heading of a group to add all of its alerts. A second tap removes the alert or the group again. _Select
+all_ in the top bar adds all alerts that the list shows.
+
+![Two selected alerts in the list, with their number in the top bar and the buttons Acknowledge and Silence at the bottom](images/alerts/selection.png)
+
+Tap _Acknowledge_ or _Silence_ at the bottom. Each selected alert gets a silence of its own with all of its labels, so the
+alerts do not need a label in common, and the other alerts that fire at this time stay active. If one of them has all labels
+of a selected alert and more, the silence gets a matcher with an empty value for one of the additional labels, for example
+`zone=""`. An alert that starts later with the same labels and more is silenced too, unless it has a label with such a
+matcher. _Acknowledge_ leaves out the alerts that are silenced already.
+
+The message has one _Undo_ for the whole action. If the action fails for some of the alerts, the message says for how many,
+and these alerts stay selected, so you can try again. An alert that ends or that a filter hides leaves the selection.
+
+To end the selection, tap the X in the top bar or use the back gesture. With TalkBack, double-tap and hold an alert. With a
+keyboard, hold Enter.
+
 ### Grouping and filters
 
 By default the alerts are grouped by `alertname`. To group them by other labels,
@@ -77,13 +97,14 @@ navigation keeps its own filters.
 
 To acknowledge an alert tells the other operators that you are looking at it, and
 stops its notifications for 30 minutes. The [profile](profiles.md#rules-for-silences)
-can have another time. There are three ways:
+can have another time. There are four ways:
 
 - In the list, swipe the alert to the right.
 - In the heading of a group, tap the check mark. This acknowledges all alerts
   below the heading that are not silenced yet. Alerts that a filter hides are not
   part of the choice, but see the note on shared labels below.
 - Open the alert and tap _Acknowledge_.
+- [Select several alerts](#select-several-alerts) and tap _Acknowledge_.
 
 With TalkBack, _Acknowledge_ and _Silence_ are in the actions menu of the alert.
 
@@ -123,17 +144,17 @@ of them creates the silence at once.
 
 ### Shared labels
 
-A silence for one alert matches all of its labels. A silence for a group matches
+A silence for one alert matches all of its labels, also in a selection. A silence for a group matches
 the labels that all chosen alerts have in common, so it can also match an alert that
 is not in the group, or one that fires later. The sheet for a silence shows these
 labels and the number of alerts that match.
 
 If the alerts have no label in common, the app creates nothing, because the silence
-would match every alert. Silence the alerts one by one, or group them by another
+would match every alert. [Select the alerts](#select-several-alerts), or group them by another
 label.
 
 If a silence or an acknowledgement matches more than 10 alerts, the app asks before it
-creates it. The number is in the [profile](profiles.md#rules-for-silences). If the [app lock](profiles.md#app-lock) is on, you must also unlock with
+creates it. For a selection it asks one time, with the number of alerts of all profiles. The number is in the [profile](profiles.md#rules-for-silences). If the [app lock](profiles.md#app-lock) is on, you must also unlock with
 your fingerprint, your face or the screen lock of the phone. If you close the prompt or
 the unlock fails, nothing is saved, and the app asks again and says why.
 

@@ -34,6 +34,8 @@ internal sealed interface AlertListState {
         /** The labels that at least one alert has. */
         val labelNames: List<String>,
         val receivers: List<String>,
+        /** The keys of the selected rows. As long as there is one, a tap selects and does not open. */
+        val selection: Set<String> = emptySet(),
     ) : AlertListState {
         val loaded: List<AlertFeed.State.Loaded> get() = parts.mapNotNull { it.state as? AlertFeed.State.Loaded }
 

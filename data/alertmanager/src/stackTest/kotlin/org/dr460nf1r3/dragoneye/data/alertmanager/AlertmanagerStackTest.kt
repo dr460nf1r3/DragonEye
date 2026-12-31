@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
+import org.dr460nf1r3.dragoneye.core.alerts.onlyFor
 import org.dr460nf1r3.dragoneye.core.alerts.restore
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -161,6 +162,31 @@ class AlertmanagerStackTest {
             silences.expire(profile, saved.id).value()
         }
 
+    @Test
+    fun `a silence for one alert leaves out an alert with the same labels and more`() =
+        runTest {
+            val wider =
+                StackAlert(mapOf("severity" to "critical", "job" to "test", "zone" to "a"), name = alert.name)
+            alert.fire()
+            wider.fire()
+            val source = ProxyAlertSource(StackHttp(StackUser.EDITOR), ParserThreads())
+            val silences = ProxySilenceControl(StackHttp(StackUser.EDITOR), ParserThreads())
+            val firing = eventually(read = { source.findAll() }) { it.size == 2 }
+            val selected = firing.single { "zone" !in it.labels }
+
+            val draft =
+                checkNotNull(drafts.acknowledge(listOf(selected), creator = "Dragon", rules = profile.silenceRules))
+                    .onlyFor(alert = selected, selected = listOf(selected), firing = firing)
+            val id = silences.save(profile, draft).value()
+
+            val states =
+                eventually(read = { source.findAll() }) { found -> found.any { it.state == AlertState.SILENCED } }
+                    .associate { it.labels["zone"] to it.state }
+            assertEquals(mapOf(null to AlertState.SILENCED, "a" to AlertState.ACTIVE), states)
+            assertEquals(draft.matchers.toSet(), silences.get(id).matchers.toSet())
+            silences.expire(profile, id).value()
+        }
+
     private fun draft(value: String) =
         SilenceDraft(
             matchers = listOf(LabelMatcher(name = "alertname", value = value)),
@@ -171,7 +197,9 @@ class AlertmanagerStackTest {
 
     private fun Alert.isTheAlert() = labels["alertname"] == alert.name
 
-    private suspend fun ProxyAlertSource.find() = alerts(profile).value().find { it.isTheAlert() }
+    private suspend fun ProxyAlertSource.findAll() = alerts(profile).value().filter { it.isTheAlert() }
+
+    private suspend fun ProxyAlertSource.find() = findAll().firstOrNull()
 
     private suspend fun ProxyAlertSource.findGroup() =
         groups(profile).value().find { group -> group.alerts.any { it.isTheAlert() } }

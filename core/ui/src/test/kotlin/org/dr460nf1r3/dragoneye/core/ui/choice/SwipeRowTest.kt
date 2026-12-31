@@ -57,8 +57,23 @@ class SwipeRowTest {
         assertEquals(listOf(ACKNOWLEDGE, SILENCE), done)
     }
 
-    private fun show(hasEndAction: Boolean) =
-        compose.setContent {
-            DragonEyeTheme(isMotionRemoved = true) { SwipeSample(hasEndAction = hasEndAction, onSwipe = done::add) }
+    @Test
+    fun `a disabled row has no action for TalkBack either`() {
+        show(hasEndAction = true, isEnabled = false)
+        compose.onNodeWithText(ALERT).performTouchInput { swipeRight() }
+        compose.waitForIdle()
+
+        val actions = compose.onNodeWithText(ALERT).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(emptyList<Any>(), actions)
+        assertEquals(emptyList<String>(), done)
+    }
+
+    private fun show(
+        hasEndAction: Boolean,
+        isEnabled: Boolean = true,
+    ) = compose.setContent {
+        DragonEyeTheme(isMotionRemoved = true) {
+            SwipeSample(hasEndAction = hasEndAction, isEnabled = isEnabled, onSwipe = done::add)
         }
+    }
 }

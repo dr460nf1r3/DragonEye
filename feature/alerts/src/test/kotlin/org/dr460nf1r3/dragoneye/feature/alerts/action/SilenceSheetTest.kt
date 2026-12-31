@@ -62,7 +62,7 @@ class SilenceSheetTest {
                     choice = choice,
                     zone = ZoneOffset.UTC,
                     onSilence = { end, _ -> sent += end },
-                    onEdit = {},
+                    onEdit = { _, _ -> },
                     onClose = {},
                 )
             }

@@ -50,7 +50,7 @@ class ProfileMemoryTest {
                 "OpenDashboard" to "OwnProfile ends for another owner, and forget drops all of it.",
                 "OpenDashboards" to "It only has the OpenDashboard of each open screen.",
                 "WaitingWrites" to "KeptWriter is the ProfileData that drops them.",
-                "AlertControl" to "It is a part of a view model, which OwnedScreens closes for the next user.",
+                "ActionStates" to "It is a part of a view model, which OwnedScreens closes for the next user.",
                 "SilenceFormEditor" to "It is a part of a view model, which OwnedScreens closes for the next user.",
                 "SilenceProblems" to "Each problem has the owner, and another one does not see it.",
                 "AllProfileData" to "It has only the IDs of what must go.",

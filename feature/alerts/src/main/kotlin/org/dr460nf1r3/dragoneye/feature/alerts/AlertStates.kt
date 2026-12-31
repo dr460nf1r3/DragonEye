@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.alerts
 
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
+import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
 
@@ -13,8 +14,13 @@ internal data class AlertStates(
         this(loaded.associate { it.profile.id to it.alerts.associate { alert -> it.rowKey(alert) to alert.state } })
 }
 
+internal fun AlertFeed.State.Loaded.rowKey(alert: Alert): String = profile.id.rowKey(alert.fingerprint)
+
 /** The key of the row of an alert. Two profiles can have an alert with the same fingerprint. */
-internal fun AlertFeed.State.Loaded.rowKey(alert: Alert): String = "${profile.id.value}/${alert.fingerprint.value}"
+internal fun ProfileId.rowKey(alert: Fingerprint): String = rowPrefix + alert.value
+
+/** The start of the [rowKey] of each alert of the profile. */
+internal val ProfileId.rowPrefix: String get() = "$value/"
 
 /** The keys of the alerts that changed, started or ended after the [old] states. A new profile has no change. */
 internal fun AlertStates.changesFrom(old: AlertStates): Set<String> =

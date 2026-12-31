@@ -25,7 +25,8 @@ internal data class ActionState(
 
     /** The silence matches more alerts than the user possibly expects, so nothing is saved yet. */
     data class Question(
-        val attempt: Attempt,
+        /** What the user starts with a yes. */
+        val confirm: ActionEvent,
         val submission: Submission.NeedsConfirmation,
     )
 }
@@ -46,16 +47,16 @@ internal fun ActionState.isRunning(next: ActionState.Running): Boolean =
 
 private val AlertAction.fingerprints: Set<Fingerprint>
     get() =
-        when (this) {
-            is AlertAction.Acknowledge -> alerts
-            is AlertAction.SilenceAlerts -> alerts
-            is AlertAction.Extend, is AlertAction.EndSilence -> emptyList()
-        }.map(Alert::fingerprint).toSet()
+        (this as? AlertAction.NewSilence)
+            ?.alerts
+            .orEmpty()
+            .map(Alert::fingerprint)
+            .toSet()
 
 private val AlertAction.silenceId: SilenceId?
     get() =
         when (this) {
             is AlertAction.Extend -> silence.id
             is AlertAction.EndSilence -> silence.id
-            is AlertAction.Acknowledge, is AlertAction.SilenceAlerts -> null
+            is AlertAction.NewSilence -> null
         }

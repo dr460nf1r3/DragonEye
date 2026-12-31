@@ -45,7 +45,7 @@
     <string name="alerts_without">Ohne %1$s</string>
 
     <string name="alerts_acknowledge">Quittieren</string>
-    <string name="alerts_silence">Stummschalten</string>
+    <string name="alerts_silence">Stumm\u00ADschalten</string>
     <plurals name="alerts_acknowledge_group">
         <item quantity="one">%1$d Alert von %2$s quittieren</item>
         <item quantity="other">%1$d Alerts von %2$s quittieren</item>
@@ -63,6 +63,10 @@
     <plurals name="alerts_silenced_done">
         <item quantity="one">%1$d Alert stummgeschaltet bis %2$s</item>
         <item quantity="other">%1$d Alerts stummgeschaltet bis %2$s</item>
+    </plurals>
+    <plurals name="alerts_failed">
+        <item quantity="one">Bei %1$d Alert fehlgeschlagen, er bleibt ausgewählt</item>
+        <item quantity="other">Bei %1$d Alerts fehlgeschlagen, sie bleiben ausgewählt</item>
     </plurals>
     <string name="alerts_extended">Stummschaltung verlängert bis %1$s</string>
     <string name="alerts_ended">Stummschaltung beendet</string>
@@ -83,6 +87,7 @@
         <item quantity="other">%1$d Alerts stummschalten</item>
     </plurals>
     <string name="alerts_sheet_hint">Die Stummschaltung trifft jeden Alert mit diesen Labels:</string>
+    <string name="alerts_each_hint">Jeder ausgewählte Alert bekommt eine eigene Stummschaltung mit allen seinen Labels. Ein Alert, der später mit denselben und weiteren Labels beginnt, kann auch stumm werden.</string>
     <string name="alerts_until_time">Bis %1$s</string>
     <string name="alerts_silence_until">Stummschalten bis %1$s</string>
     <string name="alerts_choose_time">Bis zu einer Uhrzeit</string>

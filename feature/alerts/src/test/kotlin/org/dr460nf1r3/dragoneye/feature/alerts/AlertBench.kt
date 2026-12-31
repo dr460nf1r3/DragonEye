@@ -18,7 +18,10 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionStates
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertControl
+import org.dr460nf1r3.dragoneye.feature.alerts.action.SelectionControl
+import org.dr460nf1r3.dragoneye.feature.alerts.action.UserDrafts
 import org.dr460nf1r3.dragoneye.feature.alerts.detail.AlertDetailViewModel
 import org.dr460nf1r3.dragoneye.feature.alerts.detail.EarlierOccurrences
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
@@ -97,15 +100,19 @@ internal class AlertBench(
             conditions = feedConditions(clock, network, sessions),
         )
 
-    private fun control(silences: SilenceControl) =
-        AlertControl(
-            sessions = sessions,
-            remote = RemoteControl(sourceOfAll(), silencesOfAll(silences), ConfirmationGuard(appLock, unlock)),
-            silences = silencesOfAll(silences),
-            drafts = SilenceDrafts(clock),
-            changes = changes,
-            clock = clock,
+    private fun control(silences: SilenceControl): AlertControl {
+        val all = silencesOfAll(silences)
+        val remote = RemoteControl(sourceOfAll(), all, ConfirmationGuard(appLock, unlock))
+        val drafts = UserDrafts(sessions, SilenceDrafts(clock), clock)
+        val states = ActionStates(changes)
+        return AlertControl(
+            remote = remote,
+            silences = all,
+            drafts = drafts,
+            states = states,
+            selection = SelectionControl(remote = remote, silences = all, drafts = drafts, states = states),
         )
+    }
 
     private fun sourceOfAll() =
         object : AlertSource by source {
