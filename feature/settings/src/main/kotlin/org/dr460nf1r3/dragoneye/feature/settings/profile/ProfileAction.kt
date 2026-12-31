@@ -21,6 +21,8 @@ internal sealed interface ProfileAction {
 
     data object ReloadSources : ProfileAction
 
+    data object ReplaceKey : ProfileAction
+
     /** A choice that the app keeps at once. */
     sealed interface Change : ProfileAction {
         fun applyTo(profile: Profile): Profile

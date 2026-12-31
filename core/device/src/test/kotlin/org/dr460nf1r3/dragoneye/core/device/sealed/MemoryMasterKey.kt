@@ -22,6 +22,11 @@ internal class MemoryMasterKey : MasterKey {
     /** The next use of a new key fails with it. */
     var encryptionFault: GeneralSecurityException? = null
 
+    /** The Keystore has no key any more. */
+    fun lose() {
+        key = null
+    }
+
     override fun find(): Aead? {
         fault?.let { throw it }
         val isMissed = isHidden || missedAnswers > 0

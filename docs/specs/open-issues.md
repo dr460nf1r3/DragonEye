@@ -32,8 +32,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
 
 ## Offline state
 
-- **Medium** `core:device` `KeySetFile.kt`: if Android loses the master key of the Keystore, the app works again only after
-  _Clear storage_ in the settings of Android.
 - **Low** `core:dashboard` `LiveDashboardRefresh.kt`: the refresh in the background reports an error for a dashboard that only
   has panels without a query that the app can run. It also does not read the annotations.
 

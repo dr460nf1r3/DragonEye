@@ -33,6 +33,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileData
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeStorageKey
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.profileDataOf
 import org.dr460nf1r3.dragoneye.testing.fakes.startSession
@@ -150,7 +151,13 @@ class ProfileEndInShellTest {
     }
 
     private fun modelOf(id: String) =
-        ProfileViewModel(id = id, profiles = profiles, sessions = sessions, catalog = FakeDashboardCatalog())
+        ProfileViewModel(
+            id = id,
+            profiles = profiles,
+            sessions = sessions,
+            catalog = FakeDashboardCatalog(),
+            storageKey = FakeStorageKey(),
+        )
 }
 
 @Composable

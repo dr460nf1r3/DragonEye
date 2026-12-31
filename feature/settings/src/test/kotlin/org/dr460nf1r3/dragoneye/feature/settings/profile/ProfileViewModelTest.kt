@@ -27,6 +27,7 @@ import org.dr460nf1r3.dragoneye.feature.settings.WORK
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDashboardCatalog
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeStorageKey
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -217,7 +218,13 @@ class ProfileViewModelTest {
     private fun viewModel(
         profiles: ProfileStore,
         sessions: Sessions = this.sessions,
-    ) = ProfileViewModel(id = HOME.id.value, profiles = profiles, sessions = sessions, catalog = catalog)
+    ) = ProfileViewModel(
+        id = HOME.id.value,
+        profiles = profiles,
+        sessions = sessions,
+        catalog = catalog,
+        storageKey = FakeStorageKey(),
+    )
 
     // Skips the states in between, for example the one that has the session but not yet its data sources.
     private suspend fun ReceiveTurbine<ProfileState>.awaitSettled(

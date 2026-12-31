@@ -54,6 +54,15 @@ class ProfileScreenScreenshotTest {
             sources = SourcesState.SignedOut,
         )
 
+    private val keyMissing =
+        ProfileState.Content(
+            profile = HOME,
+            isActive = true,
+            session = SessionState.Unreadable,
+            sources = SourcesState.SignedOut,
+            isKeyMissing = true,
+        )
+
     @Test
     @Config(qualifiers = TALL_DAY)
     fun `signed in`() = capture("Profile_light", signedIn)
@@ -81,6 +90,15 @@ class ProfileScreenScreenshotTest {
     @Config(qualifiers = GERMAN + PHONE_DARK)
     fun `cannot read the login in German`() =
         capture("Profile_unreadable_german_dark", signedIn.copy(session = SessionState.Unreadable))
+
+    @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
+    fun `does not find the key of the login`() = capture("Profile_key_missing_dark", keyMissing)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun `does not find the key of the login in German`() = capture("Profile_key_missing_german", keyMissing)
 
     @Test
     @Config(qualifiers = PHONE)

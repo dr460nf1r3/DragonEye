@@ -18,5 +18,7 @@ sealed interface ProfileState {
         val session: SessionState,
         val sources: SourcesState,
         val problem: StackError? = null,
+        /** Only the user can decide to delete the encrypted data then. */
+        val isKeyMissing: Boolean = false,
     ) : ProfileState
 }

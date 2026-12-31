@@ -8,6 +8,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
+import org.dr460nf1r3.dragoneye.core.auth.StorageKey
 import org.dr460nf1r3.dragoneye.core.backup.JournalFile
 import org.dr460nf1r3.dragoneye.core.backup.ProfileListStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedChoiceStore
@@ -16,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedStorage
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeptFiles
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeptFolders
 import org.dr460nf1r3.dragoneye.core.device.sealed.KeySetFile
+import org.dr460nf1r3.dragoneye.core.device.sealed.KeySetStorageKey
 import org.dr460nf1r3.dragoneye.core.device.sealed.MasterKey
 import org.dr460nf1r3.dragoneye.core.device.settings.CascadingProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppLockSettings
@@ -70,6 +72,7 @@ internal class DeviceFiles(
         )
 
     val sealedStorage: SealedStorage = encrypted
+    val storageKey: StorageKey = KeySetStorageKey(key, logger, disk)
 
     val savedProfiles = FileProfileStore(settings.profiles(), logger)
     val pendingEnds = FilePendingEnds(settings.pendingEnds(), logger)

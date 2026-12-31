@@ -52,6 +52,7 @@ internal fun ProfileRoute(
                 ProfileAction.Edit -> onEdit()
                 ProfileAction.Delete -> viewModel.delete()
                 ProfileAction.ReloadSources -> viewModel.reloadSources()
+                ProfileAction.ReplaceKey -> viewModel.replaceKey()
                 is ProfileAction.Change -> viewModel.change(action)
             }
         },

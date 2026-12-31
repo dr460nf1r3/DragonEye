@@ -4,6 +4,7 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import org.dr460nf1r3.dragoneye.core.auth.StorageKey
 import org.dr460nf1r3.dragoneye.core.backup.JournalFile
 import org.dr460nf1r3.dragoneye.core.backup.ProfileListStore
 import org.dr460nf1r3.dragoneye.core.dashboard.ChoiceStore
@@ -21,6 +22,9 @@ import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
 internal object StoreModule {
     @Provides
     fun kept(files: DeviceFiles): KeptStore = files.kept
+
+    @Provides
+    fun storageKey(files: DeviceFiles): StorageKey = files.storageKey
 
     @Provides
     fun choices(files: DeviceFiles): ChoiceStore = files.choices

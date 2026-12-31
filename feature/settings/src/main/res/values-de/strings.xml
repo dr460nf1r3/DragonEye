@@ -9,6 +9,12 @@
     <string name="settings_signed_in_as">Angemeldet als %1$s</string>
     <string name="settings_signed_out">Abgemeldet</string>
     <string name="settings_login_unreadable">Die Anmeldung lässt sich gerade nicht lesen. Die App versucht es erneut. Wenn diese Meldung nach einem Neustart des Geräts bleibt, öffne in Android die Einstellungen der App, tippe auf „Speicher“ und dann auf „Speicherinhalt löschen“ und richte deine Profile neu ein.</string>
+    <string name="settings_key_missing">Das Gerät kann die Anmeldung nicht lesen, weil es den Schlüssel dafür nicht findet.</string>
+    <string name="settings_key_title">Schlüssel nicht gefunden</string>
+    <string name="settings_key_text">Android findet den Schlüssel der verschlüsselten Daten nicht. Starte zuerst das Gerät neu. Wenn diese Meldung danach bleibt, ist der Schlüssel verloren, und niemand kann die Daten mehr lesen. Lösche dann die verschlüsselten Daten und melde dich neu an.</string>
+    <string name="settings_key_delete">Verschlüsselte Daten löschen</string>
+    <string name="settings_key_delete_title">Verschlüsselte Daten aller Profile löschen?</string>
+    <string name="settings_key_delete_text">Du verlierst die Anmeldungen, die Relay-Tokens, die gespeicherten und die letzten Abfragen, die Werte der Dashboard-Variablen und die Offline-Daten aller Profile. Die Profile und die Einstellungen der App bleiben. Danach musst du dich neu anmelden und die Relay-Tokens neu eingeben.</string>
     <string name="settings_notifications">Benachrichtigungen</string>
     <string name="settings_alerts">Alerts auf diesem Gerät</string>
     <string name="settings_alerts_hint">Wie neue Alerts dich erreichen, welche einen Ton haben, und die Ruhezeiten</string>

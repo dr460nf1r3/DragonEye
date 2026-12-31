@@ -103,6 +103,7 @@ private fun ProfileContent(
             onSignIn = { onAction(ProfileAction.SignIn) },
             onSubmit = { onAction(ProfileAction.Submit(it)) },
         )
+        KeyMissingCard(state.isKeyMissing, onReplace = { onAction(ProfileAction.ReplaceKey) })
         state.problem?.let { ErrorCard(error = it, onRetry = null, onSignIn = {}) }
         LoginEndCard(login, state.profile.login, onSignIn = { onAction(ProfileAction.SignIn) })
         SourcesSection(

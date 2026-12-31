@@ -522,7 +522,20 @@ If the vault cannot be read at the sign-out, the app does not know the token tha
 
 A vault that cannot be read is not a sign-out. `Sessions.state` gives `Unreadable`, a request gives `StackError.StorageFailed`, and the vault reads its file again every 5 seconds. `SessionEnds` ignores this state, so a busy Android Keystore deletes no data.
 
-`KeySetFile` makes a new key set only if the file does not exist, or if a present master key cannot decrypt it. If the Keystore says that it has no master key although the file exists, each access fails with an `IOException` and the files stay. If the Keystore lost the master key for good, the user has to delete the data of the app in the Android settings. The page of the profile gives these steps while its login cannot be read.
+`KeySetFile` makes a new key set only if the file does not exist, or if a present master key cannot decrypt it. If the Keystore says that it has no master key although the file exists, each access fails with an `IOException` and the files stay.
+
+Only the user can decide that a key is lost. `KeystoreMasterKey` asks with `KeyStore.getKey`, which gives null if there is no key and an exception for each other fault. `AndroidKeystore.hasKey` of Tink says no in both cases, so the app does not use it. After the answer null, `StorageKey.missing` is true and the page of the profile offers _Delete encrypted data_ with a confirmation. The text asks for a restart first, because the documentation of Android does not promise that this answer is final. During another fault, the page has no such action and names _Clear storage_ of Android as the last way.
+
+`StorageKey.replaceMissing` asks the Keystore again and does nothing if the key is back. Otherwise it makes a new master key and a new key set. It deletes no file itself: with the new key set, each store finds that it cannot decrypt its file and starts empty, in the running process too. If the process ends between the two keys, the next start finds a master key that does not fit and makes the key set. The effect on what uses the key set:
+
+| User of the key set                         | After the new key set                                                                      |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `sessions`, the logins and the relay tokens | Empty at the next read. All profiles are signed out, and each relay needs its token again. |
+| `queries`                                   | Empty, with the saved queries                                                              |
+| `choices`, the values of the variables      | Empty                                                                                      |
+| `kept`, the data for offline use            | The first access deletes each entry that it cannot decrypt                                 |
+
+Profiles, settings and `pending-ends.json` are not encrypted and stay.
 
 The deletion comes after the change, because an answer that is on its way can be saved until then. A store has to accept the same call two times. A deletion should not need a key or a readable file, because the Android Keystore can be busy. `FileQueryLogStore` needs both, because one encrypted file has the queries of all profiles. If its deletion fails, the entry stays pending and nobody sees the queries of this profile.
 

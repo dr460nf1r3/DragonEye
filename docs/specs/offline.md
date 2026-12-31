@@ -461,7 +461,8 @@ Kept data has host names, label values, comments and names of users. It gets the
   not get it back without a choice.
 - If the master key cannot decrypt the key set, the files are deleted and the user signs in again. If the Keystore says
   that it does not know the master key, the app gives an error and makes no new key set, because the same answer is
-  possible during a fault and a new key set makes all encrypted files useless. The price is a manual step if the key is
-  really gone (section 4.7 of the base specification).
+  possible during a fault and a new key set makes all encrypted files useless. If the key is really gone, the user
+  deletes the encrypted data on the page of the profile. The next access then deletes each kept entry, because the new
+  key cannot decrypt it (section 4.7 of the base specification).
 - The log has the kind, the size and the type of an error. It never has a title, a label, a value or an address.
 - The app cannot overwrite deleted flash memory. The key set stays, because the other profiles need it.
