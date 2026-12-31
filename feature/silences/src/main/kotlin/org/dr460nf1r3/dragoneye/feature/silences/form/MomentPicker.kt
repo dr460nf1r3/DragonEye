@@ -5,29 +5,28 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.res.stringResource
 import org.dr460nf1r3.dragoneye.core.ui.dialog.DateDialog
 import org.dr460nf1r3.dragoneye.core.ui.dialog.TimeDialog
-import org.dr460nf1r3.dragoneye.feature.silences.R
 import java.time.LocalDate
 import java.time.ZonedDateTime
 
-/** Asks for the date and then for the time. */
+/** Asks for the date and then for the time, which has the [title]. */
 @Composable
-internal fun EndPicker(
-    end: ZonedDateTime,
+internal fun MomentPicker(
+    title: String,
+    moment: ZonedDateTime,
     onChoose: (ZonedDateTime) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var chosen by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     val date = chosen
     if (date == null) {
-        DateDialog(end.toLocalDate(), onChoose = { chosen = it }, onDismiss = onDismiss)
+        DateDialog(moment.toLocalDate(), onChoose = { chosen = it }, onDismiss = onDismiss)
     } else {
         TimeDialog(
-            title = stringResource(R.string.silences_end_time),
-            time = end.toLocalTime(),
-            onChoose = { onChoose(date.atTime(it).atZone(end.zone)) },
+            title = title,
+            time = moment.toLocalTime(),
+            onChoose = { onChoose(date.atTime(it).atZone(moment.zone)) },
             onDismiss = onDismiss,
         )
     }

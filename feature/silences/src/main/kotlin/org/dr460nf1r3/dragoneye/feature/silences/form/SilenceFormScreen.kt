@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -110,7 +111,7 @@ private fun SavedSilence(
 ) {
     EmptyState(
         title = stringResource(R.string.silences_saved),
-        explanation = stringResource(R.string.silences_until, timeText(zone).moment(state.end)),
+        explanation = state.times(zone),
         modifier = modifier,
         severity = Severity.OK,
     ) {
@@ -120,6 +121,15 @@ private fun SavedSilence(
             FirstButton(stringResource(R.string.silences_done), actions.onDone)
         }
     }
+}
+
+@Composable
+@ReadOnlyComposable
+private fun SilenceFormState.Saved.times(zone: ZoneId): String {
+    val time = timeText(zone)
+    val end = time.moment(end)
+    return start?.let { stringResource(R.string.silences_from_until, time.moment(it), end) }
+        ?: stringResource(R.string.silences_until, end)
 }
 
 @PreviewLightDark

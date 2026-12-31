@@ -19,7 +19,7 @@ private val PAST = ZonedDateTime.parse("2026-03-14T18:30:00Z")
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class EndPickerScreenshotTest {
+class MomentPickerScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
 
@@ -33,7 +33,7 @@ class EndPickerScreenshotTest {
 
     private fun steps(name: String) {
         compose.windowPicture("${name}_date") {
-            EndPicker(end = PAST, onChoose = {}, onDismiss = {})
+            MomentPicker(title = "End time", moment = PAST, onChoose = {}, onDismiss = {})
         }
         compose.onNodeWithText("OK").performClick()
         compose.windowPicture("${name}_time")

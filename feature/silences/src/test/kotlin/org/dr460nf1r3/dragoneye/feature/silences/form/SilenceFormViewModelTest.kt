@@ -17,7 +17,6 @@ import org.dr460nf1r3.dragoneye.feature.silences.HOUR
 import org.dr460nf1r3.dragoneye.feature.silences.NODES
 import org.dr460nf1r3.dragoneye.feature.silences.NOW
 import org.dr460nf1r3.dragoneye.feature.silences.PROFILE
-import org.dr460nf1r3.dragoneye.feature.silences.ReplacingControl
 import org.dr460nf1r3.dragoneye.feature.silences.SIGNED_IN
 import org.dr460nf1r3.dragoneye.feature.silences.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.silences.alert
@@ -39,7 +38,7 @@ class SilenceFormViewModelTest {
     val main = MainDispatcher(UnconfinedTestDispatcher())
 
     private val silences = FakeSilenceControl()
-    private val screens = ScreenEnvironment(silences = silences, server = ReplacingControl(silences))
+    private val screens = ScreenEnvironment(silences = silences)
     private val first = silence("first")
 
     @Test

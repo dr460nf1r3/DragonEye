@@ -55,11 +55,11 @@
     <string name="silences_matches_everything">Füge einen Matcher hinzu, der einen Wert verlangt. Die Stummschaltung würde sonst alle Alerts treffen.</string>
 
     <plurals name="silences_matched">
-        <item quantity="one">Trifft %1$d Alert</item>
-        <item quantity="other">Trifft %1$d Alerts</item>
+        <item quantity="one">Trifft gerade %1$d Alert</item>
+        <item quantity="other">Trifft gerade %1$d Alerts</item>
     </plurals>
-    <string name="silences_matches_none">Trifft keinen Alert</string>
-    <string name="silences_matches_none_hint">Gerade feuert nichts mit diesen Labels.</string>
+    <string name="silences_matches_none">Trifft gerade keinen Alert</string>
+    <string name="silences_matches_none_hint">Es feuert nichts mit diesen Labels.</string>
     <string name="silences_matched_loading">Alerts werden gezählt</string>
     <string name="silences_matched_incomplete">Vervollständige die Matcher, um die Alerts zu sehen</string>
     <plurals name="silences_more">
@@ -67,9 +67,14 @@
         <item quantity="other">und %1$d weitere</item>
     </plurals>
 
-    <string name="silences_end">Ende</string>
+    <string name="silences_start">Start</string>
+    <string name="silences_start_now">Jetzt</string>
+    <string name="silences_starts_now">Beginnt jetzt</string>
     <string name="silences_starts">Beginnt %1$s</string>
-    <string name="silences_other_end">Andere Zeit</string>
+    <string name="silences_start_time">Startzeit</string>
+    <string name="silences_starts_too_early">Der Start muss in der Zukunft liegen</string>
+    <string name="silences_other_time">Andere Zeit</string>
+    <string name="silences_end">Ende</string>
     <string name="silences_end_time">Endzeit</string>
     <string name="silences_too_early">Das Ende muss in der Zukunft und nach dem Start liegen</string>
     <string name="silences_comment">Kommentar</string>
