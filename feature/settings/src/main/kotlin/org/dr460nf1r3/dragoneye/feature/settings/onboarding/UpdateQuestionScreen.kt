@@ -50,7 +50,7 @@ internal fun UpdateQuestionScreen(
         val size = Modifier.mainButtonSize()
         SecondButton(stringResource(R.string.settings_updates_turn_on), onClick = { onChoose(true) }, modifier = size)
         SecondButton(
-            text = stringResource(R.string.settings_not_now),
+            text = stringResource(Icons.string.ui_not_now),
             onClick = { onChoose(false) },
             modifier = size.testTag(SetupTags.UPDATES_DECLINE),
         )

@@ -37,7 +37,6 @@ dependencies {
     implementation(libs.androidx.activity)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.adaptive.navigation3)
-    implementation(libs.androidx.compose.animation)
     implementation(libs.androidx.compose.runtime.annotation)
     implementation(libs.androidx.compose.runtime.saveable)
     implementation(libs.androidx.compose.ui.tooling.preview)

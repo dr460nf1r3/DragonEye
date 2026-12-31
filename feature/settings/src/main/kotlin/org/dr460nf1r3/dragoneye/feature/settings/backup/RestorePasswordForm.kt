@@ -12,11 +12,11 @@ import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
+import org.dr460nf1r3.dragoneye.core.ui.input.SecretField
+import org.dr460nf1r3.dragoneye.core.ui.input.clearSecret
+import org.dr460nf1r3.dragoneye.core.ui.input.takeSecret
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChoiceForm
 import org.dr460nf1r3.dragoneye.feature.settings.R
-import org.dr460nf1r3.dragoneye.feature.settings.login.SecretField
-import org.dr460nf1r3.dragoneye.feature.settings.login.clearSecret
-import org.dr460nf1r3.dragoneye.feature.settings.login.takeSecret
 
 @Composable
 internal fun RestorePasswordForm(

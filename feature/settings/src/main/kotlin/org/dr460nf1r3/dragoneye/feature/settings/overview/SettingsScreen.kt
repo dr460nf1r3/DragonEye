@@ -71,6 +71,7 @@ internal fun SettingsRoute(
     updateModel: UpdateViewModel = hiltViewModel(),
     create: CreateBackupViewModel = hiltViewModel(),
     restore: RestoreViewModel = hiltViewModel(),
+    content: @Composable () -> Unit,
 ) {
     val savedData by offline.state.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -109,6 +110,7 @@ internal fun SettingsRoute(
                     ),
             ),
         modifier = modifier,
+        content = content,
     )
     val changes = if (shown == ShownChanges.NEWEST) updates?.notice?.changes else updateModel.ownChanges
     if (shown != null && changes != null) {
@@ -120,7 +122,7 @@ internal fun SettingsRoute(
     }
 }
 
-/** The [updates] are null until the phone has read them. */
+/** The [updates] are null until the phone has read them. The [content] is the section of another feature. */
 @Composable
 internal fun SettingsScreen(
     state: SettingsState,
@@ -128,6 +130,7 @@ internal fun SettingsScreen(
     updates: UpdatesState?,
     actions: SettingsActions,
     modifier: Modifier = Modifier,
+    content: @Composable () -> Unit = {},
 ) {
     val scroll = rememberBarScroll()
     Scaffold(
@@ -155,6 +158,7 @@ internal fun SettingsScreen(
                     updates = updates,
                     insets = insets,
                     actions = actions,
+                    content = content,
                 )
             }
         }
@@ -169,6 +173,7 @@ private fun SettingsList(
     insets: PaddingValues,
     actions: SettingsActions,
     modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
 ) {
     val list = rememberLazyListState()
     LazyColumn(
@@ -196,6 +201,7 @@ private fun SettingsList(
         }
         item { SectionHeading(stringResource(R.string.settings_notifications), Modifier.headingItem(isFirst = false)) }
         item { NotificationsRow(actions.onOpenNotifications) }
+        item { content() }
         if (savedData != null) {
             item { SectionHeading(stringResource(R.string.settings_offline), Modifier.headingItem(isFirst = false)) }
             item { SavedDataSwitch(savedData, actions.onOfflineChange, actions.onDeleteOffline) }

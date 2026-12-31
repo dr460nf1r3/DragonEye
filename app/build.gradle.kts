@@ -46,6 +46,7 @@ dependencies {
     }
 
     implementation(project(":core:alerts"))
+    implementation(project(":core:assistant"))
     implementation(project(":core:auth"))
     implementation(project(":core:backup"))
     implementation(project(":core:dashboard"))
@@ -64,6 +65,7 @@ dependencies {
     implementation(project(":core:update"))
     implementation(project(":core:wear"))
     implementation(project(":data:alertmanager"))
+    implementation(project(":data:assistant"))
     implementation(project(":data:github"))
     implementation(project(":data:grafana"))
     implementation(project(":data:health"))
@@ -72,6 +74,7 @@ dependencies {
     implementation(project(":data:prometheus"))
     implementation(project(":data:relay"))
     implementation(project(":feature:alerts"))
+    implementation(project(":feature:assistant"))
     implementation(project(":feature:dashboards"))
     implementation(project(":feature:health"))
     implementation(project(":feature:history"))

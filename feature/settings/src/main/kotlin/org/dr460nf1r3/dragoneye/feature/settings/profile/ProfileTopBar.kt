@@ -23,7 +23,7 @@ internal fun ProfileTopBar(
 ) {
     ScreenTopBar(title = null, modifier = modifier, onBack = onBack) {
         if (hasActions) {
-            TopBarAction(icon = R.drawable.settings_edit, description = R.string.settings_edit, onClick = onEdit)
+            TopBarAction(icon = Icons.drawable.ui_edit, description = R.string.settings_edit, onClick = onEdit)
             TopBarAction(icon = Icons.drawable.ui_delete, description = R.string.settings_delete, onClick = onDelete)
         }
     }
