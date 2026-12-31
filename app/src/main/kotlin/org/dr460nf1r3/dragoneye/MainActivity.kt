@@ -25,6 +25,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.rememberIsMotionRemoved
 import org.dr460nf1r3.dragoneye.feature.settings.login.LoginViewModel
 import org.dr460nf1r3.dragoneye.link.LinkViewModel
 import org.dr460nf1r3.dragoneye.link.link
+import org.dr460nf1r3.dragoneye.link.sharedText
 import org.dr460nf1r3.dragoneye.lock.AppLockViewModel
 import org.dr460nf1r3.dragoneye.login.BrowserEnd
 import org.dr460nf1r3.dragoneye.login.LoginBrowser
@@ -91,6 +92,7 @@ class MainActivity : ComponentActivity() {
     private fun follow(intent: Intent) {
         intent.loginRedirect()?.let(login::complete)
         intent.link()?.let(links::open)
+        intent.sharedText()?.let(links::share)
     }
 
     private fun finishBrowserStep(end: BrowserEnd) {

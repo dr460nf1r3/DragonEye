@@ -26,6 +26,12 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="org.dr460nf1r3.dragoneye" />
             </intent-filter>
+            <!-- Another app shares a text with the link to a dashboard. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/app_shortcuts" />

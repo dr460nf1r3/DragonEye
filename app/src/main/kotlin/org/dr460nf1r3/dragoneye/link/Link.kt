@@ -95,6 +95,14 @@ internal fun Intent.link(): Link? {
     }
 }
 
+/** The text that another app shares, or null for another intent. Any app can send it, so it must not change data. */
+internal fun Intent.sharedText(): String? =
+    if (action == Intent.ACTION_SEND && flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+        getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty()
+    } else {
+        null
+    }
+
 private fun Intent.linkIn(profile: ProfileId): Link? =
     when (action) {
         DASHBOARD -> getStringExtra(UID)?.let { Link.Surface(SurfaceDestination.Dashboard(profile, uid = it)) }

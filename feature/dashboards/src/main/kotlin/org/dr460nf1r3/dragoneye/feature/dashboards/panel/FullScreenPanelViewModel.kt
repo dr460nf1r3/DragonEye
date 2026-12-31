@@ -64,7 +64,8 @@ internal class FullScreenPanelViewModel
     ) : ViewModel() {
         private val uid = screen.uid
         private val key = PanelKey(screen.panel)
-        private val connection = connections.connect(uid, saved, viewModelScope)
+        private val connection =
+            connections.open(uid = uid, start = screen.start, saved = saved, scope = viewModelScope)
         private val dashboard = connection.dashboard
         val files: PanelFiles = connections.filesOf(dashboard)
 
@@ -112,6 +113,10 @@ internal class FullScreenPanelViewModel
                 started = KEEP_FOR_ROTATION,
                 initialValue = firstState(),
             )
+
+        init {
+            addCloseable { connections.close(uid) }
+        }
 
         fun refresh() {
             connection.refresh()
