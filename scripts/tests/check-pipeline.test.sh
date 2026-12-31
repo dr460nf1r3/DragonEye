@@ -37,7 +37,8 @@ added() {
 }
 # in_sign <sed command> changes the job that has the keys, and in_release the one that publishes.
 in_sign() { broken "$ci" "/^  sign:/,/^  release:/ $1"; }
-in_release() { broken "$ci" "/^  release:/,/^  website:/ $1"; }
+in_release() { broken "$ci" "/^  release:/,/^  relay-image:/ $1"; }
+in_relay_image() { broken "$ci" "/^  relay-image:/,/^  website:/ $1"; }
 in_end_to_end() { broken "$ci" "/^  end-to-end:/,/^  pipeline-result:/ $1"; }
 in_website() { broken "$ci" "/^  website:/,\$ $1"; }
 
@@ -234,6 +235,23 @@ refuses "check-pipeline: refuses other checksums as the output of the signing" "
 refuses "check-pipeline: refuses the token in another step of the job that publishes" "read the token" \
 	in_release "s/^          name: signed-release/&\n          github-token: \${{ github.token }}/"
 
+refuses "check-pipeline: refuses an image of a branch" "after the job release of a tag" \
+	in_relay_image "s/^    if: .*/    if: github.ref_type == 'branch'/"
+refuses "check-pipeline: refuses an image that does not wait for the release" "is not defined in object" \
+	in_relay_image 's/^    needs: .*/    needs: sign/'
+refuses "check-pipeline: refuses that the job of the image writes to the repository" "the permissions of the jobs" \
+	in_relay_image 's/^      contents: read/      contents: write/'
+refuses "check-pipeline: refuses the shared setup for the image" "may only have the steps" \
+	in_relay_image 's|uses: cachix/install-nix-action@.*|uses: ./.github/actions/setup-nix|'
+refuses "check-pipeline: refuses another binary cache for the image" "without a binary cache" \
+	in_relay_image 's/^          set_as_trusted_user: .*/&\n          extra_nix_config: extra-substituters = https:\/\/example.org/'
+refuses "check-pipeline: refuses the token in the step that builds the image" "that pushes may read the token" \
+	in_relay_image "s/^      - name: Build the image.*/&\n        env:\n          GH_TOKEN: \${{ github.token }}/"
+refuses "check-pipeline: refuses an attestation of another image" "attest the image that it pushed" \
+	in_relay_image 's/^          subject-digest: .*/          subject-digest: sha256:0/'
+
+refuses "check-pipeline: refuses flake checks that are not built" "must build all flake checks" \
+	broken "$ci" 's/nix flake check --print-build-logs/nix flake check --no-build/'
 refuses "check-pipeline: refuses a job that the result does not need" "need all jobs" \
 	broken "$ci" 's/release-tag, gradle, stack-test/release-tag, stack-test/'
 refuses "check-pipeline: refuses a new job name" "must have the names of all jobs" \

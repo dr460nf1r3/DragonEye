@@ -496,11 +496,24 @@ The operator of an own relay also needs an own Firebase project for FCM, because
 
 #### Installation
 
-The relay needs a JRE 21 and no other service. There are three ways to get it:
+The relay needs a JRE 21 and no other service. There are four ways to get it:
 
 - `gradle :relay:distTar` makes an archive with a start script and all libraries. A release has this archive as `dragoneye-relay-<version>.tar.gz`, next to the APKs. `docs/src/content/docs/relay.md` has a systemd unit for it.
 - `packages.relay` of the flake is the relay with its own JRE 21. Nix builds it from the source, with the lock of section 7.5.
 - `nixosModules.relay` runs the package as a systemd service. It has an option for each `DRAGONEYE_RELAY_*` variable, the command `dragoneye-relay-user` for the operator, a user and a state directory of its own, and the options of systemd that take away the rights that the relay does not need. A secret is only the path of a file on the server. systemd gives the file to the service with `LoadCredential`, and an evaluation fails for a path in the Nix store.
+- `packages.relay-image` of the flake is a container image, which a release publishes for amd64 and arm64 as `ghcr.io/dr460nf1r3/dragoneye-relay`.
+
+`nix/relay-image.nix` builds the image with `dockerTools` and not with a Dockerfile, so it has the same libraries and the same JDK as the package, no base image, and an equal digest for equal sources. These decisions keep it small, about 42 MB to download:
+
+- `jlink` makes a JRE with only the modules that the relay uses. The debug symbols are removed, which are nine tenths of the JVM in nixpkgs.
+- The image has the libraries that `lddtree` finds, at their paths in the Nix store, and not the closure of the JDK. The closure has 619 MiB, with all of glibc, GCC and the desktop libraries.
+- The SQLite driver only has the library for the processor of the image. It is a file outside of the archive, so the driver does not extract it at each start and the root file system can be read-only.
+- There is no shell and no package manager. `java @/relay` reads the options of Java and the main class from a file, also for the commands of the operator.
+- The JDK of the build machine links the JRE for both processors, so one job builds both images without emulation.
+
+The relay runs as 65532:65532 and needs no capability. The variables of the image only set the paths, and the address `0.0.0.0`, because a container has its own network. A secret stays a file, since each process that can inspect the container can read its variables. The image has no health check of its own, because each run would start a second JVM.
+
+The flake check `relay-image` runs the Compose file and the commands of `docs/src/content/docs/relay.md` in a virtual machine, with a push server that has its own certificate authority. It fails if the image has more than 50 MB. It does not start the image for the other processor. The flake check `relay-image-index` builds both images and their index, so an error in the image for arm64 fails the pull request and not the release. This needs no emulation, because the packages for arm64 come from the binary cache, and `jlink` and `strip` of the building machine also work on files for another processor.
 
 The flake check `relay` starts the module in a virtual machine with Alertmanager and Caddy. It adds, limits and removes users, and opens a database from before the users. It then runs the unit, the Caddy example, the script and the commands for the users, the commands for the secret and the restore commands of `docs/src/content/docs/relay.md`, which it reads from the page. An error in the page thus fails the check, and so does a variable of the page that the module does not set.
 
@@ -1055,12 +1068,15 @@ flake.nix               inputs and outputs: packages, apps, checks, shells, the 
 nix/android-sdk.nix     SDK composition (platform, build tools, emulator, system image)
 nix/checks.nix          flake checks
 nix/devshell.nix        Android SDK, JDK, Gradle, tools
+nix/documented.nix      finds a code block of a page, for the tests of the relay
 nix/duplication.nix     the jscpd scan of the hook and the check
 nix/emulator.nix        the command that starts the emulator
 nix/formatter.nix       treefmt
 nix/git-hooks.nix       git-hooks.nix with prek
 nix/java.nix            JDK, JRE and Gradle
 nix/relay.nix           package of the relay, built with the lock nix/relay-deps.json
+nix/relay-image.nix     container image of the relay
+nix/relay-image-test.nix  test of the image in a virtual machine
 nix/relay-module.nix    NixOS module of the relay
 nix/relay-test.nix      test of the module in a virtual machine
 nix/release-shell.nix   the shell of the jobs that sign and publish
@@ -1142,7 +1158,7 @@ The shell hook of the development shell installs the hooks. direnv loads the she
 
 ### 7.5 Checks
 
-`nix flake check` runs the checks that need no Gradle: formatting, file sizes, duplicated code, secrets, the Renovate configuration, the pipeline, the scripts, the relay in a virtual machine (section 4.6) and the documentation. `gradle check` runs all checks of section 8. Section 7.6 has the pipeline.
+`nix flake check` runs the checks that need no Gradle: formatting, file sizes, duplicated code, secrets, the Renovate configuration, the pipeline, the scripts, the relay and its container image in virtual machines (section 4.6) and the documentation. `gradle check` runs all checks of section 8. Section 7.6 has the pipeline.
 
 `gradle check` does not run in the Nix sandbox. A lock of all Gradle dependencies for Nix must be generated again at each dependency update, and Renovate cannot do that. Gradle runs in the development shell, on a development machine and in the pipeline. Gradle dependency verification (`gradle/verification-metadata.xml`) is not used for the same reason. The rules for Renovate below reduce the risk of this.
 
@@ -1190,6 +1206,7 @@ The jobs download the libraries of Gradle from the mirror of Maven Central that 
 | Pipeline result | One result for all jobs above                                                                                                                                         | All events |
 | Sign            | Signed APKs of both flavors and of the watch app, the F-Droid repository and checksums, after the approval                                                            | Tags only  |
 | Release         | A build provenance attestation and a GitHub release with the signed files, the relay archive and the checksums                                                        | Tags only  |
+| Relay image     | The container image of the relay for amd64 and arm64 in the GitHub registry, and its attestation                                                                      | Tags only  |
 | Website         | The documentation and the F-Droid repository on GitHub Pages, through the workflow `docs.yml`                                                                         | Tags only  |
 
 Rules for all jobs:
@@ -1198,7 +1215,7 @@ Rules for all jobs:
 - No job and no step has `continue-on-error`, because GitHub then reports success to `Pipeline result` although a check failed. A step that only runs after a failure (`failure()` or `cancelled()`) can only upload files. A check with such a condition would never run in a job that passes. `scripts/check-pipeline.sh` refuses both. A step with `always()` is permitted, because its job still fails.
 - The job names are stable. The flake check `pipeline` compares them with the table in the user documentation.
 - `scripts/check-pipeline.sh` is the flake check `pipeline`. It reads each workflow and each composite action, and it has a list of the permitted files. A new file fails until somebody adds it to the list.
-- Each action is pinned to a commit digest. The default permission is `contents: read`. The script has the permissions of each job that needs others, and only the job `Release` and the job that deploys the website can write.
+- Each action is pinned to a commit digest. The default permission is `contents: read`. The script has the permissions of each job that needs others, and only the jobs `Release` and `Relay image` and the job that deploys the website can write.
 - `gradient-worker.yml` is not a part of the pipeline. The Gradient server at `public.gradient.ci` starts it for its builds and sends it the commands. It thus has no secret and no access to the repository, and its only permission is `id-token: write` for the login to the server. The flake check `pipeline` refuses more.
 - Each checkout has `persist-credentials: false`, so the token of the job is not in `.git/config`.
 - A shell script gets the values of GitHub through environment variables, because an expression in the script would become a part of it. No script traces its commands, because a trace prints secrets.
@@ -1244,6 +1261,12 @@ Rules for the jobs `Sign` and `Release`:
 - The release notes are the section of the version in `CHANGELOG.md`. `scripts/release.sh` writes it with git-cliff, unless the file already has a section for the version, and it does not change the sections of the versions before. The release has the three APKs, the relay archive, the F-Droid repository and a file with their SHA-256 checksums. The relay archive has no signature of its own. The attestation covers these six files, and `scripts/publish-release.sh` refuses to publish others.
 - `versionCode` is calculated from `versionName`: major × 10000 + minor × 100 + patch. The version has one source, and a test proves the calculation. The number of commits or of the workflow run is not a part of it, so a build on any machine has the same `versionCode`. `scripts/release.sh` refuses a version that has no `versionCode` or that is not higher than the version before.
 - `scripts/build-fdroid-repo.sh` makes the F-Droid repository with a second key. Its step gets only this key, and the signing step only the key of the APKs. [specs/update-channel.md](specs/update-channel.md) has the design of the repository and of the website.
+
+Rules for the job `Relay image`:
+
+- It runs after `Release`, so there is no image of a version without a release. It has no key and no environment, and it can write packages but not the repository.
+- It builds the image itself, because the image is a pure function of the commit. Gradle and its plugins run in the sandbox of Nix, without a network and without the token. The job trusts only `cache.nixos.org`, the same as `Sign`. `Flake check` builds the same index for each branch, and `scripts/check-pipeline.sh` refuses a `Flake check` that does not build.
+- Only the step that pushes gets the token. `scripts/publish-relay-image.sh` compares the digest in the registry with the one of the build, and moves the tag `latest` last. The attestation is for this digest.
 
 If the signing key is lost, users cannot update the app and must install it again. A copy of the key must thus exist outside GitHub.
 
