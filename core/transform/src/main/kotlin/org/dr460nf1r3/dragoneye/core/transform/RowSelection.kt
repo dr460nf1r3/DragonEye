@@ -7,7 +7,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Column
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Frame
 
 /** The values of these [rows] in their order. A row outside the column, such as -1, has no value. */
-internal fun Column.rowsAt(rows: IntArray): Column =
+public fun Column.rowsAt(rows: IntArray): Column =
     when (this) {
         is Column.Times -> Column.Times(epochMilliseconds.rowsAt(rows))
         is Column.Numbers -> Column.Numbers(values.rowsAt(rows))

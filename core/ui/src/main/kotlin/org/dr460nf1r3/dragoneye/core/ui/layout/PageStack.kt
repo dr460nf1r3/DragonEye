@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.variableview
+package org.dr460nf1r3.dragoneye.core.ui.layout
 
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
@@ -36,7 +36,7 @@ private const val WAY = 4
  * for pages between which the content does not move.
  */
 @Composable
-internal fun <T> PageStack(
+public fun <T> PageStack(
     pages: StableList<T>,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,

@@ -69,11 +69,14 @@ internal fun RowDetails(
                 calculate = { view.fieldsOf(tables) },
                 modifier = Modifier.weight(1f, fill = false),
             ) { fields ->
-                TablePanel(fields = fields, content = content.copy(hasHeader = true), view = view)
+                TablePanel(fields = fields, content = content.copy(hasHeader = true), view = view.withoutControl())
             }
         }
     }
 }
+
+// The choices of the user are for the columns of the large table.
+private fun TableView.withoutControl(): TableView = copy(touch = touch?.copy(table = null))
 
 @Composable
 private fun CellDetails(

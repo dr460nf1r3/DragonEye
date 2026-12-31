@@ -13,9 +13,11 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Thresholds
+import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.DashboardState
 import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.PanelRow
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
+import org.dr460nf1r3.dragoneye.feature.dashboards.panel.FullScreenPanelState
 import kotlin.math.sin
 
 private val NODES = listOf("node-1.example.org", "node-2.example.org", "node-3.example.org")
@@ -65,6 +67,37 @@ internal val DISKS_RESULT: PanelResult =
                     listOf(frameOf("Mount point" to mounts, "Used" to Column.Numbers(used)))
                 },
             ),
+    )
+
+private val CHOSEN = FieldOptions(cell = CellStyle(isFilterable = true))
+
+/** A table whose dashboard has filters for two of its columns. */
+internal val STORAGE: Panel =
+    tablePanel(
+        title = "Disks",
+        "Server" to CHOSEN,
+        "Mount" to CHOSEN,
+        "Used" to LOAD,
+        "Free" to FieldOptions(unit = "decgbytes"),
+    )
+
+internal val STORAGE_CONTENT: FullScreenPanelState.Content =
+    FullScreenPanelState.Content(
+        panel = STORAGE,
+        result =
+            tableResult(
+                "Server" to Column.Texts(listOf("web-1", "web-2", "db-1", "db-2", "backup", "proxy")),
+                "Mount" to Column.Texts(listOf("/", "/", "/var/lib", "/var/lib", "/srv", "/")),
+                "Used" to Column.Numbers(listOf(74.0, 81.0, 96.0, 31.0, 48.0, 52.0)),
+                "Free" to Column.Numbers(listOf(26.0, 19.0, 4.0, 69.0, 1900.0, 15.0)),
+            ),
+        viewport = RANGE,
+        isZoomed = false,
+        isRangeApplicable = false,
+        zone = UTC,
+        snapshot = null,
+        problem = null,
+        time = DataTime(NOW),
     )
 
 /** The tables in the grid of a dashboard. */

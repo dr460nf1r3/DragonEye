@@ -1,4 +1,4 @@
-package org.dr460nf1r3.dragoneye.core.variableview
+package org.dr460nf1r3.dragoneye.core.ui.layout
 
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
