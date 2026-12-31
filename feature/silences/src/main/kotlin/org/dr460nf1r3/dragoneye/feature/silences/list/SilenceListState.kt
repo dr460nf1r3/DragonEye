@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.kept.FeedReading
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.isFreshAt
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
+import org.dr460nf1r3.dragoneye.feature.silences.navigation.ShownSilences
 import java.time.Instant
 
 @Immutable
@@ -60,3 +61,8 @@ private fun Silence.withStateAt(now: Instant): Silence =
                 else -> SilenceState.ACTIVE
             },
     )
+
+internal fun SilenceListState.shown(): ShownSilences? =
+    (this as? SilenceListState.Content)?.run {
+        ShownSilences(sections.filter { it.state == SilenceState.ACTIVE }.sumOf { it.silences.size })
+    }

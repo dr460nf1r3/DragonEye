@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.panel
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -21,6 +22,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
+import org.dr460nf1r3.dragoneye.core.ui.layout.LocalAssistant
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.dashboards.CPU_CHART
 import org.dr460nf1r3.dragoneye.feature.dashboards.GAUGE
@@ -57,7 +59,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.Duration
 
-private val CONTENT =
+/** A panel whose bar has all icons. */
+internal val OPEN_PANEL =
     FullScreenPanelState.Content(
         panel = CPU_CHART.copy(description = "Busy time"),
         result = PanelResult(ready()),
@@ -73,7 +76,7 @@ private val CONTENT =
     )
 
 private val ZOOMED =
-    CONTENT.copy(
+    OPEN_PANEL.copy(
         viewport = TimeRange(start = NOW - Duration.ofHours(1), end = NOW),
         isZoomed = true,
         isRangeApplicable = true,
@@ -82,7 +85,7 @@ private val ZOOMED =
 private val LINKS = listOf(DataLink(title = "Host", url = "/d/host"))
 
 private val WITHOUT_DRAWING =
-    CONTENT.copy(
+    OPEN_PANEL.copy(
         panel =
             panel(
                 key = "map",
@@ -105,7 +108,7 @@ class FullScreenPanelScreenScreenshotTest {
     @Test
     @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
-    fun phone() = screen("Panel_phone", CONTENT)
+    fun phone() = screen("Panel_phone", OPEN_PANEL)
 
     @Test
     @Config(qualifiers = PHONE_DARK)
@@ -133,13 +136,13 @@ class FullScreenPanelScreenScreenshotTest {
     @Test
     fun value() {
         val stat = panel(key = "load", title = "Load", content = STAT, options = PERCENT)
-        screen("Panel_value", CONTENT.copy(panel = stat))
+        screen("Panel_value", OPEN_PANEL.copy(panel = stat))
     }
 
     @Test
     fun gauge() {
         val gauge = panel(key = "disk", title = "Disk", content = GAUGE, options = PERCENT)
-        screen("Panel_gauge", CONTENT.copy(panel = gauge))
+        screen("Panel_gauge", OPEN_PANEL.copy(panel = gauge))
     }
 
     @Test
@@ -153,7 +156,7 @@ class FullScreenPanelScreenScreenshotTest {
                 ready(name, middle).data.frames
             }
         val answer = ready().copy(data = PanelData(frames, errors = emptyMap()))
-        screen("Panel_timeline", CONTENT.copy(panel = states, result = PanelResult(answer)))
+        screen("Panel_timeline", OPEN_PANEL.copy(panel = states, result = PanelResult(answer)))
     }
 
     @Test
@@ -171,11 +174,26 @@ class FullScreenPanelScreenScreenshotTest {
     fun logsMenuGerman() = openMenu(name = "Panel_logs_menu_german", button = "Mehr")
 
     @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun withAssistant() = assisted("Panel_assistant")
+
+    @Test
+    @Config(qualifiers = PHONE_DARK, fontScale = 2f)
+    fun withAssistantAndLargestFont() = assisted("Panel_assistant_large_font")
+
+    private fun assisted(name: String) =
+        picture(name) {
+            CompositionLocalProvider(LocalAssistant provides {}) {
+                AtTime(NOW) { FullScreenPanelScreen(OPEN_PANEL, onAction = {}) }
+            }
+        }
+
+    @Test
     fun severalValues() {
         val stat = panel(key = "load", title = "Load", content = STAT, options = PERCENT)
         val frames = listOf("node-1", "node-2", "node-3").flatMap { ready(it, middle = 80.0).data.frames }
         val answer = ready().copy(data = PanelData(frames, errors = emptyMap()))
-        screen("Panel_several_values", CONTENT.copy(panel = stat, result = PanelResult(answer)))
+        screen("Panel_several_values", OPEN_PANEL.copy(panel = stat, result = PanelResult(answer)))
     }
 
     @Test
@@ -183,14 +201,14 @@ class FullScreenPanelScreenScreenshotTest {
         val (answer, error) = STALE
         val result = PanelResult(answer, error)
         val time = DataTime(NOW, isOutdated = true)
-        screen("Panel_stale", CONTENT.copy(result = result, problem = error, time = time))
+        screen("Panel_stale", OPEN_PANEL.copy(result = result, problem = error, time = time))
     }
 
     @Test
     fun snapshot() {
         val saved = snapshot(dashboard(), panels = mapOf(CPU_CHART.key to data()))
         val time = DataTime(NOW - Duration.ofDays(1), isOutdated = true)
-        screen("Panel_snapshot", CONTENT.copy(snapshot = saved, time = time, problem = StackError.Unreachable))
+        screen("Panel_snapshot", OPEN_PANEL.copy(snapshot = saved, time = time, problem = StackError.Unreachable))
     }
 
     @Test
@@ -205,13 +223,13 @@ class FullScreenPanelScreenScreenshotTest {
         val stat = panel(key = "load", title = "Load", content = STAT, options = PERCENT.copy(links = LINKS))
         val frames = listOf("node-1", "node-2").flatMap { ready(it, middle = 80.0).data.frames }
         val answer = ready().copy(data = PanelData(frames, errors = emptyMap()))
-        screen("Panel_linked_values", CONTENT.copy(panel = stat, result = PanelResult(answer)))
+        screen("Panel_linked_values", OPEN_PANEL.copy(panel = stat, result = PanelResult(answer)))
     }
 
     // The chart has a link for its values and the panel has one of its own. A filter is missing in the query.
     private fun linked(): FullScreenPanelState.Content {
         val chart = CPU_CHART.copy(fields = CPU_CHART.fields.copy(defaults = PERCENT.copy(links = LINKS)))
-        return CONTENT.copy(
+        return OPEN_PANEL.copy(
             panel = chart,
             result = PanelResult(ready().copy(unfiltered = listOf("A"))),
             links = listOf(ResolvedLink("Runbook", ResolvedLink.Target.Browser("https://docs.example/runbook"))),
@@ -257,7 +275,7 @@ class FullScreenPanelScreenScreenshotTest {
                 unsupportedTransformations = listOf("spatial"),
             )
         val answer = PanelResult(ready().copy(data = data))
-        screen("Panel_transformations", CONTENT.copy(panel = table, result = answer))
+        screen("Panel_transformations", OPEN_PANEL.copy(panel = table, result = answer))
     }
 
     @Test
@@ -266,7 +284,7 @@ class FullScreenPanelScreenScreenshotTest {
     fun logsTable() {
         val table = panel(key = "logs", title = "Grafana log", content = LogsTableContent())
         val lines = PanelResult(PanelState.Ready(sampleLogFrame(RANGE.end), RANGE, NOW))
-        screen("Panel_logs_table", CONTENT.copy(panel = table, result = lines, queries = emptyList()))
+        screen("Panel_logs_table", OPEN_PANEL.copy(panel = table, result = lines, queries = emptyList()))
     }
 
     @Test
@@ -288,7 +306,7 @@ class FullScreenPanelScreenScreenshotTest {
             queries.map {
                 PanelLogs.Lines(refId = it, expression = "{job=\"grafana\"}", source = "loki", window = LAST_3_HOURS)
             }
-        return CONTENT.copy(panel = logs, result = lines, queries = emptyList(), logs = links)
+        return OPEN_PANEL.copy(panel = logs, result = lines, queries = emptyList(), logs = links)
     }
 
     private fun openMenu(

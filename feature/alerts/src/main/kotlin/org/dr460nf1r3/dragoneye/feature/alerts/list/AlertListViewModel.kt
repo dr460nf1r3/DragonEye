@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.dr460nf1r3.dragoneye.core.alerts.AlertFilter
-import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionNotice
@@ -35,7 +34,7 @@ private val NOTHING = emptySet<String>()
 internal class AlertListViewModel
     @AssistedInject
     constructor(
-        @Assisted matchers: List<LabelMatcher>,
+        @Assisted filter: AlertFilter,
         saved: SavedStateHandle,
         private val feed: ListFeed,
         private val control: AlertControl,
@@ -44,14 +43,14 @@ internal class AlertListViewModel
         private val choice =
             saved.getMutableStateFlow(
                 key = CHOICE,
-                initialValue = Json.encodeToString(ListChoice(filter = AlertFilter(matchers = matchers))),
+                initialValue = Json.encodeToString(ListChoice(filter = filter)),
             )
 
         private val selection = saved.getMutableStateFlow(key = SELECTION, initialValue = Json.encodeToString(NOTHING))
 
         val state: StateFlow<AlertListState> =
             combine(
-                feed.states(onlyActive = matchers.isNotEmpty()),
+                feed.states(onlyActive = filter != AlertFilter()),
                 choice.map { Json.decodeFromString<ListChoice>(it) },
                 ListFeed.State::toListState,
             ).onEach { list ->
@@ -100,6 +99,6 @@ internal class AlertListViewModel
 
         @AssistedFactory
         interface Factory {
-            fun create(matchers: List<LabelMatcher>): AlertListViewModel
+            fun create(filter: AlertFilter): AlertListViewModel
         }
     }

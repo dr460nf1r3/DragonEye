@@ -11,6 +11,8 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.zoneOf
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
+import org.dr460nf1r3.dragoneye.feature.dashboards.dashboard.shownValues
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.ShownDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.LoadedDashboard
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelResult
@@ -50,6 +52,13 @@ private fun LoadedDashboard.Ready.toContent(
             resolved
                 .addressOf(panel = panel.key, grafanaUrl = profile.grafanaUrl, window = window)
                 .takeIf { panel.content is PanelContent.Unsupported },
+        dashboard =
+            ShownDashboard(
+                uid = resolved.dashboard.uid,
+                title = resolved.dashboard.title,
+                window = zoom?.toWindow() ?: window,
+                values = resolved.variables.shownValues(),
+            ),
     )
 }
 

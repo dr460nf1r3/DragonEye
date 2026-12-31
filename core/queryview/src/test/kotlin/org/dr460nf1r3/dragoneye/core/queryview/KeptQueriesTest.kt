@@ -5,6 +5,7 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.log.withLogRun
 import org.dr460nf1r3.dragoneye.core.query.log.withSavedLogs
+import org.dr460nf1r3.dragoneye.testing.fakes.FakePrefilledWrites
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeQueryLogStore
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
@@ -19,7 +20,7 @@ private val NOW = Instant.parse("2026-12-27T14:30:00Z")
 class KeptQueriesTest {
     private val store = FakeQueryLogStore()
     private val profile = SAMPLE_PROFILE.id
-    private val kept = KeptQueries(store, Clock.fixed(NOW, ZoneOffset.UTC))
+    private val kept = KeptQueries(store, Clock.fixed(NOW, ZoneOffset.UTC), FakePrefilledWrites())
 
     @Test
     fun `a run has its time and no message`() =

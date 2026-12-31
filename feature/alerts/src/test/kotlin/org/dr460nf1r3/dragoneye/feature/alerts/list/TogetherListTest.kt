@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.alerts.list
 
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.alerts.AlertFilter
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.LabelMatcher
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
@@ -159,10 +160,16 @@ class TogetherListTest {
     fun `a list of a link shows only the active profile`() =
         runTest {
             val matcher = LabelMatcher(name = "alertname", value = "InstanceDown")
-            val viewModel = bench.list(matchers = listOf(matcher)).also { show(it.state) }
+            val viewModel = bench.list(filter = AlertFilter(matchers = listOf(matcher))).also { show(it.state) }
 
             assertEquals(listOf(PROFILE), viewModel.content().parts.map { it.profile })
             assertEquals(false, viewModel.content().isTogether)
+        }
+
+    @Test
+    fun `the assistant of the active profile gets nothing about the alerts of the others`() =
+        runTest {
+            assertNull(open().content().shown())
         }
 
     @Test

@@ -23,6 +23,7 @@ import org.dr460nf1r3.dragoneye.feature.silences.PROFILE
 import org.dr460nf1r3.dragoneye.feature.silences.SIGNED_IN
 import org.dr460nf1r3.dragoneye.feature.silences.ScreenEnvironment
 import org.dr460nf1r3.dragoneye.feature.silences.alert
+import org.dr460nf1r3.dragoneye.feature.silences.navigation.ShownSilences
 import org.dr460nf1r3.dragoneye.feature.silences.silence
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
@@ -62,6 +63,14 @@ class SilenceListViewModelTest {
                     SilenceState.EXPIRED to listOf("old", "older"),
                 )
             assertEquals(expected, sections.map { section -> section.state to section.silences.map { it.id.value } })
+        }
+
+    @Test
+    fun `the app gets only the number of the active silences`() =
+        runTest {
+            silences.silences += listOf(EXPIRED, first, silence("soon", SilenceState.PENDING, start = NOW + HOUR))
+
+            assertEquals(ShownSilences(active = 1), open().state.value.shown())
         }
 
     @Test
@@ -197,6 +206,18 @@ class SilenceListViewModelTest {
             val notice = SilenceNotice.Failed(StackError.AnswerLost, RefusedChange.End(first))
             assertEquals(notice, viewModel.content().notice)
             assertEquals(listOf(SilenceState.EXPIRED), viewModel.shown().map { it.state })
+        }
+
+    @Test
+    fun `a silence from another place is in the list at once`() =
+        runTest {
+            val viewModel = open()
+            silences.silences += first
+
+            screens.changes.add()
+            runCurrent()
+
+            assertEquals(listOf(first), viewModel.shown())
         }
 
     @Test

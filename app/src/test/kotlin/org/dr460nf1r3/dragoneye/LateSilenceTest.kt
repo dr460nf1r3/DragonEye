@@ -13,8 +13,11 @@ import java.net.HttpURLConnection
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-private const val ALERTMANAGER = "/api/datasources/proxy/uid/am/api/v2"
-private const val SILENCE =
+/** The API behind the data source `am` of [LocalGrafana]. */
+internal const val ALERTMANAGER = "/api/datasources/proxy/uid/am/api/v2"
+
+/** An active silence with the ID `disk`. */
+internal const val SILENCE =
     """
     {"id":"disk","status":{"state":"active"},"updatedAt":"2026-12-27T06:25:41Z","comment":"Disk swap","createdBy":"Kim",
     "startsAt":"2026-12-27T06:25:41Z","endsAt":"2099-12-27T06:25:41Z",

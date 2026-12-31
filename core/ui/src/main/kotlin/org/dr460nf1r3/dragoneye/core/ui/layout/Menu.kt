@@ -18,16 +18,18 @@ public data class Menu(
 
     /**
      * The entry is a choice if [isChosen] is not null, and otherwise it does something. The [detail] is a second line
-     * below the label.
+     * below the label. An entry that is not [isEnabled] is grey and does nothing. An entry without an
+     * [onClick] is a text and no button.
      */
     @Immutable
     public data class Entry(
         val label: String,
-        val onClick: () -> Unit,
+        val onClick: (() -> Unit)?,
         val mark: Mark? = null,
         @param:DrawableRes val icon: Int? = null,
         val isChosen: Boolean? = null,
         val detail: String? = null,
+        val isEnabled: Boolean = true,
     )
 
     /** Says that something behind the entry needs a look. The [description] is for TalkBack. */

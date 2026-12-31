@@ -46,7 +46,8 @@ class SurroundingLinkTest {
         screens.viewer.logs =
             { listOf(PanelLogs.Lines(refId = "A", expression = "{}", source = "panel-loki", window = LAST_3_HOURS)) }
         val opened = mutableListOf<LinePlace>()
-        val screen = panelScreen(key, screens.panel(key.value, SavedStateHandle())) { opened += it }
+        val viewModel = screens.panel(key.value, SavedStateHandle())
+        val screen = panelScreen(key, viewModel, onShowSurrounding = { opened += it })
         compose.setContent { Themed { screen() } }
         compose.settle()
 

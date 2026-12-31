@@ -15,12 +15,13 @@ import org.dr460nf1r3.dragoneye.core.ui.input.InputField
 /** Asks for a name. If a query already has it, the same dialog asks again before it is replaced. */
 @Composable
 internal fun SaveDialog(
+    firstName: String,
     isKnown: (name: String) -> Boolean,
     onSave: (name: String) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val text = rememberTextFieldState()
+    val text = rememberTextFieldState(firstName)
     var isReplacing by rememberSaveable { mutableStateOf(false) }
     val name = text.text.toString().trim()
     val confirm = { if (isKnown(name) && !isReplacing) isReplacing = true else onSave(name) }

@@ -17,6 +17,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.BarMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.barScroll
 import org.dr460nf1r3.dragoneye.core.ui.layout.closeOnBack
 import org.dr460nf1r3.dragoneye.core.ui.layout.rememberBarScroll
+import org.dr460nf1r3.dragoneye.core.ui.navigation.ReportContent
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
 import org.dr460nf1r3.dragoneye.core.ui.state.LoadingState
@@ -42,9 +43,10 @@ internal fun AlertListRoute(
     menu: BarMenu? = null,
     sharedElements: SharedElements? = null,
     viewModel: AlertListViewModel =
-        hiltViewModel<AlertListViewModel, AlertListViewModel.Factory> { it.create(key.matchers) },
+        hiltViewModel<AlertListViewModel, AlertListViewModel.Factory> { it.create(key.filter) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ReportContent(remember(state) { state.shown() })
     val running by viewModel.actions.collectAsStateWithLifecycle()
     AlertListScreen(
         state = state,

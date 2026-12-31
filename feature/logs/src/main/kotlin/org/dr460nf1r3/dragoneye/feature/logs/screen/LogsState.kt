@@ -10,6 +10,7 @@ import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.queryview.KeptState
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LabelChoices
 import org.dr460nf1r3.dragoneye.feature.logs.editor.LogDraft
+import org.dr460nf1r3.dragoneye.feature.logs.navigation.ShownLogs
 import java.time.Instant
 
 @Immutable
@@ -49,6 +50,10 @@ internal sealed interface LogsState {
         val isForNumbers: Boolean = false,
     ) : LogsState
 }
+
+/** Null for an empty editor. */
+internal fun LogsState.shown(): ShownLogs? =
+    (this as? LogsState.Open)?.draft?.takeIf { it.expression.isNotBlank() }?.run { ShownLogs(expression, window) }
 
 /** Another user or the end of a session empties the screen, so it says without a run why Grafana has no answer. */
 internal fun LogsState.signedOut(): LogsState =

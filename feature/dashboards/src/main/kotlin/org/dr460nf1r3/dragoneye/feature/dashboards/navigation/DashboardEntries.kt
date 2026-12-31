@@ -37,17 +37,27 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
     notice: @Composable () -> Notice?,
     menu: @Composable () -> BarMenu?,
 ) {
-    entry<DashboardListKey>(
-        metadata =
-            LIST_SCREEN + ListDetailSceneStrategy.listPane(sceneKey = SCENE, detailPlaceholder = { ChooseDashboard() }),
-    ) {
+    val listPane =
+        LIST_SCREEN + ListDetailSceneStrategy.listPane(sceneKey = SCENE, detailPlaceholder = { ChooseDashboard() })
+    val openFromList =
+        { uid: String, origin: DashboardOrigin -> navigator.open(DashboardKey(uid, origin = origin)) }
+    entry<DashboardListKey>(metadata = listPane) {
         DashboardListRoute(
-            onOpen = { uid, origin -> navigator.open(DashboardKey(uid, origin = origin)) },
+            onOpen = openFromList,
             onOpenSettings = links.common.onOpenSettings,
             onSignIn = links.common.onSignIn,
             sharedElements = rememberSharedElements(transition).unlessNextToEachOther(),
             notice = notice(),
             menu = menu(),
+        )
+    }
+    entry<DashboardSearchKey>(metadata = listPane) { key ->
+        DashboardListRoute(
+            onOpen = openFromList,
+            onOpenSettings = links.common.onOpenSettings,
+            onSignIn = links.common.onSignIn,
+            onBack = navigator::back,
+            firstSearch = key.text,
         )
     }
     entry<DashboardKey>(metadata = ListDetailSceneStrategy.detailPane(sceneKey = SCENE)) { key ->
@@ -65,9 +75,7 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
     }
     entry<FullScreenPanelKey> { key ->
         FullScreenPanelRoute(
-            uid = key.uid,
-            panel = key.panel,
-            start = key.start,
+            key = key,
             onBack = navigator::back,
             onSignIn = links.common.onSignIn,
             onOpenQuery = links.onOpenQuery,

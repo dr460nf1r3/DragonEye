@@ -26,13 +26,14 @@ import org.dr460nf1r3.dragoneye.core.ui.label.Pill
 import org.dr460nf1r3.dragoneye.core.ui.label.toPillText
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.ContentCard
+import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
 import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.silences.R
 import org.dr460nf1r3.dragoneye.feature.silences.component.PeriodMenu
-import org.dr460nf1r3.dragoneye.feature.silences.component.templateMenu
+import org.dr460nf1r3.dragoneye.feature.silences.component.templateEntries
 import java.time.ZoneId
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
@@ -52,7 +53,7 @@ internal fun SilenceCard(
     ContentCard(onOpen = onOpen, modifier = modifier, isActive = !isOver) {
         Row(horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.iconGap)) {
             Description(silence = silence, isEndAssumed = isEndAssumed, zone = zone, modifier = Modifier.weight(1f))
-            OverflowMenu(templateMenu(onSaveTemplate), Modifier.iconAtEnd(isAtTop = true))
+            OverflowMenu(Menu(templateEntries(onSaveTemplate)), Modifier.iconAtEnd(isAtTop = true))
         }
         Actions(isOver, onExtend = onExtend, onExpire = onExpire)
     }

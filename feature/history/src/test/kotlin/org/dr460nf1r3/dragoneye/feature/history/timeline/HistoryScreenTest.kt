@@ -234,7 +234,7 @@ class HistoryScreenTest {
         key: HistoryKey = HistoryKey(),
         period: HistoryPeriod? = null,
     ) {
-        val viewModel = environment.open(key.fingerprint)
+        val viewModel = environment.open(key)
         period?.let(viewModel::show)
         restoration.setContent {
             DragonEyeTheme(isMotionRemoved = true) {

@@ -2,13 +2,10 @@ package org.dr460nf1r3.dragoneye.feature.logs.surrounding
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import org.dr460nf1r3.dragoneye.core.dashboard.model.toWindow
@@ -19,6 +16,8 @@ import org.dr460nf1r3.dragoneye.core.logs.surrounding.SurroundingResult
 import org.dr460nf1r3.dragoneye.core.logs.surrounding.name
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.visibleName
+import org.dr460nf1r3.dragoneye.core.ui.layout.BarAction
+import org.dr460nf1r3.dragoneye.core.ui.layout.BarActions
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
@@ -46,20 +45,17 @@ internal fun SurroundingScreen(
                 title = stringResource(R.string.logs_surrounding),
                 subtitle = state.place.stream.title(),
                 onBack = actions.onBack,
-            ) {
-                if (search != null) {
-                    IconButton(onClick = { actions.onOpenLogs(search) }) {
-                        Icon(
-                            painter = painterResource(Common.drawable.ui_browser),
-                            contentDescription = stringResource(R.string.logs_surrounding_search),
-                        )
-                    }
-                }
-            }
+                actions = BarActions(listOfNotNull(search?.let { searchAction { actions.onOpenLogs(it) } })),
+            )
         },
         modifier = modifier,
     ) { insets -> LinesOrState(state = state, zone = zone, actions = actions, insets = insets) }
 }
+
+@Composable
+@ReadOnlyComposable
+private fun searchAction(onClick: () -> Unit) =
+    BarAction.Button(stringResource(R.string.logs_surrounding_search), Common.drawable.ui_browser, onClick)
 
 @Composable
 private fun LinesOrState(

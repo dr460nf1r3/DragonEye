@@ -5,16 +5,21 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
+import org.dr460nf1r3.dragoneye.core.model.FormOrigin
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.ui.navigation.Prefill
 import org.dr460nf1r3.dragoneye.feature.dashboards.NOW
 import org.dr460nf1r3.dragoneye.feature.dashboards.ScreenEnvironment
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.AnnotationContent
 import org.dr460nf1r3.dragoneye.feature.dashboards.settle
 import org.dr460nf1r3.dragoneye.feature.dashboards.show
+import org.dr460nf1r3.dragoneye.testing.fakes.FakePrefilledWrites.End
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
+private val ORIGIN = FormOrigin("card")
 private val DRAFT = AnnotationDraft(text = "Restarted", tags = listOf("deploy"), start = NOW, end = null)
 
 class AnnotationResultsTest {
@@ -70,6 +75,30 @@ class AnnotationResultsTest {
                 AnnotationNotice.Failed(StackError.Unreachable),
                 dashboard.annotationResults.notice.value,
             )
+        }
+
+    @Test
+    fun `the place of the values learns the end of a save after the chart is closed`() =
+        runTest {
+            val fill = AnnotationAction.Fill(Prefill(AnnotationContent(DRAFT), ORIGIN))
+            val ends =
+                mapOf(
+                    null to End(ORIGIN, isSaved = true),
+                    StackError.Unreachable to End(ORIGIN, error = StackError.Unreachable),
+                    StackError.AnswerLost to End(ORIGIN, error = StackError.AnswerLost),
+                )
+
+            ends.forEach { (error, end) ->
+                editor.error = error
+                screens.prefilled.ends.clear()
+                val (_, answer) = leaveDuring(listOf(fill, AnnotationAction.Save(DRAFT)))
+                assertEquals("$end", emptyList<End>(), screens.prefilled.ends)
+
+                answer.complete(Unit)
+                settle()
+
+                assertEquals(listOf(end), screens.prefilled.ends)
+            }
         }
 
     // Android clears the view model when the user goes back. The number is that of the reads until then.

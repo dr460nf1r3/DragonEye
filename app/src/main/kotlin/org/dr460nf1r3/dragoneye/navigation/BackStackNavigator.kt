@@ -12,7 +12,7 @@ internal class BackStackNavigator(
 
     /** Two fast taps on the same row open one screen. */
     override fun open(key: NavKey) {
-        if (backStack.lastOrNull() != key) backStack += key
+        if (visible != key) backStack += key
     }
 
     override fun back() {

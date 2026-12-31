@@ -20,6 +20,7 @@ import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.barScroll
 import org.dr460nf1r3.dragoneye.core.ui.layout.rememberBarScroll
 import org.dr460nf1r3.dragoneye.core.ui.navigation.CommonLinks
+import org.dr460nf1r3.dragoneye.core.ui.navigation.ReportContent
 import org.dr460nf1r3.dragoneye.core.ui.silence.ManyAlertsDialog
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
@@ -51,6 +52,7 @@ internal fun SilenceListRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val templates by templateViewModel.state.collectAsStateWithLifecycle()
+    ReportContent(remember(state) { state.shown() })
     SilenceListScreen(
         state = state,
         templates = templates,

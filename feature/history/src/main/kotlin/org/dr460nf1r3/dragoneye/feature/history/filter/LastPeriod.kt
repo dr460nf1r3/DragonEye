@@ -8,7 +8,7 @@ private const val DAYS_OF_WEEK = 7L
 private const val DAYS_OF_MONTH = 30L
 
 /** A period that ends now. The relay keeps 30 days by default. */
-internal enum class LastPeriod(
+enum class LastPeriod(
     @get:StringRes val label: Int,
     val length: Duration,
 ) {

@@ -13,6 +13,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.adaptive.navigation3.LocalListDetailSceneScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,14 +32,15 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.ui.address.addressOpener
+import org.dr460nf1r3.dragoneye.core.ui.layout.BarActions
 import org.dr460nf1r3.dragoneye.core.ui.layout.FLOATING_BAR_HEIGHT
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
-import org.dr460nf1r3.dragoneye.core.ui.layout.OverflowMenu
 import org.dr460nf1r3.dragoneye.core.ui.layout.RefreshBox
 import org.dr460nf1r3.dragoneye.core.ui.layout.ScreenTopBar
 import org.dr460nf1r3.dragoneye.core.ui.layout.barScroll
 import org.dr460nf1r3.dragoneye.core.ui.layout.rememberHidingBarScroll
 import org.dr460nf1r3.dragoneye.core.ui.layout.screenPadding
+import org.dr460nf1r3.dragoneye.core.ui.navigation.ReportContent
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
 import org.dr460nf1r3.dragoneye.core.ui.navigation.sharedWith
 import org.dr460nf1r3.dragoneye.core.ui.state.ErrorState
@@ -51,7 +53,7 @@ import org.dr460nf1r3.dragoneye.core.variableview.VariableSheet
 import org.dr460nf1r3.dragoneye.core.variableview.rememberVariablePages
 import org.dr460nf1r3.dragoneye.feature.dashboards.R
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedKey
-import org.dr460nf1r3.dragoneye.feature.dashboards.component.StarButton
+import org.dr460nf1r3.dragoneye.feature.dashboards.component.starAction
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationNoticeEffect
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.AnnotationsSheet
 import org.dr460nf1r3.dragoneye.feature.dashboards.event.EventSettings
@@ -79,6 +81,7 @@ internal fun DashboardRoute(
         hiltViewModel<DashboardViewModel, DashboardViewModel.Factory> { it.create(key) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    ReportContent(remember(state, key.uid) { state.shown(key.uid) })
     val linked by viewModel.linked.collectAsStateWithLifecycle()
     val notice by viewModel.annotationResults.notice.collectAsStateWithLifecycle()
     val opener = addressOpener()
@@ -167,14 +170,13 @@ internal fun DashboardScreen(
                 scroll = scroll,
                 time = (state as? DashboardState.Content)?.time,
                 onBack = onBack.takeUnless { isNextToList },
-            ) {
-                if (state is DashboardState.Content) {
-                    StarButton(state.title, state.isStarred, onStar = { onAction(DashboardAction.Star(it)) })
-                    state.eventSettings?.let {
-                        DashboardMenu(it, onOpenAnnotations = { areAnnotationsOpen = true })
-                    }
-                }
-            }
+                actions =
+                    dashboardActions(
+                        state = state as? DashboardState.Content,
+                        onStar = { onAction(DashboardAction.Star(it)) },
+                        onOpenAnnotations = { areAnnotationsOpen = true },
+                    ),
+            )
         },
         modifier = modifier.barScroll(scroll),
     ) { insets ->
@@ -238,20 +240,30 @@ private fun SnackbarAboveToolbar(snackbars: SnackbarHostState) {
 }
 
 @Composable
-private fun DashboardMenu(
-    settings: EventSettings,
+@ReadOnlyComposable
+private fun dashboardActions(
+    state: DashboardState.Content?,
+    onStar: (Boolean) -> Unit,
     onOpenAnnotations: () -> Unit,
-) {
+): BarActions =
+    BarActions(
+        icons = listOfNotNull(state?.run { starAction(title, isStarred, onStar) }),
+        entries = listOfNotNull(state?.eventSettings?.let { annotationsEntry(it, onOpenAnnotations) }),
+    )
+
+@Composable
+@ReadOnlyComposable
+private fun annotationsEntry(
+    settings: EventSettings,
+    onOpen: () -> Unit,
+): Menu.Entry {
     val description = stringResource(settings.notices.summary)
-    val mark = settings.notices.worst?.let { Menu.Mark(it, description) }
-    val annotations =
-        Menu.Entry(
-            label = stringResource(R.string.dashboards_annotations),
-            onClick = onOpenAnnotations,
-            mark = mark,
-            icon = R.drawable.dashboards_annotations,
-        )
-    OverflowMenu(Menu(listOf(annotations)))
+    return Menu.Entry(
+        label = stringResource(R.string.dashboards_annotations),
+        onClick = onOpen,
+        mark = settings.notices.worst?.let { Menu.Mark(it, description) },
+        icon = R.drawable.dashboards_annotations,
+    )
 }
 
 @Composable

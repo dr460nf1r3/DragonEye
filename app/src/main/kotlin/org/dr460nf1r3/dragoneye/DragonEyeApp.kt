@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.dr460nf1r3.dragoneye.core.device.unlock.PromptedUnlock
@@ -14,6 +15,9 @@ import org.dr460nf1r3.dragoneye.link.SharedLinkSheet
 import org.dr460nf1r3.dragoneye.lock.AppLockGate
 import org.dr460nf1r3.dragoneye.lock.AppLockViewModel
 import org.dr460nf1r3.dragoneye.lock.UnlockPromptHost
+import org.dr460nf1r3.dragoneye.navigation.BackStackNavigator
+import org.dr460nf1r3.dragoneye.navigation.chatLinks
+import org.dr460nf1r3.dragoneye.navigation.commonLinks
 import org.dr460nf1r3.dragoneye.shell.AppShell
 import org.dr460nf1r3.dragoneye.shell.DataLeftNotice
 import org.dr460nf1r3.dragoneye.shell.LateSilenceNotice
@@ -35,8 +39,13 @@ internal fun DragonEyeApp(
     val allOwners by shell.allOwners.collectAsStateWithLifecycle()
     val isDataLeft by shell.dataLeft.collectAsStateWithLifecycle()
     val silenceProblem by shell.silenceProblem.collectAsStateWithLifecycle()
+    val isAssistantOn by shell.assistantOn.collectAsStateWithLifecycle()
     val lock by appLock.state.collectAsStateWithLifecycle()
     val shared by links.shared.collectAsStateWithLifecycle()
+    val openChat =
+        remember(shell) {
+            { navigator: BackStackNavigator -> navigator.chatLinks(navigator.commonLinks(shell::loginScreen)) }
+        }
     when (val current = state) {
         ShellState.Loading -> {
             Surface(modifier.fillMaxSize()) {}
@@ -51,6 +60,7 @@ internal fun DragonEyeApp(
                 links = links.screens,
                 owner = owner,
                 all = allOwners,
+                chatLinks = openChat.takeIf { isAssistantOn },
             ) { screens ->
                 AppLockGate(state = lock, onUnlock = appLock::unlock) {
                     UnlockPromptHost(unlock)

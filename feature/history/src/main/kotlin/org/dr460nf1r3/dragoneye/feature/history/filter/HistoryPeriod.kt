@@ -6,8 +6,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
+/** What the history shows, by time. */
 @Serializable
-internal sealed interface HistoryPeriod {
+sealed interface HistoryPeriod {
     @Serializable
     data class Last(
         val period: LastPeriod,

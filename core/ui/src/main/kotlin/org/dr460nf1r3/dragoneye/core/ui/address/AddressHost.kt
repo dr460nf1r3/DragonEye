@@ -33,11 +33,28 @@ public fun AddressHost(
     var asked by rememberSaveable { mutableStateOf<String?>(null) }
     val opener =
         remember(scope, browser, context) {
-            AddressOpener { address ->
-                when (address) {
-                    is DocumentationPage -> browser.openOrExplain(address.page, context)
-                    is ReleasePage -> browser.openOrExplain(address.version.page, context)
-                    is ServerAddress -> scope.launch { if (!currentOnOpenInApp(address.text)) asked = address.text }
+            object : AddressOpener {
+                override fun open(address: Address) = open(address, onOpenedInApp = {})
+
+                override fun open(
+                    address: Address,
+                    onOpenedInApp: () -> Unit,
+                ) {
+                    when (address) {
+                        is DocumentationPage -> {
+                            browser.openOrExplain(address.page, context)
+                        }
+
+                        is ReleasePage -> {
+                            browser.openOrExplain(address.version.page, context)
+                        }
+
+                        is ServerAddress -> {
+                            scope.launch {
+                                if (currentOnOpenInApp(address.text)) onOpenedInApp() else asked = address.text
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -55,7 +72,7 @@ public fun AddressHost(
 }
 
 // Android can have no browser, for example in a work profile.
-private fun UriHandler.openOrExplain(
+internal fun UriHandler.openOrExplain(
     page: String,
     context: Context,
 ) {

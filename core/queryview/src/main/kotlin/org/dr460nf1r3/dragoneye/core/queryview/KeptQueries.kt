@@ -3,7 +3,9 @@ package org.dr460nf1r3.dragoneye.core.queryview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import org.dr460nf1r3.dragoneye.core.model.FormOrigin
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.PrefilledWrites
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
@@ -18,6 +20,7 @@ public class KeptQueries
     constructor(
         private val logs: QueryLogStore,
         private val clock: Clock,
+        private val prefilled: PrefilledWrites,
     ) {
         private val current = MutableStateFlow<KeptNotice?>(null)
 
@@ -42,16 +45,17 @@ public class KeptQueries
 
         /**
          * The [entry] saves the query with the trimmed name. It replaces a query with the same name, so the screen asks
-         * before.
+         * before. The [origin] is that of the query, if it is from another place.
          */
         public suspend fun save(
             profile: ProfileId,
             name: String,
+            origin: FormOrigin? = null,
             entry: QueryLog.(name: String) -> QueryLog,
         ) {
             val trimmed = name.trim()
             current.value =
-                when (val written = logs.update(profile) { it.entry(trimmed) }) {
+                when (val written = prefilled.write(origin) { logs.update(profile) { it.entry(trimmed) } }) {
                     is Outcome.Success -> KeptNotice.Saved(trimmed)
                     is Outcome.Failure -> KeptNotice.NotKept(written.error)
                 }

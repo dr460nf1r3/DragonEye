@@ -23,6 +23,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceNetwork
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceZone
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogSettingsStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogSource
+import org.dr460nf1r3.dragoneye.testing.fakes.FakePrefilledWrites
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeQueryLogStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
@@ -70,7 +71,7 @@ internal class LogsEnvironment(
         key = LogsKey(link),
         saved = saved,
         own = profiles.own(sessions),
-        kept = KeptQueries(logs, clock),
+        kept = KeptQueries(logs, clock, FakePrefilledWrites()),
         reader =
             LogReader(
                 runs = runs,

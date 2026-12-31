@@ -37,7 +37,7 @@ internal class TargetsViewModel
         override val feed = ProfileFeed(own, conditions, source::targets)
         private val health = SavedChoice(saved, HEALTH, first = listOfNotNull(key.health?.name))
         private val pools = SavedChoice(saved, POOLS)
-        private val search = saved.getMutableStateFlow(key = SEARCH, initialValue = "")
+        private val search = saved.getMutableStateFlow(key = SEARCH, initialValue = key.search)
         private val filter: Flow<TargetFilter> =
             combine(flow = health.values, flow2 = pools.values, flow3 = search) { health, pools, text ->
                 TargetFilter(health.mapTo(mutableSetOf(), ScrapeTarget.Health::valueOf), pools, text)

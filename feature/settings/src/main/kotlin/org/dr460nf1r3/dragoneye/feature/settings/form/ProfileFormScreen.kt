@@ -87,7 +87,8 @@ internal fun ProfileFormScreen(
                 title = stringResource(if (isNew) R.string.settings_add_profile else R.string.settings_edit),
                 scroll = scroll,
                 onBack = actions.onBack,
-            ) { step?.let { StepMark(it) } }
+                content = { step?.let { StepMark(it) } },
+            )
         },
         modifier = modifier.barScroll(scroll).imePadding(),
     ) { insets ->

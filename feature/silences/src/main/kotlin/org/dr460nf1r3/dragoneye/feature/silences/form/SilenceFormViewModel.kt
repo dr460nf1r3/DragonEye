@@ -20,11 +20,9 @@ import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.current
-import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceActions
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceChange
 import org.dr460nf1r3.dragoneye.feature.silences.component.minutes
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
-import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblem
 import java.time.Clock
 
 @HiltViewModel(assistedFactory = SilenceFormViewModel.Factory::class)
@@ -34,7 +32,7 @@ internal class SilenceFormViewModel
         @Assisted private val key: SilenceFormKey,
         private val own: OwnProfile,
         private val loader: SilenceFormLoader,
-        private val actions: SilenceActions,
+        private val writes: SilenceFormWrites,
         private val clock: Clock,
         savedState: SavedStateHandle,
     ) : ViewModel() {
@@ -115,7 +113,7 @@ internal class SilenceFormViewModel
         private suspend fun undo(saved: SilenceFormState.Saved) {
             if (own.current() == null) return
             editor.show(
-                when (val answer = actions.undo(saved.change)) {
+                when (val answer = writes.undo(saved.change)) {
                     is Outcome.Failure -> saved.copy(error = answer.error)
                     is Outcome.Success -> SilenceFormState.Undone
                 },
@@ -129,11 +127,11 @@ internal class SilenceFormViewModel
         ) {
             if (own.current() == null) return
             val answer =
-                actions.submit(
+                writes.save(
+                    origin = key.prefill?.origin,
                     profile = start.profile,
                     draft = form.toDraft(start),
                     isConfirmed = isConfirmed,
-                    write = SilenceProblem.Write.SAVE,
                 )
             when (answer) {
                 is Outcome.Failure -> {
