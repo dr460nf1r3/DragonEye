@@ -29,4 +29,4 @@ adb reverse tcp:8443 tcp:8443 >/dev/null
 
 gradle :app:generateBaselineProfile \
 	"-Pandroid.testInstrumentationRunnerArguments.grafanaUrl=https://grafana.${DRAGONEYE_DOMAIN:?run it with with-stack}:8443"
-echo "Commit app/src/main/generated/baselineProfiles, and set MISSING_UNTIL in BaselineProfileTest.kt to null"
+echo "Commit app/src/main/generated/baselineProfiles"
