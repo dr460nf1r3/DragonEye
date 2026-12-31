@@ -20,8 +20,6 @@ The section [Not verified](#not-verified) has what no test on the JVM can show.
 - **Low** `core:chart`: the panel types `logstable` and `annolist` have a tile that says that the app does not support them.
   The app has the annotations that `annolist` needs, so this type can be added.
 - **Low** `core:diagram` `FlameRows.kt`: in a flame graph, TalkBack has actions only for the five widest calls of a row.
-- **Low** `architecture-tests` `NoticeTest`: the test does not find a ported file that has no origin line and no entry in
-  `NOTICE.md`.
 
 ## Dashboard variables
 

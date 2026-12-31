@@ -1337,6 +1337,7 @@ Work from a subagent or a contributor is accepted only when all of these are tru
 - The work obeys sections 4.5 and 8, without new exceptions.
 - Each module has one responsibility, and no code is duplicated across modules.
 - The change contains only what the task needs.
+- Code that is ported from another project names its origin in its KDoc (section 9.5).
 
 ### 9.3 Documentation
 
@@ -1375,6 +1376,7 @@ The app must behave like Grafana. Chart math, drawing logic, value formats, vari
 - Grafana has two licences: Apache-2.0 for `packages/grafana-data`, `packages/grafana-ui`, `packages/grafana-runtime` and `kinds`, and AGPL-3.0-only for all other code. uPlot is MIT. A file with code that is ported from an AGPL part stays under AGPL-3.0-only, and such code is kept in files of its own. The app as a whole is thus distributed under the terms of the AGPL-3.0.
 - For each panel type, the user documentation lists the Grafana options that the app supports. An option that changes the meaning of a value is not dropped silently.
 - `NOTICE.md` also lists each drawable: an icon with its licence, or a drawing of this project. The architecture test compares both lists with the files.
+- `NoticeTest` compares the origin lines with `NOTICE.md`, so it finds a file that has only one of the two. It does not find a ported file without both, by decision. The origin line is the only mark of ported code in this repository. The name of a source file of Grafana or of a library in a comment is no such mark, because it also stands where the code only follows a documented behaviour or takes numbers for a test, for example in `GrafanaReference.kt` and `CanvasLineTest.kt`. A comparison with the source of Grafana would need that source in the build, and a port to Kotlin has almost no line in common with its TypeScript source. The review of a port thus checks that the KDoc names the origin (section 9.2).
 - The look stays Material 3 Expressive. Grafana is the reference for what a value means and where a line goes, not for style.
 
 ## 10. Security
