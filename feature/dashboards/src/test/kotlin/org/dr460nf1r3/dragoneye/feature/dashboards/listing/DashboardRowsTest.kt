@@ -21,15 +21,11 @@ class DashboardRowsTest {
         assertEquals(listOf(link, link), items.lines(hasHeadings = false).values)
     }
 
+    /** The saved data of an older version has no recent dashboards. */
     @Test
     fun `a section says why it has no dashboards`() {
         val items = sections(Kind.STARRED to emptyList(), Kind.RECENT to null, Kind.FOUND to null)
-        val texts =
-            listOf(
-                R.string.dashboards_empty,
-                R.string.dashboards_list_recent_hint,
-                R.string.dashboards_list_old_folder,
-            )
+        val texts = listOf(R.string.dashboards_empty, R.string.dashboards_empty, R.string.dashboards_list_old_folder)
 
         assertEquals(texts.map(DashboardLine::Note), items.lines(hasHeadings = false).values)
     }

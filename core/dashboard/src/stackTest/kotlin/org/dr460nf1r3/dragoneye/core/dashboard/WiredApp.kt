@@ -48,6 +48,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeRecentDashboardStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSealedStorage
 import org.dr460nf1r3.dragoneye.testing.fakes.expectSuccess
 import org.dr460nf1r3.dragoneye.testing.stack.CuttableConnection
@@ -114,6 +115,7 @@ internal class WiredApp private constructor(
                     annotations = annotations,
                     feeds = FakeFeedReader(),
                     profiles = FakeProfileStore(),
+                    recent = FakeRecentDashboardStore(),
                 ),
             work = work,
         )

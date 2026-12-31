@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalResources
+import org.dr460nf1r3.dragoneye.core.ui.R
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -22,6 +23,8 @@ private val DAY_PERIOD = Regex(" (a+)$")
 private const val DATE = "yMMMd"
 private const val NEAR_DATE = "EEEMMMd"
 private const val FAR_DATE = "yEEEMMMd"
+private const val WEEKDAY = "EEEE"
+private const val DAYS_OF_WEEK = 7
 private const val MILLISECONDS = "sSSS"
 private const val NANOSECONDS = "sSSSSSSSSS"
 
@@ -67,7 +70,7 @@ public class TimeText(
         smallest: ChronoUnit = ChronoUnit.MINUTES,
     ): String {
         val exact = if (smallest == ChronoUnit.MILLIS) MILLISECONDS else ""
-        return format(nearDate(time, now) + clock + exact, time)
+        return format(nearDate(time, now, zone) + clock + exact, time)
     }
 
     /**
@@ -91,6 +94,23 @@ public class TimeText(
     }
 
     /**
+     * When the user did something: "Just now", "5 minutes ago", "Yesterday", "Tuesday", and the date after a week. A
+     * weekday is easier to remember than a number of days.
+     */
+    public fun visit(
+        time: Instant,
+        now: Instant,
+    ): String {
+        val days = ChronoUnit.DAYS.between(time.atZone(zone).toLocalDate(), now.atZone(zone).toLocalDate())
+        return when {
+            Duration.between(time, now) < Duration.ofMinutes(1) -> resources.getString(R.string.ui_just_now)
+            days < 2 -> age(time, now, AgePosition.START)
+            days < DAYS_OF_WEEK -> format(WEEKDAY, time)
+            else -> date(time)
+        }
+    }
+
+    /**
      * For example "2 hr, 5 min". It has at most two units, because nobody needs the minutes of something that lasts for
      * days. The [smallest] unit is minutes, seconds or milliseconds. With milliseconds, a length below ten seconds has
      * the digits that a measured time needs, for example "1.2 ms" or "3 sec".
@@ -100,19 +120,6 @@ public class TimeText(
         smallest: ChronoUnit = ChronoUnit.MINUTES,
     ): String = DurationText(resources).text(length, smallest)
 
-    private fun nearDate(
-        time: Instant,
-        now: Instant,
-    ): String {
-        val date = time.atZone(zone).toLocalDate()
-        val today = now.atZone(zone).toLocalDate()
-        return when {
-            date == today -> ""
-            date.year == today.year -> NEAR_DATE
-            else -> FAR_DATE
-        }
-    }
-
     private fun format(
         fields: String,
         time: Instant,
@@ -121,6 +128,20 @@ public class TimeText(
     private fun formatter(fields: String): DateTimeFormatter {
         val pattern = DateFormat.getBestDateTimePattern(locale, fields).replace(DAY_PERIOD, "\u202f$1")
         return DateTimeFormatter.ofPattern(pattern, locale)
+    }
+}
+
+internal fun nearDate(
+    time: Instant,
+    now: Instant,
+    zone: ZoneId,
+): String {
+    val date = time.atZone(zone).toLocalDate()
+    val today = now.atZone(zone).toLocalDate()
+    return when {
+        date == today -> ""
+        date.year == today.year -> NEAR_DATE
+        else -> FAR_DATE
     }
 }
 

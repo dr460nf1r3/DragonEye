@@ -13,16 +13,24 @@ changes two things in Grafana: the star of a dashboard and your own
 ## Dashboard list
 
 The list contains every dashboard that your Grafana account can see. The starred
-dashboards are at the top. Below them are the dashboards without a folder, and
-then all folders by name. A starred dashboard is also in its folder.
+dashboards are at the top. Below them are the dashboards that you opened last, the
+dashboards without a folder, and then all folders by name. A starred dashboard is also in its folder.
 
-![The dashboard list with three starred dashboards at the top and the folders below them](images/dashboards/list.png)
+![The dashboard list with three starred dashboards at the top, four recent ones and the folders below them](images/dashboards/list.png)
 
 - To find a dashboard, enter one or more words in the search field. A dashboard
   matches if each word is in its title, its folder or one of its tags.
 - To star a dashboard or to remove the star, tap the star. If Grafana refuses the
   change, the star goes back and the app shows the error.
 - To load the list again, pull it down.
+
+_Recent_ has up to four dashboards without a star, the newest one first, with the time when
+you had them open. It does not matter if you opened the dashboard in the list or with a link, a
+[widget or a shortcut](home-screen.md). A dashboard that was deleted in Grafana, or that your
+account cannot see any more, is not in this section. To empty it, tap _Clear_.
+
+Each profile has its own recent dashboards. They are encrypted on the phone, and Grafana does
+not get them. A sign-out deletes them.
 
 On a wide screen, the dashboard opens next to the list.
 

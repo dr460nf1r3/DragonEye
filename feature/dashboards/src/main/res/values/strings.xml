@@ -4,6 +4,9 @@
     <string name="dashboards_settings">Settings</string>
     <string name="dashboards_search">Search dashboards</string>
     <string name="dashboards_starred">Starred</string>
+    <string name="dashboards_recent">Recent</string>
+    <string name="dashboards_recent_clear">Clear</string>
+    <string name="dashboards_recent_clear_all">Clear the recent dashboards</string>
     <string name="dashboards_not_saved">Not saved on this phone</string>
     <string name="dashboards_not_saved_short">Not saved</string>
     <string name="dashboards_not_saved_hint">The app saves the data of a dashboard with a star each time you open it with a connection.</string>

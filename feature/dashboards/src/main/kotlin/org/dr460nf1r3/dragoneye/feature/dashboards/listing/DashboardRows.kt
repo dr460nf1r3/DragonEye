@@ -64,10 +64,9 @@ internal fun DashboardItems.lines(hasHeadings: Boolean): ListingLines<DashboardL
 private fun DashboardItems.Section.entriesOrNote(): List<DashboardLine> {
     val note =
         when {
-            dashboards?.isEmpty() == true -> R.string.dashboards_empty
-            dashboards != null -> null
-            kind == Kind.RECENT -> R.string.dashboards_list_recent_hint
-            else -> R.string.dashboards_list_old_folder
+            !dashboards.isNullOrEmpty() -> null
+            dashboards == null && kind == Kind.FOUND -> R.string.dashboards_list_old_folder
+            else -> R.string.dashboards_empty
         }
     return if (note == null) dashboards.orEmpty().map(DashboardLine::Link) else listOf(DashboardLine.Note(note))
 }

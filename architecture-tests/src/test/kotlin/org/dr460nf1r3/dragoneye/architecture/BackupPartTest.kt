@@ -59,6 +59,7 @@ class BackupPartTest {
                 "profiles" to "core:backup writes the profiles itself, because each part needs the ID of one.",
                 "pending-ends" to "It has the profiles that must go from this phone.",
                 "surfaces" to "Android gives each widget a number on one phone.",
+                "recent" to "The user did not enter or choose it, and the next openings fill it again.",
                 "restore-journal" to "It is about one restore on this phone.",
             )
 

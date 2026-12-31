@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.feature.dashboards.list
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
+import org.dr460nf1r3.dragoneye.core.dashboard.model.RecentDashboard
 import org.dr460nf1r3.dragoneye.core.kept.FeedReading
 import org.dr460nf1r3.dragoneye.core.ui.state.DataTime
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.RefusedStar
@@ -20,6 +21,7 @@ internal fun DashboardListReading.toState(
     text: String,
     refusedStar: RefusedStar?,
     stars: Map<String, Boolean>,
+    recent: List<RecentDashboard>,
 ): DashboardListState {
     val last = list.last
     val problem = list.problem
@@ -28,10 +30,12 @@ internal fun DashboardListReading.toState(
             last.value
                 .map { it.copy(isStarred = stars[it.uid] ?: it.isStarred) }
                 .filter { it.matches(text) }
+        val isFiltered = text.isNotBlank()
         DashboardListState.Content(
             starred = shown.starredFirst(),
             folders = shown.inFolders(),
-            isFiltered = text.isNotBlank(),
+            recent = if (isFiltered) emptyList() else shown.openedLast(recent),
+            isFiltered = isFiltered,
             isRefreshing = list.isLoading,
             problem = problem,
             time = DataTime(last.readAt, isOutdated = problem != null),

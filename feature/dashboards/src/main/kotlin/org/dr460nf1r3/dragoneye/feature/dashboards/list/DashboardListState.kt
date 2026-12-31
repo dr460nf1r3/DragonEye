@@ -20,6 +20,8 @@ internal sealed interface DashboardListState {
     data class Content(
         val starred: List<DashboardSummary>,
         val folders: List<DashboardFolder>,
+        /** The dashboards without a star that were open last. Empty during a search. */
+        val recent: List<RecentItem> = emptyList(),
         /** True if the lists only have what matches the text of the user. */
         val isFiltered: Boolean,
         val isRefreshing: Boolean,

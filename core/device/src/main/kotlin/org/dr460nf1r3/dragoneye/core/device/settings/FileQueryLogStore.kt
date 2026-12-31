@@ -1,14 +1,12 @@
 package org.dr460nf1r3.dragoneye.core.device.settings
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.retryWhen
 import kotlinx.serialization.serializer
 import org.dr460nf1r3.dragoneye.core.auth.JsonDataSerializer
 import org.dr460nf1r3.dragoneye.core.auth.SealedStorage
@@ -21,8 +19,6 @@ import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLog
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLogStore
-import java.io.IOException
-import kotlin.time.Duration.Companion.seconds
 
 /** A log belongs to the owner that [owners] gives for its profile. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -33,15 +29,7 @@ internal class FileQueryLogStore(
 ) : QueryLogStore,
     ProfileData {
     private val file = storage.open(CONTENT, JsonDataSerializer(serializer<StoredQueries>(), StoredQueries()))
-    private val stored: Flow<StoredQueries> =
-        file.data.retryWhen { cause, attempt ->
-            if (cause is IOException) {
-                if (attempt == 0L) logger.warn("The $CONTENT cannot be read", cause)
-                emit(StoredQueries())
-                delay(RETRY)
-            }
-            cause is IOException
-        }
+    private val stored: Flow<StoredQueries> = file.data.whenReadable(logger, CONTENT, StoredQueries())
 
     override fun log(profile: ProfileId): Flow<QueryLog> =
         owners
@@ -115,8 +103,5 @@ internal class FileQueryLogStore(
 
     private companion object {
         const val CONTENT = "queries"
-
-        /** A busy Keystore answers again after some seconds. */
-        val RETRY = 5.seconds
     }
 }

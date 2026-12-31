@@ -219,6 +219,7 @@ Sign-out also deletes what the app got from the server or wrote for this profile
 - the data for the use [without a connection](offline.md)
 - the values of the [widgets](home-screen.md)
 - the kept values of the [variables](variables.md#kept-values)
+- the list of the [recent dashboards](dashboards.md#dashboard-list)
 - the [query history](query-history.md), but not the saved queries
 
 The app also removes the [notifications](notifications.md) of the profile that Android
@@ -259,6 +260,7 @@ _Delete encrypted data_ then makes a new key, after a confirmation. This deletes
 - the logins and the tokens of the relays
 - the [query history](query-history.md) and the saved queries
 - the kept values of the [variables](variables.md#kept-values)
+- the lists of the [recent dashboards](dashboards.md#dashboard-list)
 - the data for the use [without a connection](offline.md)
 
 Your profiles, the settings of the app and the settings for the notifications stay. Sign in

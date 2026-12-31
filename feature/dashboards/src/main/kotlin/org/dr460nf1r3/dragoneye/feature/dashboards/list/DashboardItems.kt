@@ -19,12 +19,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSummary
 import org.dr460nf1r3.dragoneye.core.ui.choice.ListRow
+import org.dr460nf1r3.dragoneye.core.ui.layout.ContentCard
 import org.dr460nf1r3.dragoneye.core.ui.layout.iconAtEnd
 import org.dr460nf1r3.dragoneye.core.ui.navigation.SharedElements
 import org.dr460nf1r3.dragoneye.core.ui.navigation.sharedWith
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
+import org.dr460nf1r3.dragoneye.core.ui.time.currentMinute
+import org.dr460nf1r3.dragoneye.core.ui.time.timeText
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.SharedKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.component.StarButton
+import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardOrigin
 
 private const val TITLE_LINES = 2
 private val CARD_HEIGHT = 156.dp
@@ -51,7 +55,7 @@ internal fun StarredCard(
             }
         },
         onClick = onOpen,
-        modifier = modifier.asCard(dashboard.uid, sharedElements),
+        modifier = modifier.asCard(dashboard.uid, DashboardOrigin.STARRED, sharedElements),
     ) {
         StarButton(
             title = dashboard.title,
@@ -65,10 +69,41 @@ internal fun StarredCard(
 @Composable
 private fun Modifier.asCard(
     uid: String,
+    origin: DashboardOrigin,
     sharedElements: SharedElements?,
 ): Modifier =
     padding(top = MaterialTheme.spacing.cardGap)
-        .sharedWith(sharedElements, SharedKey.DashboardItem(uid, isRow = false))
+        .sharedWith(sharedElements, SharedKey.DashboardItem(uid, origin))
+
+/** A dashboard with the last time when it was open. */
+@Composable
+internal fun RecentCard(
+    recent: RecentItem,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    sharedElements: SharedElements? = null,
+) {
+    val dashboard = recent.dashboard
+    ContentCard(
+        onOpen = onOpen,
+        gap = MaterialTheme.spacing.lineGap,
+        modifier = modifier.asCard(dashboard.uid, DashboardOrigin.RECENT, sharedElements),
+    ) {
+        Text(
+            text = dashboard.title,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = timeText().visit(time = recent.openedAt, now = currentMinute()),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
 
 @Composable
 private fun HeroCard(
@@ -130,7 +165,7 @@ internal fun DashboardRow(
             )
         },
         supportingContent = supportOf(dashboard, savedState),
-        modifier = modifier.sharedWith(sharedElements, SharedKey.DashboardItem(dashboard.uid, isRow = true)),
+        modifier = modifier.sharedWith(sharedElements, SharedKey.DashboardItem(dashboard.uid, DashboardOrigin.FOLDER)),
     ) {
         Text(dashboard.title)
     }

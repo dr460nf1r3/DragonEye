@@ -480,8 +480,9 @@ no alert on the phone, because an old one is misleading, and an alert list follo
 These two panels show _Not in the saved data_.
 
 - The dashboard list has starred dashboards and a search with text, tags and folder, headings, folder names, and the
-  time range and variables in the link. A tap opens the dashboard in the app. "Recently viewed" is the history of the
-  browser, which the app cannot read, so that section has a notice.
+  time range and variables in the link. A tap opens the dashboard in the app. Grafana keeps "Recently
+  viewed" in the browser. The app shows the dashboards that were open in the app in its place (section 6.1 of the
+  [base specification](../spec.md#61-dashboards)). As in Grafana, starred ones are in this section too.
 - The annotations list has the annotations that Grafana stores, the newest first. A tap opens the time of the annotation.
 - The logs table has the lines of one Loki query in the table of section 6. Grafana 13.4 marks the type as `beta`, its
   schema as `experimental`, and hides it from the list of panels (`hideFromList` in `plugin.json`), so its options can
