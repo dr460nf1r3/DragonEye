@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
+import org.dr460nf1r3.dragoneye.core.alerts.template.SilenceTemplate
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceChange
 import java.time.Instant
@@ -41,6 +42,11 @@ internal class SilenceFormEditor(
         val form = saved.get<SavedState>(FORM)?.let { decodeFromSavedState<SilenceForm>(it) } ?: start.toForm()
         val isNew = start.before == null
         show(SilenceFormState.Editing(form.countedFrom(now), isNew, hasStarted = start.hasStarted).counted(start))
+    }
+
+    fun template(now: Instant): SilenceTemplate? {
+        val form = (state.value as? SilenceFormState.Editing)?.form
+        return start?.let { form?.toTemplate(it, now) }
     }
 
     /** Shows a [state] around the form, for example the end of the work on it. */

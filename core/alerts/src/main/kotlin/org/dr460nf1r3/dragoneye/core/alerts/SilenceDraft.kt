@@ -22,13 +22,17 @@ public fun SilenceDraft.problemsAt(
     knownStart: Instant? = null,
 ): Set<SilenceProblem> =
     buildSet {
-        if (!matchers.all(LabelMatcher::isValid)) {
-            add(SilenceProblem.INVALID_MATCHER)
-        } else if (matchers.matchAll(emptyMap())) {
-            add(SilenceProblem.MATCHES_EVERYTHING)
-        }
+        matchers.matcherProblem()?.let(::add)
         if (end <= maxOf(a = now, b = start ?: now)) add(SilenceProblem.ENDS_TOO_EARLY)
         if (start != null && start != knownStart && start < now) add(SilenceProblem.STARTS_TOO_EARLY)
         if (comment.isBlank()) add(SilenceProblem.NO_COMMENT)
         if (creator.isBlank()) add(SilenceProblem.NO_CREATOR)
+    }
+
+/** Why Alertmanager would refuse a silence with these matchers, or null. */
+public fun List<LabelMatcher>.matcherProblem(): SilenceProblem? =
+    when {
+        !all(LabelMatcher::isValid) -> SilenceProblem.INVALID_MATCHER
+        matchAll(emptyMap()) -> SilenceProblem.MATCHES_EVERYTHING
+        else -> null
     }

@@ -2,7 +2,11 @@ package org.dr460nf1r3.dragoneye.feature.silences.component
 
 import androidx.annotation.StringRes
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
+import org.dr460nf1r3.dragoneye.core.alerts.template.SilenceTemplate
 import org.dr460nf1r3.dragoneye.feature.silences.R
+
+/** As a [SilenceTemplate] and a form keep it, because they can have other durations too. */
+internal val SilencePeriod.minutes: Int get() = duration.toMinutes().toInt()
 
 @get:StringRes
 internal val SilencePeriod.label: Int

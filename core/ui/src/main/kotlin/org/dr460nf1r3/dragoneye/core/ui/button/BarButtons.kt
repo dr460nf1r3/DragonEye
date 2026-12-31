@@ -2,11 +2,11 @@ package org.dr460nf1r3.dragoneye.core.ui.button
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.SplitButtonDefaults
 import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -17,6 +17,7 @@ private const val MAX_LINES = 2
 
 /** The text button on a floating toolbar or in the title of a sheet, which are its container. */
 @Composable
+@NonRestartableComposable
 public fun BarTextButton(
     text: String,
     onClick: () -> Unit,
@@ -24,13 +25,14 @@ public fun BarTextButton(
     isEnabled: Boolean = true,
     @DrawableRes icon: Int? = null,
 ) {
-    LookButton(
-        look = ButtonLook(ButtonDefaults.textButtonColors()),
+    PlainTextButton(
+        text = text,
+        icon = icon,
         onClick = onClick,
-        isEnabled = isEnabled,
-        contentPadding = ButtonDefaults.TextButtonContentPadding,
         modifier = modifier,
-    ) { ButtonContent(text, iconMark(icon), maxLines = MAX_LINES) }
+        isEnabled = isEnabled,
+        maxLines = MAX_LINES,
+    )
 }
 
 /**

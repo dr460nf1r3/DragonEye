@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.ui.state.EmptyState
 import org.dr460nf1r3.dragoneye.feature.silences.R
 import org.dr460nf1r3.dragoneye.feature.silences.form.SilenceFormRoute
 import org.dr460nf1r3.dragoneye.feature.silences.list.SilenceListRoute
+import org.dr460nf1r3.dragoneye.feature.silences.template.SilenceTemplateRoute
 
 private const val SCENE = "silences"
 
@@ -29,13 +30,24 @@ fun EntryProviderScope<NavKey>.silenceEntries(
     ) {
         SilenceListRoute(
             onOpen = { id -> navigator.open(SilenceFormKey(silence = id.value)) },
-            onCreate = { navigator.open(SilenceFormKey()) },
+            onCreate = { template -> navigator.open(SilenceFormKey(template = template)) },
+            onSaveTemplate = { template -> navigator.open(SilenceTemplateKey(template)) },
+            onEditTemplate = { template -> navigator.open(SilenceTemplateKey(template, changed = template.name)) },
             common = common,
             onBack = navigator::back,
         )
     }
     entry<SilenceFormKey>(metadata = ListDetailSceneStrategy.detailPane(sceneKey = SCENE)) { key ->
-        SilenceFormRoute(key = key, onBack = navigator::back, onSignIn = common.onSignIn, onOpenAlert = onOpenAlert)
+        SilenceFormRoute(
+            key = key,
+            onBack = navigator::back,
+            onSignIn = common.onSignIn,
+            onOpenAlert = onOpenAlert,
+            onSaveTemplate = { template -> navigator.open(SilenceTemplateKey(template)) },
+        )
+    }
+    entry<SilenceTemplateKey>(metadata = ListDetailSceneStrategy.detailPane(sceneKey = SCENE)) { key ->
+        SilenceTemplateRoute(key = key, onBack = navigator::back, onSignIn = common.onSignIn)
     }
 }
 

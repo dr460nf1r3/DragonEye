@@ -28,6 +28,7 @@ import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FilePendingEnds
 import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
+import org.dr460nf1r3.dragoneye.core.device.settings.FileSilenceTemplateStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileSurfaceStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileUpdateSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.SavedProfileList
@@ -80,6 +81,7 @@ internal class DeviceFiles(
     val owners = StoredProfileOwners(savedProfiles, life.userOf)
     private val fileOwners = StoredProfileOwners(savedProfiles, life.userOf, pendingEnds.ends)
     val queryLogs = FileQueryLogStore(encrypted, logger, fileOwners)
+    val templates = FileSilenceTemplateStore(encrypted, logger, fileOwners)
     val choices = EncryptedChoiceStore(encrypted, logger, fileOwners)
     val offline =
         FileOfflineStore(

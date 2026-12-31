@@ -75,7 +75,7 @@ class SilenceStartTest {
     @Test
     fun `a chosen end stays when the start changes`() {
         val form = filled()
-        form.change(form.editing().form.copy(end = tonight, period = null))
+        form.change(form.editing().form.copy(end = tonight, minutes = null))
 
         form.start(tonight - HOUR)
         assertEquals(tonight, form.editing().form.end)

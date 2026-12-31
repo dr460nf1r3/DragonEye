@@ -75,8 +75,8 @@ file can have the same session.
 - The registration at the relay and the notifications that Android shows. The app registers again, and an
   alert that still fires can appear again.
 
-The saved queries, the [query history](query-history.md) and the chosen values of variables are in the
-file.
+The saved queries, the [query history](query-history.md), the
+[templates for silences](silences.md#templates) and the chosen values of variables are in the file.
 
 ## Logins after a restore
 

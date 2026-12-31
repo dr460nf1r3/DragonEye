@@ -144,7 +144,7 @@ class RealBackupTest {
             val settings = listOf("appearance", "app-lock", "logs", "offline", "notifications", "updates", "profiles")
             val places =
                 settings.map { "files/settings/$it.json.tmp" } + "files/settings/restore-journal.json.new" +
-                    listOf("sessions", "queries", "choices").map { "no_backup/sealed/$it.tmp" }
+                    listOf("sessions", "queries", "silence-templates", "choices").map { "no_backup/sealed/$it.tmp" }
             places.forEach { place ->
                 val phone = phone(File(place).name)
                 val before = phone.ownState()
@@ -216,8 +216,9 @@ class RealBackupTest {
                     .expectSuccess()
                     .decodeToString()
 
-            val gone = listOf("Lab", "refresh-secret", "relay-secret", "account-secret", """"up"""", "web-1")
+            val gone = listOf("Lab", "refresh-secret", "relay-secret", "account-secret", """"up"""", """"host"""")
             assertEquals(emptyList<String>(), gone.filter { it in text })
-            assertEquals(listOf("Work", "node_load1"), listOf("Work", "node_load1").filter { it in text })
+            val left = listOf("Work", "node_load1", "Reboot web-1")
+            assertEquals(left, left.filter { it in text })
         }
 }

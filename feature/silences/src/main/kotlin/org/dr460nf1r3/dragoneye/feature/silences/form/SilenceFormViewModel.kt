@@ -15,12 +15,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.alerts.SilencePeriod
 import org.dr460nf1r3.dragoneye.core.alerts.Submission
+import org.dr460nf1r3.dragoneye.core.alerts.template.SilenceTemplate
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.current
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceActions
 import org.dr460nf1r3.dragoneye.feature.silences.action.SilenceChange
+import org.dr460nf1r3.dragoneye.feature.silences.component.minutes
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.SilenceFormKey
 import org.dr460nf1r3.dragoneye.feature.silences.problem.SilenceProblem
 import java.time.Clock
@@ -40,6 +42,9 @@ internal class SilenceFormViewModel
         private val attempts = MutableStateFlow(0)
 
         val state: StateFlow<SilenceFormState> = editor.state
+
+        /** What is in the form now. Null if it is not open. */
+        val template: SilenceTemplate? get() = editor.template(clock.instant())
 
         init {
             viewModelScope.launch {
@@ -65,7 +70,7 @@ internal class SilenceFormViewModel
         /** The silence then ends this long after its start. */
         fun endAfter(period: SilencePeriod) {
             val editing = state.value as? SilenceFormState.Editing ?: return
-            change(editing.form.copy(period = period))
+            change(editing.form.copy(minutes = period.minutes))
         }
 
         fun save() = save(isConfirmed = false)

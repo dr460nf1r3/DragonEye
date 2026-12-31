@@ -21,14 +21,8 @@ public fun EdgeTextButton(
     modifier: Modifier = Modifier,
     @DrawableRes icon: Int? = null,
 ) {
-    val padding = ButtonDefaults.TextButtonContentPadding
-    LookButton(
-        look = ButtonLook(ButtonDefaults.textButtonColors()),
-        onClick = onClick,
-        isEnabled = true,
-        contentPadding = padding,
-        modifier = modifier.startingBefore(padding.calculateStartPadding(LocalLayoutDirection.current)),
-    ) { ButtonContent(text, iconMark(icon)) }
+    val padding = ButtonDefaults.TextButtonContentPadding.calculateStartPadding(LocalLayoutDirection.current)
+    PlainTextButton(text = text, icon = icon, onClick = onClick, modifier = modifier.startingBefore(padding))
 }
 
 // The minimum width is then not zero, and Material thus does not centre a short label in a wider button.
