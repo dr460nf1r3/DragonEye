@@ -4,6 +4,8 @@
 # The result is app/src/main/generated/baselineProfiles, which is a part of the next release build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/adb-lib.sh
+source scripts/adb-lib.sh
 
 fail() {
 	echo "baseline-profile: $*" >&2
@@ -17,8 +19,7 @@ ca=${DRAGONEYE_STATE:?run it with with-stack}/caddy/pki/authorities/local/root.c
 
 # Only a debug image, for example the one of the emulator, permits root, and the store of the user needs it.
 [ "$(adb shell getprop ro.debuggable | tr -d '\r')" = 1 ] || fail "the device does not permit adb root"
-adb root >/dev/null
-adb wait-for-device
+become_root
 store=/data/misc/user/0/cacerts-added
 certificate=$store/$(openssl x509 -subject_hash_old -noout -in "$ca").0
 adb shell mkdir -p "$store"

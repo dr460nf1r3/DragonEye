@@ -3,12 +3,13 @@ source "$(dirname "$0")/test-lib.sh"
 
 # The commands write down how they were called. DEVICE is the state of the phone, and DEBUGGABLE its property.
 mkdir -p "$work/bin" "$work/repository/scripts" "$work/state/caddy/pki/authorities/local"
-cp "$scripts/baseline-profile.sh" "$work/repository/scripts"
+cp "$scripts/baseline-profile.sh" "$scripts/adb-lib.sh" "$work/repository/scripts"
 cat >"$work/bin/adb" <<'SH2'
 #!/bin/sh
 case $* in
 get-state) [ -n "$DEVICE" ] && echo "$DEVICE" ;;
 "shell getprop ro.debuggable") printf '%s\r\n' "$DEBUGGABLE" ;;
+"shell id -u") grep --quiet --line-regexp "adb root" "$CALLS" 2>/dev/null && echo 0 || echo 2000 ;;
 *) echo "adb $*" >>"$CALLS" ;;
 esac
 SH2
