@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import kotlinx.coroutines.runBlocking
+import org.dr460nf1r3.dragoneye.core.dashboard.model.RecentDashboard
 import org.dr460nf1r3.dragoneye.core.model.NetworkState
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.ui.theme.DragonEyeTheme
@@ -93,6 +94,20 @@ class DashboardListScreenTest {
             .assertIsOn()
             .performClick()
         assertEquals(listOf(HapticFeedbackType.ToggleOn, HapticFeedbackType.ToggleOff), haptics.felt)
+    }
+
+    @Test
+    fun `the recent dashboards open with a tap, and the user can clear them`() {
+        runBlocking { screens.recent.add(SAMPLE_PROFILE, RecentDashboard("mysql", NOW - Duration.ofMinutes(5))) }
+        show()
+
+        compose.onNodeWithText("5 minutes ago").performClick()
+        assertEquals("mysql", opened)
+
+        compose.onNodeWithContentDescription("Clear the recent dashboards").performClick()
+        compose.settle()
+        compose.onNodeWithText("Recent").assertDoesNotExist()
+        compose.onNodeWithText("MySQL").assertIsDisplayed()
     }
 
     @Test

@@ -72,6 +72,7 @@ file can have the same session.
 - The [widgets](home-screen.md) and the data of the [watch](watch.md). A widget of a replaced profile needs
   a new choice.
 - The data for the use [without a connection](offline.md). The app loads it again.
+- The list of the [recent dashboards](dashboards.md#dashboard-list).
 - The registration at the relay and the notifications that Android shows. The app registers again, and an
   alert that still fires can appear again.
 

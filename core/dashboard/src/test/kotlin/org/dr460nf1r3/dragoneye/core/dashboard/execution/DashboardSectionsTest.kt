@@ -27,7 +27,13 @@ class DashboardSectionsTest {
 
         assertEquals(listOf(Kind.STARRED, Kind.RECENT, Kind.FOUND), sections(every).map { it.kind })
         assertEquals(listOf(Kind.STARRED), sections(DashboardListContent()).map { it.kind })
-        assertEquals(null, sections(every)[1].dashboards)
+    }
+
+    @Test
+    fun `the recent dashboards keep their order and have the limit of the panel`() {
+        val content = DashboardListContent(hasStarred = false, hasRecent = true, limit = 2)
+
+        assertEquals(listOf("Node", "alerts"), sections(content).single().dashboards?.titles())
     }
 
     @Test
@@ -69,7 +75,14 @@ class DashboardSectionsTest {
 
         val time =
             cpuTimeOf {
-                val items = dashboardItemsOf(content = content, all = many, found = many, start = DashboardStart())
+                val items =
+                    dashboardItemsOf(
+                        content = content,
+                        all = many,
+                        found = many,
+                        recent = emptyList(),
+                        start = DashboardStart(),
+                    )
                 assertEquals(10_000, items.sections.sumOf { it.dashboards.orEmpty().size })
             }
 
@@ -82,7 +95,13 @@ class DashboardSectionsTest {
     private fun List<Entry>.titles() = map { it.title }
 
     private fun sections(content: DashboardListContent) =
-        dashboardItemsOf(content = content, all = all, found = all, start = DashboardStart()).sections
+        dashboardItemsOf(
+            content = content,
+            all = all,
+            found = all,
+            recent = listOf(all[3], all[1], all[0]),
+            start = DashboardStart(),
+        ).sections
 
     private fun summary(
         title: String,

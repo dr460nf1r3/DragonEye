@@ -16,6 +16,7 @@
     <string name="ui_network_blocked">Network blocked for the app</string>
     <string name="ui_network_blocked_hint">Android blocks the network for this app, for example to save data or battery.</string>
     <string name="ui_updated">Updated %1$s</string>
+    <string name="ui_just_now">Just now</string>
     <string name="ui_updated_now">Updated just now</string>
     <string name="ui_saved_now">Saved just now</string>
     <string name="ui_saved_age">Saved %1$s, %2$s</string>

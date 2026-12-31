@@ -25,6 +25,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.open.DashboardSources
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.KeptChoices
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.OpenDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.PanelFeed
+import org.dr460nf1r3.dragoneye.feature.dashboards.open.RecentDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.ScreenDevice
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.StarredDashboards
 import org.dr460nf1r3.dragoneye.feature.dashboards.open.VariableControls
@@ -39,6 +40,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.FakeGrafanaFiles
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeKeptStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileOwners
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeRecentDashboardStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeSessions
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeVariableEditor
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
@@ -59,6 +61,7 @@ internal class ScreenEnvironment(
     val sessions = FakeSessions().apply { setState(SAMPLE_PROFILE.id, SIGNED_IN) }
     private val owners = FakeProfileOwners(sessions)
     val choices = FakeChoiceStore(owners)
+    val recent = FakeRecentDashboardStore(owners)
     val device = FakeDeviceZone(UTC)
     val files = FakeGrafanaFiles()
     val editor = FakeAnnotationEditor()
@@ -84,6 +87,7 @@ internal class ScreenEnvironment(
             own = profiles.own(sessions),
             feed = DashboardListFeed(catalog, kept, feedConditions(clock, network, sessions)),
             stars = stars,
+            recent = RecentDashboards(recent, clock),
         )
 
     fun dashboard(
@@ -119,6 +123,7 @@ internal class ScreenEnvironment(
                     own = profiles.own(sessions),
                     sessions = sessions,
                     choices = KeptChoices(choices),
+                    recent = RecentDashboards(recent, clock),
                 ),
             stars = stars,
             variables = VariableControls(KeptChoices(choices), variableEditor),

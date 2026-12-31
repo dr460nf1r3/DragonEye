@@ -25,7 +25,7 @@ private val FULL =
             DashboardItems(
                 listOf(
                     DashboardItems.Section(Kind.STARRED, STARS),
-                    DashboardItems.Section(Kind.RECENT, dashboards = null),
+                    DashboardItems.Section(Kind.RECENT, listOf(entry("MySQL", folder = "Databases"), entry("Home"))),
                     DashboardItems.Section(Kind.FOUND, List(9) { entry("Host web-$it", folder = "Linux") }),
                 ),
             ),

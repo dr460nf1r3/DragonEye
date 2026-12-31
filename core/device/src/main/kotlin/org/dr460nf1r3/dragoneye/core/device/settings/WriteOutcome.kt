@@ -1,8 +1,10 @@
 package org.dr460nf1r3.dragoneye.core.device.settings
 
 import androidx.datastore.core.DataStore
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.retryWhen
 import org.dr460nf1r3.dragoneye.core.model.Logger
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
@@ -10,6 +12,9 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.model.then
 import java.io.IOException
+import kotlin.time.Duration.Companion.seconds
+
+private val KEYSTORE_PAUSE = 5.seconds
 
 /** Writes the [change], or logs that the [content] was not saved. */
 internal suspend fun <T> DataStore<T>.save(
@@ -28,6 +33,24 @@ internal suspend fun <T> Flow<T>.read(
     } catch (exception: IOException) {
         logger.warn("The $content cannot be read", exception)
         Outcome.Failure(StackError.StorageFailed)
+    }
+
+/**
+ * Gives the [empty] value while the phone cannot read the [content], and tries again until it can, because a busy
+ * Keystore answers later.
+ */
+internal fun <T> Flow<T>.whenReadable(
+    logger: Logger,
+    content: String,
+    empty: T,
+): Flow<T> =
+    retryWhen { cause, attempt ->
+        if (cause is IOException) {
+            if (attempt == 0L) logger.warn("The $content cannot be read", cause)
+            emit(empty)
+            delay(KEYSTORE_PAUSE)
+        }
+        cause is IOException
     }
 
 /** A full disk is the usual reason for a [write] that fails. */

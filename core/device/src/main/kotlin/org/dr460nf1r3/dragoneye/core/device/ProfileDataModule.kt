@@ -8,6 +8,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedChoiceStore
 import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedKeptStore
+import org.dr460nf1r3.dragoneye.core.device.sealed.EncryptedRecentStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileNotificationStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
@@ -42,6 +43,10 @@ internal interface ProfileDataModule {
 
     @Binds
     @IntoSet
+    fun recentDashboards(store: EncryptedRecentStore): ProfileData
+
+    @Binds
+    @IntoSet
     fun notifications(store: FileNotificationStore): ProfileData
 
     @Binds
@@ -70,29 +75,5 @@ internal interface ProfileDataModule {
 
         @Provides
         fun endedLogins(files: DeviceFiles): EndedLogins = files.pendingEnds
-
-        @Provides
-        fun profileEntries(files: DeviceFiles): FileProfileStore = files.savedProfiles
-
-        @Provides
-        fun keptStore(files: DeviceFiles): EncryptedKeptStore = files.kept
-
-        @Provides
-        fun keptWriter(files: DeviceFiles): KeptWriter = files.keptWriter
-
-        @Provides
-        fun queryLogStore(files: DeviceFiles): FileQueryLogStore = files.queryLogs
-
-        @Provides
-        fun templateStore(files: DeviceFiles): FileSilenceTemplateStore = files.templates
-
-        @Provides
-        fun choiceStore(files: DeviceFiles): EncryptedChoiceStore = files.choices
-
-        @Provides
-        fun offlineStore(files: DeviceFiles): FileOfflineStore = files.offline
-
-        @Provides
-        fun notificationStore(files: DeviceFiles): FileNotificationStore = files.notifications
     }
 }

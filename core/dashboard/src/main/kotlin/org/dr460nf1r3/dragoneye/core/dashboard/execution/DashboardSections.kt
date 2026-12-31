@@ -10,7 +10,7 @@ import java.text.Collator
 
 /**
  * The sections of a dashboard list, in the order of Grafana. The search of Grafana gave [all] dashboards and the
- * [found] ones, both in the order of their titles.
+ * [found] ones, both in the order of their titles. The [recent] ones have the newest first.
  *
  * Ported from public/app/plugins/panel/dashlist/DashList.tsx of Grafana 13.4.0 (AGPL-3.0-only).
  */
@@ -18,6 +18,7 @@ internal fun dashboardItemsOf(
     content: DashboardListContent,
     all: List<DashboardSummary>,
     found: List<DashboardSummary>,
+    recent: List<DashboardSummary>,
     start: DashboardStart,
 ): DashboardItems {
     val starred = all.filter { it.isStarred }.take(content.limit)
@@ -32,7 +33,9 @@ internal fun dashboardItemsOf(
         sections =
             listOfNotNull(
                 DashboardItems.Section(Kind.STARRED, starred.entries(content)).takeIf { content.hasStarred },
-                DashboardItems.Section(Kind.RECENT, dashboards = null).takeIf { content.hasRecent },
+                DashboardItems.Section(Kind.RECENT, recent.take(content.limit).entries(content)).takeIf {
+                    content.hasRecent
+                },
                 foundSection(content, chosen).takeIf { content.hasSearch },
             ),
         start = start,

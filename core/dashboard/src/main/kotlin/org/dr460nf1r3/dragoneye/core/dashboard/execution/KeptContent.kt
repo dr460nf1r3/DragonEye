@@ -14,3 +14,9 @@ internal val Panel.isKeepable: Boolean
 /** An old alert is misleading, and a feed is not data of the stack. A new type of rows needs its place here. */
 internal val PanelData.isKeepable: Boolean
     get() = items == null || items is DashboardItems || items is AnnotationItems
+
+/** The user can clear the recent dashboards, so no copy of them stays in the saved data. */
+internal fun PanelData.toKeep(): PanelData = if (items is DashboardItems) copy(items = items.withoutRecent()) else this
+
+private fun DashboardItems.withoutRecent() =
+    copy(sections = sections.map { if (it.kind == DashboardItems.Kind.RECENT) it.copy(dashboards = null) else it })

@@ -4,6 +4,9 @@
     <string name="dashboards_settings">Einstellungen</string>
     <string name="dashboards_search">Dashboards suchen</string>
     <string name="dashboards_starred">Favoriten</string>
+    <string name="dashboards_recent">Zuletzt geöffnet</string>
+    <string name="dashboards_recent_clear">Leeren</string>
+    <string name="dashboards_recent_clear_all">Zuletzt geöffnete Dashboards leeren</string>
     <string name="dashboards_not_saved">Nicht auf diesem Gerät gespeichert</string>
     <string name="dashboards_not_saved_short">Nicht gespeichert</string>
     <string name="dashboards_not_saved_hint">Die App speichert die Daten eines Dashboards mit Stern, sobald du es mit einer Verbindung öffnest.</string>

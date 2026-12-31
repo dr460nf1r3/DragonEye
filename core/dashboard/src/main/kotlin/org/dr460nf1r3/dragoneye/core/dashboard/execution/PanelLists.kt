@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.AlertListing
 import org.dr460nf1r3.dragoneye.core.dashboard.AnnotationSource
 import org.dr460nf1r3.dragoneye.core.dashboard.DashboardCatalog
 import org.dr460nf1r3.dragoneye.core.dashboard.FeedReader
+import org.dr460nf1r3.dragoneye.core.dashboard.RecentDashboardStore
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.Interpolation
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.label
 import org.dr460nf1r3.dragoneye.core.dashboard.interpolation.plain
@@ -23,6 +24,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelItems
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ResolvedLink
 import org.dr460nf1r3.dragoneye.core.dashboard.time.QueryPeriod
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.TimeRange
 import org.dr460nf1r3.dragoneye.core.model.then
@@ -37,6 +39,7 @@ internal class PanelLists
         private val annotations: AnnotationSource,
         private val feeds: FeedReader,
         private val profiles: ProfileStore,
+        private val recent: RecentDashboardStore,
     ) {
         /** Null for a type that has no rows. */
         suspend fun itemsOf(
@@ -74,7 +77,8 @@ internal class PanelLists
             val isSearching = content.hasSearch && content.folder != DashboardListContent.Folder.Outdated
             val hasPlainSearch = isSearching && text.isBlank()
             val hasTextSearch = isSearching && text.isNotBlank()
-            return search(view, text = "", isNeeded = content.hasStarred || hasPlainSearch).then { all ->
+            val isAllNeeded = content.hasStarred || content.hasRecent || hasPlainSearch
+            return search(view, text = "", isNeeded = isAllNeeded).then { all ->
                 search(view, text, isNeeded = hasTextSearch).then { found ->
                     val chosen = content.copy(tags = content.tags.map(values::label))
                     val start =
@@ -87,11 +91,21 @@ internal class PanelLists
                             content = chosen,
                             all = all,
                             found = if (hasTextSearch) found else all,
+                            recent = if (content.hasRecent) recentOf(view.profile, all) else emptyList(),
                             start = start,
                         ),
                     )
                 }
             }
+        }
+
+        // The list of all dashboards has neither a deleted one nor one that the user cannot see.
+        private suspend fun recentOf(
+            profile: Profile,
+            all: List<DashboardSummary>,
+        ): List<DashboardSummary> {
+            val known = all.associateBy { it.uid }
+            return recent.recent(profile).first().mapNotNull { known[it.uid] }
         }
 
         private suspend fun annotations(

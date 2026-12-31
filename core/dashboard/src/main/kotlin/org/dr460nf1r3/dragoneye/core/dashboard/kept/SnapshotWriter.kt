@@ -4,6 +4,7 @@ import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelRequests
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.PanelResults
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.askedPanels
 import org.dr460nf1r3.dragoneye.core.dashboard.execution.isKeepable
+import org.dr460nf1r3.dragoneye.core.dashboard.execution.toKeep
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardSnapshot.Omission
 import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardView
@@ -94,4 +95,4 @@ private val ResolvedDashboard.isUnfinished: Boolean
 
 // Each panel has its own range, because an older result can be next to a new one.
 private fun PanelState.Ready.toSnapshot() =
-    SnapshotPanel(data = data, range = range, readAt = readAt, unfiltered = unfiltered)
+    SnapshotPanel(data = data.toKeep(), range = range, readAt = readAt, unfiltered = unfiltered)
