@@ -12,6 +12,11 @@ kotlin.compilerOptions.optIn.addAll(
 )
 
 dependencies {
+    constraints {
+        // An older core-ktx contains classes that core has since 1.20, so both must have the same version.
+        implementation(libs.androidx.core.ktx)
+    }
+
     api(project(":core:alerts"))
     api(project(":core:kept"))
     api(project(":core:look"))
@@ -32,6 +37,7 @@ dependencies {
     implementation(libs.androidx.compose.runtime.annotation)
     implementation(libs.androidx.compose.runtime.saveable)
     implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.core)
     implementation(libs.androidx.graphics.shapes)
     implementation(libs.androidx.lifecycle.common)
     implementation(libs.androidx.lifecycle.runtime)
@@ -44,6 +50,7 @@ dependencies {
     testImplementation(project(":testing:fakes"))
     testImplementation(project(":testing:screens"))
     testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.junit)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

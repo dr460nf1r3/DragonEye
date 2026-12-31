@@ -21,6 +21,7 @@ dependencies {
     api(project(":core:surface"))
     api(project(":core:update"))
 
+    implementation(libs.androidx.core)
     implementation(libs.androidx.datastore.core)
     implementation(libs.androidx.datastore.tink)
     implementation(libs.kotlinx.coroutines.core)

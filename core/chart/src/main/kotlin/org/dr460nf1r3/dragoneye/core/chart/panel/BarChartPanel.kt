@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.R
 import org.dr460nf1r3.dragoneye.core.chart.data.BarChartModel
 import org.dr460nf1r3.dragoneye.core.chart.data.BarChartResult.Unusable
@@ -17,10 +19,8 @@ import org.dr460nf1r3.dragoneye.core.chart.draw.VerticalBarLayout
 import org.dr460nf1r3.dragoneye.core.chart.draw.isHorizontal
 import org.dr460nf1r3.dragoneye.core.chart.draw.neededSpace
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
+import org.dr460nf1r3.dragoneye.core.ui.share.PictureNeeds
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
-
-private const val LEGEND_ITEMS = 6
-private const val LEGEND_ROWS = 3
 
 // Nobody listens to more values of one category.
 private const val SPOKEN_VALUES = 10
@@ -40,11 +40,13 @@ internal fun BarChartPanel(
             if (remember(model, content, size, text) { model.isHorizontal(content, size, text) }) {
                 HorizontalBars(model, content)
             } else {
-                val window =
+                val fitting =
                     remember(model, content, size, text) {
                         val space = model.neededSpace(content, text, isHorizontal = false)
-                        model.firstWindow(VerticalBarLayout(model, size, text).area.width / space)
+                        VerticalBarLayout(model, size, text).area.width / space
                     }
+                val window = remember(model, fitting) { model.firstWindow(fitting) }
+                PictureNeeds { DpSize(width = maxWidth * (model.names.count / fitting - 1), height = 0.dp) }
                 Column {
                     VerticalBars(
                         model = model,
@@ -57,9 +59,7 @@ internal fun BarChartPanel(
                 }
             }
         }
-        if (content.legend.isVisible && legend.isNotEmpty()) {
-            if (content.legend.isTable) LegendTable(legend, LEGEND_ROWS) else CompactLegend(legend, LEGEND_ITEMS)
-        }
+        ItemLegend(legend, content.legend)
     }
 }
 

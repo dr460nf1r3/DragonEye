@@ -14,6 +14,7 @@ import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileSilenceTemplateStore
+import org.dr460nf1r3.dragoneye.core.device.share.CachedShares
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 import org.dr460nf1r3.dragoneye.core.model.AllProfileData
 import org.dr460nf1r3.dragoneye.core.model.EndedLogins
@@ -60,6 +61,10 @@ internal interface ProfileDataModule {
     @Binds
     @IntoSet
     fun offline(store: FileOfflineStore): ProfileData
+
+    @Binds
+    @IntoSet
+    fun shares(files: CachedShares): ProfileData
 
     companion object {
         /** The files need it for a change of a profile, and it needs the record of the files. */

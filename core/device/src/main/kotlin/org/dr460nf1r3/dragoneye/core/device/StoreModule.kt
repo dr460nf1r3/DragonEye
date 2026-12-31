@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.kept.KeptStore
 import org.dr460nf1r3.dragoneye.core.kept.OfflineStore
 import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
+import org.dr460nf1r3.dragoneye.core.model.SharedFiles
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
 
@@ -44,4 +45,7 @@ internal object StoreModule {
 
     @Provides
     fun surfaces(files: DeviceFiles): SurfaceStore = files.surfaces
+
+    @Provides
+    fun sharedFiles(files: DeviceFiles): SharedFiles = files.shares
 }

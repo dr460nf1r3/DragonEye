@@ -10,7 +10,9 @@ import org.dr460nf1r3.dragoneye.core.dashboard.model.DashboardStart
 import org.dr460nf1r3.dragoneye.core.dashboard.model.VariableSelection
 import org.dr460nf1r3.dragoneye.core.dashboard.model.hasLineVariables
 import org.dr460nf1r3.dragoneye.core.diagram.PanelFiles
+import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
+import org.dr460nf1r3.dragoneye.core.model.SharedFile
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import javax.inject.Inject
 
@@ -73,6 +75,11 @@ internal class DashboardConnections
         }
 
         fun filesOf(dashboard: OpenDashboard): PanelFiles = sources.filesOf(dashboard)
+
+        suspend fun save(
+            dashboard: OpenDashboard,
+            file: SharedFile,
+        ): Outcome<String> = sources.save(dashboard, file)
 
         /** Null if the server took the star. */
         suspend fun setStarred(

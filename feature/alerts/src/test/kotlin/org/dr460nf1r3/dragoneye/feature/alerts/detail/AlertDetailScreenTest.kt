@@ -1,5 +1,6 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.detail
 
+import android.content.Intent
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.test.assertIsDisplayed
@@ -34,6 +35,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Duration
 
@@ -204,6 +207,38 @@ class AlertDetailScreenTest {
         compose.onNodeWithText("Show the rule").performScrollTo().performClick()
 
         assertEquals(listOf(alert.fingerprint), rules)
+    }
+
+    @Test
+    fun `the text for another app has what the page shows and no address behind a button`() {
+        bench.source.alerts[0] =
+            alert.copy(annotations = alert.annotations + ("runbook" to "https://wiki.example.org/secret"))
+        show()
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Share").performClick()
+
+        val chooser = shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity
+        val sent = chooser.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
+        assertEquals("InstanceDown", sent?.getStringExtra(Intent.EXTRA_SUBJECT))
+        assertEquals(
+            """
+            InstanceDown
+            State: Active
+            Started Mar 10, 2026, 11:48 AM
+            Data from Mar 10, 2026, 12:00 PM
+            Times are in GMT
+
+            Labels
+            alertname: InstanceDown
+            instance: web-1
+            job: node
+            severity: critical
+
+            Annotations
+            summary: web-1 does not answer
+            """.trimIndent(),
+            sent?.getStringExtra(Intent.EXTRA_TEXT)?.replace(oldChar = '\u202F', newChar = ' '),
+        )
     }
 
     private fun show(viewModel: AlertDetailViewModel = bench.detail(alert)) {

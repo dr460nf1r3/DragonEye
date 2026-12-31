@@ -1,8 +1,11 @@
 package org.dr460nf1r3.dragoneye.core.chart.panel
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -29,15 +32,22 @@ import org.dr460nf1r3.dragoneye.core.chart.sample.wave
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Panel
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelData
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
+import org.dr460nf1r3.dragoneye.core.ui.share.Picture
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
+import org.dr460nf1r3.dragoneye.testing.screens.waitForDrawn
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
 import java.time.ZoneOffset
+
+// A sample has 2 dp, and a picture has 2.5 pixels for each dp.
+private const val PIXELS_OF_A_SAMPLE = 5
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w400dp-h700dp")
@@ -78,6 +88,28 @@ class StatusHistoryPanelTest {
         compose
             .onNodeWithText("Too many samples to show. The query returned 180 samples", substring = true)
             .assertIsDisplayed()
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `a picture for another app gets the width that all samples need`() {
+        val samples = 700
+        val fields = fieldsOf(sampleSeries(name = "up", values = List(samples) { 1.0 }, step = Duration.ofSeconds(10)))
+        var picture: ImageBitmap? = null
+        compose.setContent {
+            Themed {
+                Picture(onTake = { picture = it }, header = {}) {
+                    StatusHistoryDrawing(history).Small(
+                        PlotInput(StableList(fields), SAMPLE_RANGE.toWindow(), ENGLISH_UTC),
+                        Modifier.fillMaxWidth().height(220.dp),
+                    )
+                }
+            }
+        }
+
+        compose.waitForDrawn("There is no picture") { picture != null }
+
+        assertTrue(checkNotNull(picture).width >= samples * PIXELS_OF_A_SAMPLE)
     }
 
     @Test

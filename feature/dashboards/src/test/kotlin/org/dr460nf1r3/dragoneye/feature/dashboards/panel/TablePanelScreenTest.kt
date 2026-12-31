@@ -56,7 +56,7 @@ class TablePanelScreenTest {
     }
 
     @Test
-    fun `only a table has filters`() {
+    fun `only a table has filters, and a text has nothing to share`() {
         val text = PanelContent.Text(PanelContent.Text.Format.HTML, "Text")
         show(STORAGE_CONTENT.copy(panel = STORAGE.copy(content = text)))
 

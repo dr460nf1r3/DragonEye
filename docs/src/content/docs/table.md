@@ -35,6 +35,21 @@ are left. If no row is left, the button _Remove filters_ shows all of them again
 The order and the filters stay after a refresh and if you rotate the phone. They are gone when you close the panel, and
 they never change the dashboard.
 
+## Export a table
+
+In full screen, tap _Share as CSV_ in the menu to send the table as a file for a spreadsheet. The file has all rows and
+visible columns in the order of the screen. If you sort or filter the table first, the file has the same rows in the same
+order. The footers and the tables in rows are not in it.
+
+Numbers are in the file without their unit and with a point, and times have the ISO format with the offset of the time
+zone. The values are separated with a comma. If a spreadsheet with German settings shows all values in one column, import
+the file with its import function and choose the comma as the separator.
+
+A text that starts with `=`, `+`, `-` or `@` gets an apostrophe before it, so that the spreadsheet does not run it as a
+formula. Numbers below zero stay numbers.
+
+_Share as image_ makes an image of the table instead. It has space for fewer rows than a file.
+
 ## Lines in cells
 
 A cell can have the course of a series. This is the result of the transformation _Time

@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.testing.screens
 
 import android.app.UiModeManager
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
@@ -91,6 +92,14 @@ fun ComposeContentTestRule.windowPicture(
 ) {
     setContent { Themed { Box(Modifier.fillMaxSize()) { content() } } }
     windowPicture(name)
+}
+
+/** Compares the [content] of an image file that the app wrote for another app. */
+fun filePicture(
+    name: String,
+    content: ByteArray,
+) {
+    BitmapFactory.decodeByteArray(content, 0, content.size).captureRoboImage(pathOf(name))
 }
 
 /**

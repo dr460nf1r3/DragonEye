@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.ChartDescription
 import org.dr460nf1r3.dragoneye.core.chart.ChartWithCursor
@@ -37,10 +38,12 @@ import org.dr460nf1r3.dragoneye.core.chart.panel.TimelinePage
 import org.dr460nf1r3.dragoneye.core.chart.panel.allRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.cursorRows
 import org.dr460nf1r3.dragoneye.core.chart.panel.descriptionText
-import org.dr460nf1r3.dragoneye.core.chart.panel.firstPage
+import org.dr460nf1r3.dragoneye.core.chart.panel.pageFor
 import org.dr460nf1r3.dragoneye.core.chart.panel.rememberCalculated
 import org.dr460nf1r3.dragoneye.core.dashboard.model.FieldOptions
 import org.dr460nf1r3.dragoneye.core.dashboard.model.StatusHistoryContent
+import org.dr460nf1r3.dragoneye.core.ui.share.PictureNeeds
+import org.dr460nf1r3.dragoneye.core.ui.share.isInPicture
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 
 // No screen has space for more, so there is no reason to calculate their blocks.
@@ -74,9 +77,18 @@ internal class StatusHistoryDrawing(
         input: PlotInput,
         modifier: Modifier,
     ) {
+        val isPicture = isInPicture
         BoxWithConstraints(modifier) {
             val history =
-                rememberHistory(input) { it.firstPage(content.rowsPerPage, content.legend, input.region) }
+                rememberHistory(input) { model ->
+                    model.pageFor(
+                        isPicture = isPicture,
+                        rowsPerPage = content.rowsPerPage,
+                        legend = content.legend,
+                        region = input.region,
+                    )
+                }
+            PictureNeeds { DpSize(width = LEAST_WIDTH * (history?.samples ?: 0) - maxWidth, height = 0.dp) }
             val page = history?.shown
             if (history == null) {
                 CalculatingPanel()

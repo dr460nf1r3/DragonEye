@@ -411,6 +411,37 @@ the screen owns it, because its bar has the button.
 - Different from Grafana: the filter has no operators such as _Contains_ or _>_, and there is no order by more than one
   column with the shift key.
 
+### Image and CSV of a panel
+
+_Share_ in the menu of a panel in full screen makes a file and opens the share sheet of Android. `core:chart` draws the
+panel, so the types that it draws from a result can be shared. Texts, lists, logs, diagrams and traces
+cannot. A table and a logs table have two entries, _Share as image_ and _Share as CSV_.
+
+Image:
+
+- It has the title, the period, the time zone, the time of the data and the panel, in the theme of the app. If a filter
+  of the dashboard has no effect on the panel, the image says so, as the tile does.
+- The panel is drawn a second time outside the screen and recorded with a `GraphicsLayer`. The image is thus complete and
+  not only the visible part. A panel asks for the space that it needs through `PictureNeeds`, for example for all
+  columns of a table. A legend has all entries with their full names, also those that the user turned off on the screen.
+- An image has at least 480 × 320 dp and at most 1600 × 3000 dp, with 2.5 pixels for each dp. The area has a limit too, so
+  no side has more than 8192 pixels and the bitmap fits into the memory of a phone. If something does not fit, the last
+  line of the image says that it has only a part of the data. The CSV file has all rows.
+- The image has no selection, no cursor and no link. It has the period that is visible after a zoom.
+
+CSV:
+
+- The file follows RFC 4180: a comma between the values, CRLF after each line, and quotes around a value that needs them.
+  It is UTF-8 with a byte order mark, because Excel would otherwise read an umlaut in a wrong way.
+- It has all rows and columns of the table in the visible order, after the order and the filters of the user. Hidden
+  columns, the footers and a column with nested tables are not in it.
+- A number is the raw value with a point and without a unit, so a spreadsheet can calculate with it. A time is ISO 8601
+  with the offset of the time zone of the panel. A value mapping replaces a time or a text, but not a number.
+- A text that starts with `=`, `+`, `-`, `@`, a tab, a line break or the wide form of one of these signs gets an
+  apostrophe before it, because a spreadsheet would run it as a formula. This also applies to a title. A plain number such
+  as `-3.5` stays a number, also if the result has it as text.
+- A cell with a link has only its text, because the address is not visible on the screen.
+
 ### Space on a phone
 
 Number cards:

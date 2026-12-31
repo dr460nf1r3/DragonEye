@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileProfileStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileQueryLogStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileSilenceTemplateStore
+import org.dr460nf1r3.dragoneye.core.device.share.CachedShares
 import org.dr460nf1r3.dragoneye.core.kept.KeptWriter
 
 /** The files with the data of the profiles, for [ProfileDataModule]. */
@@ -44,4 +45,7 @@ internal object ProfileFileModule {
 
     @Provides
     fun notificationStore(files: DeviceFiles): FileNotificationStore = files.notifications
+
+    @Provides
+    fun cachedShares(files: DeviceFiles): CachedShares = files.shares
 }

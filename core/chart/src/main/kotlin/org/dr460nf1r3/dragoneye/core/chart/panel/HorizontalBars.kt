@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.chart.data.BarChartModel
 import org.dr460nf1r3.dragoneye.core.chart.draw.BarFrame
@@ -37,6 +38,7 @@ import org.dr460nf1r3.dragoneye.core.chart.theme.ChartColors
 import org.dr460nf1r3.dragoneye.core.chart.theme.rememberChartColors
 import org.dr460nf1r3.dragoneye.core.dashboard.model.BarChartContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelContent.StateTimeline.ValueVisibility
+import org.dr460nf1r3.dragoneye.core.ui.share.PictureNeeds
 
 internal val TOUCH_SIZE = 48.dp
 
@@ -70,6 +72,7 @@ internal fun HorizontalBars(
         val axisHeight = with(density) { layout.axisHeight.toDp() }
         val line = with(density) { text.lineHeight.toDp() }
         val available = maxHeight - axisHeight - layout.markHeight
+        PictureNeeds { DpSize(width = 0.dp, height = least * model.names.count - available) }
         val isComplete = model.names.more == 0 && least * model.names.count <= available
         val fitting = if (isComplete) model.names.count else ((available - line) / least).toInt()
         val shown =

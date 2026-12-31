@@ -98,7 +98,9 @@ internal fun AlertDetailScreen(
                 scroll = scroll,
                 time = content?.run { loaded.time },
                 onBack = onBack.takeUnless { isNextToList },
-            )
+            ) {
+                if (content != null) AlertMenu(content, zone)
+            }
         },
         snackbarHost = { SnackbarHost(snackbars) },
         modifier = modifier.barScroll(scroll),

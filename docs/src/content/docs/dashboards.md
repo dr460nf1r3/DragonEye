@@ -267,6 +267,28 @@ If the profile has a Loki data source, the menu has _Show logs_. It opens the
 [log screen](logs.md#from-an-alert-or-a-panel) with the labels of the first query and
 the visible time.
 
+### Share a panel
+
+To send a chart to somebody, open it in full screen and tap _Share_ in the menu. The app makes an image and opens the
+share sheet of Android, where you choose the app that gets it. For a table, the menu has _Share as image_ and
+_Share as CSV_ instead. See [Export a table](table.md#export-a-table).
+
+![The image of a chart, with its title, its period, the time of the data and all entries of the legend](images/dashboards/shared.png)
+
+The image has the period that is visible, so zoom in first to share only a part. It is always complete, also if the
+legend does not fit on the screen. A very large table is cut, and the last line of the image says so.
+
+The image has the time at which the app read the data. This also applies to saved data, see
+[Without a connection](offline.md).
+
+The menu does not have _Share_ for texts, lists, log lines, traces and diagrams.
+
+The other app can only read the file that you share. The app deletes the file after about one hour. If an upload is not
+done by then, share the panel again.
+
+If you leave the app before the share sheet opens, nothing is shared. The app would otherwise share while the app lock
+is closed.
+
 ## Annotations and alerts
 
 Time series panels and state timeline panels show the annotations of Grafana, and when

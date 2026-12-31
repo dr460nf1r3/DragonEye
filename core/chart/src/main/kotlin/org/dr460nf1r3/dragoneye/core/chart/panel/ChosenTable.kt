@@ -16,12 +16,13 @@ import org.dr460nf1r3.dragoneye.core.ui.button.SecondButton
 import org.dr460nf1r3.dragoneye.core.ui.label.PillText
 import org.dr460nf1r3.dragoneye.core.ui.label.RemovableChip
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
+import org.dr460nf1r3.dragoneye.core.ui.share.isInPicture
 import org.dr460nf1r3.dragoneye.core.ui.state.StableList
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 
 /**
  * The filters of the user above the [table] with the columns of these [fields], and the sheet that changes them. A null
- * [control] is for a table that the user only reads.
+ * [control] is for a table that the user only reads. Nobody can touch a picture, so it only has the chips.
  */
 @Composable
 internal fun ChosenTable(
@@ -34,10 +35,10 @@ internal fun ChosenTable(
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
         if (control != null) {
             FilterChips(control, fields)
-            FilterSheet(control, fields)
+            if (!isInPicture) FilterSheet(control, fields)
         }
         if (control != null && isWithoutMatch) {
-            NoMatch(onRemove = control::removeFilters, modifier = Modifier.weight(1f))
+            NoMatch(onRemove = control::removeFilters.takeUnless { isInPicture }, modifier = Modifier.weight(1f))
         } else {
             table(Modifier.weight(1f, fill = false))
         }
@@ -88,7 +89,7 @@ private fun FilterChip(
 
 @Composable
 private fun NoMatch(
-    onRemove: () -> Unit,
+    onRemove: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     PanelMessage(
@@ -97,6 +98,6 @@ private fun NoMatch(
         isLarge = true,
         modifier = modifier,
     ) {
-        SecondButton(stringResource(R.string.chart_filter_remove_all), onRemove)
+        onRemove?.let { SecondButton(stringResource(R.string.chart_filter_remove_all), it) }
     }
 }
