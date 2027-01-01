@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -120,7 +121,7 @@ class TableControlTest {
         openFilter("Server")
         restoration.emulateSavedInstanceStateRestore()
 
-        compose.onNode(hasText("db-1") and isToggleable()).performClick()
+        value("db-1").performClick()
         assertServers("db-1")
         compose.runOnIdle { control.goBack() }
 
@@ -171,9 +172,8 @@ class TableControlTest {
         compose.waitFor(hasText("No row matches the filters"))
         openFilter("Server")
 
-        compose.waitFor(hasText("db-1") and isToggleable())
-        compose.onNode(hasText("db-1") and isToggleable()).assertIsOn().performClick()
-        compose.onNode(hasText("web-1") and isToggleable()).assertIsOff()
+        value("db-1").assertIsOn().performClick()
+        value("web-1").assertIsOff()
         assertServers("web-1")
     }
 
@@ -231,11 +231,15 @@ class TableControlTest {
 
     private fun filterBy(vararg servers: String) {
         openFilter("Server")
-        servers.forEach { server ->
-            compose.waitFor(hasText(server) and isToggleable())
-            compose.onNode(hasText(server) and isToggleable()).performClick()
-        }
+        servers.forEach { value(it).performClick() }
         compose.runOnIdle { control.close() }
+    }
+
+    // The sheet calculates its values on another thread, so a row is not there at once.
+    private fun value(server: String): SemanticsNodeInteraction {
+        val row = hasText(server) and isToggleable()
+        compose.waitFor(row)
+        return compose.onNode(row)
     }
 
     private fun assertServers(vararg servers: String) {
