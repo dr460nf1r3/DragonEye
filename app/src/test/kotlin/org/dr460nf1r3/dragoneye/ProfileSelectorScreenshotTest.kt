@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performSemanticsAction
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
@@ -11,6 +12,7 @@ import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
 import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.PHONE_DARK
 import org.dr460nf1r3.dragoneye.testing.screens.press
+import org.dr460nf1r3.dragoneye.testing.screens.waitFor
 import org.dr460nf1r3.dragoneye.testing.screens.windowPicture
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,6 +90,9 @@ class ProfileSelectorScreenshotTest : LocalGrafanaRules() {
         app.show(DashboardListKey)
         app.waitFor(hasText("Not now"), "the app does not ask about updates")
         compose.press("Not now")
+        compose.waitFor("the app does not close the question about updates") {
+            compose.onAllNodesWithText("Not now").fetchSemanticsNodes().isEmpty()
+        }
         app.waitFor(hasText("Node overview"), "the list does not load")
     }
 }
