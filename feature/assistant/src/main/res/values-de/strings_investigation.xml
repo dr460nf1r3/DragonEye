@@ -27,6 +27,7 @@
     <string name="assistant_investigate_all">Alle Alerts</string>
     <string name="assistant_investigate_most">Höchstens in einer Stunde</string>
     <string name="assistant_investigate_most_hint">Jede Untersuchung kostet Tokens. Weitere Alerts kommen ohne Urteil.</string>
+    <string name="assistant_investigate_read_only">Nur mit dem Zugriff „Änderungen vorschlagen“ schlägt der Assistent auch Annotationen, Bestätigungen und Stummschaltungen vor.</string>
     <string name="assistant_investigate_question">Ohne Frage untersuchen?</string>
     <string name="assistant_investigate_what">Die App sendet dann Alerts, Metriken und Logzeilen von selbst an %1$s, auch während du das Gerät nicht benutzt.</string>
     <string name="assistant_investigate_risk">Sie liest nur, auch mit dem Zugriff „Freie Abfragen“. Ein Urteil kann falsch sein, deshalb kommt jeder Alert weiter mit seinem üblichen Ton.</string>

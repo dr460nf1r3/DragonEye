@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.assistant.engine
 import org.dr460nf1r3.dragoneye.core.assistant.Moments
 import org.dr460nf1r3.dragoneye.core.assistant.chat.Chat
 import org.dr460nf1r3.dragoneye.core.assistant.chat.ChatTurn
+import org.dr460nf1r3.dragoneye.core.assistant.connection.Access
 import org.dr460nf1r3.dragoneye.core.assistant.model.ModelMessage
 import org.dr460nf1r3.dragoneye.core.assistant.prompt.ScreenContext
 import org.dr460nf1r3.dragoneye.core.assistant.prompt.questionText
@@ -20,12 +21,12 @@ internal class Answers(
     private val conversation: Conversation,
     private val moments: Moments,
 ) {
-    /** The model gets the [order], and the user sees the [question]. */
+    /** The model gets the [order] for the access of the chat, and the user sees the [question]. */
     suspend fun ask(
         run: Int,
         question: String,
         context: ScreenContext,
-        order: String = question,
+        order: (Access) -> String = { question },
     ) = whileOwned(run) {
         when (val ready = chatFor(question)) {
             is ChatStart.Start.Refused -> {
@@ -34,7 +35,7 @@ internal class Answers(
 
             is ChatStart.Start.Ready -> {
                 conversation.start(run, ready.chat)
-                conversation.changeDuring(run) { it.asked(question, context, order) }
+                conversation.changeDuring(run) { it.asked(question, context, order(ready.chat.setup.access)) }
                 answer(run)
             }
         }

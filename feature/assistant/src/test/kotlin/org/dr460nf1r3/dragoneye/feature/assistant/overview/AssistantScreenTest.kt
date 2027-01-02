@@ -1,7 +1,11 @@
 package org.dr460nf1r3.dragoneye.feature.assistant.overview
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import org.dr460nf1r3.dragoneye.core.assistant.connection.Access
 import org.dr460nf1r3.dragoneye.core.assistant.connection.InvestigationChoice
 import org.dr460nf1r3.dragoneye.feature.assistant.CLOUD
 import org.dr460nf1r3.dragoneye.feature.assistant.name
@@ -73,6 +77,21 @@ class AssistantScreenTest {
         listOf("All alerts", "10", "Investigate new alerts").forEach(compose::press)
 
         assertEquals(listOf("true OTHER 5", "true WARNING 10", "false WARNING 5"), done)
+    }
+
+    @Test
+    fun `the section says that an investigation suggests nothing only if that is so`() {
+        val hint = "also suggests annotations, acknowledgements and silences"
+        val investigating = on.copy(investigation = InvestigationChoice(isOn = true))
+        var state by mutableStateOf(investigating.copy(access = Access.READ_ONLY))
+        compose.setContent { Themed { AssistantScreen(state, AssistantActions()) } }
+        compose.onNodeWithText(hint, substring = true).assertExists()
+
+        val others = listOf(investigating.copy(access = Access.SUGGEST_CHANGES), on.copy(access = Access.READ_ONLY))
+        others.forEach { next ->
+            state = next
+            compose.onNodeWithText(hint, substring = true).assertDoesNotExist()
+        }
     }
 
     @Test

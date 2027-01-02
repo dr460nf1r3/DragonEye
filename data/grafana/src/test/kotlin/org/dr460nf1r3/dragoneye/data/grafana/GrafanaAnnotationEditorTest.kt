@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.auth.ApiRequest.Method
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.RequestContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationTarget
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAuthenticatedHttp
@@ -13,6 +14,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import java.time.Instant
+
+private val PANEL = AnnotationTarget.OfPanel(dashboardUid = "node", panelId = 2)
 
 class GrafanaAnnotationEditorTest {
     private val http = FakeAuthenticatedHttp { answer("""{"id": 12, "message": "Annotation added"}""") }
@@ -30,7 +33,7 @@ class GrafanaAnnotationEditorTest {
         runTest {
             assertEquals(
                 12L,
-                editor.create(profile = SAMPLE_PROFILE, dashboardUid = "node", panelId = 2, draft = draft).value(),
+                editor.create(profile = SAMPLE_PROFILE, target = PANEL, draft = draft).value(),
             )
 
             val sent =
@@ -39,6 +42,24 @@ class GrafanaAnnotationEditorTest {
                                 "dashboardUID": "node", "panelId": 2}
                 """.trimIndent()
             assertEquals(Triple(Method.POST, "/api/annotations", json(sent)), sent())
+        }
+
+    /** Grafana takes an annotation without a dashboard for one of the organisation. */
+    @Test
+    fun `sends no panel for a dashboard, and no dashboard for the organisation`() =
+        runTest {
+            val content = """"time": 1000, "timeEnd": 5000, "text": "Restart", "tags": ["node"]"""
+            val sent =
+                mapOf(
+                    AnnotationTarget.OfDashboard("node") to """{$content, "dashboardUID": "node"}""",
+                    AnnotationTarget.Organisation to "{$content}",
+                )
+
+            sent.forEach { (target, body) ->
+                http.requests.clear()
+                editor.create(profile = SAMPLE_PROFILE, target = target, draft = draft).value()
+                assertEquals(Triple(Method.POST, "/api/annotations", json(body)), sent())
+            }
         }
 
     @Test
@@ -108,7 +129,7 @@ class GrafanaAnnotationEditorTest {
 
             assertEquals(
                 Outcome.Failure(StackError.Server(400, "timeEnd before time")),
-                editor.create(profile = SAMPLE_PROFILE, dashboardUid = "node", panelId = 2, draft = draft),
+                editor.create(profile = SAMPLE_PROFILE, target = PANEL, draft = draft),
             )
         }
 
@@ -121,7 +142,7 @@ class GrafanaAnnotationEditorTest {
             val outcomes =
                 listOf("<html>", "", """{"message": "Annotation added"}""").map { text ->
                     http.answer = { answer(text) }
-                    editor.create(profile = SAMPLE_PROFILE, dashboardUid = "node", panelId = 2, draft = draft)
+                    editor.create(profile = SAMPLE_PROFILE, target = PANEL, draft = draft)
                 }
 
             assertEquals(listOf(lost, lost, lost), outcomes)

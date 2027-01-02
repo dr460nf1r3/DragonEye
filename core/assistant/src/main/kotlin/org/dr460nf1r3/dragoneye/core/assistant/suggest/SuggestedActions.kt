@@ -142,8 +142,7 @@ public class SuggestedActions(
         val created =
             services.dashboards.editor.create(
                 profile = profile,
-                dashboardUid = action.dashboardUid,
-                panelId = action.panelId,
+                target = action.target.target,
                 draft = action.values,
             )
         return created.then { Outcome.Success(ActionResult.Done(SuggestionUndo.OfNewAnnotation(it))) }

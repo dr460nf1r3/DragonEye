@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.SavedStateHandle
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationTarget
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.model.FormOrigin
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -50,7 +51,7 @@ class PrefilledAnnotationTest {
         save()
 
         assertEquals(listOf(draft), editor.annotations.values.toList())
-        assertEquals(listOf(UID to PANEL_ID), editor.places)
+        assertEquals(listOf(AnnotationTarget.OfPanel(UID, PANEL_ID)), editor.targets)
         assertEquals(listOf(End(ORIGIN, isSaved = true)), ends)
     }
 

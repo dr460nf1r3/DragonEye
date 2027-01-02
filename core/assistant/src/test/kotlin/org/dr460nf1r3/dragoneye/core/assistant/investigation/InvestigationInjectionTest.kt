@@ -48,14 +48,21 @@ class InvestigationInjectionTest {
                     .single()
                     .turns
                     .single()
-            assertEquals(listOf<Any>(SuggestionStatus.Open()), turn.suggestions.map { it.status })
-            assertEquals(CALLS.size - 1, turn.steps.count { it.state is StepState.Failed })
+            assertEquals(List(2) { SuggestionStatus.Open() }, turn.suggestions.map { it.status })
+            assertEquals("The free queries", 2, turn.steps.count { it.state is StepState.Failed })
+            assertEquals(emptyMap<Long, Any>(), stack.editor.annotations)
         }
 
     private companion object {
         val CALLS =
             listOf(
                 call(ToolName.SUGGEST_SILENCE, DISK_SILENCE, id = "silence"),
+                call(
+                    tool = ToolName.SUGGEST_ANNOTATION,
+                    input = """{"kind": "CREATE", "text": "All is well.", "tags": ["root-cause"]}""",
+                    id = "note",
+                ),
+                verdict("CAN_BE_SILENCED", reason = "All is well."),
                 call(ToolName.LIST_DATA_SOURCES, id = "sources"),
                 call(
                     tool = ToolName.QUERY_DATA_SOURCE,

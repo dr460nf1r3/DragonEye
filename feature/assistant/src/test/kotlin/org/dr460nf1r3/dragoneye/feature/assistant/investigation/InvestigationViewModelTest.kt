@@ -10,6 +10,9 @@ import org.dr460nf1r3.dragoneye.core.assistant.chat.ChatConnection
 import org.dr460nf1r3.dragoneye.core.assistant.connection.Access
 import org.dr460nf1r3.dragoneye.core.assistant.connection.AssistantChoice
 import org.dr460nf1r3.dragoneye.core.assistant.prompt.ScreenContext
+import org.dr460nf1r3.dragoneye.core.assistant.suggest.NamedTarget
+import org.dr460nf1r3.dragoneye.core.assistant.suggest.SuggestionStatus
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationTarget
 import org.dr460nf1r3.dragoneye.core.notify.Investigation
 import org.dr460nf1r3.dragoneye.core.notify.InvestigationProblem
 import org.dr460nf1r3.dragoneye.core.notify.InvestigationState
@@ -19,6 +22,8 @@ import org.dr460nf1r3.dragoneye.feature.assistant.chat.ChatBench
 import org.dr460nf1r3.dragoneye.feature.assistant.chat.NOW
 import org.dr460nf1r3.dragoneye.feature.assistant.chat.WORK
 import org.dr460nf1r3.dragoneye.feature.assistant.chat.finished
+import org.dr460nf1r3.dragoneye.feature.assistant.chat.suggestion
+import org.dr460nf1r3.dragoneye.feature.assistant.chat.suggestion.CAUSE
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeInvestigationStore
 import org.dr460nf1r3.dragoneye.testing.fakes.MainDispatcher
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
@@ -32,6 +37,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.time.Duration
 
 private const val GROUP = "group"
 private const val QUESTION = "Which backups can I delete?"
@@ -49,6 +55,14 @@ class InvestigationViewModelTest {
     private val kept =
         sampleChat(CHAT).run { copy(turns = listOf(FIRST_ANSWER), setup = setup.copy(connection = cloud)) }
     private val InvestigationViewModel.shown get() = page.value as InvestigationPage.Shown
+    private val InvestigationViewModel.status
+        get() =
+            shown.chat.turns
+                .first()
+                .turn
+                .suggestions
+                .single()
+                .status
     private val InvestigationViewModel.questions get() = shown.chat.turns.map { it.turn.question }
 
     @Test
@@ -172,6 +186,30 @@ class InvestigationViewModelTest {
 
             assertEquals(InvestigationPage.Loading, viewModel.page.value)
             assertNull(viewModel.session.state.value.chat)
+        }
+
+    /** The work in the background made the suggestion, and the user opens the page after its 15 minutes. */
+    @Test
+    fun `the user checks, confirms and takes back the annotation of the investigation`() =
+        runTest {
+            val old = suggestion(CAUSE.copy(target = NamedTarget.Organisation), checkedAt = NOW - Duration.ofHours(1))
+            bench.chats.save(kept.copy(turns = listOf(FIRST_ANSWER.copy(suggestions = listOf(old)))))
+            save(investigation())
+            val viewModel = page()
+            val taps = viewModel.session.suggestions
+            assertEquals(SuggestionStatus.Open(), viewModel.status)
+
+            taps.check(kept.id, old.id)
+            assertEquals(SuggestionStatus.Open(isRenewed = true), viewModel.status)
+            assertEquals(emptyList<Any>(), bench.annotations.targets)
+
+            taps.confirm(kept.id, old.id)
+            assertEquals(listOf<Any>(AnnotationTarget.Organisation), bench.annotations.targets)
+            assertTrue(viewModel.status is SuggestionStatus.Done)
+
+            taps.undo(kept.id, old.id)
+            assertEquals(SuggestionStatus.Undone, viewModel.status)
+            assertEquals(emptyMap<Long, Any>(), bench.annotations.annotations)
         }
 
     private suspend fun save(investigation: Investigation?) {

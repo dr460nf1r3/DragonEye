@@ -112,6 +112,7 @@
     <string name="assistant_chat_value_time">Zeit</string>
     <string name="assistant_chat_value_period">%1$s bis %2$s</string>
     <string name="assistant_chat_value_dashboard">Dashboard</string>
+    <string name="assistant_chat_value_tagged_dashboards">Alle Dashboards, die eines ihrer Tags anzeigen</string>
     <string name="assistant_chat_value_panel">Panel</string>
     <string name="assistant_chat_value_language">Sprache</string>
     <string name="assistant_chat_value_view">Ansicht</string>

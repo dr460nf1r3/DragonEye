@@ -81,6 +81,11 @@ class AssistantScreenScreenshotTest {
         screen("Assistant_investigations_blocked_german", investigating.copy(areNotificationsOn = false))
 
     @Test
+    @Config(qualifiers = PHONE_DARK)
+    fun `investigations that only read`() =
+        screen("Assistant_investigations_read_only", investigating.copy(access = Access.READ_ONLY))
+
+    @Test
     @Config(qualifiers = "w320dp-h2500dp-night-xhdpi", fontScale = 2f)
     fun `investigations in a large font`() = screen("Assistant_investigations_large_font", investigating)
 

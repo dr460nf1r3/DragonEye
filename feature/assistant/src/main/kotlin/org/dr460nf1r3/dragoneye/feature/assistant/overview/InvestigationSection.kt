@@ -41,6 +41,7 @@ internal fun InvestigationSection(
             onChange = { isOn -> if (isOn) isAsking = true else onChange(choice.copy(isOn = false)) },
         )
         if (choice.isOn) {
+            if (!state.access.hasSuggestions) Hint(stringResource(R.string.assistant_investigate_read_only))
             SeverityChoice(choice, onChange)
             LimitChoice(choice, onChange)
         }
@@ -100,12 +101,17 @@ private fun LimitChoice(
             isFilled = true,
             label = { it.toString() },
         )
-        Text(
-            text = stringResource(R.string.assistant_investigate_most_hint),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
+        Hint(stringResource(R.string.assistant_investigate_most_hint))
     }
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(
+        text = text,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }
 
 @Composable

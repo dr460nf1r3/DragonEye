@@ -174,7 +174,7 @@ public class Investigator(
                     run = checkNotNull(conversation.begin()),
                     question = serverLine(first.name ?: first.fingerprint.value),
                     context = ScreenContext.Investigated(alerts),
-                    order = investigationOrder(language()),
+                    order = { investigationOrder(language(), it.hasSuggestions) },
                 )
             }
         conversation.stop()

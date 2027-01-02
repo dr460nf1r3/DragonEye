@@ -10,6 +10,9 @@ import org.dr460nf1r3.dragoneye.core.notify.Verdict
 
 internal const val NO_VERDICT = "The investigation has its verdict, and it cannot change. Write a text instead."
 
+internal const val NO_CAUSE =
+    "An investigation can note a cause only together with its verdict or after it, and not with the verdict NOT_CLEAR."
+
 /** The [chat] with what the calls of one answer added to it, and their [results] for the model. */
 internal data class AnsweredCalls(
     val chat: Chat,

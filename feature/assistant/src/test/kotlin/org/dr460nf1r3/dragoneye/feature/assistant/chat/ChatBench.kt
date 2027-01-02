@@ -74,6 +74,7 @@ internal class ChatBench {
     val settings = FakeAssistantSettings(CLOUD, LOCAL)
     val chats = FakeChatStore()
     val network = FakeDeviceNetwork()
+    val annotations = FakeAnnotationEditor()
     val model = FakeModelClient()
 
     /** The text of the last request, as the model gets it. */
@@ -163,7 +164,7 @@ internal class ChatBench {
                     creator = { Outcome.Success("dragon") },
                 ),
             dashboards =
-                ActionServices.Dashboards(FakeDashboardCatalog(), FakeAnnotationSource(), FakeAnnotationEditor()),
+                ActionServices.Dashboards(FakeDashboardCatalog(), FakeAnnotationSource(), annotations),
             queries = FakeQueryLogStore(),
             notifications = ActionServices.Notifications(FakeNotificationStore()) {},
         )

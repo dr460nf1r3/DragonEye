@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.auth.Sessions
 import org.dr460nf1r3.dragoneye.core.dashboard.AnnotationEditor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationTarget
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.mostNeeded
@@ -114,8 +115,7 @@ internal class AnnotationDesk(
         val id = ready.find(panel)?.id ?: return Outcome.Failure(StackError.NotFound)
         return services.editor.create(
             profile = ready.profile,
-            dashboardUid = ready.resolved.dashboard.uid,
-            panelId = id,
+            target = AnnotationTarget.OfPanel(ready.resolved.dashboard.uid, id),
             draft = draft,
         )
     }

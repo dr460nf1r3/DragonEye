@@ -10,10 +10,12 @@ import org.dr460nf1r3.dragoneye.core.auth.AuthenticatedHttp
 import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.RequestContent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationListRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationQuery.Source
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationRequest
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationRights
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationTarget
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelRequest
 import org.dr460nf1r3.dragoneye.core.model.Outcome
@@ -92,7 +94,8 @@ class GrafanaAnnotationStackTest {
                     end = now,
                 )
 
-            val id = editor.create(profile = profile, dashboardUid = DASHBOARD, panelId = 2, draft = draft).value()
+            val id =
+                editor.create(profile = profile, target = AnnotationTarget.OfPanel(DASHBOARD, 2), draft = draft).value()
             try {
                 val created = ownAnnotation(id)
                 assertEquals(
@@ -118,14 +121,41 @@ class GrafanaAnnotationStackTest {
         }
 
     @Test
+    fun `an Editor creates an annotation without a panel and one without a dashboard`() =
+        runTest {
+            val editor = GrafanaAnnotationEditor(StackHttp(StackUser.EDITOR), ParserThreads())
+            val draft = AnnotationDraft(text = "Cause", tags = listOf("root-cause"), start = now, end = null)
+            val places =
+                mapOf(AnnotationTarget.OfDashboard(DASHBOARD) to DASHBOARD, AnnotationTarget.Organisation to null)
+
+            places.forEach { (target, dashboard) ->
+                val id = editor.create(profile = profile, target = target, draft = draft).value()
+                try {
+                    val request =
+                        AnnotationListRequest(
+                            limit = 10,
+                            tags = draft.tags,
+                            dashboardUid = null,
+                            range = null,
+                        )
+                    val created = sourceOf(StackUser.VIEWER).list(profile, request).value().single { it.id == id }
+                    assertEquals(dashboard to null, created.dashboardUid to created.panelId)
+                } finally {
+                    withContext(NonCancellable) { editor.delete(profile, id).value() }
+                }
+            }
+        }
+
+    @Test
     fun `Grafana refuses the annotation of a Viewer`() =
         runTest {
             val viewer = GrafanaAnnotationEditor(StackHttp(StackUser.VIEWER), ParserThreads())
-
             val draft = AnnotationDraft(text = "No", tags = emptyList(), start = now, end = null)
-            val outcome = viewer.create(profile = profile, dashboardUid = DASHBOARD, panelId = 1, draft = draft)
 
-            assertTrue("$outcome", (outcome as? Outcome.Failure)?.error is StackError.Forbidden)
+            listOf(AnnotationTarget.OfPanel(DASHBOARD, 1), AnnotationTarget.Organisation).forEach { target ->
+                val outcome = viewer.create(profile = profile, target = target, draft = draft)
+                assertTrue("$target: $outcome", (outcome as? Outcome.Failure)?.error is StackError.Forbidden)
+            }
         }
 
     /** The app compares this name with the login of the profile, so it decides who can edit an annotation. */
@@ -148,7 +178,10 @@ class GrafanaAnnotationStackTest {
                 val login = http.send(profile, ApiRequest(Method.GET, "/api/user")).value().body
                 val editor = GrafanaAnnotationEditor(http, ParserThreads())
                 val draft = AnnotationDraft(text = "By a service account", tags = emptyList(), start = now, end = null)
-                val id = editor.create(profile = profile, dashboardUid = DASHBOARD, panelId = 1, draft = draft).value()
+                val id =
+                    editor
+                        .create(profile = profile, target = AnnotationTarget.OfPanel(DASHBOARD, 1), draft = draft)
+                        .value()
                 val author = ownAnnotation(id)?.author
                 editor.delete(profile, id).value()
 
@@ -180,8 +213,6 @@ class GrafanaAnnotationStackTest {
         query: AnnotationQuery,
         length: Duration = Duration.ofDays(7),
     ): List<ChartEvent.Annotation> {
-        val http = StackHttp(user)
-        val source = GrafanaAnnotationSource(http, ParserThreads(), GrafanaPanelQueries(http, ParserThreads()))
         val request =
             AnnotationRequest(
                 query = query,
@@ -195,6 +226,11 @@ class GrafanaAnnotationStackTest {
                         zone = ZoneOffset.UTC,
                     ),
             )
-        return source.read(profile, request).value()
+        return sourceOf(user).read(profile, request).value()
+    }
+
+    private fun sourceOf(user: StackUser): GrafanaAnnotationSource {
+        val http = StackHttp(user)
+        return GrafanaAnnotationSource(http, ParserThreads(), GrafanaPanelQueries(http, ParserThreads()))
     }
 }

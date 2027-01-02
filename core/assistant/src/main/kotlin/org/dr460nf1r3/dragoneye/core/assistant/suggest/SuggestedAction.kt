@@ -62,16 +62,15 @@ public sealed interface SuggestedAction {
         val before: Silence,
     ) : SuggestedAction
 
-    @Serializable
+    @Serializable(with = CreateAnnotationSerializer::class)
     public data class CreateAnnotation(
-        val dashboardUid: String,
-        val dashboard: String,
-        val panelId: Long,
-        val panel: String,
+        val target: NamedTarget,
         val values: AnnotationDraft,
-        /** Null if no screen has the form for it. */
-        val place: PanelPlace? = null,
-    ) : SuggestedAction
+    ) : SuggestedAction {
+        /** Null if no screen has the form for it. Only a panel has one. */
+        val place: PanelPlace?
+            get() = (target as? NamedTarget.Panel)?.place
+    }
 
     @Serializable
     public data class ChangeAnnotation(

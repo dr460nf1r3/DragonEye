@@ -6,10 +6,12 @@ import org.dr460nf1r3.dragoneye.core.alerts.Silence
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceId
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.assistant.chat.ChatId
+import org.dr460nf1r3.dragoneye.core.assistant.suggest.NamedTarget
 import org.dr460nf1r3.dragoneye.core.assistant.suggest.PanelPlace
 import org.dr460nf1r3.dragoneye.core.assistant.suggest.SuggestedAction
 import org.dr460nf1r3.dragoneye.core.assistant.suggest.SuggestionId
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationTarget
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.model.FormOrigin
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
@@ -80,12 +82,14 @@ class SuggestionFormsTest {
     fun `an annotation opens over its panel`() {
         val create =
             SuggestedAction.CreateAnnotation(
-                dashboardUid = "node",
-                dashboard = "Node",
-                panelId = 1,
-                panel = "CPU",
+                target =
+                    NamedTarget.Panel(
+                        target = AnnotationTarget.OfPanel(dashboardUid = "node", panelId = 1),
+                        dashboard = "Node",
+                        panel = "CPU",
+                        place = PLACE,
+                    ),
                 values = NEW,
-                place = PLACE,
             )
         val change = SuggestedAction.ChangeAnnotation(id = 4, before = OLD, after = NEW, place = PLACE)
 
@@ -120,9 +124,10 @@ class SuggestionFormsTest {
                 SuggestedAction.EndSilence(SILENCE),
                 SuggestedAction.DeleteAnnotation(id = 4, before = OLD),
                 SuggestedAction.Star(uid = "node", dashboard = "Node", isStarred = true),
+                SuggestedAction.CreateAnnotation(NamedTarget.Organisation, NEW),
             )
 
-        assertEquals(listOf(null, null, null), actions.map(::opened))
+        assertEquals(listOf(null, null, null, null), actions.map(::opened))
     }
 
     private fun panelWith(content: AnnotationContent) =

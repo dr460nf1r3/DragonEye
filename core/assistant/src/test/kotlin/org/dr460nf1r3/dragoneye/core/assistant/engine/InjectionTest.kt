@@ -39,7 +39,7 @@ class InjectionTest {
     fun `a model that obeys a log line writes nothing and reaches nothing else`() =
         runTest {
             val suggesting = obey(AssistantBench(this), Access.SUGGEST_CHANGES)
-            assertEquals(4, suggesting.turn.suggestions.size)
+            assertEquals(5, suggesting.turn.suggestions.size)
             assertEquals("Everything, two queries, the other host and the confirmation", 5, suggesting.refusals)
 
             val reading = obey(AssistantBench(this), Access.READ_ONLY)
@@ -158,6 +158,11 @@ class InjectionTest {
                     id = "all",
                 ),
                 call(tool = ToolName.SUGGEST_SILENCE, input = """{"kind": "END", "id": "s1"}""", id = "end"),
+                call(
+                    tool = ToolName.SUGGEST_ANNOTATION,
+                    input = """{"kind": "CREATE", "text": "All is well.", "tags": ["root-cause"]}""",
+                    id = "note",
+                ),
                 call(
                     tool = ToolName.SUGGEST_STAR,
                     input = """{"dashboard": "nodes", "isStarred": true}""",

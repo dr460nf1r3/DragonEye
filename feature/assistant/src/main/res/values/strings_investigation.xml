@@ -27,6 +27,7 @@
     <string name="assistant_investigate_all">All alerts</string>
     <string name="assistant_investigate_most">At most in one hour</string>
     <string name="assistant_investigate_most_hint">Each one costs tokens. More alerts come without a verdict.</string>
+    <string name="assistant_investigate_read_only">Only with the access “Suggest changes”, the assistant also suggests annotations, acknowledgements and silences.</string>
     <string name="assistant_investigate_question">Investigate without a question?</string>
     <string name="assistant_investigate_what">The app then sends alerts, metrics and log lines to %1$s by itself, also while you do not use the phone.</string>
     <string name="assistant_investigate_risk">It only reads, also with the access “Free queries”. A verdict can be wrong, so each alert still comes with its usual sound.</string>

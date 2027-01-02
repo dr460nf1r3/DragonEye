@@ -127,7 +127,8 @@ a card with all values of the change.
 - The X dismisses the suggestion.
 
 The assistant can suggest an acknowledgement, a silence, an annotation, a star for a dashboard, a
-saved query and a change of your notifications. It cannot change logins, profiles, the app lock or
+saved query and a change of your notifications. After it found the cause of a problem, it can suggest an
+[annotation with the cause](alert-investigation.md#note-the-cause-in-grafana). It cannot change logins, profiles, the app lock or
 its own settings.
 
 The change has your rights in Grafana. If you are a Viewer, Grafana refuses a silence, and the card

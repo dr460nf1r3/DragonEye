@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.assistant.alert
 import org.dr460nf1r3.dragoneye.core.assistant.connection.Access
 import org.dr460nf1r3.dragoneye.core.assistant.finished
 import org.dr460nf1r3.dragoneye.core.assistant.model.ModelMessage
+import org.dr460nf1r3.dragoneye.core.assistant.suggest.ROOT_CAUSE_TAG
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.notify.Verdict
@@ -43,6 +44,16 @@ class PromptTest {
         assertTrue(free, "Send only queries that read" in free && "limit for the rows" in free)
         assertTrue("only a tap of the user" in free && "no other service" !in free)
         assertTrue("There is no other service that you can read" in suggest && "query_data_source" !in suggest)
+    }
+
+    @Test
+    fun `the rule about the annotation with the cause is only there with its tool`() {
+        val (reading, suggesting) =
+            listOf(Access.READ_ONLY, Access.SUGGEST_CHANGES).map { AssistantPrompt.fixedPart(PROFILE, it) }
+
+        assertFalse(reading, "suggest_" in reading || ROOT_CAUSE_TAG in reading)
+        assertTrue(suggesting, "suggest_annotation" in suggesting && "`$ROOT_CAUSE_TAG`" in suggesting)
+        assertTrue(suggesting, "no annotation for a suspicion" in suggesting && "list_annotations" in suggesting)
     }
 
     /** A kept chat can go on some days later, and a server can keep a prompt without a time in its cache. */

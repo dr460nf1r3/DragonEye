@@ -19,8 +19,15 @@ internal fun SuggestedAction.forModel(): String =
 private fun SuggestedAction.Star.starForModel(): String =
     "${if (isStarred) "star" else "remove the star of"} the dashboard ${shortLine(dashboard)}"
 
-private fun SuggestedAction.CreateAnnotation.newAnnotationForModel(): String =
-    "annotate the panel ${shortLine(panel)} of ${shortLine(dashboard)}: ${shortLine(values.text)}"
+private fun SuggestedAction.CreateAnnotation.newAnnotationForModel(): String {
+    val place =
+        when (target) {
+            is NamedTarget.Panel -> "the panel ${shortLine(target.panel)} of ${shortLine(target.dashboard)}"
+            is NamedTarget.Dashboard -> "the dashboard ${shortLine(target.dashboard)}"
+            NamedTarget.Organisation -> "all dashboards that show the tags ${shortLine(values.tags.joinToString())}"
+        }
+    return "annotate $place: ${shortLine(values.text)}"
+}
 
 private fun SuggestedAction.SavesSilence.silenceForModel(): String =
     when (this) {

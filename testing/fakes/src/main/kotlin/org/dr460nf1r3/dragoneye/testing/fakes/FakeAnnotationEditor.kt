@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.testing.fakes
 
 import org.dr460nf1r3.dragoneye.core.dashboard.AnnotationEditor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationTarget
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.StackError
@@ -16,18 +17,17 @@ class FakeAnnotationEditor(
 ) : AnnotationEditor {
     val annotations = mutableMapOf<Long, AnnotationDraft>()
 
-    /** The dashboard and the panel of each annotation that a call created. */
-    val places = mutableListOf<Pair<String, Long>>()
+    /** What each annotation belongs to that a call created. */
+    val targets = mutableListOf<AnnotationTarget>()
 
     override suspend fun create(
         profile: Profile,
-        dashboardUid: String,
-        panelId: Long,
+        target: AnnotationTarget,
         draft: AnnotationDraft,
     ): Outcome<Long> =
         write {
-            places += dashboardUid to panelId
-            places.size.toLong().also { annotations[it] = draft }
+            targets += target
+            targets.size.toLong().also { annotations[it] = draft }
         }
 
     override suspend fun update(

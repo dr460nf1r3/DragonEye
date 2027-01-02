@@ -19,6 +19,8 @@ import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.assistant.chat.ChatActions
 import org.dr460nf1r3.dragoneye.feature.assistant.chat.NOW
+import org.dr460nf1r3.dragoneye.feature.assistant.chat.suggestion
+import org.dr460nf1r3.dragoneye.feature.assistant.chat.suggestion.CAUSE
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
 import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
@@ -60,6 +62,16 @@ class InvestigationScreenScreenshotTest {
     @Test
     @DocumentationImage
     fun `step in`() = screen("Investigation_step_in", shown())
+
+    /** The window is higher than a phone, so the card below the answer is visible. */
+    @Test
+    @DocumentationImage
+    @Config(qualifiers = "w411dp-h1500dp-night-xhdpi")
+    fun `annotation with the cause`() =
+        screen(
+            "Investigation_annotation",
+            shown(chat = answers(FIRST_ANSWER.copy(suggestions = listOf(suggestion(CAUSE))))),
+        )
 
     @Test
     @Config(qualifiers = PHONE)

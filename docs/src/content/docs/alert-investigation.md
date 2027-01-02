@@ -88,5 +88,20 @@ With _Keep chats_ turned on, the investigation is also in the list of the kept c
 verdict stays until the alert ends, but the answer and its suggestions are not stored. Your next question then
 starts a new chat with the alert and the verdict.
 
+## Note the cause in Grafana
+
+With the access _Suggest changes_ or _Free queries_, the assistant can suggest an annotation with the
+root cause, so that everybody sees it on the chart later. The same is possible in each other chat
+after the assistant found a cause.
+
+![The suggestion of an annotation with its dashboard, panel, text, tag and time](images/alert-investigation/annotation.png)
+
+_Add annotation_ writes it to Grafana. Nothing is written before this tap. The annotation has the
+tag `root-cause` and the time at which the problem started. It belongs to the panel that shows the
+problem, to a whole dashboard, or to no dashboard.
+
+An annotation without a dashboard is only visible on dashboards that have an annotation query for one
+of its tags. Grafana permits it for an Editor by default, and not for a Viewer.
+
 An investigation never sends [free queries](assistant.md#access), also if the profile has this access.
 With the access _Read only_, it gives a verdict but suggests nothing.

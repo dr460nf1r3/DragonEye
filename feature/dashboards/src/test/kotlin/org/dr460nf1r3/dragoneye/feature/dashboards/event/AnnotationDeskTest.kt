@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.auth.SessionState
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationRights
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationTarget
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.OpenDashboard
@@ -44,7 +45,7 @@ class AnnotationDeskTest {
             val reads = screens.viewer.eventRequests.size
             viewModel.send(AnnotationAction.Add(start = NOW, end = null), AnnotationAction.Save(DRAFT))
 
-            assertEquals(listOf(UID to PANEL_ID), editor.places)
+            assertEquals(listOf(AnnotationTarget.OfPanel(UID, PANEL_ID)), editor.targets)
             assertEquals(mapOf(1L to DRAFT), editor.annotations)
             assertEquals(DeskState(notice = AnnotationNotice.Created(id = 1)), viewModel.annotations.state.value)
             assertEquals(reads + 1, screens.viewer.eventRequests.size)
