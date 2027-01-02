@@ -23,7 +23,7 @@ internal class AnnotationQueryParser(
     private val names: DataSourceNames,
 ) {
     fun parse(dashboard: JsonObject): List<AnnotationQuery> {
-        val queries = dashboard.group("annotations").groups("list").map(::queryOf)
+        val queries = classicAnnotationQueries(dashboard).map(::queryOf)
         return if (queries.any { it.isBuiltIn }) queries else listOf(BUILT_IN) + queries
     }
 

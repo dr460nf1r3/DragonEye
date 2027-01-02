@@ -8,6 +8,20 @@
 
 All notable changes to DragonEye.
 
+## [1.0.0] - 2027-01-02
+
+### Features
+
+- The assistant can investigate each new alert, and the notification then says if you must step in or if the alert can be silenced. It is off until you turn it on for a profile, and has a lowest severity and a limit for each hour
+- A tap on such a notification opens the verdict with the alert, the sources and a chat for more questions
+- The assistant can suggest an annotation with the cause of a problem, for a panel, a whole dashboard or without a dashboard. The app writes it only after your tap
+- The app can be translated into more languages on Hosted Weblate
+
+### Bug fixes
+
+- Dashboards in the new format of Grafana show their annotations
+- A panel without a saved size has the same size as in Grafana
+
 ## [0.4.0] - 2026-12-31
 
 ### Features
