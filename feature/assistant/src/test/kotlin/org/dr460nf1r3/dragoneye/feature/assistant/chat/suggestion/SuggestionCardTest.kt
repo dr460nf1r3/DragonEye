@@ -27,6 +27,7 @@ import org.dr460nf1r3.dragoneye.testing.fakes.sampleSilence
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,6 +78,21 @@ class SuggestionCardTest {
             "10:00",
             "Mon",
         )
+    }
+
+    @Test
+    fun `a new annotation without a panel says which dashboards show it`() {
+        showCard()
+
+        val (ofDashboard, ofAll) =
+            WITHOUT_PANEL.map { action ->
+                shown = suggestion(action)
+                compose.texts()
+            }
+
+        assertShown(ofDashboard, "Dashboard\nDatabases", "Panel\nAll")
+        assertShown(ofAll, "Dashboard\nAll dashboards that show one of its tags", "incident")
+        assertFalse(ofAll, "Panel" in ofAll)
     }
 
     /** A comment of another tool has no limit, and the user extends or ends its silence. */
@@ -144,16 +160,22 @@ class SuggestionCardTest {
     fun `only a suggestion with a form can be changed`() {
         showCard()
 
-        val withoutScreen = ACTIONS.filterIsInstance<SuggestedAction.CreateAnnotation>().map { it.copy(place = null) }
         val withoutForm =
-            (ACTIONS + withoutScreen).filter { action ->
+            (ACTIONS + WITHOUT_PANEL).filter { action ->
                 shown = suggestion(action)
                 compose.waitForIdle()
                 compose.onAllNodesWithText("Change").fetchSemanticsNodes().isEmpty()
             }
 
         assertEquals(
-            listOf("EndSilence", "DeleteAnnotation", "Star", "ChangeNotifications", "CreateAnnotation"),
+            listOf(
+                "EndSilence",
+                "DeleteAnnotation",
+                "Star",
+                "ChangeNotifications",
+                "CreateAnnotation",
+                "CreateAnnotation",
+            ),
             withoutForm.map { it::class.simpleName },
         )
     }

@@ -8,9 +8,8 @@ import org.dr460nf1r3.dragoneye.core.assistant.Moments
 import org.dr460nf1r3.dragoneye.core.assistant.chat.Chat
 import org.dr460nf1r3.dragoneye.core.assistant.chat.StepState
 import org.dr460nf1r3.dragoneye.core.assistant.chat.ToolStep
-import org.dr460nf1r3.dragoneye.core.assistant.model.ModelMessage
 import org.dr460nf1r3.dragoneye.core.assistant.model.ToolCall
-import org.dr460nf1r3.dragoneye.core.assistant.model.ToolResult
+import org.dr460nf1r3.dragoneye.core.assistant.suggest.SuggestedAction
 import org.dr460nf1r3.dragoneye.core.assistant.suggest.Suggestion
 import org.dr460nf1r3.dragoneye.core.assistant.suggest.SuggestionId
 import org.dr460nf1r3.dragoneye.core.assistant.suggest.forModel
@@ -19,12 +18,12 @@ import org.dr460nf1r3.dragoneye.core.assistant.tool.ToolAnswer
 import org.dr460nf1r3.dragoneye.core.assistant.tool.ToolFailure
 import org.dr460nf1r3.dragoneye.core.assistant.tool.ToolName
 import org.dr460nf1r3.dragoneye.core.assistant.tool.Toolbox
-import org.dr460nf1r3.dragoneye.core.assistant.tool.asData
 import org.dr460nf1r3.dragoneye.core.assistant.tool.fail
 import org.dr460nf1r3.dragoneye.core.assistant.tool.shortLine
 import org.dr460nf1r3.dragoneye.core.assistant.tool.wholeLine
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.current
+import org.dr460nf1r3.dragoneye.core.notify.Verdict
 
 /** Runs the calls of one answer at the same time. The results have the order of the calls. */
 internal class ToolRunner(
@@ -32,6 +31,8 @@ internal class ToolRunner(
     private val toolbox: Toolbox,
     private val conversation: Conversation,
     private val moments: Moments,
+    /** True while an investigation runs. A question after it cannot change the verdict. */
+    private val hasVerdict: Boolean = false,
 ) {
     suspend fun run(
         run: Int,
@@ -39,12 +40,17 @@ internal class ToolRunner(
         calls: List<ToolCall>,
     ) {
         val turn = chat.turns.last()
-        val first = turn.steps.size
+        val first = turn.steps.maxOfOrNull { it.id }?.plus(1) ?: 0
         val numbered = calls.mapIndexed { index, call -> NumberedCall(first + index, call) }
-        val steps = numbered.map { ToolStep(it.step, toolOf(chat, it.call)) }
+        val steps =
+            numbered
+                .map { ToolStep(it.step, toolOf(chat, it.call)) }
+                .filterNot { it.tool == ToolName.GIVE_VERDICT }
         conversation.changeDuring(run) { now -> now.withLastTurn { it.copy(steps = it.steps + steps) } }
         val answers = coroutineScope { numbered.map { async { it to answerOf(run, chat, it) } }.awaitAll() }
-        conversation.changeDuring(run) { now -> answers.fold(Ended(now), ::add).toChat() }
+        val verdict = turn.verdict ?: answers.firstNotNullOfOrNull { (_, answer) -> answer.verdict }
+        val checked = answers.map { (numbered, answer) -> numbered to answer.checkedFor(verdict) }
+        conversation.changeDuring(run) { now -> checked.fold(AnsweredCalls(now), ::add).toChat() }
     }
 
     private fun toolOf(
@@ -99,31 +105,52 @@ internal class ToolRunner(
     }
 
     private fun add(
-        ended: Ended,
+        ended: AnsweredCalls,
         answered: Pair<NumberedCall, Answer>,
-    ): Ended {
+    ): AnsweredCalls {
         val (numbered, answer) = answered
         val call = numbered.call
         return when (answer) {
             is Answer.Failed -> {
-                val content = asData(source = shortLine(call.name), text = answer.reason)
-                ended.with(ToolResult(callId = call.id, content = content, isError = true))
+                val failed = ended.chat.withStep(numbered.step) { it.copy(state = StepState.Failed(answer.reason)) }
+                ended.copy(chat = failed).withError(call, answer.reason)
             }
 
             is Answer.Found -> {
                 when (val found = answer.answer) {
-                    is ToolAnswer.Read -> ended.with(call, found.text)
-                    is ToolAnswer.Suggested -> suggest(ended, numbered, found)
+                    is ToolAnswer.Read -> {
+                        ended.with(call, found.text)
+                    }
+
+                    is ToolAnswer.Suggested -> {
+                        suggest(ended, numbered, found)
+                    }
+
+                    is ToolAnswer.Judged -> {
+                        if (hasVerdict) {
+                            ended.judgedBy(call, found.verdict)
+                        } else {
+                            ended
+                                .withError(call, NO_VERDICT)
+                        }
+                    }
                 }
             }
         }
     }
 
+    // Without a clear verdict, an investigation has no cause that somebody could note.
+    private fun Answer.checkedFor(verdict: Verdict?): Answer {
+        val isNewAnnotation = suggestion is SuggestedAction.CreateAnnotation
+        val isClear = verdict != null && verdict.advice != Verdict.Advice.NOT_CLEAR
+        return if (hasVerdict && isNewAnnotation && !isClear) Answer.Failed(NO_CAUSE) else this
+    }
+
     private fun suggest(
-        ended: Ended,
+        ended: AnsweredCalls,
         numbered: NumberedCall,
         suggested: ToolAnswer.Suggested,
-    ): Ended {
+    ): AnsweredCalls {
         val id = SuggestionId(ended.chat.suggestions().size + 1)
         val suggestion =
             Suggestion(id = id, action = suggested.action, checkedAt = moments.now(), alerts = suggested.alerts)
@@ -138,29 +165,21 @@ internal class ToolRunner(
         return ended.copy(chat = chat).with(numbered.call, text)
     }
 
-    private fun Ended.with(
-        call: ToolCall,
-        text: String,
-    ) = with(ToolResult(callId = call.id, content = asData(source = call.name, text = text)))
-
-    private fun Ended.with(result: ToolResult) = copy(results = results + result)
-
-    private fun Ended.toChat() = chat.copy(messages = chat.messages + ModelMessage.Results(results))
-
     private data class NumberedCall(
         val step: Int,
         val call: ToolCall,
     )
 
-    private data class Ended(
-        val chat: Chat,
-        val results: List<ToolResult> = emptyList(),
-    )
-
     private sealed interface Answer {
+        val verdict: Verdict? get() = null
+        val suggestion: SuggestedAction? get() = null
+
         data class Found(
             val answer: ToolAnswer,
-        ) : Answer
+        ) : Answer {
+            override val verdict get() = (answer as? ToolAnswer.Judged)?.verdict
+            override val suggestion get() = (answer as? ToolAnswer.Suggested)?.action
+        }
 
         data class Failed(
             val reason: String,

@@ -18,29 +18,38 @@ import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.assistant.chat.TurnEnd
 import org.dr460nf1r3.dragoneye.feature.assistant.R
 
-/**
- * Tells a screen reader when an answer starts and ends. The pieces between are silent, because it would start again
- * with each one. A failure speaks itself with its card.
- */
+/** Tells a screen reader when an answer starts and ends. A failure speaks itself with its card. */
 @Composable
 internal fun AnswerNews(
     state: ChatScreenState,
     modifier: Modifier = Modifier,
 ) {
-    var hasRun by remember { mutableStateOf(false) }
-    SideEffect { if (state.isRunning) hasRun = true }
-    if (!hasRun) return
     val text =
         when {
             state.isRunning -> R.string.assistant_chat_running
             state.lastEnd == TurnEnd.Completed -> R.string.assistant_chat_finished
             else -> R.string.assistant_chat_ended
         }
-    val news = stringResource(text)
+    News(isRunning = state.isRunning, text = stringResource(text), modifier = modifier)
+}
+
+/**
+ * Speaks the start and the end of a work of the model with the [text] for each. The pieces between are silent, because
+ * a screen reader would start again with each one.
+ */
+@Composable
+internal fun News(
+    isRunning: Boolean,
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    var hasRun by remember { mutableStateOf(false) }
+    SideEffect { if (isRunning) hasRun = true }
+    if (!hasRun) return
     Box(
         modifier.size(1.dp).semantics {
             liveRegion = LiveRegionMode.Polite
-            contentDescription = news
+            contentDescription = text
         },
     )
 }

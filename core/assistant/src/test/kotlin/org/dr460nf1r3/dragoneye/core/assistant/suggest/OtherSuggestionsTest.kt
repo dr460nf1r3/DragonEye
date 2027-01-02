@@ -14,8 +14,10 @@ import org.dr460nf1r3.dragoneye.core.assistant.panel
 import org.dr460nf1r3.dragoneye.core.assistant.tool.ToolName
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationRights
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationTarget
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
 import org.dr460nf1r3.dragoneye.core.model.Outcome
+import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
 import org.dr460nf1r3.dragoneye.core.notify.NotificationRules
 import org.dr460nf1r3.dragoneye.core.notify.ProfileNotifications
@@ -47,10 +49,48 @@ class OtherSuggestionsTest {
             bench.confirm()
             val draft = AnnotationDraft(text = "Deployed", tags = listOf("a"), start = NOW.minusSeconds(60), end = null)
             assertEquals(mapOf(1L to draft), bench.editor.annotations)
-            assertEquals(listOf("nodes" to 7L), bench.editor.places)
+            assertEquals(listOf(AnnotationTarget.OfPanel("nodes", 7)), bench.editor.targets)
 
             bench.undo()
             assertEquals(emptyMap<Long, Any>(), bench.editor.annotations)
+        }
+
+    /** Most alerts have no panel. */
+    @Test
+    fun `a new annotation can be for a whole dashboard or for no dashboard`() =
+        runTest {
+            val targets =
+                mapOf(
+                    """"dashboard": "nodes", """ to AnnotationTarget.OfDashboard("nodes"),
+                    "" to AnnotationTarget.Organisation,
+                )
+            targets.forEach { (dashboard, target) ->
+                val bench = AssistantBench(this)
+                val suggestion = bench.annotate("""{"kind": "CREATE", $dashboard"text": "Cause", "tags": ["a"]}""")
+                assertNull("No screen has its form", (suggestion.action as SuggestedAction.CreateAnnotation).place)
+                assertEquals(emptyList<Any>(), bench.editor.targets)
+
+                bench.confirm()
+                assertEquals(listOf(target), bench.editor.targets)
+                bench.undo()
+                assertEquals(emptyMap<Long, Any>(), bench.editor.annotations)
+            }
+        }
+
+    /** Grafana decides without a dashboard, because the app knows only the rights of a dashboard. */
+    @Test
+    fun `a refusal of Grafana is on the card, and the user can confirm again`() =
+        runTest {
+            val bench = AssistantBench(this)
+            bench.annotate("""{"kind": "CREATE", "text": "Cause", "tags": ["a"]}""")
+            bench.editor.error = StackError.Forbidden("Access denied to save the annotation")
+
+            bench.confirm()
+
+            assertEquals(
+                SuggestionStatus.Open(error = StackError.Forbidden("Access denied to save the annotation")),
+                bench.suggestion.status,
+            )
         }
 
     @Test
@@ -87,6 +127,9 @@ class OtherSuggestionsTest {
                     """"kind": "CREATE", "dashboard": "nodes", "panel": "x", "text": "a"""" to "no such panel",
                     """"kind": "CREATE", "dashboard": "nodes", "panel": "cpu"""" to "needs a text",
                     """"kind": "CREATE", "dashboard": "nodes", "panel": "cpu", "text": " """" to "text is empty",
+                    """"kind": "CREATE", "panel": "cpu", "text": "a", "tags": ["a"]""" to "needs its dashboard",
+                    """"kind": "CREATE", "text": "a"""" to "needs a tag",
+                    """"kind": "CREATE", "text": "a", "tags": [" "]""" to "needs a tag",
                     """"kind": "DELETE", "id": 9""" to "no annotation with this ID",
                     """"kind": "CHANGE"""" to "CHANGE needs an ID",
                     """"kind": "CHANGE", "id": 1, "time": "now", "end": "now-1h"""" to "end is not after",
@@ -97,8 +140,10 @@ class OtherSuggestionsTest {
             }
 
             bench.catalog.dashboards.replaceAll { it.copy(annotationRights = AnnotationRights()) }
-            val input = """{"kind": "CREATE", "dashboard": "nodes", "panel": "cpu", "text": "a"}"""
-            assertTrue("may not add" in bench.failureOf(ToolName.SUGGEST_ANNOTATION, input))
+            listOf("", """"panel": "cpu", """).forEach { panel ->
+                val input = """{"kind": "CREATE", "dashboard": "nodes", $panel"text": "a"}"""
+                assertTrue("may not add" in bench.failureOf(ToolName.SUGGEST_ANNOTATION, input))
+            }
         }
 
     @Test

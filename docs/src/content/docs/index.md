@@ -27,6 +27,8 @@ The app can do the following:
   [Targets and rules](targets-and-rules.md) and [Stack health](stack-health.md).
 - Find the cause of a problem with an AI model that you choose, and suggest a change that you
   confirm. This is off by default. See [Assistant](assistant.md).
+- Let the assistant investigate a new alert, and see in the notification whether you have to step in.
+  See [Investigation of new alerts](alert-investigation.md).
 - Notify you of a new alert while the app is closed, and acknowledge or silence it
   from the notification. See [Notifications](notifications.md).
 - Show the number of firing alerts and the values of a panel on the home screen. See

@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.AlertSource
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.notify.NotificationActions
+import org.dr460nf1r3.dragoneye.core.notify.NotificationKey
 import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
@@ -53,6 +54,11 @@ internal class Phone :
                 labels: Map<String, String>?,
             ) = opening("$profile ${labels ?: "error"}")
 
+            override fun openInvestigation(
+                profile: ProfileId,
+                group: NotificationKey,
+            ) = opening("$profile ${group.value} investigation")
+
             override fun openSilences(profile: ProfileId) = opening("$profile silences")
         }
     private val permission = ActionPermission(application, store, appLock)
@@ -62,6 +68,7 @@ internal class Phone :
     val channels = NotificationChannels(application, posted)
     private val changes =
         CardChanges(context = application, intents = intents, permission = permission, clock = clock)
+    private val investigations = InvestigationCards(application)
     val display =
         AndroidNotificationDisplay(
             cards =
@@ -71,7 +78,9 @@ internal class Phone :
                     links = links,
                     intents = intents,
                     permission = permission,
+                    investigations = investigations,
                 ),
+            investigations = investigations,
             silences =
                 SilenceCards(
                     context = application,

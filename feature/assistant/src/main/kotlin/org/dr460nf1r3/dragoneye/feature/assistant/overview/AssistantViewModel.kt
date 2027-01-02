@@ -16,6 +16,7 @@ import kotlinx.coroutines.withContext
 import org.dr460nf1r3.dragoneye.core.assistant.connection.Access
 import org.dr460nf1r3.dragoneye.core.assistant.connection.AssistantChoice
 import org.dr460nf1r3.dragoneye.core.assistant.connection.AssistantSettings
+import org.dr460nf1r3.dragoneye.core.assistant.connection.InvestigationChoice
 import org.dr460nf1r3.dragoneye.core.assistant.connection.ModelConnection
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.OwnProfile
@@ -33,6 +34,7 @@ internal class AssistantViewModel
     constructor(
         private val own: OwnProfile,
         private val settings: AssistantSettings,
+        private val notifications: ShownNotifications,
         private val chats: ChatDeletion,
     ) : ViewModel() {
         private val notice = MutableStateFlow<AssistantNotice?>(null)
@@ -45,6 +47,11 @@ internal class AssistantViewModel
         fun choose(access: Access) = change { it.copy(access = access) }
 
         fun keepChats(areKept: Boolean) = change { it.copy(areChatsKept = areKept) }
+
+        fun investigate(choice: InvestigationChoice) = change { it.copy(investigation = choice) }
+
+        /** Reads the permission of Android again. */
+        fun refresh() = notifications.refresh()
 
         /** The connection stays, because another profile can use it. */
         fun turnOff() = change { it.copy(connection = null) }
@@ -61,12 +68,17 @@ internal class AssistantViewModel
         }
 
         private fun stateOf(profile: Profile): Flow<AssistantState> =
-            combine(settings.choice(profile.id), settings.connections, notice) { choice, connections, notice ->
+            combine(
+                flow = settings.choice(profile.id),
+                flow2 = settings.connections,
+                flow3 = notifications.areOn(profile.id),
+                flow4 = notice,
+            ) { choice, connections, areNotificationsOn, notice ->
                 val connection = connections.find { it.id == choice.connection }
                 if (connection == null) {
                     AssistantState.Off
                 } else {
-                    choice.toState(profile, connection).copy(notice = notice)
+                    choice.toState(profile, connection).copy(areNotificationsOn = areNotificationsOn, notice = notice)
                 }
             }
 
@@ -97,4 +109,5 @@ internal fun AssistantChoice.toState(
         access = access,
         isPromptEdited = prompt != null,
         areChatsKept = areChatsKept,
+        investigation = investigation,
     )

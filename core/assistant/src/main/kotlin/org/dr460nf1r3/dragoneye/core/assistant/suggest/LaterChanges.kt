@@ -43,7 +43,7 @@ internal class LaterChanges(
             }
 
             is SuggestedAction.CreateAnnotation -> {
-                hasDashboard(profile, action.dashboardUid) { it.hasPanelOf(action) }
+                hasTarget(profile, action.target)
             }
 
             is SuggestedAction.ChangeAnnotation -> {
@@ -104,9 +104,20 @@ internal class LaterChanges(
         return if (isGone) Outcome.Success(false) else now.then { Outcome.Success(isSame(it)) }
     }
 
-    private fun Dashboard.hasPanelOf(action: SuggestedAction.CreateAnnotation): Boolean =
-        title == action.dashboard &&
-            rows.any { row -> row.panels.any { it.id == action.panelId && it.title == action.panel } }
+    // Without a dashboard there is nothing that another person could change.
+    private suspend fun hasTarget(
+        profile: Profile,
+        named: NamedTarget,
+    ): Outcome<Boolean> =
+        when (named) {
+            is NamedTarget.Panel -> hasDashboard(profile, named.target.dashboardUid) { it.hasPanelOf(named) }
+            is NamedTarget.Dashboard -> hasDashboard(profile, named.target.dashboardUid) { it.title == named.dashboard }
+            NamedTarget.Organisation -> Outcome.Success(true)
+        }
+
+    private fun Dashboard.hasPanelOf(named: NamedTarget.Panel): Boolean =
+        title == named.dashboard &&
+            rows.any { row -> row.panels.any { it.id == named.target.panelId && it.title == named.panel } }
 }
 
 /** True if the query that the action replaces is still the one with this name. */

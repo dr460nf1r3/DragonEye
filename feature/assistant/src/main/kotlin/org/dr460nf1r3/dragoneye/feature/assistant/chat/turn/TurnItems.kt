@@ -38,10 +38,11 @@ internal fun LazyListScope.turnItems(
     isLast: Boolean,
     state: ChatScreenState,
     actions: ChatActions,
+    hasQuestion: Boolean = true,
 ) {
     val turn = shown.turn
     val isRunning = isLast && state.isRunning
-    item("question $index") { QuestionBubble(turn.question, turn.context) }
+    if (hasQuestion) item("question $index") { QuestionBubble(turn.question, turn.context) }
     if (isRunning || shown.sources.isNotEmpty()) {
         item("sources $index") {
             SourcesLine(shown, isRunning, actions.onOpen)

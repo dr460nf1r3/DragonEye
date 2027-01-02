@@ -3,12 +3,14 @@ package org.dr460nf1r3.dragoneye.testing.fakes.contract
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.assistant.connection.Access
 import org.dr460nf1r3.dragoneye.core.assistant.connection.ApiFormat
 import org.dr460nf1r3.dragoneye.core.assistant.connection.ApiKey
 import org.dr460nf1r3.dragoneye.core.assistant.connection.AssistantChoice
 import org.dr460nf1r3.dragoneye.core.assistant.connection.AssistantSettings
 import org.dr460nf1r3.dragoneye.core.assistant.connection.ConnectionId
+import org.dr460nf1r3.dragoneye.core.assistant.connection.InvestigationChoice
 import org.dr460nf1r3.dragoneye.core.assistant.connection.ModelConnection
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
@@ -102,19 +104,35 @@ abstract class AssistantSettingsContract : StorageContract() {
             assertEquals(AssistantChoice(SECOND.id), store.choice(WORK).first())
         }
 
-    /** The user agreed to free queries for one model, and not for each later one. */
+    /** The user agreed to free queries and to investigations for one model, and not for each later one. */
     @Test
-    fun `another connection sets the access back, also if the caller asks for more`() =
+    fun `another connection sets the access back and stops investigations, also if the caller asks for more`() =
         runTest {
             store.save(FIRST)
             store.save(SECOND)
             store.update(HOME) { it.copy(connection = FIRST.id) }
             store.update(HOME) { it.copy(access = Access.FREE_QUERIES) }
-            store.update(HOME) { it.copy(prompt = PROMPT) }
-            assertEquals(AssistantChoice(FIRST.id, Access.FREE_QUERIES, PROMPT), store.choice(HOME).first())
+            store.update(HOME) { it.copy(prompt = PROMPT, investigation = INVESTIGATION) }
+            val first =
+                AssistantChoice(
+                    connection = FIRST.id,
+                    access = Access.FREE_QUERIES,
+                    prompt = PROMPT,
+                    investigation = INVESTIGATION,
+                )
+            assertEquals(first, store.choice(HOME).first())
 
-            store.update(HOME) { it.copy(connection = SECOND.id, access = Access.FREE_QUERIES) }
-            assertEquals(AssistantChoice(SECOND.id, Access.READ_ONLY, PROMPT), store.choice(HOME).first())
+            store.update(HOME) {
+                it.copy(connection = SECOND.id, access = Access.FREE_QUERIES, investigation = INVESTIGATION)
+            }
+            val second =
+                AssistantChoice(
+                    connection = SECOND.id,
+                    access = Access.READ_ONLY,
+                    prompt = PROMPT,
+                    investigation = NO_INVESTIGATION,
+                )
+            assertEquals(second, store.choice(HOME).first())
 
             store.update(HOME) { it.copy(access = Access.FREE_QUERIES) }
             store.update(HOME) { it.copy(connection = null) }
@@ -122,23 +140,25 @@ abstract class AssistantSettingsContract : StorageContract() {
             assertEquals(Access.READ_ONLY, store.choice(HOME).first().access)
         }
 
-    /** The user agreed to the new server, and not to free queries from it. */
+    /** The user agreed to the new server, and not to free queries from it or to investigations with it. */
     @Test
-    fun `another server sets the access back for the profiles that agree now and later`() =
+    fun `another server sets the access back and stops investigations for the profiles that agree now and later`() =
         runTest {
             store.save(FIRST)
             listOf(HOME, WORK).forEach { profile ->
                 store.update(profile) { it.copy(connection = FIRST.id) }
-                store.update(profile) { it.copy(access = Access.FREE_QUERIES) }
+                store.update(profile) { it.copy(access = Access.FREE_QUERIES, investigation = INVESTIGATION) }
             }
             store.save(LARGER, agreedBy = HOME)
-            assertEquals(Access.FREE_QUERIES, store.choice(HOME).first().access)
+            val kept = AssistantChoice(FIRST.id, Access.FREE_QUERIES, investigation = INVESTIGATION)
+            assertEquals(kept, store.choice(HOME).first())
 
             store.save(LARGER.copy(address = "https://other.example.org"), agreedBy = HOME)
             store.update(WORK) { it.copy(connection = FIRST.id) }
 
-            assertEquals(AssistantChoice(FIRST.id, Access.READ_ONLY), store.choice(HOME).first())
-            assertEquals(AssistantChoice(FIRST.id, Access.READ_ONLY), store.choice(WORK).first())
+            val left = AssistantChoice(FIRST.id, Access.READ_ONLY, investigation = NO_INVESTIGATION)
+            assertEquals(left, store.choice(HOME).first())
+            assertEquals(left, store.choice(WORK).first())
         }
 
     /** The settings can delete a connection while the sheet of a profile is open. */
@@ -209,6 +229,9 @@ abstract class AssistantSettingsContract : StorageContract() {
             )
         val SECOND: ModelConnection = FIRST.copy(id = ConnectionId("second"), format = ApiFormat.OPENAI_CHAT)
         private val LARGER = FIRST.copy(model = "large")
+        private val INVESTIGATION =
+            InvestigationChoice(isOn = true, from = AlertSeverity.CRITICAL, mostInOneHour = 3)
+        private val NO_INVESTIGATION = INVESTIGATION.copy(isOn = false)
         private const val PROMPT = "Be short."
         private val SAVED = Outcome.Success(Unit)
     }

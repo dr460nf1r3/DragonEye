@@ -4,7 +4,9 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
+import org.dr460nf1r3.dragoneye.core.notify.InvestigationState
 import org.dr460nf1r3.dragoneye.core.notify.NotificationDisplay
+import org.dr460nf1r3.dragoneye.core.notify.NotificationKey
 import org.dr460nf1r3.dragoneye.core.notify.NotificationPlan
 import org.dr460nf1r3.dragoneye.core.notify.SilencePlan
 
@@ -15,6 +17,9 @@ class FakeNotificationDisplay(
 ) : NotificationDisplay {
     val plans = mutableListOf<NotificationPlan>()
     val silencePlans = mutableListOf<SilencePlan>()
+
+    /** What the user would read in the notification of each group, in the order of the changes. */
+    val investigations = mutableListOf<Pair<NotificationKey, InvestigationState?>>()
 
     /** The profiles that lost their notifications. */
     val removed = mutableListOf<ProfileId>()
@@ -30,6 +35,14 @@ class FakeNotificationDisplay(
     ) {
         plans += plan
         unreadable = null
+    }
+
+    override suspend fun showInvestigation(
+        profile: Profile,
+        group: NotificationKey,
+        state: InvestigationState?,
+    ) {
+        investigations += group to state
     }
 
     override suspend fun showSilences(

@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.assistant.tool
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceDrafts
 import org.dr460nf1r3.dragoneye.core.assistant.Moments
 import org.dr460nf1r3.dragoneye.core.assistant.connection.Access
+import org.dr460nf1r3.dragoneye.core.assistant.investigation.GiveVerdict
 import org.dr460nf1r3.dragoneye.core.assistant.model.ToolCall
 import org.dr460nf1r3.dragoneye.core.assistant.model.ToolDescription
 import org.dr460nf1r3.dragoneye.core.assistant.model.ToolResult
@@ -42,7 +43,7 @@ public class Toolbox(
     moments: Moments,
 ) {
     private val tools: Map<ToolName, Tool<*>> =
-        (sources.tools(moments) + services.tools(actions, drafts, moments)).associateBy { it.name }
+        (sources.tools(moments) + services.tools(actions, drafts, moments) + GiveVerdict()).associateBy { it.name }
 
     /** The tools for a new chat, in the order of [ToolName]. The model gets no tool for a service that is missing. */
     public fun namesFor(
@@ -76,7 +77,7 @@ public class Toolbox(
                     )
                 }
 
-                is ToolAnswer.Suggested -> {
+                is ToolAnswer.Suggested, is ToolAnswer.Judged -> {
                     fail("The tool does not read.")
                 }
             }

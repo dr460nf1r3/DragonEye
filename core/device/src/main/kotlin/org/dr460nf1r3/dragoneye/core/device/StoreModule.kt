@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.kept.OfflineStore
 import org.dr460nf1r3.dragoneye.core.model.ProfileOwners
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.SharedFiles
+import org.dr460nf1r3.dragoneye.core.notify.InvestigationStore
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceStore
 
@@ -39,6 +40,9 @@ internal object StoreModule {
 
     @Provides
     fun notifications(files: DeviceFiles): NotificationStore = files.notifications
+
+    @Provides
+    fun investigations(files: DeviceFiles): InvestigationStore = files.investigations
 
     @Provides
     fun offline(files: DeviceFiles): OfflineStore = files.offline

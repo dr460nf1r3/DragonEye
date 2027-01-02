@@ -45,10 +45,10 @@ class ChatViewModelTest {
 
     private val home = SAMPLE_PROFILE.id
     private val bench = ChatBench()
-    private val ChatViewModel.shown get() = state.value
-    private val ChatViewModel.text get() = questions.draft.text.toString()
-    private val ChatViewModel.turn get() = shown.turns.last().turn
-    private val ChatViewModel.status get() = turn.suggestions.single().status
+    private val ChatSession.shown get() = state.value
+    private val ChatSession.text get() = questions.draft.text.toString()
+    private val ChatSession.turn get() = shown.turns.last().turn
+    private val ChatSession.status get() = turn.suggestions.single().status
 
     @Test
     fun `a question goes out with the screen and its answer has the tokens`() =
@@ -246,12 +246,12 @@ class ChatViewModelTest {
 
     private fun Chat.withSuggestion() = copy(turns = listOf(TURN.copy(suggestions = listOf(suggestion()))))
 
-    private fun ChatViewModel.send(question: String) {
+    private fun ChatSession.send(question: String) {
         questions.draft.setTextAndPlaceCursorAtEnd(question)
         questions.send()
     }
 
-    private fun ChatViewModel.sendWithAnswer() {
+    private fun ChatSession.sendWithAnswer() {
         bench.model.willAnswer(ModelEvent.TextAdded(ANSWERED), finished(ANSWERED))
         send(QUESTION)
     }
@@ -259,9 +259,9 @@ class ChatViewModelTest {
     private fun TestScope.chat(
         choice: AssistantChoice = AssistantChoice(CLOUD.id, Access.SUGGEST_CHANGES),
         saved: SavedStateHandle = SavedStateHandle(),
-    ): ChatViewModel {
+    ): ChatSession {
         bench.settings.choose(home, choice)
-        val viewModel = bench.viewModel(saved)
+        val viewModel = bench.viewModel(saved).session
         viewModel.state.launchIn(backgroundScope + UnconfinedTestDispatcher(testScheduler))
         return viewModel
     }

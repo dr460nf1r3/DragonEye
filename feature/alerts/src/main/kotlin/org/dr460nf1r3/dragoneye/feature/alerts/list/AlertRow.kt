@@ -1,10 +1,8 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.list
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,30 +11,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.NAME_LABEL
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
-import org.dr460nf1r3.dragoneye.core.look.look
-import org.dr460nf1r3.dragoneye.core.look.title
 import org.dr460nf1r3.dragoneye.core.ui.choice.SelectableRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwipeAction
 import org.dr460nf1r3.dragoneye.core.ui.choice.SwipeRow
 import org.dr460nf1r3.dragoneye.core.ui.choice.rememberSwipeState
-import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.shownAlertName
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.feature.alerts.R
+import org.dr460nf1r3.dragoneye.feature.alerts.component.AlertMark
 import org.dr460nf1r3.dragoneye.feature.alerts.component.ownLabels
 import org.dr460nf1r3.dragoneye.feature.alerts.component.quietReason
 import org.dr460nf1r3.dragoneye.feature.alerts.component.startText
 import org.dr460nf1r3.dragoneye.core.ui.R as Icons
 
-private val MARK_SIZE = 40.dp
 private const val LINES = 2
 
 /**
@@ -81,7 +74,7 @@ internal fun SwipeableAlertRow(
             onOpen = onOpen,
             onToggle = onSelect,
             shapes = shapes,
-            leadingContent = { Mark(row) },
+            leadingContent = { AlertMark(row.alert, row.isRunning) },
             trailingContent = if (isOpen) null else { -> SilencedIcon() },
             overlineContent = if (NAME_LABEL in row.shared) null else { -> Text(shownAlertName(row.alert.name)) },
             supportingContent = { Details(row, time) },
@@ -111,20 +104,6 @@ internal data class AlertRowState(
     /** Null while no alert is selected. */
     val isSelected: Boolean? = null,
 )
-
-@Composable
-private fun Mark(row: AlertRowState) {
-    if (row.isRunning) {
-        val description = stringResource(R.string.alerts_running)
-        LoadingIndicator(Modifier.size(MARK_SIZE).semantics { contentDescription = description })
-    } else {
-        StatusMark(
-            severity = row.alert.severity.look,
-            contentDescription = stringResource(row.alert.severity.title),
-            size = MARK_SIZE,
-        )
-    }
-}
 
 @Composable
 private fun SilencedIcon() {

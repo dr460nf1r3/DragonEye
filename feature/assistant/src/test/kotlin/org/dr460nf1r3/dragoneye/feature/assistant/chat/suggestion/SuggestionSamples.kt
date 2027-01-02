@@ -2,10 +2,12 @@ package org.dr460nf1r3.dragoneye.feature.assistant.chat.suggestion
 
 import org.dr460nf1r3.dragoneye.core.alerts.AlertSeverity
 import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
+import org.dr460nf1r3.dragoneye.core.assistant.suggest.NamedTarget
 import org.dr460nf1r3.dragoneye.core.assistant.suggest.NotificationValues
 import org.dr460nf1r3.dragoneye.core.assistant.suggest.PanelPlace
 import org.dr460nf1r3.dragoneye.core.assistant.suggest.SuggestedAction
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationTarget
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
 import org.dr460nf1r3.dragoneye.core.notify.QuietHours
@@ -31,6 +33,33 @@ private val NEW_ANNOTATION =
     )
 
 private val PLACE = PanelPlace(dashboardUid = "db", panel = PanelKey("2"))
+
+private val PANEL =
+    NamedTarget.Panel(
+        target = AnnotationTarget.OfPanel(dashboardUid = "db", panelId = 2),
+        dashboard = "Databases",
+        panel = "Free space",
+        place = PLACE,
+    )
+
+/** New annotations that no screen has a form for. */
+internal val WITHOUT_PANEL: List<SuggestedAction> =
+    listOf(
+        NamedTarget.Dashboard(AnnotationTarget.OfDashboard("db"), "Databases"),
+        NamedTarget.Organisation,
+    ).map { SuggestedAction.CreateAnnotation(it, NEW_ANNOTATION) }
+
+/** What an investigation suggests with its verdict. */
+internal val CAUSE =
+    SuggestedAction.CreateAnnotation(
+        target = PANEL,
+        values =
+            AnnotationDraft(
+                text = "The backup of 11:20 filled the disk of db1. Its free space fell from 40 GB to 0.",
+                tags = listOf("root-cause"),
+                start = NOW - Duration.ofMinutes(40),
+            ),
+    )
 
 private val OLD_NOTIFICATIONS =
     NotificationValues(
@@ -58,14 +87,7 @@ internal val ACTIONS: List<SuggestedAction> =
             .ChangeSilence(before = OLD_SILENCE, matchers = SILENCE.matchers, minutes = 90, comment = "Longer work"),
         SuggestedAction.ExtendSilence(OLD_SILENCE, minutes = 120),
         SuggestedAction.EndSilence(OLD_SILENCE),
-        SuggestedAction.CreateAnnotation(
-            dashboardUid = "db",
-            dashboard = "Databases",
-            panelId = 2,
-            panel = "Free space",
-            values = NEW_ANNOTATION,
-            place = PLACE,
-        ),
+        SuggestedAction.CreateAnnotation(PANEL, NEW_ANNOTATION),
         SuggestedAction.ChangeAnnotation(id = 1, before = OLD_ANNOTATION, after = NEW_ANNOTATION, place = PLACE),
         SuggestedAction.DeleteAnnotation(id = 1, before = OLD_ANNOTATION),
         SuggestedAction.Star(uid = "db", dashboard = "Databases", isStarred = true),

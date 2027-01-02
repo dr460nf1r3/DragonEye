@@ -71,6 +71,11 @@ Tap _Undo_ in this time to end the silence. The alerts then count as new, so the
 notification can make a sound again. To end the silence later, use the list of
 [silences](silences.md).
 
+## Verdict of the assistant
+
+The assistant can investigate a new alert and add its verdict to the notification. See
+[Investigation of new alerts](alert-investigation.md).
+
 ## Silence that ends soon
 
 15 minutes before the end of a [silence](silences.md) that you created, the app shows

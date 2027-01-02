@@ -15,12 +15,13 @@ class ToolboxTest {
     fun `each access has the tools of the one before in the same order`() =
         runTest {
             val toolbox = AssistantBench(this).toolbox
+            val all = ToolName.entries - ToolName.GIVE_VERDICT
 
-            assertEquals(ToolName.entries, toolbox.namesFor(PROFILE, Access.FREE_QUERIES))
+            assertEquals(all, toolbox.namesFor(PROFILE, Access.FREE_QUERIES))
             val free = listOf(ToolName.LIST_DATA_SOURCES, ToolName.QUERY_DATA_SOURCE)
-            assertEquals(ToolName.entries - free, toolbox.namesFor(PROFILE, Access.SUGGEST_CHANGES))
+            assertEquals(all - free, toolbox.namesFor(PROFILE, Access.SUGGEST_CHANGES))
             val reading = toolbox.namesFor(PROFILE, Access.READ_ONLY)
-            assertEquals((ToolName.entries - free).filterNot { it.text.startsWith("suggest_") }, reading)
+            assertEquals((all - free).filterNot { it.text.startsWith("suggest_") }, reading)
 
             val mixed = listOf(ToolName.LIST_SILENCES, ToolName.LIST_ALERTS)
             assertEquals(listOf("list_alerts", "list_silences"), toolbox.descriptions(mixed).map { it.name })
@@ -41,6 +42,7 @@ class ToolboxTest {
                     ToolName.FIND_LOG_LABELS,
                     ToolName.SUGGEST_ACKNOWLEDGEMENT,
                     ToolName.SUGGEST_SILENCE,
+                    ToolName.GIVE_VERDICT,
                 ),
                 missing,
             )

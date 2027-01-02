@@ -1,14 +1,11 @@
 package org.dr460nf1r3.dragoneye.core.device.settings
 
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.dr460nf1r3.dragoneye.core.device.sealed.SealedFilesRule
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.StackError
-import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
-import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.dr460nf1r3.dragoneye.testing.fakes.contract.SilenceTemplateStoreContract
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -21,12 +18,10 @@ import org.robolectric.RobolectricTestRunner
 internal class FileSilenceTemplateStoreTest : SilenceTemplateStoreContract() {
     @get:Rule
     internal val phone = SealedFilesRule()
-    private val user = MutableStateFlow<String?>("dragon")
-    private val profiles = FakeProfileStore(SAMPLE_PROFILE.copy(id = home), SAMPLE_PROFILE.copy(id = work))
+    private val user = SignedInUser(home, work)
     override val store by lazy { open() }
 
-    private fun open() =
-        FileSilenceTemplateStore(phone.storage(), phone.logger, StoredProfileOwners(profiles, { user }))
+    private fun open() = FileSilenceTemplateStore(phone.storage(), phone.logger, user.owners)
 
     override fun breakWrites() = check(phone.blockWrites(FILE))
 
@@ -63,13 +58,13 @@ internal class FileSilenceTemplateStoreTest : SilenceTemplateStoreContract() {
         runTest {
             add(home, "Reboot")
 
-            user.value = "kim"
+            user.name.value = "kim"
             assertEquals(emptyList<String>(), names())
             add(home, "Backup")
-            user.value = null
+            user.name.value = null
             assertEquals(emptyList<String>(), names())
             assertEquals(Outcome.Failure(StackError.SignedOut), add(home, "Upgrade"))
-            user.value = "dragon"
+            user.name.value = "dragon"
 
             assertEquals(listOf("Reboot"), names())
         }

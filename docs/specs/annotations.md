@@ -212,7 +212,11 @@ An alert that fires now is never missing and never shown as ended. These rules f
 - The switch proposes an end 15 minutes after the start.
 - Tags are chips. The app proposes at most 6 tags that Grafana has (`GET /api/annotations/tags`). If this request fails,
   the form works without them. A tag that is still in the text field when the user saves is part of the annotation.
-- The annotation belongs to the dashboard and the panel. The app does not create annotations of the organisation.
+- The annotation belongs to the dashboard and the panel. The form does not create annotations of the
+  organisation. Only a [suggestion of the assistant](ai-assistant.md#suggest) can have no panel or no dashboard.
+- `dashboardUID` and `panelId` of the request say what the annotation belongs to. Without `panelId` it belongs to the whole
+  dashboard, and without both to the organisation. Grafana needs `annotations:create` for the dashboard or for
+  `annotations:type:organization`. By default an Editor has the second one and a Viewer does not.
 - The app sends `POST /api/annotations`, shows the annotation and offers "Undo", which deletes it again.
 - When the user closes the sheet before the answer, an error appears as a snackbar. A result never changes a sheet that
   the user opened later, because each change has a number that its sheet keeps.

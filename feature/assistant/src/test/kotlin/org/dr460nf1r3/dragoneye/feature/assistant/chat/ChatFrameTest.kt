@@ -114,7 +114,7 @@ class ChatFrameTest {
             bench.settings.choose(chat.profile, AssistantChoice(CLOUD.id))
             bench.chats.save(chat.copy(turns = chat.turns.map { it.copy(suggestions = listOf(suggestion())) }))
             val viewModel = bench.viewModel()
-            viewModel.open(chat.id)
+            viewModel.session.open(chat.id)
             compose.setContent {
                 Themed { AtTime(NOW) { ChatFrame(chatPage(CONTEXT, links, viewModel), onClose = {}) {} } }
             }

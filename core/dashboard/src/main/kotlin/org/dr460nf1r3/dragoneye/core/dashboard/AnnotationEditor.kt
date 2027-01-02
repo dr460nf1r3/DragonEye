@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.dashboard
 
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationTarget
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 
@@ -9,8 +10,7 @@ public interface AnnotationEditor {
     /** Gives the ID of the new annotation. */
     public suspend fun create(
         profile: Profile,
-        dashboardUid: String,
-        panelId: Long,
+        target: AnnotationTarget,
         draft: AnnotationDraft,
     ): Outcome<Long>
 

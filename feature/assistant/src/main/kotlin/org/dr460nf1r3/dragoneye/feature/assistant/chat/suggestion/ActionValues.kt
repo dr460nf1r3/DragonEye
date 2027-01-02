@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.res.stringResource
+import org.dr460nf1r3.dragoneye.core.assistant.suggest.NamedTarget
 import org.dr460nf1r3.dragoneye.core.assistant.suggest.SuggestedAction
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.dr460nf1r3.dragoneye.core.query.log.QueryLanguage
@@ -19,7 +20,7 @@ internal fun SuggestedAction.values(): List<SuggestedValue> =
         is SuggestedAction.ChangeSilence -> changedSilence()
         is SuggestedAction.ExtendSilence -> longerSilence()
         is SuggestedAction.EndSilence -> oldSilence(before)
-        is SuggestedAction.CreateAnnotation -> place() + newAnnotation(values)
+        is SuggestedAction.CreateAnnotation -> target.names() + newAnnotation(values)
         is SuggestedAction.ChangeAnnotation -> changedAnnotation(before, after)
         is SuggestedAction.DeleteAnnotation -> oldAnnotation(before)
         is SuggestedAction.Star -> listOf(dashboard(dashboard))
@@ -39,11 +40,32 @@ private fun SuggestedAction.Acknowledge.alertNames(): List<SuggestedValue> =
 
 @Composable
 @ReadOnlyComposable
-private fun SuggestedAction.CreateAnnotation.place(): List<SuggestedValue> =
-    listOf(
-        dashboard(dashboard),
-        value(R.string.assistant_chat_value_panel, wholeName(panel)),
-    )
+private fun NamedTarget.names(): List<SuggestedValue> =
+    when (this) {
+        is NamedTarget.Panel -> {
+            listOf(dashboard(dashboard), panel(wholeName(panel)))
+        }
+
+        is NamedTarget.Dashboard -> {
+            listOf(
+                dashboard(dashboard),
+                panel(stringResource(R.string.assistant_chat_value_all)),
+            )
+        }
+
+        NamedTarget.Organisation -> {
+            listOf(taggedDashboards())
+        }
+    }
+
+@Composable
+@ReadOnlyComposable
+private fun panel(name: String) = value(R.string.assistant_chat_value_panel, name)
+
+@Composable
+@ReadOnlyComposable
+private fun taggedDashboards() =
+    value(R.string.assistant_chat_value_dashboard, stringResource(R.string.assistant_chat_value_tagged_dashboards))
 
 @Composable
 @ReadOnlyComposable

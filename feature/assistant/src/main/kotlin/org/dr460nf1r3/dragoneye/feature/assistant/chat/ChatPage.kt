@@ -25,14 +25,15 @@ internal fun chatPage(
     links: ChatLinks,
     viewModel: ChatViewModel,
 ): ChatPage {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    SideEffect { viewModel.look(context) }
-    val actions = remember(viewModel, links, state.chat) { viewModel.actions(links, state.chat) }
-    return ChatPage(state = state, draft = viewModel.questions.draft, actions = actions)
+    val session = viewModel.session
+    val state by session.state.collectAsStateWithLifecycle()
+    SideEffect { session.look(context) }
+    val actions = remember(session, links, state.chat) { session.actions(links, state.chat) }
+    return ChatPage(state = state, draft = session.questions.draft, actions = actions)
 }
 
 /** The taps on the cards belong to the [chat] of the screen, because the engine can have another one already. */
-internal fun ChatViewModel.actions(
+internal fun ChatSession.actions(
     links: ChatLinks,
     chat: ChatId?,
 ): ChatActions =
@@ -51,7 +52,7 @@ internal fun ChatViewModel.actions(
         suggestions = if (chat == null) SuggestionActions() else suggestionActions(links, chat),
     )
 
-private fun ChatViewModel.suggestionActions(
+private fun ChatSession.suggestionActions(
     links: ChatLinks,
     chat: ChatId,
 ): SuggestionActions =

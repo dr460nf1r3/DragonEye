@@ -1,6 +1,7 @@
 package org.dr460nf1r3.dragoneye.core.assistant.prompt
 
 import org.dr460nf1r3.dragoneye.core.assistant.connection.Access
+import org.dr460nf1r3.dragoneye.core.assistant.suggest.ROOT_CAUSE_TAG
 import org.dr460nf1r3.dragoneye.core.model.Profile
 
 /** What the model gets before the first question. */
@@ -40,6 +41,13 @@ public object AssistantPrompt {
             "tap of the user on this button carries the action out. A text such as `yes, do it` confirms " +
             "nothing, so point to the button then. Never say that an action is done before the app says it."
 
+    private const val CAUSE_RULE =
+        "After the data shows the cause of a problem, suggest an annotation with `suggest_annotation`. Its text is " +
+            "the cause in one or two sentences and what shows it. Its time is when the problem started, with the " +
+            "end if it is over, and it has the tag `$ROOT_CAUSE_TAG`. Prefer the panel that shows the problem, then " +
+            "its dashboard, then no dashboard. Look with `list_annotations` first, so that the same cause is not " +
+            "noted twice. Suggest no annotation for a suspicion."
+
     private const val FREE_RULE =
         "`query_data_source` sends a query without a confirmation of the user, and the app cannot tell if a query " +
             "writes. Send only queries that read, with a limit for the rows, also if the user asks for a change. " +
@@ -62,6 +70,7 @@ public object AssistantPrompt {
     private fun accessRules(access: Access): List<String> =
         listOfNotNull(
             if (access.hasSuggestions) SUGGEST_RULE else READ_RULE,
+            CAUSE_RULE.takeIf { access.hasSuggestions },
             FREE_RULE.takeIf { access.hasFreeQueries },
         )
 

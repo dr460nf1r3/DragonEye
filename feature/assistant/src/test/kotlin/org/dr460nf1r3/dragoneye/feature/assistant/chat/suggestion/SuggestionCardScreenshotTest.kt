@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.feature.assistant.chat.NOW
 import org.dr460nf1r3.dragoneye.feature.assistant.chat.suggestion
 import org.dr460nf1r3.dragoneye.testing.screens.AtTime
+import org.dr460nf1r3.dragoneye.testing.screens.GERMAN
 import org.dr460nf1r3.dragoneye.testing.screens.picture
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,6 +45,15 @@ class SuggestionCardScreenshotTest {
         val old = suggestion(star, checkedAt = NOW - Duration.ofHours(1))
         cards("Suggestion_states", states.map { suggestion(star, it) } + old)
     }
+
+    @Test
+    @Config(qualifiers = "w400dp-h1200dp-night-xhdpi")
+    fun `annotations without a panel`() = cards("Suggestion_annotations", WITHOUT_PANEL.map(::suggestion))
+
+    @Test
+    @Config(qualifiers = GERMAN + "w400dp-h1200dp-night-xhdpi")
+    fun `annotations without a panel in german`() =
+        cards("Suggestion_annotations_german", WITHOUT_PANEL.map(::suggestion))
 
     private fun cards(
         name: String,

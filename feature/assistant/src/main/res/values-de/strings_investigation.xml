@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_investigation_waiting">Noch nicht gestartet</string>
+    <string name="assistant_investigation_waiting_hint">Die Untersuchung wartet auf Android, zum Beispiel auf ein Netzwerk.</string>
+    <string name="assistant_investigation_running">Wird untersucht</string>
+    <string name="assistant_investigation_running_hint">Der Assistent liest deinen Stack. Das Urteil erscheint hier und in der Benachrichtigung.</string>
+    <string name="assistant_investigation_failed">Nicht untersucht</string>
+    <string name="assistant_investigation_too_long">Die Untersuchung hat zu lange gedauert.</string>
+    <string name="assistant_investigation_turned_off">Der Assistent wurde währenddessen ausgeschaltet oder bekam ein anderes Modell.</string>
+    <string name="assistant_investigation_since">Seit %1$s</string>
+    <string name="assistant_investigation_by">Vom Assistenten um %1$s</string>
+    <string name="assistant_investigation_ask">Nach der Ursache fragen</string>
+    <string name="assistant_investigation_question">Frage zu diesem Alert</string>
+    <string name="assistant_investigation_not_kept">Die Antwort hinter dem Urteil ist nicht auf diesem Gerät. Eine neue Frage beginnt einen Chat mit dem Alert und dem Urteil.</string>
+    <string name="assistant_investigation_over">Dieser Alert ist vorbei</string>
+    <string name="assistant_investigation_over_hint">Eine Untersuchung verschwindet mit dem Ende ihres Alerts.</string>
+    <string name="assistant_verdict_step_in">Eingreifen</string>
+    <string name="assistant_verdict_step_in_hint">Etwas ist kaputt oder wird schlimmer und hört nicht von selbst auf.</string>
+    <string name="assistant_verdict_can_be_silenced">Kann stummgeschaltet werden</string>
+    <string name="assistant_verdict_can_be_silenced_hint">Die Ursache ist bekannt oder harmlos, oder das Problem ist vorbei.</string>
+    <string name="assistant_verdict_not_clear">Unklar</string>
+    <string name="assistant_verdict_not_clear_hint">Daten fehlen oder passen nicht zusammen.</string>
+    <string name="assistant_new_alerts">Neue Alerts</string>
+    <string name="assistant_investigate">Neue Alerts untersuchen</string>
+    <string name="assistant_investigate_hint">Die Benachrichtigung bekommt ein Urteil: eingreifen oder kann stummgeschaltet werden</string>
+    <string name="assistant_investigate_from">Ab diesem Schweregrad</string>
+    <string name="assistant_investigate_all">Alle Alerts</string>
+    <string name="assistant_investigate_most">Höchstens in einer Stunde</string>
+    <string name="assistant_investigate_most_hint">Jede Untersuchung kostet Tokens. Weitere Alerts kommen ohne Urteil.</string>
+    <string name="assistant_investigate_read_only">Nur mit dem Zugriff „Änderungen vorschlagen“ schlägt der Assistent auch Annotationen, Bestätigungen und Stummschaltungen vor.</string>
+    <string name="assistant_investigate_question">Ohne Frage untersuchen?</string>
+    <string name="assistant_investigate_what">Die App sendet dann Alerts, Metriken und Logzeilen von selbst an %1$s, auch während du das Gerät nicht benutzt.</string>
+    <string name="assistant_investigate_risk">Sie liest nur, auch mit dem Zugriff „Freie Abfragen“. Ein Urteil kann falsch sein, deshalb kommt jeder Alert weiter mit seinem üblichen Ton.</string>
+    <string name="assistant_investigate_blocked">Die Benachrichtigungen sind aus</string>
+    <string name="assistant_investigate_blocked_hint">Die App untersucht nur Alerts, die als Benachrichtigung kommen. Schalte die Benachrichtigungen dieses Profils und die Berechtigung in Android ein.</string>
+    <string name="assistant_investigate_open_notifications">Benachrichtigungen öffnen</string>
+</resources>

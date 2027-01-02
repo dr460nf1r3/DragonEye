@@ -33,7 +33,7 @@ internal class ActionRunner
             val profile = work.profileOf(touch)
             when {
                 profile == null -> posted.cancel(touch.tag)
-                permission.isRefused() -> posted.post(touch.tag, cards.locked(shown, touch))
+                permission.isRefused() -> posted.post(touch.tag, cards.locked(alertBelow(touch, shown), touch))
                 else -> act(profile, touch, shown)
             }
         }
@@ -43,7 +43,9 @@ internal class ActionRunner
             touch: ActionTouch,
             shown: Notification,
         ) {
-            notifications.change(profile) { posted.post(touch.tag, cards.running(shown, touch)) }
+            notifications.change(profile) {
+                posted.post(touch.tag, cards.running(alertBelow(touch, shown), touch))
+            }
             val result = withTimeoutOrNull(LIMIT) { work.run(profile, touch) }.takeUnless { it == LOST }
             notifications.change(profile) { show(touch, shown, result) }
             if (result == null) work.refresh(touch)
@@ -54,7 +56,12 @@ internal class ActionRunner
             shown: Notification,
             result: ActionResult?,
         ) {
-            val card = cards.after(shown, touch, result)
+            val card = cards.after(alertBelow(touch, shown), touch, result)
             if (card == null) posted.cancel(touch.tag) else posted.post(touch.tag, card)
         }
+
+        private fun alertBelow(
+            touch: ActionTouch,
+            shown: Notification,
+        ): Notification = (posted.latest(touch.tag) ?: shown).original
     }

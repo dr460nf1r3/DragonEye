@@ -10,10 +10,13 @@ import org.dr460nf1r3.dragoneye.core.alerts.SilenceState
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.notify.AlertNotification
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
+import org.dr460nf1r3.dragoneye.core.notify.InvestigationState
 import org.dr460nf1r3.dragoneye.core.notify.NotificationKey
 import org.dr460nf1r3.dragoneye.core.notify.NotificationPlan
 import org.dr460nf1r3.dragoneye.core.notify.SilenceNotification
 import org.dr460nf1r3.dragoneye.core.notify.SilencePlan
+import org.dr460nf1r3.dragoneye.core.notify.Verdict
+import org.dr460nf1r3.dragoneye.core.notify.Verdict.Advice
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import java.time.Duration
 import java.time.Instant
@@ -45,13 +48,22 @@ internal fun notificationOf(
     key: NotificationKey = NODE,
     delivery: Delivery = Delivery.SOUND,
     isUpdateOnly: Boolean = false,
+    investigation: InvestigationState? = null,
 ) = AlertNotification(
     key = key,
     labels = mapOf("job" to "node"),
     alerts = alerts.toList(),
     delivery = delivery,
     isUpdateOnly = isUpdateOnly,
+    investigation = investigation,
 )
+
+internal val RUNNING = InvestigationState.Running(STARTED)
+
+internal fun judged(
+    advice: Advice = Advice.STEP_IN,
+    reason: String? = "The database is down.",
+) = InvestigationState.Judged(Verdict(advice, reason), at = STARTED + Duration.ofMinutes(1))
 
 internal fun planOf(vararg notifications: AlertNotification) =
     NotificationPlan(show = notifications.toList(), cancel = emptySet(), shown = emptyMap())

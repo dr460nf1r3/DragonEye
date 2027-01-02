@@ -4,7 +4,9 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.core.notify.Delivery
+import org.dr460nf1r3.dragoneye.core.notify.InvestigationState
 import org.dr460nf1r3.dragoneye.core.notify.NotificationDisplay
+import org.dr460nf1r3.dragoneye.core.notify.NotificationKey
 import org.dr460nf1r3.dragoneye.core.notify.NotificationPlan
 import org.dr460nf1r3.dragoneye.core.notify.SilencePlan
 import javax.inject.Inject
@@ -13,6 +15,7 @@ internal class AndroidNotificationDisplay
     @Inject
     constructor(
         private val cards: AlertCards,
+        private val investigations: InvestigationCards,
         private val silences: SilenceCards,
         private val errors: ErrorCards,
         private val channels: NotificationChannels,
@@ -35,6 +38,14 @@ internal class AndroidNotificationDisplay
                 val tag = NotificationTag.forGroup(profile.id, content.key)
                 if (!content.isUpdateOnly || tag in shown) posted.post(tag, cards.cardOf(profile, content))
             }
+        }
+
+        override suspend fun showInvestigation(
+            profile: Profile,
+            group: NotificationKey,
+            state: InvestigationState?,
+        ) {
+            posted.update(NotificationTag.forGroup(profile.id, group)) { investigations.redraw(it, state) }
         }
 
         override suspend fun showSilences(

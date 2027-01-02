@@ -33,6 +33,9 @@ public enum class ToolName(
     SUGGEST_STAR("suggest_star", Access.SUGGEST_CHANGES),
     SUGGEST_SAVED_QUERY("suggest_saved_query", Access.SUGGEST_CHANGES),
     SUGGEST_NOTIFICATION_RULE("suggest_notification_rule", Access.SUGGEST_CHANGES),
+
+    /** Only in the chat of an investigation. It is no source, so the chat has no step for it. */
+    GIVE_VERDICT("give_verdict"),
     ;
 
     /** The tool changes nothing. It shows a suggestion that only the user can confirm. */
@@ -40,7 +43,10 @@ public enum class ToolName(
         get() = access == Access.SUGGEST_CHANGES
 }
 
-/** False if the profile does not have the service that the tool needs. The model then does not get the tool. */
+/**
+ * False if the profile does not have the service that the tool needs. The model then does not get the tool. The verdict
+ * is for no profile, because an investigation adds it by itself.
+ */
 internal fun ToolName.isAvailable(profile: Profile): Boolean =
     when (this) {
         ToolName.LIST_ALERTS,
@@ -48,6 +54,8 @@ internal fun ToolName.isAvailable(profile: Profile): Boolean =
         ToolName.SUGGEST_ACKNOWLEDGEMENT,
         ToolName.SUGGEST_SILENCE,
         -> profile.alertmanagerUid != null
+
+        ToolName.GIVE_VERDICT -> false
 
         ToolName.ALERT_HISTORY -> profile.relayUrl != null
 

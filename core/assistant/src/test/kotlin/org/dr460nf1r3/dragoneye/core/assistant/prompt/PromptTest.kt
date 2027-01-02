@@ -9,8 +9,10 @@ import org.dr460nf1r3.dragoneye.core.assistant.alert
 import org.dr460nf1r3.dragoneye.core.assistant.connection.Access
 import org.dr460nf1r3.dragoneye.core.assistant.finished
 import org.dr460nf1r3.dragoneye.core.assistant.model.ModelMessage
+import org.dr460nf1r3.dragoneye.core.assistant.suggest.ROOT_CAUSE_TAG
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.notify.Verdict
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -42,6 +44,16 @@ class PromptTest {
         assertTrue(free, "Send only queries that read" in free && "limit for the rows" in free)
         assertTrue("only a tap of the user" in free && "no other service" !in free)
         assertTrue("There is no other service that you can read" in suggest && "query_data_source" !in suggest)
+    }
+
+    @Test
+    fun `the rule about the annotation with the cause is only there with its tool`() {
+        val (reading, suggesting) =
+            listOf(Access.READ_ONLY, Access.SUGGEST_CHANGES).map { AssistantPrompt.fixedPart(PROFILE, it) }
+
+        assertFalse(reading, "suggest_" in reading || ROOT_CAUSE_TAG in reading)
+        assertTrue(suggesting, "suggest_annotation" in suggesting && "`$ROOT_CAUSE_TAG`" in suggesting)
+        assertTrue(suggesting, "no annotation for a suspicion" in suggesting && "list_annotations" in suggesting)
     }
 
     /** A kept chat can go on some days later, and a server can keep a prompt without a time in its cache. */
@@ -89,6 +101,24 @@ class PromptTest {
                     .first()
                     .context,
             )
+        }
+
+    /** The chat of the investigation is possibly not on the phone, and the next one must know its result. */
+    @Test
+    fun `an investigated group goes to the model with its verdict`() =
+        runTest {
+            val bench = AssistantBench(this)
+            bench.model.answers(finished("Fine."))
+            val alerts = listOf(alert("DiskFull"), alert("DiskFull", instance = "b"))
+            val verdict = Verdict(Verdict.Advice.STEP_IN, "The disk is full.")
+
+            bench.ask("Why?", ScreenContext.Investigated(alerts, verdict))
+            bench.ask("Why?", ScreenContext.Investigated(alerts))
+
+            val (judged, failed) = bench.questions()
+            assertTrue(judged, alerts.all { "fingerprint=${it.fingerprint.value}" in judged })
+            assertTrue(judged, "The verdict of an earlier investigation: STEP_IN. Reason: The disk is full." in judged)
+            assertFalse(failed, "investigation" in failed)
         }
 
     @Test

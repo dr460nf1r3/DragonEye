@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.model.LoginMethod
 import org.dr460nf1r3.dragoneye.data.alertmanager.ProxyAlertSource
 import org.dr460nf1r3.dragoneye.data.relay.HttpRelayAccountSource
 import org.dr460nf1r3.dragoneye.data.relay.RelayDeviceRegistry
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeInvestigationStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeLogger
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
@@ -69,7 +70,13 @@ class AlertToNotificationStackTest {
             isSignedIn = { authentication.sessions.loginName(it) != null },
         )
     private val notifier =
-        AlertNotifier(source = source, shown = shown, clock = clock) { ZoneOffset.UTC }
+        AlertNotifier(
+            source = source,
+            shown = shown,
+            clock = clock,
+            investigations = FakeInvestigationStore(),
+            listener = { _, _ -> },
+        ) { ZoneOffset.UTC }
     private val phone = NtfyPhone()
     private val alert = StackAlert(mapOf("severity" to "critical"))
 

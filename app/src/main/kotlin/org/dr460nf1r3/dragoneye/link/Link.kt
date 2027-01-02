@@ -7,6 +7,7 @@ import androidx.core.net.toUri
 import org.dr460nf1r3.dragoneye.MainActivity
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.notify.NotificationKey
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
 import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
 
@@ -16,12 +17,14 @@ private const val NEW_SILENCE = "$ACTIONS.NEW_SILENCE"
 private const val DASHBOARD = "$ACTIONS.DASHBOARD"
 private const val PANEL = "$ACTIONS.PANEL"
 private const val GROUP = "$ACTIONS.GROUP"
+private const val INVESTIGATION = "$ACTIONS.INVESTIGATION"
 private const val PROBLEM = "$ACTIONS.PROBLEM"
 private const val SILENCES = "$ACTIONS.SILENCES"
 private const val PROFILE = "$ACTIONS.profile"
 private const val UID = "$ACTIONS.uid"
 private const val KEY = "$ACTIONS.key"
 private const val LABELS = "$ACTIONS.labels"
+private const val GROUP_KEY = "$ACTIONS.group"
 
 /** What a touch outside of the app opens. A web page can open the one of the watch too, so no link may change data. */
 internal sealed interface Link {
@@ -39,6 +42,12 @@ internal sealed interface Link {
     data class Group(
         override val profile: ProfileId,
         val labels: Map<String, String>,
+    ) : Link
+
+    /** The notification of an alert [group] with a verdict of the assistant, or while it investigates. */
+    data class Investigation(
+        override val profile: ProfileId,
+        val group: NotificationKey,
     ) : Link
 
     /** "Open on phone" of the watch. */
@@ -64,6 +73,7 @@ internal fun Link.toIntent(context: Context): Intent {
     val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     when (this) {
         is Link.Group -> intent.setAction(GROUP).putExtra(LABELS, labels.toBundle())
+        is Link.Investigation -> intent.setAction(INVESTIGATION).putExtra(GROUP_KEY, group.value)
         is Link.Problem -> intent.action = PROBLEM
         is Link.Silences -> intent.action = SILENCES
         is Link.Surface -> intent.describe(destination)
@@ -125,6 +135,7 @@ private fun Intent.linkIn(profile: ProfileId): Link? =
         DASHBOARD -> getStringExtra(UID)?.let { Link.Surface(SurfaceDestination.Dashboard(profile, uid = it)) }
         PANEL -> panelIn(profile)
         GROUP -> getBundleExtra(LABELS)?.let { Link.Group(profile, it.toLabels()) }
+        INVESTIGATION -> getStringExtra(GROUP_KEY)?.let { Link.Investigation(profile, NotificationKey(it)) }
         PROBLEM -> Link.Problem(profile)
         SILENCES -> Link.Silences(profile)
         else -> null

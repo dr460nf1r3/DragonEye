@@ -66,4 +66,18 @@
     <string name="notifications_not_ended">Nicht beendet: %1$s</string>
     <string name="notifications_restoring">Stummschaltung wird wiederhergestellt</string>
     <string name="notifications_over">Sie war schon zu Ende, bevor du getippt hast. Öffne die App, um die Alerts erneut stummzuschalten.</string>
+
+    <string name="notifications_step_in">Eingreifen</string>
+    <string name="notifications_can_be_silenced">Kann stummgeschaltet werden</string>
+    <string name="notifications_not_clear">Unklar</string>
+    <string name="notifications_no_answer">Das Modell hat keine klare Antwort gegeben.</string>
+    <string name="notifications_investigating">Wird untersucht</string>
+    <string name="notifications_not_investigated">Nicht untersucht: %1$s</string>
+    <string name="notifications_model_unreachable">Der Server des Modells antwortet nicht</string>
+    <string name="notifications_model_key_refused">Der Server des Modells hat den Schlüssel abgelehnt</string>
+    <string name="notifications_model_limit">Das Limit beim Anbieter ist erreicht</string>
+    <string name="notifications_model_refused">Das Modell hat die Antwort abgelehnt</string>
+    <string name="notifications_model_too_long">Es hat zu lange gedauert</string>
+    <string name="notifications_model_off">Der Assistent wurde ausgeschaltet oder geändert</string>
+    <string name="notifications_model_failed">Der Server des Modells hat ein Problem</string>
 </resources>

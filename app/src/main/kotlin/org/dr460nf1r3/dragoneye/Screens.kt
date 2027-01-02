@@ -9,7 +9,6 @@ import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.alertEntries
 import org.dr460nf1r3.dragoneye.feature.assistant.entry.AssistantSection
 import org.dr460nf1r3.dragoneye.feature.assistant.navigation.AssistantKey
-import org.dr460nf1r3.dragoneye.feature.assistant.navigation.assistantEntries
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.dashboardEntries
 import org.dr460nf1r3.dragoneye.feature.health.navigation.stackHealthEntries
 import org.dr460nf1r3.dragoneye.feature.history.navigation.historyEntries
@@ -28,6 +27,8 @@ import org.dr460nf1r3.dragoneye.feature.settings.update.startNotice
 import org.dr460nf1r3.dragoneye.feature.silences.navigation.silenceEntries
 import org.dr460nf1r3.dragoneye.link.LinkViewModel
 import org.dr460nf1r3.dragoneye.navigation.alertLinks
+import org.dr460nf1r3.dragoneye.navigation.assistantScreens
+import org.dr460nf1r3.dragoneye.navigation.chatLinks
 import org.dr460nf1r3.dragoneye.navigation.commonLinks
 import org.dr460nf1r3.dragoneye.navigation.dashboardLinks
 import org.dr460nf1r3.dragoneye.navigation.logsLinks
@@ -62,10 +63,11 @@ internal fun screensOf(
         val openIn = { profile: ProfileId, screen: NavKey ->
             if (shell.owner.value?.profile == profile) navigator.open(screen) else links.openAbove(profile, screen)
         }
+        val alertLinks = navigator.alertLinks(common, onOpenIn = openIn)
         alertEntries(
             navigator = navigator,
             transition = transition,
-            links = navigator.alertLinks(common, onOpenIn = openIn),
+            links = alertLinks,
             menu = { alertProfileSelector(onOpen = { links.openAbove(it, AlertListKey()) }) },
         )
         silenceEntries(
@@ -101,6 +103,6 @@ internal fun screensOf(
             onOpenNotifications = { navigator.open(NotificationSettingsKey) },
             assistant = { AssistantSection(onOpen = { navigator.open(AssistantKey) }) },
         )
-        assistantEntries(navigator)
+        assistantScreens(navigator, navigator.chatLinks(common), alertLinks)
         notificationEntries(navigator, onEditProfile = signIn)
     }

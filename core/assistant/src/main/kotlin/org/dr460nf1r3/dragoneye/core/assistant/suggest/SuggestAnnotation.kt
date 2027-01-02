@@ -14,11 +14,16 @@ import org.dr460nf1r3.dragoneye.core.assistant.tool.freeText
 import org.dr460nf1r3.dragoneye.core.assistant.tool.orFail
 import org.dr460nf1r3.dragoneye.core.assistant.tool.periodOf
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationTarget
 import org.dr460nf1r3.dragoneye.core.dashboard.model.ChartEvent
+import org.dr460nf1r3.dragoneye.core.dashboard.model.Dashboard
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import java.time.Instant
+
+/** Finds the causes that the assistant noted. A dashboard can show them with an annotation query. */
+internal const val ROOT_CAUSE_TAG = "root-cause"
 
 internal class SuggestAnnotation(
     private val services: ActionServices.Dashboards,
@@ -27,8 +32,9 @@ internal class SuggestAnnotation(
 ) : Tool<SuggestAnnotation.Input>(
         ToolName.SUGGEST_ANNOTATION,
         Input.serializer(),
-        "Suggests an annotation in Grafana: CREATE needs a dashboard, a panel and a text. CHANGE needs the ID and " +
-            "what is new. DELETE needs the ID. It changes nothing until the user taps the button.",
+        "Suggests an annotation in Grafana. CREATE needs a text, and either a dashboard with a panel, a dashboard " +
+            "alone, or no dashboard and a tag. CHANGE needs the ID and what is new. DELETE needs the ID. It changes " +
+            "nothing until the user taps the button.",
     ) {
     override suspend fun prepare(
         profile: Profile,
@@ -59,20 +65,9 @@ internal class SuggestAnnotation(
         input: Input,
         start: Instant?,
         end: Instant?,
-    ): SuggestedAction {
-        val uid = input.dashboard ?: fail("CREATE needs a dashboard.")
-        val dashboard = services.catalog.load(profile, uid).orFail()
-        if (!dashboard.annotationRights.isAddingAllowed) fail("The user may not add annotations to this dashboard.")
-        val panel =
-            dashboard.rows.flatMap { it.panels }.find {
-                it.key.value == input.panel || it.id?.toString() == input.panel
-            }
-        val panelId = panel?.id ?: fail("The dashboard has no such panel. find_dashboards gives the keys.")
-        return SuggestedAction.CreateAnnotation(
-            dashboardUid = uid,
-            dashboard = dashboard.title,
-            panelId = panelId,
-            panel = panel.title,
+    ): SuggestedAction =
+        SuggestedAction.CreateAnnotation(
+            target = targetOf(profile, input),
             values =
                 AnnotationDraft(
                     text = input.text ?: fail("CREATE needs a text."),
@@ -80,7 +75,45 @@ internal class SuggestAnnotation(
                     start = start ?: moments.now(),
                     end = end,
                 ),
-            place = dashboard.placeOf(panelId),
+        )
+
+    private suspend fun targetOf(
+        profile: Profile,
+        input: Input,
+    ): NamedTarget {
+        val uid = input.dashboard
+        return when {
+            uid != null -> {
+                targetIn(services.catalog.load(profile, uid).orFail(), input.panel)
+            }
+
+            input.panel != null -> {
+                fail("A panel needs its dashboard.")
+            }
+
+            input.tags.orEmpty().all(String::isBlank) -> {
+                fail("Without a dashboard, CREATE needs a tag. Nobody finds the annotation otherwise.")
+            }
+
+            else -> {
+                NamedTarget.Organisation
+            }
+        }
+    }
+
+    private fun targetIn(
+        dashboard: Dashboard,
+        key: String?,
+    ): NamedTarget {
+        if (!dashboard.annotationRights.isAddingAllowed) fail("The user may not add annotations to this dashboard.")
+        if (key == null) return NamedTarget.Dashboard(AnnotationTarget.OfDashboard(dashboard.uid), dashboard.title)
+        val panel = dashboard.rows.flatMap { it.panels }.find { it.key.value == key || it.id?.toString() == key }
+        val id = panel?.id ?: fail("The dashboard has no such panel. find_dashboards gives the keys.")
+        return NamedTarget.Panel(
+            target = AnnotationTarget.OfPanel(dashboard.uid, id),
+            dashboard = dashboard.title,
+            panel = panel.title,
+            place = dashboard.placeOf(id),
         )
     }
 
@@ -144,9 +177,13 @@ internal class SuggestAnnotation(
         val kind: Kind,
         @Meaning("The ID of the annotation from list_annotations. Not for CREATE.")
         val id: Long? = null,
-        @Meaning("The UID of the dashboard.")
+        @Meaning(
+            "The UID of the dashboard. Without it, only the dashboards that show one of its tags have the annotation.",
+        )
         val dashboard: String? = null,
-        @Meaning("The key of the panel from find_dashboards.")
+        @Meaning(
+            "The key of the panel from find_dashboards. Without it, each panel of the dashboard shows the annotation.",
+        )
         val panel: String? = null,
         @Meaning("The text of the annotation.")
         val text: String? = null,

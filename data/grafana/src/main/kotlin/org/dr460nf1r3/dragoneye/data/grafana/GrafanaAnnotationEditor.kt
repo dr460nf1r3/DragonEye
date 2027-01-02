@@ -9,6 +9,7 @@ import org.dr460nf1r3.dragoneye.core.auth.ParserThreads
 import org.dr460nf1r3.dragoneye.core.auth.RequestContent
 import org.dr460nf1r3.dragoneye.core.dashboard.AnnotationEditor
 import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationDraft
+import org.dr460nf1r3.dragoneye.core.dashboard.model.AnnotationTarget
 import org.dr460nf1r3.dragoneye.core.model.Outcome
 import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ofWrite
@@ -25,11 +26,10 @@ public class GrafanaAnnotationEditor
     ) : AnnotationEditor {
         override suspend fun create(
             profile: Profile,
-            dashboardUid: String,
-            panelId: Long,
+            target: AnnotationTarget,
             draft: AnnotationDraft,
         ): Outcome<Long> {
-            val body = draft.toWire().copy(dashboardUID = dashboardUid, panelId = panelId)
+            val body = draft.toWire().belongingTo(target)
             return http.read(profile, ApiRequest(Method.POST, ANNOTATIONS_PATH, body = body.toContent())).then { text ->
                 parserThreads
                     .parse { decode<Created>(text, subject = "The new annotation") }
@@ -81,6 +81,13 @@ public class GrafanaAnnotationEditor
                 text = text,
                 tags = tags,
             )
+
+        private fun WireDraft.belongingTo(target: AnnotationTarget) =
+            when (target) {
+                is AnnotationTarget.OfPanel -> copy(dashboardUID = target.dashboardUid, panelId = target.panelId)
+                is AnnotationTarget.OfDashboard -> copy(dashboardUID = target.dashboardUid)
+                AnnotationTarget.Organisation -> this
+            }
 
         private fun WireDraft.changesOf(before: WireDraft) =
             WireDraft(

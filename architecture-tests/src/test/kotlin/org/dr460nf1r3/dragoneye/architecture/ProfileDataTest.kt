@@ -115,7 +115,9 @@ class ProfileDataTest {
                 "FilePendingEnds" to "It has only the IDs of what must go.",
                 "FileSurfaceStore" to "SurfaceReadings is the ProfileData.",
                 "SavedStates" to "It only reads and writes for FileNotificationStore and FileOfflineStore.",
-                "OwnedFile" to "It only reads and writes for FileQueryLogStore and FileSilenceTemplateStore.",
+                "OwnedFile" to
+                    "It only reads and writes for FileQueryLogStore, FileSilenceTemplateStore and " +
+                    "FileInvestigationStore.",
                 "JsonFiles" to "It opens the files, and each store that gets one is in this search.",
                 "SettingsFiles" to "It opens the files, and each store that gets one is in this search.",
                 "WriteOutcome" to "It only turns an exception into an Outcome.",

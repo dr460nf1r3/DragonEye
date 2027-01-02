@@ -9,9 +9,9 @@ import org.dr460nf1r3.dragoneye.core.assistant.chat.Chat
 import org.dr460nf1r3.dragoneye.core.assistant.chat.ChatId
 import java.util.concurrent.atomic.AtomicInteger
 
-/** The chat on the screen, and each one before it until it is saved. */
+/** The chat on the screen, and each one before it until it is saved. Without [copies], it is only in memory. */
 internal class Conversation(
-    private val copies: ChatCopies,
+    private val copies: ChatCopies? = null,
 ) {
     private val states = MutableStateFlow(ChatState())
     private val runs = AtomicInteger()
@@ -64,7 +64,7 @@ internal class Conversation(
             val before = states.getAndUpdate { ChatState(shown) }.chat
             if (before != null) left[before.id] = before
         }
-        if (chat != null) copies.markStored(chat.id)
+        if (chat != null) copies?.markStored(chat.id)
     }
 
     /** Forgets everything, because the owner of the profile is gone. */
@@ -76,10 +76,10 @@ internal class Conversation(
     suspend fun change(
         id: ChatId,
         change: (Chat) -> Chat,
-    ): Chat? = changeHere(id, change)?.also { save(id) } ?: copies.change(id, change)
+    ): Chat? = changeHere(id, change)?.also { save(id) } ?: copies?.change(id, change)
 
     suspend fun save(id: ChatId? = states.value.chat?.id) {
-        val saved = copies.save { id?.let(::find) }
+        val saved = copies?.save { id?.let(::find) }
         synchronized(left) { if (saved != null && left[saved.id] === saved) left -= saved.id }
     }
 

@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertFilter
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.notify.Verdict
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 
 /** What the user sees while the chat opens. The chip above the field shows it, and the model gets it as data. */
@@ -56,5 +57,14 @@ public sealed interface ScreenContext {
     @Serializable
     public data class Silences(
         val active: Int,
+    ) : ScreenContext
+
+    /** An alert group that the app investigates or investigated by itself. */
+    @Serializable
+    public data class Investigated(
+        /** The worst one is first. The list is never empty. */
+        val alerts: List<Alert>,
+        /** Null while the investigation runs, or if it has no result. */
+        val verdict: Verdict? = null,
     ) : ScreenContext
 }

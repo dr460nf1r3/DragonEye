@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.notify.ShownNotifications
 import org.dr460nf1r3.dragoneye.core.notify.SilenceNotifier
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeDeviceRegistry
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeInvestigationStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
@@ -40,11 +41,18 @@ class WorkApplication :
         val silences = FakeSilenceControl()
         val display = FakeNotificationDisplay()
         val transport = FakePushTransport(PushWay.UNIFIED_PUSH)
+        val investigations = ScriptedRun()
         val clock: Clock = Clock.fixed(Instant.parse("2026-12-27T06:00:00Z"), ZoneOffset.UTC)
         private val shownNotifications =
             ShownNotifications(store = store, display = display, profiles = profiles, isSignedIn = { true })
         private val notifier =
-            AlertNotifier(source = alerts, shown = shownNotifications, clock = clock) { ZoneOffset.UTC }
+            AlertNotifier(
+                source = alerts,
+                shown = shownNotifications,
+                clock = clock,
+                investigations = FakeInvestigationStore(),
+                listener = { _, _ -> },
+            ) { ZoneOffset.UTC }
         private val silenceNotifier by lazy {
             SilenceNotifier(
                 silences = silences,
@@ -79,6 +87,8 @@ class WorkApplication :
         override fun queue(): RefreshQueue = WorkRefreshQueue(WorkManager.getInstance(this@WorkApplication), clock)
 
         override fun silences() = silenceNotifier
+
+        override fun investigations() = investigations
 
         fun schedule() =
             WorkSchedule(

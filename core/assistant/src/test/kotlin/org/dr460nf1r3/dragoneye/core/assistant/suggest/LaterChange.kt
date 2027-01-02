@@ -33,6 +33,11 @@ internal val LATER_CHANGES =
                 suggest = { annotate("""{"kind": "CREATE", "dashboard": "nodes", "panel": "cpu", "text": "a"}""") },
                 change = { catalog.dashboards.replaceAll { dashboard(panel(key = "cpu", title = "RAM")) } },
             ),
+        "new annotation of a dashboard" to
+            LaterChange(
+                suggest = { annotate("""{"kind": "CREATE", "dashboard": "nodes", "text": "a"}""") },
+                change = { catalog.dashboards.replaceAll { it.copy(title = "Other") } },
+            ),
         "deleted annotation" to
             LaterChange(
                 suggest = { suggestFor(OLD_EVENT, """{"kind": "DELETE", "id": 4}""") },

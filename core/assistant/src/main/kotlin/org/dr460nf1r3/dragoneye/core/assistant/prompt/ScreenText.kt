@@ -5,6 +5,7 @@ import org.dr460nf1r3.dragoneye.core.assistant.read.lineOf
 import org.dr460nf1r3.dragoneye.core.assistant.tool.labelText
 import org.dr460nf1r3.dragoneye.core.assistant.tool.shortLine
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.notify.Verdict
 
 /** The screen in English for the model. Null if there is nothing to say. */
 internal fun ScreenContext.text(moments: Moments): String? =
@@ -41,7 +42,17 @@ internal fun ScreenContext.text(moments: Moments): String? =
         is ScreenContext.Silences -> {
             "The list of silences with $active active silences."
         }
+
+        is ScreenContext.Investigated -> {
+            val lines = alerts.joinToString("\n") { moments.lineOf(it) }
+            "New alerts of one group:\n$lines" + verdict?.let { "\n${it.text()}" }.orEmpty()
+        }
     }
+
+private fun Verdict.text(): String {
+    val why = reason?.let { ". Reason: ${shortLine(it)}" }.orEmpty()
+    return "The verdict of an earlier investigation: $advice$why"
+}
 
 private fun ScreenContext.OneDashboard.text() =
     "uid=$uid ${shortLine(title)}, ${window.text()}, variables ${labelText(values)}"

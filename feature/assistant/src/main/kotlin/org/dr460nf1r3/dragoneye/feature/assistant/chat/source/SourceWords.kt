@@ -106,5 +106,6 @@ internal val ToolName?.title: Int
             ToolName.SUGGEST_STAR,
             ToolName.SUGGEST_SAVED_QUERY,
             ToolName.SUGGEST_NOTIFICATION_RULE,
+            ToolName.GIVE_VERDICT,
             -> R.string.assistant_chat_tool_suggestion
         }

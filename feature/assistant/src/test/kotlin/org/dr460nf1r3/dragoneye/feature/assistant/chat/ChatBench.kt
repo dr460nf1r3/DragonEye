@@ -74,6 +74,7 @@ internal class ChatBench {
     val settings = FakeAssistantSettings(CLOUD, LOCAL)
     val chats = FakeChatStore()
     val network = FakeDeviceNetwork()
+    val annotations = FakeAnnotationEditor()
     val model = FakeModelClient()
 
     /** The text of the last request, as the model gets it. */
@@ -97,7 +98,9 @@ internal class ChatBench {
             moments = moments,
         )
 
-    fun viewModel(saved: SavedStateHandle = SavedStateHandle()): ChatViewModel {
+    fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = ChatViewModel(parts(), saved)
+
+    fun parts(): ChatParts {
         val own = profiles.own()
         val chatServices =
             ChatServices(
@@ -108,7 +111,7 @@ internal class ChatBench {
                 open = OpenChats(),
                 threads = threads,
             )
-        return ChatViewModel(
+        return ChatParts(
             chats = ProfileChats(own, settings, chats),
             network = network,
             threads = threads,
@@ -122,7 +125,6 @@ internal class ChatBench {
                     writes = CoroutineScope(Dispatchers.Main),
                 )
             },
-            saved = saved,
         )
     }
 
@@ -162,7 +164,7 @@ internal class ChatBench {
                     creator = { Outcome.Success("dragon") },
                 ),
             dashboards =
-                ActionServices.Dashboards(FakeDashboardCatalog(), FakeAnnotationSource(), FakeAnnotationEditor()),
+                ActionServices.Dashboards(FakeDashboardCatalog(), FakeAnnotationSource(), annotations),
             queries = FakeQueryLogStore(),
             notifications = ActionServices.Notifications(FakeNotificationStore()) {},
         )
