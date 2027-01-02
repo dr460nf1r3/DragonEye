@@ -12,6 +12,7 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileEnd
 import org.dr460nf1r3.dragoneye.core.model.StackError
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeInvestigationStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeProfileStore
@@ -177,7 +178,13 @@ class ShownNotificationsTest {
         }
 
     private fun notifier(source: AlertSource) =
-        AlertNotifier(source = source, shown = shown, clock = CLOCK) { CLOCK.zone }
+        AlertNotifier(
+            source = source,
+            shown = shown,
+            clock = CLOCK,
+            investigations = FakeInvestigationStore(),
+            listener = { _, _ -> },
+        ) { CLOCK.zone }
 
     private fun silenceNotifier(control: SilenceControl) =
         SilenceNotifier(

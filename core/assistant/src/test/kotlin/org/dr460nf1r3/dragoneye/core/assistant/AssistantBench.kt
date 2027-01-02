@@ -102,7 +102,7 @@ internal class AssistantBench(
     var registrations = 0
         private set
 
-    private val moments = Moments(clock) { ZoneId.of("Europe/Berlin") }
+    val moments = Moments(clock) { ZoneId.of("Europe/Berlin") }
     private val sources =
         StackSources(
             alerts = StackSources.Alerts(alerts, history, silences),

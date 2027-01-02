@@ -97,7 +97,9 @@ internal class ChatBench {
             moments = moments,
         )
 
-    fun viewModel(saved: SavedStateHandle = SavedStateHandle()): ChatViewModel {
+    fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = ChatViewModel(parts(), saved)
+
+    fun parts(): ChatParts {
         val own = profiles.own()
         val chatServices =
             ChatServices(
@@ -108,7 +110,7 @@ internal class ChatBench {
                 open = OpenChats(),
                 threads = threads,
             )
-        return ChatViewModel(
+        return ChatParts(
             chats = ProfileChats(own, settings, chats),
             network = network,
             threads = threads,
@@ -122,7 +124,6 @@ internal class ChatBench {
                     writes = CoroutineScope(Dispatchers.Main),
                 )
             },
-            saved = saved,
         )
     }
 

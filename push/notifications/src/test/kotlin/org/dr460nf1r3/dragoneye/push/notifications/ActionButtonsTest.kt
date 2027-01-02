@@ -9,6 +9,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import androidx.core.app.NotificationCompat
 import kotlinx.coroutines.test.runTest
+import org.dr460nf1r3.dragoneye.core.notify.InvestigationState
 import org.dr460nf1r3.dragoneye.testing.fakes.SAMPLE_PROFILE
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -46,11 +47,17 @@ class ActionButtonsTest {
     fun `a small phone shows the whole German labels of a silence that ends`() =
         assertSilenceButtons("+1 Stunde", "+4 Stunden", "Beenden")
 
-    private fun assertAlertButtons(vararg labels: String) =
-        runTest {
-            phone.display.show(SAMPLE_PROFILE, planOf(notificationOf(firing("Disk"))))
-            assertEquals(labels.toList(), phone.single.visibleLabels())
-        }
+    @Test
+    fun `a small phone shows the whole labels of an alert while the investigation runs`() =
+        assertAlertButtons("Acknowledge", "Silence 1h", "Open", state = RUNNING)
+
+    private fun assertAlertButtons(
+        vararg labels: String,
+        state: InvestigationState? = null,
+    ) = runTest {
+        phone.display.show(SAMPLE_PROFILE, planOf(notificationOf(firing("Disk"), investigation = state)))
+        assertEquals(labels.toList(), phone.single.visibleLabels())
+    }
 
     private fun assertSilenceButtons(vararg labels: String) =
         runTest {

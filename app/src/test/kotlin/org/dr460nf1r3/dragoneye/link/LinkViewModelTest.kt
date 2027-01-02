@@ -14,10 +14,12 @@ import org.dr460nf1r3.dragoneye.core.model.Profile
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.StackError
+import org.dr460nf1r3.dragoneye.core.notify.NotificationKey
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
 import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
+import org.dr460nf1r3.dragoneye.feature.assistant.navigation.InvestigationKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.FullScreenPanelKey
@@ -94,6 +96,16 @@ class LinkViewModelTest {
             assertEquals(office, profiles.active.first())
         }
 
+    @Test
+    fun `a notification with a verdict opens its investigation above the open screens`() =
+        runTest {
+            links.open(Link.Investigation(office.id, NotificationKey("disk")))
+
+            val expected = LinkedScreens(office.id, listOf(InvestigationKey("disk")), isAbove = true)
+            assertEquals(expected, links.screens.first())
+            assertEquals(office, profiles.active.first())
+        }
+
     /** Each app and each web page can open the address of the watch, so a form must stay below. */
     @Test
     fun `the watch opens the alerts or one of them above the open screens`() =
@@ -115,6 +127,7 @@ class LinkViewModelTest {
             val deleted = ProfileId("deleted")
             links.open(Link.Surface(SurfaceDestination.Alerts(deleted)))
             links.open(Link.Group(deleted, emptyMap()))
+            links.open(Link.Investigation(deleted, NotificationKey("disk")))
             links.open(Link.Problem(deleted))
             links.open(Link.Silences(deleted))
             links.open(Link.Watch(PhoneTarget(deleted, DISK)))

@@ -15,6 +15,16 @@ public interface NotificationDisplay {
         plan: NotificationPlan,
     )
 
+    /**
+     * Changes the text of the notification of the [group] without a sound. Does nothing if it is not there any more,
+     * because the user can have removed it. Null removes what an earlier call added.
+     */
+    public suspend fun showInvestigation(
+        profile: Profile,
+        group: NotificationKey,
+        state: InvestigationState?,
+    )
+
     /** Makes the changes of the [plan]. The notification of a silence goes by itself at the end of the silence. */
     public suspend fun showSilences(
         profile: Profile,

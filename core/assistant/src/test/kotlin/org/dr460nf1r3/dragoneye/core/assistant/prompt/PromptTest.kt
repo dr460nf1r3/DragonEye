@@ -11,6 +11,7 @@ import org.dr460nf1r3.dragoneye.core.assistant.finished
 import org.dr460nf1r3.dragoneye.core.assistant.model.ModelMessage
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.dashboard.model.TimeWindow
+import org.dr460nf1r3.dragoneye.core.notify.Verdict
 import org.dr460nf1r3.dragoneye.core.query.console.ConsoleQuery
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -89,6 +90,24 @@ class PromptTest {
                     .first()
                     .context,
             )
+        }
+
+    /** The chat of the investigation is possibly not on the phone, and the next one must know its result. */
+    @Test
+    fun `an investigated group goes to the model with its verdict`() =
+        runTest {
+            val bench = AssistantBench(this)
+            bench.model.answers(finished("Fine."))
+            val alerts = listOf(alert("DiskFull"), alert("DiskFull", instance = "b"))
+            val verdict = Verdict(Verdict.Advice.STEP_IN, "The disk is full.")
+
+            bench.ask("Why?", ScreenContext.Investigated(alerts, verdict))
+            bench.ask("Why?", ScreenContext.Investigated(alerts))
+
+            val (judged, failed) = bench.questions()
+            assertTrue(judged, alerts.all { "fingerprint=${it.fingerprint.value}" in judged })
+            assertTrue(judged, "The verdict of an earlier investigation: STEP_IN. Reason: The disk is full." in judged)
+            assertFalse(failed, "investigation" in failed)
         }
 
     @Test

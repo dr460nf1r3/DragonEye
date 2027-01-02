@@ -38,6 +38,7 @@ internal class GroupChange(
             alerts = visible,
             delivery = fresh.maxOfOrNull { deliveryOf(it.severity) } ?: Delivery.SILENT,
             isUpdateOnly = fresh.isEmpty() && !isRepeated,
+            fresh = fresh.mapTo(mutableSetOf(), Alert::fingerprint),
         ).takeIf { visible.isNotEmpty() && hasChanged }
     }
 

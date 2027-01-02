@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.assistant.overview
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import org.dr460nf1r3.dragoneye.core.assistant.connection.InvestigationChoice
 import org.dr460nf1r3.dragoneye.feature.assistant.CLOUD
 import org.dr460nf1r3.dragoneye.feature.assistant.name
 import org.dr460nf1r3.dragoneye.testing.screens.Themed
@@ -51,6 +52,39 @@ class AssistantScreenTest {
     }
 
     @Test
+    fun `the investigations need a confirmation, and have no limits before`() {
+        show(on)
+        compose.onNodeWithText("All alerts").assertDoesNotExist()
+
+        compose.press("Investigate new alerts")
+        compose.onNodeWithText("to api.anthropic.com by itself", substring = true).assertExists()
+        compose.press("Cancel")
+        assertEquals(emptyList<String>(), done)
+
+        compose.press("Investigate new alerts")
+        compose.press("Turn on")
+        assertEquals(listOf("true WARNING 5"), done)
+    }
+
+    @Test
+    fun `the limits change at once, and so does the end`() {
+        show(on.copy(investigation = InvestigationChoice(isOn = true)))
+
+        listOf("All alerts", "10", "Investigate new alerts").forEach(compose::press)
+
+        assertEquals(listOf("true OTHER 5", "true WARNING 10", "false WARNING 5"), done)
+    }
+
+    @Test
+    fun `the page opens the notifications if they are off`() {
+        show(on.copy(areNotificationsOn = false))
+
+        compose.press("Open notifications")
+
+        assertEquals(listOf("notifications"), done)
+    }
+
+    @Test
     fun `the page says that the chats are gone`() {
         show(on.copy(notice = AssistantNotice.ChatsDeleted))
 
@@ -62,6 +96,8 @@ class AssistantScreenTest {
             AssistantActions(
                 onDeleteConnection = { done += "connection" },
                 onChooseAccess = { done += it.name },
+                onInvestigate = { done += "${it.isOn} ${it.from} ${it.mostInOneHour}" },
+                onOpenNotifications = { done += "notifications" },
                 onDeleteChats = { done += "chats" },
             )
         compose.setContent { Themed { AssistantScreen(state, actions) } }

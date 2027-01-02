@@ -30,6 +30,7 @@ import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertReader
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.ListFeed
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.ProfileAlerts
 import org.dr460nf1r3.dragoneye.feature.alerts.list.AlertListViewModel
+import org.dr460nf1r3.dragoneye.feature.alerts.summary.AlertSummaryViewModel
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertHistory
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertListSettings
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
@@ -90,6 +91,8 @@ internal class AlertBench(
             feed = feed(),
             control = control(silences),
         )
+
+    fun summary() = AlertSummaryViewModel(feed = feed(), control = control(silences))
 
     private fun feed() = AlertFeed(own = profiles.own(sessions), alerts = alerts())
 

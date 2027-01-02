@@ -5,6 +5,7 @@ import android.content.Intent
 import org.dr460nf1r3.dragoneye.MainActivity
 import org.dr460nf1r3.dragoneye.core.dashboard.model.PanelKey
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
+import org.dr460nf1r3.dragoneye.core.notify.NotificationKey
 import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -31,7 +32,14 @@ class ActivityLinksTest {
             SurfaceDestination.Alerts(home),
             SurfaceDestination.Alerts(null),
         )
-    private val notifications = listOf(links.open(home, node), links.open(home, null), links.openSilences(home))
+    private val disk = NotificationKey("disk")
+    private val notifications =
+        listOf(
+            links.open(home, node),
+            links.open(home, null),
+            links.openSilences(home),
+            links.openInvestigation(home, disk),
+        )
     private val PendingIntent.intent: Intent get() = shadowOf(this).savedIntent
 
     @Test
@@ -40,6 +48,11 @@ class ActivityLinksTest {
         assertEquals("a group without labels", Link.Group(home, emptyMap()), links.open(home, emptyMap()).intent.link())
         assertEquals(Link.Problem(home), links.open(home, labels = null).intent.link())
         assertEquals(Link.Silences(home), links.openSilences(home).intent.link())
+    }
+
+    @Test
+    fun `a notification with a verdict leads to the investigation of its group`() {
+        assertEquals(Link.Investigation(home, disk), links.openInvestigation(home, disk).intent.link())
     }
 
     @Test
@@ -61,6 +74,9 @@ class ActivityLinksTest {
                 links.open(ProfileId("office"), node),
                 links.openSilences(home),
                 links.openSilences(ProfileId("office")),
+                links.openInvestigation(home, disk),
+                links.openInvestigation(home, NotificationKey("memory")),
+                links.openInvestigation(ProfileId("office"), disk),
             )
 
         assertEquals(all.size, all.toSet().size)

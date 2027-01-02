@@ -195,6 +195,11 @@ address, or the app does not know the type. The query of Infinity is an example.
 The access goes back to _Read only_ when the profile gets another connection or when you change
 the server of its connection, and also when you turn the assistant off and on again.
 
+### New alerts
+
+The assistant can also investigate each new alert and add a verdict to its notification. See
+[Investigation of new alerts](alert-investigation.md).
+
 ### Chats
 
 With _Keep chats_ the phone keeps the last 20 chats of the profile, encrypted. _Delete all

@@ -13,6 +13,7 @@ import org.dr460nf1r3.dragoneye.core.surface.SurfaceState
 import org.dr460nf1r3.dragoneye.core.surface.WidgetChoice
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAlertSource
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeAppLockSettings
+import org.dr460nf1r3.dragoneye.testing.fakes.FakeInvestigationStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationDisplay
 import org.dr460nf1r3.dragoneye.testing.fakes.FakeNotificationStore
 import org.dr460nf1r3.dragoneye.testing.fakes.FakePanelSource
@@ -56,6 +57,8 @@ class PushToSurfacesTest {
                     isSignedIn = { true },
                 ),
             clock = clock,
+            investigations = FakeInvestigationStore(),
+            listener = { _, _ -> },
         )
     private val refresh =
         SurfaceRefresh(

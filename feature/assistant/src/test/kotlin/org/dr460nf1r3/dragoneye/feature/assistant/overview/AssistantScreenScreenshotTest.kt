@@ -2,6 +2,7 @@ package org.dr460nf1r3.dragoneye.feature.assistant.overview
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import org.dr460nf1r3.dragoneye.core.assistant.connection.Access
+import org.dr460nf1r3.dragoneye.core.assistant.connection.InvestigationChoice
 import org.dr460nf1r3.dragoneye.feature.assistant.CLOUD
 import org.dr460nf1r3.dragoneye.feature.assistant.name
 import org.dr460nf1r3.dragoneye.testing.screens.DocumentationImage
@@ -33,6 +34,8 @@ class AssistantScreenScreenshotTest {
             isPromptEdited = true,
         )
 
+    private val investigating = on.copy(investigation = InvestigationChoice(isOn = true))
+
     @Test
     @DocumentationImage
     @Config(qualifiers = PHONE_DARK)
@@ -50,7 +53,7 @@ class AssistantScreenScreenshotTest {
 
     @Test
     @DocumentationImage
-    @Config(qualifiers = "w320dp-h1750dp-night-xhdpi", fontScale = 2f)
+    @Config(qualifiers = "w320dp-h2100dp-night-xhdpi", fontScale = 2f)
     fun `large font`() = screen("Assistant_large_font", on)
 
     @Test
@@ -64,19 +67,22 @@ class AssistantScreenScreenshotTest {
     fun `question before a deletion`() = screen("Assistant_delete", on) { compose.press("Delete the connection") }
 
     @Test
-    @DocumentationImage
-    @Config(qualifiers = PHONE_DARK)
-    fun `warning before free queries`() = freeQueries("Assistant_free_queries")
-
-    @Test
-    @Config(qualifiers = "w320dp-h1200dp-night-xhdpi", fontScale = 2f)
-    fun `warning before free queries in a large font`() = freeQueries("Assistant_free_queries_large_font")
-
-    @Test
     @Config(qualifiers = GERMAN + PHONE_DARK)
     fun `free queries in german`() = screen("Assistant_free_queries_german", on.copy(access = Access.FREE_QUERIES))
 
-    private fun freeQueries(name: String) = screen(name, on) { compose.press("Free queries") }
+    @Test
+    @DocumentationImage
+    @Config(qualifiers = PHONE_DARK)
+    fun investigations() = screen("Assistant_investigations", investigating)
+
+    @Test
+    @Config(qualifiers = GERMAN + PHONE)
+    fun `investigations without notifications`() =
+        screen("Assistant_investigations_blocked_german", investigating.copy(areNotificationsOn = false))
+
+    @Test
+    @Config(qualifiers = "w320dp-h2500dp-night-xhdpi", fontScale = 2f)
+    fun `investigations in a large font`() = screen("Assistant_investigations_large_font", investigating)
 
     private fun screen(
         name: String,

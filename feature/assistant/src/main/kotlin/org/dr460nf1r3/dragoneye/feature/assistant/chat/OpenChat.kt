@@ -26,12 +26,14 @@ internal class OpenChat(
      * Opens the chat of before the end of the process again. The [saved] state only has its ID, because the text of a
      * chat must not be in a file without encryption.
      */
-    suspend fun remember(saved: SavedStateHandle) {
+    suspend fun restore(saved: SavedStateHandle) {
         val before = saved.get<String>(CHAT)
         val chat = before?.let { kept.first().find { chat -> chat.id.value == it } }
         if (chat != null && engine.state.value == ChatState()) engine.open(chat)
-        id.collect { saved[CHAT] = it?.value }
     }
+
+    /** Call [restore] before, because this writes the chat that is open now. */
+    suspend fun remember(saved: SavedStateHandle) = id.collect { saved[CHAT] = it?.value }
 
     /** The settings can delete all chats while one is open. A chat that the phone never kept stays. */
     suspend fun closeAfterDeletion() {

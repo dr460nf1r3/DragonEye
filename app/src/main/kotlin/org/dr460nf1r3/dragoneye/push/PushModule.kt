@@ -26,6 +26,8 @@ import org.dr460nf1r3.dragoneye.core.model.ProfileStore
 import org.dr460nf1r3.dragoneye.core.model.then
 import org.dr460nf1r3.dragoneye.core.notify.AlertNotifier
 import org.dr460nf1r3.dragoneye.core.notify.DeviceRegistry
+import org.dr460nf1r3.dragoneye.core.notify.InvestigationStore
+import org.dr460nf1r3.dragoneye.core.notify.NewAlertListener
 import org.dr460nf1r3.dragoneye.core.notify.NotificationActions
 import org.dr460nf1r3.dragoneye.core.notify.NotificationDisplay
 import org.dr460nf1r3.dragoneye.core.notify.NotificationStore
@@ -79,11 +81,15 @@ internal interface PushModule {
             source: AlertSource,
             shown: ShownNotifications,
             clock: Clock,
+            investigations: InvestigationStore,
+            listener: NewAlertListener,
         ): AlertNotifier =
             AlertNotifier(
                 source = source,
                 shown = shown,
                 clock = clock,
+                investigations = investigations,
+                listener = listener,
                 zone = ZoneId::systemDefault,
             )
 

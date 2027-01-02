@@ -7,6 +7,9 @@ public object AssistantLimits {
     /** After this many rounds of tools for one question, the user decides if the model goes on. */
     public const val TOOL_ROUNDS: Int = 20
 
+    /** The same for an investigation, which nobody can continue. */
+    public const val INVESTIGATION_ROUNDS: Int = 10
+
     /** With the marks around the result and the notice about the missing part. */
     public const val RESULT_CHARACTERS: Int = 16_000
     public const val LOG_LINES: Int = 200
@@ -30,4 +33,13 @@ public object AssistantLimits {
 
     /** After it, the app checks a suggestion again before the user can confirm it. */
     public val SUGGESTION_LIFE: Duration = Duration.ofMinutes(15)
+
+    /** Another new alert of a group starts no second investigation before this time is over. */
+    public val INVESTIGATION_PAUSE: Duration = Duration.ofMinutes(15)
+
+    /** An investigation that could not start for this long is about an old state. */
+    public val INVESTIGATION_WAIT: Duration = Duration.ofHours(1)
+
+    /** A provider that wants a longer pause gets no second attempt. */
+    public val LONGEST_PAUSE: Duration = Duration.ofMinutes(2)
 }

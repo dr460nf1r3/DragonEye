@@ -69,6 +69,7 @@ private fun Sections(
     ScreenColumn(insets, gap = MaterialTheme.spacing.sectionGap) {
         ModelSection(state, actions)
         AccessSection(state.access, actions.onChooseAccess)
+        InvestigationSection(state, actions.onInvestigate, actions.onOpenNotifications)
         PromptSection(state.isPromptEdited, actions.onEditInstructions)
         ChatSection(state.areChatsKept, actions.onKeepChats, actions.onDeleteChats)
     }

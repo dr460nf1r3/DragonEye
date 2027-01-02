@@ -1,20 +1,10 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.detail
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import org.dr460nf1r3.dragoneye.core.alerts.Alert
 import org.dr460nf1r3.dragoneye.core.alerts.AlertState
 import org.dr460nf1r3.dragoneye.core.alerts.Silence
@@ -24,13 +14,13 @@ import org.dr460nf1r3.dragoneye.core.look.title
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import org.dr460nf1r3.dragoneye.core.ui.button.FirstButton
 import org.dr460nf1r3.dragoneye.core.ui.button.SplitButton
-import org.dr460nf1r3.dragoneye.core.ui.layout.CardColumn
 import org.dr460nf1r3.dragoneye.core.ui.layout.ChipRow
 import org.dr460nf1r3.dragoneye.core.ui.layout.Menu
+import org.dr460nf1r3.dragoneye.core.ui.status.HeroCard
+import org.dr460nf1r3.dragoneye.core.ui.status.SeverityContainer
 import org.dr460nf1r3.dragoneye.core.ui.status.StatusMark
 import org.dr460nf1r3.dragoneye.core.ui.status.containerOf
 import org.dr460nf1r3.dragoneye.core.ui.status.shownAlertName
-import org.dr460nf1r3.dragoneye.core.ui.theme.spacing
 import org.dr460nf1r3.dragoneye.core.ui.time.AgePosition
 import org.dr460nf1r3.dragoneye.core.ui.time.ShownTime
 import org.dr460nf1r3.dragoneye.core.ui.time.age
@@ -40,10 +30,9 @@ import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertAction
 import org.dr460nf1r3.dragoneye.feature.alerts.action.SilenceEnd
 import org.dr460nf1r3.dragoneye.feature.alerts.action.title
+import org.dr460nf1r3.dragoneye.feature.alerts.component.RunningMark
 import org.dr460nf1r3.dragoneye.feature.alerts.component.quietReason
 import org.dr460nf1r3.dragoneye.feature.alerts.component.startText
-
-private val HERO_MARK = 56.dp
 
 /** The state of the alert and the actions on it. */
 @Composable
@@ -57,59 +46,37 @@ internal fun AlertHero(
     onEvent: (ActionEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val container = MaterialTheme.colorScheme.containerOf(alert.severity.look)
     val quiet = alert.quietReason(silence, time)
-    Surface(
-        color = if (quiet == null) container.color else MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = if (quiet == null) container.onColor else MaterialTheme.colorScheme.onSurface,
-        shape = MaterialTheme.shapes.extraLargeIncreased,
-        modifier = modifier.fillMaxWidth(),
+    val colors = MaterialTheme.colorScheme
+    HeroCard(
+        container =
+            if (quiet == null) {
+                colors.containerOf(alert.severity.look)
+            } else {
+                SeverityContainer(color = colors.surfaceContainerHigh, onColor = colors.onSurface)
+            },
+        title = quiet ?: stringResource(R.string.alerts_active),
+        hint =
+            if (isStale) {
+                alert.startText(time, isStale = true)
+            } else {
+                stringResource(
+                    R.string.alerts_since,
+                    time.moment(alert.startedAt),
+                    time.age(alert.startedAt, AgePosition.INSIDE),
+                )
+            },
+        mark = { StatusMark(alert.severity.look, stringResource(alert.severity.title), size = it) },
+        modifier = modifier,
     ) {
-        CardColumn {
-            Header(
-                alert = alert,
-                quiet = quiet,
-                start =
-                    if (isStale) {
-                        alert.startText(time, isStale = true)
-                    } else {
-                        stringResource(
-                            R.string.alerts_since,
-                            time.moment(alert.startedAt),
-                            time.age(alert.startedAt, AgePosition.INSIDE),
-                        )
-                    },
-            )
-            Text(alert.summary ?: shownAlertName(alert.name), style = MaterialTheme.typography.headlineSmallEmphasized)
-            Actions(
-                profile = profile,
-                alert = alert,
-                isOnSeverity = quiet == null,
-                isRunning = isRunning,
-                onEvent = onEvent,
-            )
-        }
-    }
-}
-
-@Composable
-private fun Header(
-    alert: Alert,
-    quiet: String?,
-    start: String,
-) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.markGap),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        StatusMark(alert.severity.look, stringResource(alert.severity.title), size = HERO_MARK)
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = quiet ?: stringResource(R.string.alerts_active),
-                style = MaterialTheme.typography.titleMediumEmphasized,
-            )
-            Text(start, style = MaterialTheme.typography.bodyMedium)
-        }
+        Text(alert.summary ?: shownAlertName(alert.name), style = MaterialTheme.typography.headlineSmallEmphasized)
+        Actions(
+            profile = profile,
+            alert = alert,
+            isOnSeverity = quiet == null,
+            isRunning = isRunning,
+            onEvent = onEvent,
+        )
     }
 }
 
@@ -136,10 +103,7 @@ private fun Actions(
             isEnabled = !isRunning,
             onEvent = onEvent,
         )
-        if (isRunning) {
-            val description = stringResource(R.string.alerts_running)
-            LoadingIndicator(Modifier.semantics { contentDescription = description })
-        }
+        if (isRunning) RunningMark()
     }
 }
 

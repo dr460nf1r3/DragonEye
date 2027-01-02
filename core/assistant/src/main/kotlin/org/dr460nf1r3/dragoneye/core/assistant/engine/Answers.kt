@@ -6,6 +6,8 @@ import org.dr460nf1r3.dragoneye.core.assistant.chat.ChatTurn
 import org.dr460nf1r3.dragoneye.core.assistant.model.ModelMessage
 import org.dr460nf1r3.dragoneye.core.assistant.prompt.ScreenContext
 import org.dr460nf1r3.dragoneye.core.assistant.prompt.questionText
+import org.dr460nf1r3.dragoneye.core.assistant.tool.ToolName
+import org.dr460nf1r3.dragoneye.core.assistant.tool.Toolbox
 import org.dr460nf1r3.dragoneye.core.model.current
 
 private const val CONTINUE = "Continue your answer where it stopped."
@@ -18,10 +20,12 @@ internal class Answers(
     private val conversation: Conversation,
     private val moments: Moments,
 ) {
+    /** The model gets the [order], and the user sees the [question]. */
     suspend fun ask(
         run: Int,
         question: String,
         context: ScreenContext,
+        order: String = question,
     ) = whileOwned(run) {
         when (val ready = chatFor(question)) {
             is ChatStart.Start.Refused -> {
@@ -30,7 +34,7 @@ internal class Answers(
 
             is ChatStart.Start.Ready -> {
                 conversation.start(run, ready.chat)
-                conversation.changeDuring(run) { it.asked(question, context) }
+                conversation.changeDuring(run) { it.asked(question, context, order) }
                 answer(run)
             }
         }
@@ -68,11 +72,12 @@ internal class Answers(
     private fun Chat.asked(
         question: String,
         context: ScreenContext,
+        order: String,
     ): Chat {
         val known = turns.map { it.context }.lastOrNull { it != ScreenContext.Nothing }
         val new = if (context == known) ScreenContext.Nothing else context
         val message =
-            ModelMessage.User(questionText(question = question, context = new, notes = news(), moments = moments))
+            ModelMessage.User(questionText(question = order, context = new, notes = news(), moments = moments))
         val told = withNewsTold()
         return told.copy(messages = messages + message, turns = told.turns + ChatTurn(question, new))
     }
@@ -92,4 +97,38 @@ internal class Answers(
         val profile = services.own.current()
         services.own.whileOwned(profile?.id, work) ?: conversation.close(run)
     }
+}
+
+/** All parts that answer in a chat with these [rules]. */
+internal fun answersOf(
+    services: ChatServices,
+    toolbox: Toolbox,
+    conversation: Conversation,
+    moments: Moments,
+    rules: ChatRules = ChatRules(),
+): Answers {
+    val start = ChatStart(services = services, toolbox = toolbox, moments = moments, rules = rules)
+    val tools =
+        ToolRunner(
+            services = services,
+            toolbox = toolbox,
+            conversation = conversation,
+            moments = moments,
+            hasVerdict = ToolName.GIVE_VERDICT in rules.extraTools,
+        )
+    val loop =
+        AnswerLoop(
+            services = services,
+            start = start,
+            tools = tools,
+            conversation = conversation,
+            rounds = rules.rounds,
+        )
+    return Answers(
+        services = services,
+        start = start,
+        loop = loop,
+        conversation = conversation,
+        moments = moments,
+    )
 }

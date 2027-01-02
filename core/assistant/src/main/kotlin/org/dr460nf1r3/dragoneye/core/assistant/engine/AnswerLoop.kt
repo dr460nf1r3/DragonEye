@@ -15,13 +15,14 @@ internal class AnswerLoop(
     private val start: ChatStart,
     private val tools: ToolRunner,
     private val conversation: Conversation,
+    private val rounds: Int = AssistantLimits.TOOL_ROUNDS,
 ) {
     /** Null if the answer ended. */
     suspend fun run(run: Int): ChatProblem? {
         var round = Round.CALLED
         var problem: ChatProblem? = null
         var count = 0
-        while (round == Round.CALLED && problem == null && count < AssistantLimits.TOOL_ROUNDS) {
+        while (round == Round.CALLED && problem == null && count < rounds) {
             val chat = conversation.state.value.chat
             when (val request = chat?.let { start.requestFor(it) }) {
                 is ChatStart.Request.Ready -> round = roundOf(run, chat, request.request)

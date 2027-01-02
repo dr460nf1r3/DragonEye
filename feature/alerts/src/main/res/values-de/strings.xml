@@ -104,6 +104,7 @@
     <string name="alerts_choose_hint">Er öffnet sich hier, neben der Liste.</string>
     <string name="alerts_detail">Alert</string>
     <string name="alerts_since">Seit %1$s, %2$s</string>
+    <string name="alerts_severity_since">%1$s · seit %2$s</string>
     <string name="alerts_started">Begonnen: %1$s</string>
     <string name="alerts_gone">Dieser Alert feuert nicht</string>
     <string name="alerts_gone_at">Dieser Alert feuerte nicht, Stand %1$s</string>

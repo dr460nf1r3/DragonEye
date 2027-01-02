@@ -27,6 +27,7 @@ internal fun QuestionArea(
     draft: TextFieldState,
     actions: ChatActions,
     modifier: Modifier = Modifier,
+    label: String = stringResource(R.string.assistant_chat_question),
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.itemGap), modifier = modifier) {
         state.model?.let { ModelLine(it) }
@@ -39,7 +40,7 @@ internal fun QuestionArea(
         }
         InputField(
             state = draft,
-            label = stringResource(R.string.assistant_chat_question),
+            label = label,
             isEnabled = !state.isOffline,
             hint = if (state.isOffline) stringResource(R.string.assistant_chat_offline) else null,
             action = if (state.isRunning) stopAction(actions.onStop) else sendAction(state, draft, actions.onSend),

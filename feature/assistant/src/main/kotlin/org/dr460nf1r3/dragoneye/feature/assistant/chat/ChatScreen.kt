@@ -72,22 +72,31 @@ private fun chatMenu(
         listOf(
             Menu.Entry(stringResource(R.string.assistant_chat_new), actions.onNew, icon = Common.drawable.ui_add),
             Menu.Entry(stringResource(R.string.assistant_chat_kept), onOpenList, icon = Common.drawable.ui_history),
-            Menu.Entry(
-                label = stringResource(Common.string.ui_settings),
-                onClick = actions.onSettings,
-                icon = Common.drawable.ui_settings,
-            ),
+            settingsEntry(actions),
         )
-    val tokens =
-        state.tokens?.let { tokens ->
-            Menu.Entry(
-                label = stringResource(R.string.assistant_chat_tokens),
-                onClick = null,
-                detail = sentAndReceived(tokens),
-            )
-        }
-    return Menu(chats, listOfNotNull(tokens))
+    return Menu(chats, listOfNotNull(tokensEntry(state)))
 }
+
+@Composable
+@ReadOnlyComposable
+internal fun settingsEntry(actions: ChatActions): Menu.Entry =
+    Menu.Entry(
+        label = stringResource(Common.string.ui_settings),
+        onClick = actions.onSettings,
+        icon = Common.drawable.ui_settings,
+    )
+
+/** What the open chat costs. Null before its first answer. */
+@Composable
+@ReadOnlyComposable
+internal fun tokensEntry(state: ChatScreenState): Menu.Entry? =
+    state.tokens?.let { tokens ->
+        Menu.Entry(
+            label = stringResource(R.string.assistant_chat_tokens),
+            onClick = null,
+            detail = sentAndReceived(tokens),
+        )
+    }
 
 @Composable
 @ReadOnlyComposable
@@ -103,7 +112,7 @@ private fun sentAndReceived(tokens: TokenUsage): String {
 
 // Another action than the first tap, so a double tap does not confirm it.
 @Composable
-private fun ManyAlertsQuestion(
+internal fun ManyAlertsQuestion(
     state: ChatScreenState,
     actions: SuggestionActions,
 ) {

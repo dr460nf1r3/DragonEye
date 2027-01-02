@@ -8,12 +8,16 @@ import android.content.pm.PackageManager
 import android.os.SystemClock
 import androidx.core.app.NotificationManagerCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import org.dr460nf1r3.dragoneye.core.model.ProfileId
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val ID = 1
 private const val LONGEST_CHANGE_MILLISECONDS = 2_000L
+private val PAUSE = 50.milliseconds
 
 /** The notifications of this module that Android shows now, with a summary for each profile that has one. */
 @Singleton
@@ -62,6 +66,41 @@ internal class PostedNotifications
             updateSummary(tag.profile)
         }
 
+        /**
+         * Makes the [change] of a notification that is there, unless it is null. The answer of Android can be older
+         * than the post. A notification that the user removed is not there either, so it waits until this is certain.
+         */
+        suspend fun update(
+            tag: NotificationTag,
+            change: (Notification) -> Notification?,
+        ) {
+            withTimeoutOrNull(LONGEST_CHANGE_MILLISECONDS.milliseconds) { while (isLate(tag)) delay(PAUSE) }
+            updateNow(tag, change)
+        }
+
+        /** What the app showed last, also if Android still answers with the one before it. Null if it is not there. */
+        @Synchronized
+        fun latest(tag: NotificationTag): Notification? {
+            forgetOldChanges()
+            val shown = active[tag]
+            val change = changes[tag]
+            return if (shown == null || change == null) shown else change.notification
+        }
+
+        @Synchronized
+        private fun updateNow(
+            tag: NotificationTag,
+            change: (Notification) -> Notification?,
+        ) {
+            latest(tag)?.let(change)?.let { post(tag, it) }
+        }
+
+        @Synchronized
+        private fun isLate(tag: NotificationTag): Boolean {
+            forgetOldChanges()
+            return changes[tag]?.notification != null && tag !in active
+        }
+
         /** Call it after each change. Android removes all notifications of the group together with their summary. */
         @Synchronized
         fun updateSummary(profile: ProfileId) {
@@ -87,14 +126,18 @@ internal class PostedNotifications
         }
 
         private fun expectedOf(profile: ProfileId): Map<NotificationTag, Notification> {
-            val now = SystemClock.elapsedRealtime()
-            changes.values.removeIf { now - it.time > LONGEST_CHANGE_MILLISECONDS }
+            forgetOldChanges()
             return buildMap {
                 putAll(active)
                 changes.forEach { (tag, change) ->
                     if (change.notification == null) remove(tag) else put(tag, change.notification)
                 }
             }.filterKeys { it.profile == profile }
+        }
+
+        private fun forgetOldChanges() {
+            val now = SystemClock.elapsedRealtime()
+            changes.values.removeIf { now - it.time > LONGEST_CHANGE_MILLISECONDS }
         }
 
         private data class Change(

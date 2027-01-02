@@ -71,7 +71,7 @@ class ProfileMemoryTest {
                     "It is a part of the setup of one widget, and each dashboard that the user opens replaces it.",
                 "FcmPreferences" to "It has only the public values of the Firebase project.",
                 "Conversation" to
-                    "It is a part of the view model of one owner, which forgets the chat when another owner follows.",
+                    "It is a part of a view model or an investigation of one owner, and both forget it for the next.",
             )
     }
 }

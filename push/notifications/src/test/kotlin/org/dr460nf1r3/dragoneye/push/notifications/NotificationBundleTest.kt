@@ -17,7 +17,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 private const val DISK = "home/node"
@@ -209,12 +208,5 @@ class NotificationBundleTest {
     private fun importanceOf(notification: Notification): Int {
         val channel: NotificationChannel = phone.manager.getNotificationChannel(notification.channelId)
         return channel.importance
-    }
-
-    private inline fun Phone.slowly(changes: () -> Unit) {
-        val shadow = shadowOf(manager) as SlowShadow
-        shadow.answer = manager.activeNotifications
-        changes()
-        shadow.answer = null
     }
 }

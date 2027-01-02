@@ -94,10 +94,7 @@ internal class FileChatStore(
     override suspend fun forget(
         profile: ProfileId,
         end: ProfileEnd,
-    ): Outcome<Unit> =
-        when (end) {
-            ProfileEnd.DELETED, ProfileEnd.MOVED, ProfileEnd.SIGNED_OUT, ProfileEnd.SESSION_ENDED -> deleteAll(profile)
-        }
+    ): Outcome<Unit> = end.endSession { deleteAll(profile) }
 
     // Asks for the user in the lock, so a write cannot come after the deletion of a sign-out.
     private suspend fun <T> write(

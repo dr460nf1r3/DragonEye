@@ -30,6 +30,8 @@ private val ScreenContext.identity: Any
 
             is ScreenContext.OneAlert -> this::class to alert.fingerprint
 
+            is ScreenContext.Investigated -> this::class to alerts.map { it.fingerprint }
+
             is ScreenContext.OneDashboard -> this::class to uid
 
             is ScreenContext.Panel -> dashboard.uid to key

@@ -121,22 +121,3 @@ public class ChatEngine(
         answer = scope.launch { threads.calculate { work(run) } }
     }
 }
-
-private fun answersOf(
-    services: ChatServices,
-    toolbox: Toolbox,
-    conversation: Conversation,
-    moments: Moments,
-): Answers {
-    val start = ChatStart(services, toolbox, moments)
-    val tools =
-        ToolRunner(services = services, toolbox = toolbox, conversation = conversation, moments = moments)
-    val loop = AnswerLoop(services = services, start = start, tools = tools, conversation = conversation)
-    return Answers(
-        services = services,
-        start = start,
-        loop = loop,
-        conversation = conversation,
-        moments = moments,
-    )
-}

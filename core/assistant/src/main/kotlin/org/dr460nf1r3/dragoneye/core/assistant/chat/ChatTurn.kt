@@ -3,6 +3,7 @@ package org.dr460nf1r3.dragoneye.core.assistant.chat
 import kotlinx.serialization.Serializable
 import org.dr460nf1r3.dragoneye.core.assistant.prompt.ScreenContext
 import org.dr460nf1r3.dragoneye.core.assistant.suggest.Suggestion
+import org.dr460nf1r3.dragoneye.core.notify.Verdict
 
 /** A question with everything that followed it. */
 @Serializable
@@ -18,6 +19,8 @@ public data class ChatTurn(
     val suggestions: List<Suggestion> = emptyList(),
     /** Null while the answer runs. */
     val end: TurnEnd? = null,
+    /** Only in the first turn of an investigation. */
+    val verdict: Verdict? = null,
 ) {
     val answer: String
         get() = (texts + partial).filter(String::isNotBlank).joinToString("\n\n")

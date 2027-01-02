@@ -16,6 +16,7 @@ internal class AlertCards
     @Inject
     constructor(
         @param:ApplicationContext private val context: Context,
+        private val investigations: InvestigationCards,
         private val group: ProfileGroup,
         private val links: NotificationLinks,
         private val intents: ActionIntents,
@@ -26,37 +27,41 @@ internal class AlertCards
             content: AlertNotification,
         ): Notification {
             val worst = content.alerts.first()
-            val text = context.linesOf(content.alerts)
-            val link = links.open(profile.id, content.labels)
+            val alert =
+                AlertCard(
+                    text = context.linesOf(content.alerts),
+                    counts = context.countsOf(content.alerts),
+                    alertsLink = links.open(profile.id, content.labels),
+                    investigationLink = links.openInvestigation(profile.id, content.key),
+                )
             val card =
                 cardIn(profile, content)
                     .setContentTitle(context.titleOf(worst))
-                    .setContentText(text.lineSequence().first())
-                    .setStyle(NotificationCompat.BigTextStyle().bigText(text))
                     .setSubText(profile.name)
-                    .setContentIntent(link)
                     .setAutoCancel(true)
                     .setWhen(worst.startedAt.toEpochMilli())
                     .setShowWhen(true)
                     .setSilent(content.delivery == Delivery.SILENT)
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-                    .setPublicVersion(publicCardOf(profile, content))
+                    .keepAlert(alert)
             NotificationAction.entries.forEach { action ->
                 val alerts = content.alerts.mapTo(mutableSetOf(), Alert::fingerprint)
                 val touch = AlertTouch(NotificationTag.forGroup(profile.id, content.key), action, alerts)
                 card.addAction(intents.button(touch, permission.needsUnlock()))
             }
-            return card.addAction(0, context.getString(R.string.notifications_open), link).build()
+            return investigations.draw(
+                card = card,
+                public = publicCardOf(profile, content),
+                alert = alert,
+                state = content.investigation,
+            )
         }
 
         private fun publicCardOf(
             profile: Profile,
             content: AlertNotification,
-        ): Notification =
-            cardIn(profile, content)
-                .setContentTitle(context.getString(R.string.notifications_public))
-                .setContentText(context.countsOf(content.alerts))
-                .build()
+        ): NotificationCompat.Builder =
+            cardIn(profile, content).setContentTitle(context.getString(R.string.notifications_public))
 
         private fun cardIn(
             profile: Profile,

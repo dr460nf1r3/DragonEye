@@ -24,6 +24,8 @@ These items have no proof, because they need a device or a service that the test
 - A login with another OIDC provider than Authelia and GitLab.
 - A push through a real UnifiedPush distributor, and the notification actions on the lock screen of a phone. It is not
   known if push services other than ntfy accept a VAPID signature without a contact address.
+- The [investigation of new alerts](alert-investigation.md) with a real model on a phone: its time and its tokens, the delay
+  while the phone sleeps, and if Android keeps the bold type of the verdict.
 - The look of the Live Update of a silence, and how late WorkManager starts it in Doze.
 - The installation and the update with Obtainium, and the login while both flavors are installed.
 - The memory of the relay (`-Xmx128m`) with 1,000 devices that have matchers.

@@ -11,14 +11,19 @@ public data class AssistantChoice(
     /** Null is the default prompt, so a new version of the app can improve it. */
     val prompt: String? = null,
     val areChatsKept: Boolean = true,
+    val investigation: InvestigationChoice = InvestigationChoice(),
 )
 
 /**
- * The choice after a [change], for each store. With another connection, the access is read only, also if the [change]
- * says something else, because the user agreed to the access of one model.
+ * The choice after a [change], for each store. With another connection, the access is read only and the app
+ * investigates nothing by itself, also if the [change] says something else, because the user agreed to both for one
+ * model.
  */
 public fun AssistantChoice.changedBy(change: (AssistantChoice) -> AssistantChoice): AssistantChoice {
     val changed = change(this)
     val isSameModel = changed.connection == null || changed.connection == connection
-    return if (isSameModel) changed else changed.copy(access = Access.READ_ONLY)
+    return if (isSameModel) changed else changed.forAnotherServer()
 }
+
+internal fun AssistantChoice.forAnotherServer(): AssistantChoice =
+    copy(access = Access.READ_ONLY, investigation = investigation.copy(isOn = false))

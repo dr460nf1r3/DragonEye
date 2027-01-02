@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_investigation_waiting">Not started yet</string>
+    <string name="assistant_investigation_waiting_hint">The investigation waits for Android, for example for a network.</string>
+    <string name="assistant_investigation_running">Investigating</string>
+    <string name="assistant_investigation_running_hint">The assistant reads your stack. The verdict comes here and into the notification.</string>
+    <string name="assistant_investigation_failed">Not investigated</string>
+    <string name="assistant_investigation_too_long">The investigation took too long.</string>
+    <string name="assistant_investigation_turned_off">The assistant was turned off or got another model during the work.</string>
+    <string name="assistant_investigation_since">Since %1$s</string>
+    <string name="assistant_investigation_by">By the assistant at %1$s</string>
+    <string name="assistant_investigation_ask">Ask for the cause</string>
+    <string name="assistant_investigation_question">Ask about this alert</string>
+    <string name="assistant_investigation_not_kept">This phone does not have the answer behind the verdict. A new question starts a chat with the alert and the verdict.</string>
+    <string name="assistant_investigation_over">This alert is over</string>
+    <string name="assistant_investigation_over_hint">An investigation goes away with the end of its alert.</string>
+    <string name="assistant_verdict_step_in">Step in</string>
+    <string name="assistant_verdict_step_in_hint">Something is broken or gets worse, and it does not end by itself.</string>
+    <string name="assistant_verdict_can_be_silenced">Can be silenced</string>
+    <string name="assistant_verdict_can_be_silenced_hint">The cause is known or harmless, or the problem is over.</string>
+    <string name="assistant_verdict_not_clear">Not clear</string>
+    <string name="assistant_verdict_not_clear_hint">The data is missing or does not agree.</string>
+    <string name="assistant_new_alerts">New alerts</string>
+    <string name="assistant_investigate">Investigate new alerts</string>
+    <string name="assistant_investigate_hint">The notification gets a verdict: step in, or can be silenced</string>
+    <string name="assistant_investigate_from">From this severity</string>
+    <string name="assistant_investigate_all">All alerts</string>
+    <string name="assistant_investigate_most">At most in one hour</string>
+    <string name="assistant_investigate_most_hint">Each one costs tokens. More alerts come without a verdict.</string>
+    <string name="assistant_investigate_question">Investigate without a question?</string>
+    <string name="assistant_investigate_what">The app then sends alerts, metrics and log lines to %1$s by itself, also while you do not use the phone.</string>
+    <string name="assistant_investigate_risk">It only reads, also with the access “Free queries”. A verdict can be wrong, so each alert still comes with its usual sound.</string>
+    <string name="assistant_investigate_blocked">The notifications are off</string>
+    <string name="assistant_investigate_blocked_hint">The app investigates only alerts that come as a notification. Turn on the notifications of this profile and the permission in Android.</string>
+    <string name="assistant_investigate_open_notifications">Open notifications</string>
+</resources>

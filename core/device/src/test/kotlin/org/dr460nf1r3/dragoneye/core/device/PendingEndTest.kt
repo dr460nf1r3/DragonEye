@@ -75,6 +75,7 @@ class PendingEndTest {
             files.recentDashboards.add(SAMPLE_PROFILE, RecentDashboard(uid = "node", openedAt = KEPT_AT))
             files.assistant.update(HOME) { it.copy(prompt = "Be short.") }
             files.chats.save(sampleChat(profile = HOME))
+            files.investigations.updateState(HOME) { it.copy(starts = listOf(KEPT_AT)) }
             files.offline.updateState(HOME) {
                 it.copy(hasStars = true, lastRun = RefreshRun(KEPT_AT, RefreshRun.End.COMPLETE, dashboards = 1))
             }
@@ -132,12 +133,30 @@ class PendingEndTest {
                     .first()
                     .isNotEmpty()
             },
+            "investigations".takeIf {
+                files.investigations
+                    .state(HOME)
+                    .first()
+                    .starts
+                    .isNotEmpty()
+            },
         )
 
     @Test
     fun `no file shows data that must go, until it is gone`() =
         runTest {
-            val all = listOf("alerts", "queries", "templates", "recent", "run", "shown", "widget", "chats")
+            val all =
+                listOf(
+                    "alerts",
+                    "queries",
+                    "templates",
+                    "recent",
+                    "run",
+                    "shown",
+                    "widget",
+                    "chats",
+                    "investigations",
+                )
             assertEquals(all, visible())
             (ProfileEnd.entries - ProfileEnd.SESSION_ENDED).forEach { end ->
                 files.pendingEnds.add(PendingEnd(HOME, end))

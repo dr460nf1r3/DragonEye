@@ -1,6 +1,5 @@
 package org.dr460nf1r3.dragoneye.feature.alerts.detail
 
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -11,13 +10,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
-import kotlinx.coroutines.launch
 import org.dr460nf1r3.dragoneye.core.alerts.Fingerprint
 import org.dr460nf1r3.dragoneye.core.model.OwnProfile
 import org.dr460nf1r3.dragoneye.core.ui.feed.KEEP_FOR_ROTATION
-import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionEvent
-import org.dr460nf1r3.dragoneye.feature.alerts.action.ActionState
 import org.dr460nf1r3.dragoneye.feature.alerts.action.AlertControl
+import org.dr460nf1r3.dragoneye.feature.alerts.action.FeedActionsViewModel
 import org.dr460nf1r3.dragoneye.feature.alerts.feed.AlertFeed
 
 @HiltViewModel(assistedFactory = AlertDetailViewModel.Factory::class)
@@ -27,9 +24,9 @@ internal class AlertDetailViewModel
         @Assisted fingerprint: String,
         private val own: OwnProfile,
         private val earlier: EarlierOccurrences,
-        private val feed: AlertFeed,
-        private val control: AlertControl,
-    ) : ViewModel() {
+        feed: AlertFeed,
+        control: AlertControl,
+    ) : FeedActionsViewModel(feed, control) {
         private val key = Fingerprint(fingerprint)
 
         val state: StateFlow<AlertDetailState> =
@@ -39,16 +36,6 @@ internal class AlertDetailViewModel
                     started = KEEP_FOR_ROTATION,
                     initialValue = AlertDetailState.Loading,
                 )
-
-        val actions: StateFlow<ActionState> = control.state
-
-        fun refresh() {
-            feed.refresh()
-        }
-
-        fun handle(event: ActionEvent) {
-            viewModelScope.launch { control.handle(event, feed) }
-        }
 
         private fun occurrences(): Flow<Occurrences> =
             combine(own.profile, feed.refreshes, ::Pair).transformLatest { (profile, _) ->

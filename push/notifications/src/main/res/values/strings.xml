@@ -69,4 +69,21 @@
     <string name="notifications_not_ended">Not ended: %1$s</string>
     <string name="notifications_restoring">Restoring the silence</string>
     <string name="notifications_over">It was over before your touch. Open the app to silence the alerts again.</string>
+
+    <!-- The verdict of the assistant is the first line in bold, and its reason comes after it. -->
+    <string name="notifications_verdict" translatable="false">%1$s.</string>
+    <string name="notifications_step_in">Step in</string>
+    <string name="notifications_can_be_silenced">Can be silenced</string>
+    <string name="notifications_not_clear">Not clear</string>
+    <string name="notifications_no_answer">The model gave no clear answer.</string>
+    <string name="notifications_public_verdict" translatable="false">%1$s · %2$s</string>
+    <string name="notifications_investigating">Investigating</string>
+    <string name="notifications_not_investigated">Not investigated: %1$s</string>
+    <string name="notifications_model_unreachable">the model server does not answer</string>
+    <string name="notifications_model_key_refused">the model server refused the key</string>
+    <string name="notifications_model_limit">the limit at the provider is reached</string>
+    <string name="notifications_model_refused">the model refused to answer</string>
+    <string name="notifications_model_too_long">it took too long</string>
+    <string name="notifications_model_off">the assistant was turned off or changed</string>
+    <string name="notifications_model_failed">the model server has a problem</string>
 </resources>

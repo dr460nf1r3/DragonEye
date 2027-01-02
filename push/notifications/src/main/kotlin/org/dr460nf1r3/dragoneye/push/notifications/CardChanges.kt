@@ -30,8 +30,11 @@ internal class CardChanges
             text: String,
         ): NotificationCompat.Builder {
             val content = shown.original.extras.getCharSequence(NotificationCompat.EXTRA_BIG_TEXT)
-            val style = NotificationCompat.BigTextStyle().bigText(listOfNotNull(text, content).joinToString("\n"))
-            return originalOf(shown).setContentText(text).setStyle(style).keepOriginal(shown.original)
+            val style = NotificationCompat.BigTextStyle().bigText(linesOf(text, content))
+            return originalOf(shown)
+                .setContentText(text)
+                .setStyle(style)
+                .keepOriginal(shown.original)
         }
 
         /** The app cannot open itself from the background, so the user must do it. */

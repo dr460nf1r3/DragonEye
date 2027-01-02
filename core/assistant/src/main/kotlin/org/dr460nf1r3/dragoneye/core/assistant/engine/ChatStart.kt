@@ -22,6 +22,7 @@ internal class ChatStart(
     private val services: ChatServices,
     private val toolbox: Toolbox,
     private val moments: Moments,
+    private val rules: ChatRules = ChatRules(),
 ) {
     suspend fun chatFor(
         profile: Profile,
@@ -29,12 +30,13 @@ internal class ChatStart(
     ): Start {
         val choice = services.settings.choice(profile.id).first()
         val connection = choice.connection?.let { find(it) } ?: return Start.Refused(ChatProblem.OFF)
+        val access = choice.access.coerceAtMost(rules.mostAccess)
         val setup =
             ChatSetup(
                 connection = connection.forChat(),
-                prompt = AssistantPrompt.complete(choice.prompt, profile, choice.access),
-                access = choice.access,
-                tools = toolbox.namesFor(profile, choice.access),
+                prompt = AssistantPrompt.complete(choice.prompt, profile, access),
+                access = access,
+                tools = toolbox.namesFor(profile, access) + rules.extraTools,
             )
         return Start.Ready(
             Chat(

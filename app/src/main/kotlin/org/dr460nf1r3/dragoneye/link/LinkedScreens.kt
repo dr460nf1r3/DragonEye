@@ -8,6 +8,7 @@ import org.dr460nf1r3.dragoneye.core.surface.SurfaceDestination
 import org.dr460nf1r3.dragoneye.core.wear.PhoneTarget
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertKey
 import org.dr460nf1r3.dragoneye.feature.alerts.navigation.AlertListKey
+import org.dr460nf1r3.dragoneye.feature.assistant.navigation.InvestigationKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.DashboardListKey
 import org.dr460nf1r3.dragoneye.feature.dashboards.navigation.FullScreenPanelKey
@@ -31,6 +32,10 @@ internal fun Link.toScreens(profile: ProfileId): LinkedScreens =
                 profile,
                 AlertListKey(labels.map { (name, value) -> LabelMatcher(name = name, value = value) }),
             )
+        }
+
+        is Link.Investigation -> {
+            above(profile, InvestigationKey(group.value))
         }
 
         is Link.Problem -> {

@@ -28,6 +28,7 @@ import org.dr460nf1r3.dragoneye.core.device.settings.FileAppLockSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAppearanceSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileAssistantSettings
 import org.dr460nf1r3.dragoneye.core.device.settings.FileChatStore
+import org.dr460nf1r3.dragoneye.core.device.settings.FileInvestigationStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileLogSettingsStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileNotificationStore
 import org.dr460nf1r3.dragoneye.core.device.settings.FileOfflineStore
@@ -132,17 +133,21 @@ internal class DeviceFiles(
             pending = pendingEnds.ends,
             logger = logger,
         )
+
+    // For the data that goes at each end, also at the one of a session.
+    private val sessionOwners =
+        StoredProfileOwners(
+            profiles = savedProfiles,
+            userOf = life.userOf,
+            pending = pendingEnds.ends,
+            isHidden = Set<PendingEnd>::hasEndOf,
+        )
+    val investigations = FileInvestigationStore(encrypted, logger, sessionOwners)
     val chats =
         FileChatStore(
             folders = OwnedFolders(File(sealed, "chats"), logger),
             key = key,
-            owners =
-                StoredProfileOwners(
-                    profiles = savedProfiles,
-                    userOf = life.userOf,
-                    pending = pendingEnds.ends,
-                    isHidden = Set<PendingEnd>::hasEndOf,
-                ),
+            owners = sessionOwners,
             clock = clock,
             logger = logger,
             disk = disk,

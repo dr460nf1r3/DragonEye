@@ -399,12 +399,12 @@ The content of the screen and each result are between `<data>` and `</data>`, an
 - A sign-out, the end of a session, another Grafana URL and the removal of a profile delete the chats as section 4.7 of the base
   specification says for the query history. The connections stay until the user deletes them.
 - The app does not follow redirects, so the key cannot go to another host.
-- The app lock covers the chat like each other screen. Nothing of a chat is in a notification, a widget or on the watch.
+- The app lock covers the chat like each other screen. Nothing of a chat is in a widget or on the watch. A notification has only
+  the verdict of an [investigation](alert-investigation.md) with its reason, and the lock screen does not show the reason.
 
 ## 9. Not included
 
 - Suggestions that are carried out without a confirmation, also as an option.
-- A run in the background or after an alert, for example a first analysis in the notification.
 - Dashboard editing, which the app does not have either.
 - Voice, images and files as input, a search in the web, and MCP servers.
 - A model on the phone.
