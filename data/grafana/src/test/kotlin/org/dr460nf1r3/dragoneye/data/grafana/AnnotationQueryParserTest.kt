@@ -55,6 +55,46 @@ class AnnotationQueryParserTest {
     }
 
     @Test
+    fun `reads the queries of a dashboard of the v2 form`() {
+        val parsed =
+            parser.parse(
+                json(
+                    """
+                    {"annotations": [
+                      {"kind": "AnnotationQuery", "spec": {
+                        "name": "Annotations & Alerts", "enable": false, "hide": true, "builtIn": true,
+                        "iconColor": "rgba(0, 211, 255, 1)", "legacyOptions": {"type": "dashboard"},
+                        "query": {"kind": "DataQuery", "group": "grafana", "version": "v0", "spec": {},
+                                  "datasource": {"name": "-- Grafana --"}}}},
+                      {"kind": "AnnotationQuery", "spec": {
+                        "name": "Restarts", "enable": true, "hide": false, "iconColor": "red",
+                        "filter": {"ids": [3], "exclude": true}, "legacyOptions": {"titleFormat": "{{job}}"},
+                        "query": {"kind": "DataQuery", "group": "prometheus", "version": "v0",
+                                  "datasource": {"name": "prometheus"}, "spec": {"expr": "changes(up[5m])"}}}}
+                    ]}
+                    """.trimIndent(),
+                ),
+            )
+
+        val restarts =
+            AnnotationQuery(
+                name = "Restarts",
+                color = "red",
+                isOn = true,
+                isHidden = false,
+                isBuiltIn = false,
+                source =
+                    Source.Prometheus(
+                        sourceUid = "prometheus",
+                        expression = "changes(up[5m])",
+                        titleFormat = "{{job}}",
+                    ),
+                panels = PanelChoice(ids = listOf(3), isExcluding = true),
+            )
+        assertEquals(listOf(BUILT_IN.copy(isOn = false), restarts), parsed)
+    }
+
+    @Test
     fun `a query cannot ask for more than the app shows`() {
         val source = sourceOf("""$GRAFANA, "type": "dashboard", "limit": 1000000""")
 

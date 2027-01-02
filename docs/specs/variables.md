@@ -46,7 +46,8 @@ The variables of a dashboard work in the app as they do in Grafana 13.4.
 - Only the newer API has the annotations of the dashboard, for example its folder and its shared variables. The classic
   API does not have them.
 - A conversion drops a variable of an unknown type. The app thus reads a classic dashboard only as `v1`.
-- `data:grafana` writes the variables, the settings and the panels of the v2 form with the names of the classic form.
+- `data:grafana` writes the variables, the settings, the panels and the annotation queries of the v2 form with the names of
+  the classic form.
   One parser thus reads the options of both, and only `data:grafana` knows that two forms exist.
 - The v2 parser reads the grid, the automatic grid, rows, tabs and rows in rows.
 - The automatic grid becomes a grid with 24 columns. The height of its rows is rounded up to whole rows of the grid. A
