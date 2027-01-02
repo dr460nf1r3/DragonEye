@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
+private const val ANNOTATIONS = "annotations"
 private const val DATA_SOURCE = "datasource"
 private const val CURRENT = "current"
 private const val QUERY = "query"
@@ -80,6 +81,24 @@ internal fun classicVariable(variable: JsonObject): JsonObject {
             CURRENT to if (current is JsonPrimitive) JsonObject(mapOf("value" to current)) else null,
         )
     return spec.with(changes + numbers)
+}
+
+/** The annotation queries of both forms, as the classic form has them. */
+internal fun classicAnnotationQueries(dashboard: JsonObject): List<JsonObject> =
+    if (dashboard[ANNOTATIONS] is JsonArray) {
+        dashboard.groups(ANNOTATIONS).map { classicAnnotationQuery(it.group(SPEC)) }
+    } else {
+        dashboard.group(ANNOTATIONS).groups("list")
+    }
+
+// An old plugin has its options outside of the query, and the v2 form has them in an object of their own.
+private fun classicAnnotationQuery(spec: JsonObject): JsonObject {
+    val query = spec.group(QUERY)
+    return JsonObject(spec.group("legacyOptions") + spec).with(
+        DATA_SOURCE to sourceOf(query),
+        "target" to query.group(SPEC).takeIf { it.isNotEmpty() },
+        "builtIn" to JsonPrimitive(1).takeIf { spec.flag("builtIn") == true },
+    )
 }
 
 /** The panel of the v2 form as the classic form has it. The [repeat] is a part of the layout there. */
