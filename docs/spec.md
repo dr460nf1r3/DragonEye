@@ -1091,7 +1091,7 @@ scripts/tests/          tests of the scripts
 AGENTS.md
 cliff.toml
 renovate.json
-.github/workflows/      ci.yml, docs.yml and gradient-worker.yml
+.github/workflows/      ci.yml and docs.yml
 ```
 
 ### 7.2 Development shell
@@ -1210,6 +1210,7 @@ The jobs download the libraries of Gradle from the mirror of Maven Central that 
 | Sign            | Signed APKs of both flavors and of the watch app, the F-Droid repository and checksums, after the approval                                                            | Tags only  |
 | Release         | A build provenance attestation and a GitHub release with the signed files, the relay archive and the checksums                                                        | Tags only  |
 | Relay image     | The container image of the relay for amd64 and arm64 in the GitHub registry, and its attestation                                                                      | Tags only  |
+| Relay cache     | The package of the relay for x86_64 in the Gradient cache `dr460nf1r3`                                                                                                | Tags only  |
 | Website         | The documentation and the F-Droid repository on GitHub Pages, through the workflow `docs.yml`                                                                         | Tags only  |
 
 Rules for all jobs:
@@ -1219,7 +1220,6 @@ Rules for all jobs:
 - The job names are stable. The flake check `pipeline` compares them with the table in the user documentation.
 - `scripts/check-pipeline.sh` is the flake check `pipeline`. It reads each workflow and each composite action, and it has a list of the permitted files. A new file fails until somebody adds it to the list.
 - Each action is pinned to a commit digest. The default permission is `contents: read`. The script has the permissions of each job that needs others, and only the jobs `Release` and `Relay image` and the job that deploys the website can write.
-- `gradient-worker.yml` is not a part of the pipeline. The Gradient server at `public.gradient.ci` starts it for its builds and sends it the commands. It thus has no secret and no access to the repository, and its only permission is `id-token: write` for the login to the server. The flake check `pipeline` refuses more.
 - Each checkout has `persist-credentials: false`, so the token of the job is not in `.git/config`.
 - A shell script gets the values of GitHub through environment variables, because an expression in the script would become a part of it. No script traces its commands, because a trace prints secrets.
 - A new push stops the run of a pull request. Nothing stops a run for `main` or for a tag, or a manual run. The event is a part of the concurrency group, so a manual run of a branch does not share the group of its pull request.
@@ -1270,6 +1270,14 @@ Rules for the job `Relay image`:
 - It runs after `Release`, so there is no image of a version without a release. It has no key and no environment, and it can write packages but not the repository.
 - It builds the image itself, because the image is a pure function of the commit. Gradle and its plugins run in the sandbox of Nix, without a network and without the token. The job trusts only `cache.nixos.org`, the same as `Sign`. `Flake check` builds the same index for each branch, and `scripts/check-pipeline.sh` refuses a `Flake check` that does not build.
 - Only the step that pushes gets the token. `scripts/publish-relay-image.sh` compares the digest in the registry with the one of the build, and moves the tag `latest` last. The attestation is for this digest.
+
+Rules for the job `Relay cache`:
+
+- It uploads one store path for each release, the output of `packages.relay`, which has about 24 MiB. The repository has no Gradient task and no Gradient worker, because a build on the Gradient server also stores the sources and the build inputs, such as Gradle with 133 MB, and does so for each push.
+- `gradient cache upload` has the option `--no-closure`. The 12 other paths that the relay needs at run time have about 620 MiB, and `cache.nixos.org` has all of them.
+- `scripts/publish-relay-cache.sh` refuses a store path that is not the relay of the tag. It pins the path, because the garbage collection of the server deletes an upload that no build of the server needs.
+- The job runs after `Release`, so the cache has no version without a release. It has the same Nix settings as `Relay image`, and its only permission is `contents: read`.
+- The API key of the cache is the secret `GRADIENT_TOKEN` of the environment `relay-cache`. Only the step that uploads gets it. The key should only have access to this cache. Somebody who has it could offer a changed relay that the cache signs, so the environment should only permit version tags.
 
 If the signing key is lost, users cannot update the app and must install it again. A copy of the key must thus exist outside GitHub.
 

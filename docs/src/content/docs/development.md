@@ -266,6 +266,11 @@ scripts/update-relay-lock.sh
 The script downloads all files again, because it starts Gradle with an empty cache. If
 Maven Central refuses the downloads, wait and repeat the command.
 
+The job `Relay cache` uploads this package to the [binary cache](relay.md#nixos) after each release. It needs an
+API key of the Gradient server with write access to the cache. Save the key as the secret `GRADIENT_TOKEN` in a
+GitHub environment with the name `relay-cache`, and permit only version tags for this environment. Without
+the key, only the job `Relay cache` fails, and the release is complete. Save the key and start the job again.
+
 ### Relay image
 
 `nix build .#relay-image` makes the [container image](relay.md#container) of the relay for the processor of
@@ -330,6 +335,7 @@ Google hosts. The repositories of the project do not change. On a cloud machine 
 | `Sign`            | Signed APKs, the F-Droid repository and checksums, after an approval                                                | tags       |
 | `Release`         | The attestation and the GitHub release with the files of `Sign`                                                     | tags       |
 | `Relay image`     | The container image of the relay in the registry of GitHub, and its attestation                                     | tags       |
+| `Relay cache`     | The Nix package of the relay in the binary cache                                                                    | tags       |
 | `Website`         | The documentation and the F-Droid repository of the release on GitHub Pages                                         | tags       |
 
 `Flake check` runs first, and a job does not start if a job that it needs has
@@ -362,7 +368,7 @@ Then add a branch rule for `main` that requires the check `Pipeline result`.
 
 ### Manual start
 
-A pull request runs all jobs except `Release tag`, `Sign`, `Release` and `Website`. To run the pipeline for a
+A pull request runs all jobs except `Release tag` and the jobs that follow `Pipeline result`. To run the pipeline for a
 branch that has no pull request, push the branch and start the workflow for it:
 
 ```bash
@@ -371,7 +377,7 @@ gh workflow run ci.yml --ref <branch>
 
 You can also open _Actions_ on GitHub, select the workflow _Pipeline_, click _Run workflow_ and choose the branch.
 
-A manual start on a branch runs all jobs except `Release tag`, `Sign`, `Release` and `Website`. If `End to end` fails or
+A manual start on a branch runs the same jobs as a pull request. If `End to end` fails or
 is skipped, `Pipeline result` fails as well. A later push to the branch does not stop the run, but a second manual
 start on the same branch waits until the first one has ended. A manual start on a version tag runs the
 release too, which waits for its approval.
