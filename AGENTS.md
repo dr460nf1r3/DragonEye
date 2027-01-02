@@ -53,7 +53,7 @@ your task before you start.
 - `docs/`: `spec.md`, `specs/`, and a Starlight project with the user documentation in `docs/src/content/docs/`.
 - `.github/workflows/`: `ci.yml` is the pipeline of section 7.6, from the flake checks
   to the signed release. `docs.yml` publishes the documentation and the F-Droid repository.
-  `gradient-worker.yml` runs Gradient builds. `.github/enable-triggers.patch` has the applied triggers of `ci.yml`.
+  `.github/enable-triggers.patch` has the applied triggers of `ci.yml`.
 
 ### New modules
 

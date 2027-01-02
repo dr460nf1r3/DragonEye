@@ -31,7 +31,6 @@ export GIT_CEILING_DIRECTORIES=${work%/*}
 patch=.github/enable-triggers.patch
 ci=json/.github/workflows/ci.yml.json
 docs=json/.github/workflows/docs.yml.json
-worker=json/.github/workflows/gradient-worker.yml.json
 manual='.on == {workflow_dispatch: null}'
 website='.on == {workflow_dispatch: null, workflow_call: null}'
 final='.on == {workflow_dispatch: null, pull_request: null,
@@ -54,8 +53,7 @@ else
 fi
 
 # A new file has rules of its own, so somebody has to add it here on purpose.
-pipeline=(.github/workflows/ci.yml .github/workflows/docs.yml)
-workflows=("${pipeline[@]}" .github/workflows/gradient-worker.yml)
+workflows=(.github/workflows/ci.yml .github/workflows/docs.yml)
 actions=(.github/actions/gradle-cache/action.yml .github/actions/setup-nix/action.yml)
 mirror=.github/actions/gradle-cache/maven-central-mirror.init.gradle.kts
 unknown=$(find .github/workflows .github/actions ! -type d | grep --invert-match --line-regexp --fixed-strings \
@@ -89,17 +87,16 @@ for file in "${workflows[@]}" "${actions[@]}"; do
 			| all(. == {contents: "read"})' "$json"
 	rule "a job that can write must not name a secret" \
 		'[.jobs[]? | select(.permissions | tostring | test("write"))] | tostring | test("\\bsecrets\\b"; "i") | not' "$json"
-	rule "only the signing step and the F-Droid step of the job sign may read secrets, and $file does it too" \
+	rule "only the signing step, the F-Droid step and the step that uploads the relay may read secrets, and $file does it too" \
 		'del(.jobs.sign.steps[]? | select(.run // "" | test("scripts/(sign-release|build-fdroid-repo)\\.sh")))
+		| del(.jobs["relay-cache"].steps[]? | select(.run // "" | test("scripts/publish-relay-cache\\.sh")))
 		| tostring | test("\\bsecrets\\b"; "i") | not' "$json"
 done
 for file in "${workflows[@]}"; do
 	json=json/$file.json
 	rule "$file must not have environment variables or defaults for all jobs" \
 		'has("env") or has("defaults") | not' "$json"
-done
-for file in "${pipeline[@]}"; do
-	rule "$file must only have the permission contents: read" '.permissions == {contents: "read"}' "json/$file.json"
+	rule "$file must only have the permission contents: read" '.permissions == {contents: "read"}' "$json"
 done
 trace='\bset +-[a-z]*x|-o +xtrace|\bbash +-[a-z]*x'
 ! grep --recursive --line-number --extended-regexp "$trace" .github/workflows .github/actions "$root"/scripts/*.sh >&2 ||
@@ -109,15 +106,16 @@ rule "docs.yml must start only manually, and after a release" "$website" "$docs"
 rule "$patch must add the triggers of section 7.6 of the specification" "$final" "$ci"
 actionlint .github/workflows/*.yml || fail "actionlint refuses the workflows with the final triggers"
 
-rule "only the job sign may use an environment" \
-	'[.jobs | to_entries[] | select(.value.environment) | [.key, .value.environment]] == [["sign", "release"]]' "$ci"
+rule "only the jobs sign and relay-cache may use an environment, and each has its own" \
+	'[.jobs | to_entries[] | select(.value.environment) | [.key, .value.environment]] == [["sign", "release"], ["relay-cache", "relay-cache"]]' "$ci"
 permissions='[.jobs | to_entries[] | select(.value | has("permissions")) | {key, value: .value.permissions}] | from_entries'
 rule "the permissions of the jobs in ci.yml must be the ones in scripts/check-pipeline.sh" "$permissions == {
 	\"release-tag\": {contents: \"read\", actions: \"read\"},
 	website: {contents: \"read\", pages: \"write\", \"id-token\": \"write\"},
 	sign: {contents: \"read\"},
 	release: {contents: \"write\", \"id-token\": \"write\", attestations: \"write\"},
-	\"relay-image\": {contents: \"read\", packages: \"write\", \"id-token\": \"write\", attestations: \"write\"}}" "$ci"
+	\"relay-image\": {contents: \"read\", packages: \"write\", \"id-token\": \"write\", attestations: \"write\"},
+	\"relay-cache\": {contents: \"read\"}}" "$ci"
 rule "the permissions of the jobs in docs.yml must be the ones in scripts/check-pipeline.sh" "$permissions == {
 	deploy: {pages: \"write\", \"id-token\": \"write\"}}" "$docs"
 rule "only the job deploy of docs.yml may use an environment, and it must be github-pages" \
@@ -219,6 +217,29 @@ rule "the job relay-image must attest the image that it pushed" \
 	".jobs[\"relay-image\"].steps[4].with == {\"subject-name\": \"ghcr.io/dr460nf1r3/dragoneye-relay\",
 		\"subject-digest\": \"\${{ steps.push.outputs.digest }}\"}" "$ci"
 
+rule "the job relay-cache must run after the job release of a tag" \
+	".jobs[\"relay-cache\"] | .needs == \"release\"
+		and .if == \"github.ref_type == 'tag' && !cancelled() && needs.release.result == 'success'\"" "$ci"
+rule "the job relay-cache must not have environment variables, defaults or a container for all steps" \
+	'.jobs["relay-cache"] | has("env") or has("defaults") or has("container") or has("services") | not' "$ci"
+cat >cache-steps.json <<'JSON'
+[
+	{"uses": "actions/checkout"},
+	{"uses": "cachix/install-nix-action"},
+	{"run": "nix build .#relay --out-link relay-package --print-build-logs"},
+	{"run": "nix develop .#release -c true"},
+	{"run": "nix develop .#release -c scripts/publish-relay-cache.sh \"$TAG\" \"$(readlink relay-package)\" dr460nf1r3"}
+]
+JSON
+rule "the job relay-cache may only have the steps in scripts/check-pipeline.sh, because the cache gets only the relay" \
+	'[.jobs["relay-cache"].steps[] | del(.name, .with, .env) | if .uses then .uses |= split("@")[0] else . end] == input' \
+	"$ci" cache-steps.json
+rule "the job relay-cache must install Nix without a binary cache, a trusted user or the token of the job" \
+	'.jobs["relay-cache"].steps[1].with == {set_as_trusted_user: false, github_access_token: "none"}' "$ci"
+rule "the step that uploads the relay must only get the key of the cache, and send it to the Gradient server" \
+	".jobs[\"relay-cache\"].steps[4].env == {GRADIENT_SERVER: \"https://public.gradient.ci\",
+		GRADIENT_TOKEN: \"\${{ secrets.GRADIENT_TOKEN }}\", TAG: \"\${{ github.ref_name }}\"}" "$ci"
+
 rule "the job release-build must upload the files of a release and the R8 mapping of each APK" \
 	'[.jobs["release-build"].steps[] | select(.uses // "" | startswith("actions/upload-artifact@"))
 		| .with | [.name, (.path | split("\n") | map(select(. != ""))), .["if-no-files-found"]]] == [
@@ -231,21 +252,12 @@ rule "the job release-build must upload the files of a release and the R8 mappin
 rule "the job website must publish docs.yml after the job release of a tag" \
 	".jobs.website | del(.name, .permissions) == {needs: \"release\", if: \"github.ref_type == 'tag' && !cancelled() && needs.release.result == 'success'\",
 		uses: \"./.github/workflows/docs.yml\"}" "$ci"
-rule "the job pipeline-result must need all jobs except sign, release, relay-image and website" \
-	'(.jobs["pipeline-result"].needs | sort) == (.jobs | del(.sign, .release, .["relay-image"], .website, .["pipeline-result"]) | keys)' "$ci"
+rule "the job pipeline-result must need all jobs except sign, release, relay-image, relay-cache and website" \
+	'(.jobs["pipeline-result"].needs | sort) == (.jobs | del(.sign, .release, .["relay-image"], .["relay-cache"], .website, .["pipeline-result"]) | keys)' "$ci"
 rule "the job pipeline-result must run after a failed job" '.jobs["pipeline-result"].if == "always()"' "$ci"
 rule "the job pipeline-result must give the ref and the event to its script, which knows the jobs that may be skipped" \
 	".jobs[\"pipeline-result\"].steps[-1].run
 		== \"scripts/pipeline-result.sh \\\"\$GITHUB_REF\\\" \\\"\$GITHUB_EVENT_NAME\\\" <<<\\\"\$NEEDS\\\"\"" "$ci"
-
-# The worker runs what the Gradient server sends, so its run must not reach the repository or the release.
-rule "gradient-worker.yml must start only manually, which is how the Gradient server starts it" \
-	'.on | keys == ["workflow_dispatch"]' "$worker"
-rule "gradient-worker.yml must only have the permission id-token: write, which is its login to the Gradient server" \
-	'.permissions == {"id-token": "write", contents: "none"}' "$worker"
-rule "gradient-worker.yml must only have the job worker, without own permissions or an environment" \
-	'(.jobs | keys == ["worker"]) and (.jobs.worker | has("permissions") or has("environment") | not)' "$worker"
-rule "gradient-worker.yml must not name a secret" 'tostring | test("\\bsecrets\\b|github\\.token"; "i") | not' "$worker"
 
 page=docs/src/content/docs/development.md
 documented=$(awk '/^#/ { inside = /^### Jobs$/ } inside && /^\| `/ { print }' "$root/$page" | cut -d '`' -f 2 | sort)

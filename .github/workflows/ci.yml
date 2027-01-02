@@ -350,6 +350,36 @@ jobs:
           subject-name: ghcr.io/dr460nf1r3/dragoneye-relay
           subject-digest: ${{ steps.push.outputs.digest }}
 
+  # Uploads only the package of the relay. Its libraries are in cache.nixos.org, and the cache has little space.
+  relay-cache:
+    name: Relay cache
+    needs: release
+    if: github.ref_type == 'tag' && !cancelled() && needs.release.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: relay-cache
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # For the same reasons as in the job sign.
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          set_as_trusted_user: false
+          github_access_token: none
+      - name: Build the relay
+        run: nix build .#relay --out-link relay-package --print-build-logs
+      - name: Get the tools before a step has a secret
+        run: nix develop .#release -c true
+      - name: Upload the relay
+        env:
+          GRADIENT_SERVER: https://public.gradient.ci
+          GRADIENT_TOKEN: ${{ secrets.GRADIENT_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: nix develop .#release -c scripts/publish-relay-cache.sh "$TAG" "$(readlink relay-package)" dr460nf1r3
+
   # The release of a workflow starts no other workflow, so this job calls it.
   website:
     name: Website

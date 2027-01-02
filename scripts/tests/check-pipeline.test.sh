@@ -3,7 +3,6 @@ source "$(dirname "$0")/test-lib.sh"
 
 ci=.github/workflows/ci.yml
 docs=.github/workflows/docs.yml
-worker=.github/workflows/gradient-worker.yml
 patch=.github/enable-triggers.patch
 no_defect='$ a # a comment'
 
@@ -38,7 +37,8 @@ added() {
 # in_sign <sed command> changes the job that has the keys, and in_release the one that publishes.
 in_sign() { broken "$ci" "/^  sign:/,/^  release:/ $1"; }
 in_release() { broken "$ci" "/^  release:/,/^  relay-image:/ $1"; }
-in_relay_image() { broken "$ci" "/^  relay-image:/,/^  website:/ $1"; }
+in_relay_image() { broken "$ci" "/^  relay-image:/,/^  relay-cache:/ $1"; }
+in_relay_cache() { broken "$ci" "/^  relay-cache:/,/^  website:/ $1"; }
 in_end_to_end() { broken "$ci" "/^  end-to-end:/,/^  pipeline-result:/ $1"; }
 in_website() { broken "$ci" "/^  website:/,\$ $1"; }
 
@@ -89,14 +89,6 @@ refuses "check-pipeline: refuses a read permission without a reason" "the permis
 	broken "$ci" 's/^    name: Release build/&\n    permissions:\n      issues: read/'
 refuses "check-pipeline: refuses a permission of a job in the docs" "the permissions of the jobs" \
 	broken "$docs" 's/^    name: Build the website/&\n    permissions:\n      contents: write/'
-refuses "check-pipeline: refuses another trigger of the Gradient worker" "gradient-worker.yml must start only manually" \
-	broken "$worker" 's/^  workflow_dispatch:/  pull_request:\n&/'
-refuses "check-pipeline: refuses access to the repository for the Gradient worker" "only have the permission id-token" \
-	broken "$worker" 's/^  contents: none/  contents: write/'
-refuses "check-pipeline: refuses permissions for the job of the Gradient worker" "without own permissions" \
-	broken "$worker" 's/^  worker:/&\n    permissions: write-all/'
-refuses "check-pipeline: refuses the token of the repository in the Gradient worker" "must not name a secret" \
-	broken "$worker" "s/^          EVALUATION_ID: .*/&\n          TOKEN: \${{ github.token }}/"
 refuses "check-pipeline: refuses another environment for the website" "it must be github-pages" \
 	broken "$docs" 's/^      name: github-pages/      name: website/'
 refuses "check-pipeline: refuses the environment with the keys for the website" "because it has the signing keys" \
@@ -249,6 +241,25 @@ refuses "check-pipeline: refuses the token in the step that builds the image" "t
 	in_relay_image "s/^      - name: Build the image.*/&\n        env:\n          GH_TOKEN: \${{ github.token }}/"
 refuses "check-pipeline: refuses an attestation of another image" "attest the image that it pushed" \
 	in_relay_image 's/^          subject-digest: .*/          subject-digest: sha256:0/'
+
+refuses "check-pipeline: refuses to cache the relay of a branch" "the job relay-cache must run after the job release of a tag" \
+	in_relay_cache "s/^    if: .*/    if: github.ref_type == 'branch'/"
+refuses "check-pipeline: refuses to cache the relay before the release" "is not defined in object" \
+	in_relay_cache 's/^    needs: .*/    needs: sign/'
+refuses "check-pipeline: refuses to cache another package" "because the cache gets only the relay" \
+	in_relay_cache 's/nix build .#relay /nix build .#checks.x86_64-linux.relay /'
+refuses "check-pipeline: refuses another upload to the cache" "because the cache gets only the relay" \
+	in_relay_cache 's/^      - name: Upload the relay/      - run: gradient cache upload dr460nf1r3 .\n&/'
+refuses "check-pipeline: refuses the key of the cache in the step that builds the relay" "may read secrets" \
+	in_relay_cache "s/^      - name: Build the relay/&\n        env:\n          KEY: \${{ secrets.GRADIENT_TOKEN }}/"
+refuses "check-pipeline: refuses another key for the upload" "only get the key of the cache" \
+	in_relay_cache 's/secrets.GRADIENT_TOKEN/secrets.DRAGONEYE_KEYSTORE/'
+refuses "check-pipeline: refuses another server for the key of the cache" "only get the key of the cache" \
+	in_relay_cache 's#https://public.gradient.ci#https://example.org#'
+refuses "check-pipeline: refuses the environment with the signing keys for the cache" "each has its own" \
+	in_relay_cache 's/^    environment: .*/    environment: release/'
+refuses "check-pipeline: refuses another binary cache for the relay" "the job relay-cache must install Nix without" \
+	in_relay_cache 's/^          set_as_trusted_user: .*/&\n          extra_nix_config: extra-substituters = https:\/\/example.org/'
 
 refuses "check-pipeline: refuses flake checks that are not built" "must build all flake checks" \
 	broken "$ci" 's/nix flake check --print-build-logs/nix flake check --no-build/'

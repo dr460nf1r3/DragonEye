@@ -443,6 +443,26 @@ its own Java runtime. Add the flake to the inputs of your system and import the 
 }
 ```
 
+By default, your system builds the relay from the source. The binary cache of the project has
+the package of each release after 0.4.0 for x86_64. To download it instead, add the cache to
+the configuration of your system:
+
+```nix
+{
+  nix.settings = {
+    extra-substituters = [ "https://public.gradient.ci/cache/dr460nf1r3" ];
+    extra-trusted-public-keys = [
+      "public.gradient.ci-dr460nf1r3:wi7zM1kLtyeSSg7jyrHIHdnQJY4ZKuYTcySWfhTOnk8="
+    ];
+  };
+}
+```
+
+Nix uses the cache after the next rebuild of the system, so add it before you enable the relay. The
+cache only has releases. Add the version to the address of the input, for example
+`github:dr460nf1r3/dragoneye/<version>`, and do not set `inputs.nixpkgs.follows` for it. With another
+commit or another nixpkgs, Nix finds no package in the cache and builds the relay.
+
 The module creates the user, starts the service `dragoneye-relay` and keeps the database
 in `/var/lib/dragoneye-relay`. It also installs the command `dragoneye-relay-user`, which
 manages the [users](#users) and needs root. The module does not create the webhook secret,
