@@ -33,7 +33,7 @@ A chat that finds the cause of a problem with the data of the stack, and suggest
 
 The OpenAI format needs both requests. According to search results of 2026-12-31, OpenAI no longer supports tools together
 with reasoning in `chat/completions` for its newer models, and some compatible servers do not have `responses`. The
-requests are tested with recorded streams and not against the server of OpenAI ([open issues](open-issues.md)).
+requests are tested with recorded streams and not against the server of OpenAI.
 
 - The fields are the address, the key, and the model. The list of models comes from `GET /v1/models`. If the server does
   not have it, the user types the name.
