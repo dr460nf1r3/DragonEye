@@ -90,9 +90,9 @@ internal class PanelParser(
     }
 }
 
-// Grafana gives this size to a panel without a position.
-private const val DEFAULT_WIDTH = 12
-private const val DEFAULT_HEIGHT = 8
+// Grafana gives this size to a panel without one. Its editor makes a new panel larger.
+private const val DEFAULT_WIDTH = 6
+private const val DEFAULT_HEIGHT = 3
 
 internal fun JsonObject.gridPosition(): GridPosition =
     group("gridPos").run { positionOf(this, width = whole("w"), height = whole("h")) }

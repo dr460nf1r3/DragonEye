@@ -53,6 +53,18 @@ class PanelParserTest {
         )
     }
 
+    /** As `buildGridItemKind` in `apps/dashboard/pkg/migration/conversion/v1_to_v2alpha1.go` of Grafana 13.4.0. */
+    @Test
+    fun `a panel without a size is as large as in Grafana`() {
+        val sizes =
+            mapOf(
+                """{"id": 1}""" to GridPosition(x = 0, y = 0, width = 6, height = 3),
+                """{"id": 1, "gridPos": {"x": 2, "w": 9}}""" to GridPosition(x = 2, y = 0, width = 9, height = 3),
+            )
+
+        sizes.forEach { (text, size) -> assertEquals(text, size, parser.parse(json(text), PanelKey("1")).grid) }
+    }
+
     @Test
     fun `reads the query options and the transformations of its queries`() {
         val panel =
